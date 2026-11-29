@@ -55,6 +55,15 @@ body.battle-short #battle .field-effects { inset: 6px 6px auto; gap: 14px; }
 body.battle-short #battle .field-status { gap: 5px; }
 body.battle-short #battle .status-icon { width: var(--status-width, 29px); height: 29px; border-radius: 7px; }
 body.battle-short #battle .status-emoji { font-size: 19px; }
+body.battle-touch:not(.battle-desktop) #battle .field-status { gap: 4px; }
+body.battle-touch:not(.battle-desktop) #battle .status-icon { width: var(--status-width, 28px); height: 28px; border-radius: 7px; }
+body.battle-touch:not(.battle-desktop) #battle .status-emoji { font-size: 18px; }
+body.battle-touch:not(.battle-desktop) #battle .status-count { min-width: 12px; padding: 1px 2px; font-size: 9px; }
+body.battle-touch.battle-short:not(.battle-desktop) #battle .status-icon { width: var(--status-width, 26px); height: 26px; }
+body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font-size: 17px; }
+/* 数字直接属于战场，避开立绘（含巨型BOSS）的堆叠上下文。 */
+#battle .field > .float { z-index: 60; }
+#battle .endcard { z-index: 70; }
 /* 浮层挂在 body，保留原有深色说明样式。 */
 body.battle-active #battle .plate .tip { display: none !important; }
 .battle-effect-popover { position: fixed; z-index: 1200; width: max-content; max-width: min(280px, calc(100vw - 16px)); border-radius: 10px; background: var(--ink); color: #fff; box-shadow: 3px 3px 0 var(--red); font-size: 12.5px; line-height: 1.55; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }

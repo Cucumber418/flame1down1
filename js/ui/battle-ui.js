@@ -290,7 +290,20 @@
     list.addEventListener('contextmenu', function (e) { if (SD) e.preventDefault(); });   // 长按不弹系统菜单
     list.addEventListener('click', function (e) { if (list._justSorted && Date.now() - list._justSorted < 300) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖完松手不触发点击
   }
-  window.HSUI = { sortable: makeSortable, itemIcon: itemIcon, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
+  // 按实际立绘识别进化阶段，兼容保留低阶形态、异色和战斗换形；不按等级猜测。
+  function battleFormScale(sd) {
+    var s = SPMAP[sd.id], last = s && s.evo ? s.evo.length - 1 : 0;
+    if (!last) return 1;
+    var src = sd.img || SPRITES[sd.id];
+    for (var i = 0; i < last; i++) {
+      var key = sd.id + '_s' + (i + 1), variants = [PRE_SPRITES[key]];
+      if (typeof SHINY_SPRITES !== 'undefined') variants.push(SHINY_SPRITES[key], SHINY_SPRITES[key + '_2']);
+      if (typeof FORM_FX_SPRITES !== 'undefined' && FORM_FX_SPRITES[key]) variants = variants.concat(Object.values(FORM_FX_SPRITES[key]));
+      if (src && variants.indexOf(src) >= 0) return last === 1 ? .8 : .72 + .28 * i / last;
+    }
+    return 1;
+  }
+  window.HSUI = { sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
   // 技能属性标签：显示这个属性打别人时克制谁、被谁抵抗
   function atkTip(t) {
     var all = Object.keys(TYPE_COLOR), up = [], dn = [];
@@ -986,6 +999,7 @@
       }
       fieldStatuses($('field-status' + i), sd.chips);
       var mon = $('mon' + i), img = mon.querySelector('img');
+      mon.style.setProperty('--battle-form-scale', HSUI.battleFormScale(sd));
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
         shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
         mon.classList.remove('fainted'); if (!instant) restartAnim(mon, 'enter');
@@ -1000,8 +1014,12 @@
   var CANT_COLOR = { 麻痹: '#ffd21f', 害怕: '#9b4fd6', 冰冻: '#6fd3f5', 睡眠: '#7d8ec9', 石化: '#a08c72', 疲惫: '#9aa0a8' };   // 无法行动提示：每种状态各自的颜色
   var DOT_COLOR = { 寄生: '#2f8f3a', 溺水: '#1d3a8f', 流血: '#a3161c', 中毒: '#7b34b8', 烧伤: '#e35a12', 冻伤: '#2a9fd0', 凋零之蚀: '#5a4636' };
   function floatNum(i, text, cls, color) {
+    var field = $('field'), mon = $('mon' + i), face = mon.querySelector('.face');
     var f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text; if (color) f.style.color = color;
-    $('mon' + i).appendChild(f); setTimeout(function () { f.remove(); }, 950);
+    f.style.left = (mon.offsetLeft + face.offsetLeft + face.offsetWidth / 2) + 'px';
+    // 巨型立绘会伸出战场；数字仍落在画面内，并留出向上飘动的空间。
+    f.style.top = Math.max(Math.min(52, field.clientHeight / 2), Math.min(field.clientHeight - 32, mon.offsetTop + face.offsetTop + face.offsetHeight * .18)) + 'px';
+    field.appendChild(f); setTimeout(function () { f.remove(); }, 950);
   }
   // 伤害数字前缀（2026-10-20）：克制 / 抵抗 / 暴击、暴击且克制、暴击但抵抗
   function hitLabel(e) { var s = e.eff > 1 ? '克制' : e.eff > 0 && e.eff < 1 ? '抵抗' : ''; return e.crit ? '暴击' + (s === '克制' ? '且克制' : s === '抵抗' ? '但抵抗' : '') : s; }
