@@ -1,0 +1,57 @@
+/* 孵化槽与获得精灵面板：立绘、文字和操作各占明确的区域。 */
+body.nursery-active { overflow: hidden; }
+body.nursery-active .sheet { height: var(--nursery-full-height, var(--game-view-height, 100dvh)); min-height: 0; overflow: hidden; padding-block: 8px; }
+.nursery-page { height: var(--nursery-view-height, calc(100dvh - 180px)); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.nursery-page .crumb { flex: 0 0 auto; margin: 0; }
+.nursery-content { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.nursery-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.nursery-summary small { font-size: 12px; color: var(--pencil); }
+.nursery-slots { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nursery-slot { display: grid; grid-template-columns: clamp(44px, 7vw, 80px) minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 0; min-height: 0; padding: 12px 16px; border: 1.5px solid var(--ink); border-radius: 13px; background: var(--paper-2); box-shadow: 2px 2px 0 var(--ink); overflow: hidden; }
+.nursery-slot.ready { background: #eef5e7; }
+.nursery-orb { width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.nursery-orb .it-ic { width: 100%; height: 100%; max-height: 76px; object-fit: contain; }
+.nursery-slot-info { min-width: 0; min-height: 0; }
+.nursery-slot-info small { color: var(--pencil); font-size: 12px; }
+.nursery-slot-info h3 { font-family: var(--f-hand); font-weight: 400; font-size: 25px; line-height: 1.2; margin: 3px 0; overflow-wrap: anywhere; }
+.nursery-slot-info p { font-size: 13px; line-height: 1.4; margin: 3px 0; }
+.nursery-slot-info progress { width: min(100%, 400px); height: 7px; display: block; margin-top: 7px; accent-color: #7c9b68; }
+.nursery-slot-action .btn { font-size: 13px; padding: 6px 15px; white-space: nowrap; }
+.nursery-wait { font-size: 12px; color: var(--pencil); padding: 6px 15px; }
+.bp-dlg > .bp-nursery { height: min(640px, var(--dialog-height)); min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.bp-nursery > h2, .bp-nursery > .hint, .bp-nursery > .soc-foot { flex: 0 0 auto; margin-block: 0; }
+.mon-get-dialog, #nursery-pick { z-index: 1450; }
+.soc-dlg > .nursery-picker { width: min(700px, 100%); max-width: 700px; max-height: var(--dialog-height, 90dvh); display: flex; flex-direction: column; overflow: hidden; }
+.nursery-picker > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nursery-picker h2 { font-size: 28px; }
+.nursery-essences { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 2px 3px 5px; }
+.nursery-essence { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 8px; text-align: left; align-items: center; padding: 10px; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--paper-2); color: var(--ink); cursor: pointer; font: inherit; }
+.nursery-essence > span { grid-row: 1 / 3; }.nursery-essence .it-ic { width: 42px; height: 42px; }.nursery-essence b { font-size: 13px; overflow-wrap: anywhere; }.nursery-essence small { color: var(--pencil); font-size: 12px; }
+.nursery-essence:hover, .nursery-essence:focus-visible { border-color: var(--ink); background: var(--paper); }
+.soc-dlg > .mon-get-box { --bag-type-scale: 1; width: min(950px, 100%); max-width: 950px; height: min(640px, var(--dialog-height, 90dvh)); max-height: var(--dialog-height, 90dvh); min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px; overflow: hidden; }
+.mon-get-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mon-get-header h2 { font-size: 32px; line-height: 1.15; margin: 4px 0 0; overflow-wrap: anywhere; }.mon-get-header small, .mon-get-count { font-size: 12px; color: var(--pencil); }.mon-get-count { text-align: right; flex: 0 0 auto; }
+.mon-get-main { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 14px; min-height: 0; min-width: 0; }
+.mon-get-art { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 0; min-width: 0; margin: 0; padding: 15px; overflow: hidden; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }
+.mon-get-art img { position: relative; width: 100%; height: 100%; min-height: 0; min-width: 0; object-fit: contain; max-width: 100%; max-height: 100%; }
+.mon-get-glow { position: absolute; inset: 8%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #f6dfa2, transparent 70%); }
+.mon-get-box.shiny .mon-get-glow { background: conic-gradient(#ffbdbd, #ffec8e, #b0e8ce, #adc9f2, #d3a4ee, #ffbdbd); filter: blur(22px); opacity: .6; }
+.mon-get-profile { min-width: 0; min-height: 0; }.mon-get-profile > .bag-detail { height: 100%; min-height: 0; padding: 10px; }
+.mon-get-profile .bag-detail-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mon-get-profile .bag-detail-body { padding-right: 3px; }.mon-get-profile .bag-detail-body .mon-get-basic { display: block; }
+.mon-get-profile .mon-get-basic h3 { margin-top: 0; }.mon-get-nature { font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+.mon-get-profile .bag-current-skills { height: auto; min-height: 0; }.mon-get-profile .bag-ability { max-height: none; overflow: visible; }
+.mon-get-profile .bag-skill-grid { flex: 0 0 auto; grid-template-rows: auto; min-height: 0; }.mon-get-profile .bag-skill { cursor: default; }.mon-get-profile .bag-skill .md { overflow: visible; font-size: 12px; }
+.mon-get-profile .bag-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.mon-get-profile .bag-stat-card { min-height: 0; }
+.mon-get-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }.mon-get-footer p { font-size: 12px; line-height: 1.5; margin: 0; color: var(--pencil); }.mon-get-footer .btn { flex: 0 0 auto; font-size: 13px; }
+@media (max-height: 600px) {
+  .nursery-page, .nursery-content { gap: 5px; }.nursery-summary small { display: none; }.nursery-slots { gap: 6px; }.nursery-slot { padding: 5px 12px; gap: 10px; }.nursery-slot-info h3 { font-size: 21px; margin: 1px 0; }.nursery-slot-info p { font-size: 12px; margin: 0; }.nursery-slot-info small { font-size: 10px; }.nursery-slot-info small { display: block; line-height: 1.2; }.nursery-slot-info h3 { line-height: 1.1; }.nursery-slot-info p { line-height: 1.25; }.nursery-slot-info progress { display: none; }
+  .bp-dlg > .bp-nursery { padding: 10px; gap: 6px; }.bp-nursery > h2 { font-size: 25px; }.bp-nursery > .hint { font-size: 11px; }.bp-nursery .soc-foot .btn { padding: 4px 12px; }
+  .mon-get-profile .bag-stat-summary { font-size: 11px; gap: 3px; margin-bottom: 5px; }.mon-get-profile .bag-stat-card { padding: 4px 6px; }.mon-get-profile .bag-stat-grid { gap: 5px; }
+  .soc-dlg > .mon-get-box { gap: 7px; padding: 10px; }.mon-get-header h2 { font-size: 25px; margin-top: 1px; }.mon-get-header small, .mon-get-count { font-size: 10px; }.mon-get-main { gap: 9px; grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }.mon-get-art { padding: 8px; }.mon-get-profile > .bag-detail { gap: 5px; padding: 7px; }.mon-get-profile .bag-detail-tabs button { padding: 4px; font-size: 12px; }.mon-get-footer .btn { padding: 5px 15px; }
+}
+@media (max-width: 600px) {
+  .nursery-slot { grid-template-columns: 42px minmax(0, 1fr) auto; padding-inline: 8px; gap: 8px; }.nursery-slot-info h3 { font-size: 22px; }.nursery-slot-action .btn { padding: 6px 9px; font-size: 12px; }.nursery-wait { padding: 5px; }.nursery-summary { font-size: 12px; }
+  .soc-dlg > .mon-get-box { gap: 8px; padding: 12px; }.mon-get-header { gap: 7px; }.mon-get-header h2 { font-size: 26px; }.mon-get-count { max-width: 80px; font-size: 10px; }.mon-get-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(90px, 32%) minmax(0, 1fr); gap: 8px; }.mon-get-art { padding: 6px; }.mon-get-profile > .bag-detail { padding: 8px; gap: 6px; }.mon-get-profile .bag-detail-body .d-head h3 { font-size: 25px; }.nursery-essences { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .mon-get-art img { animation: none; } }

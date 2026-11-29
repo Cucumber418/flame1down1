@@ -40,6 +40,7 @@ var GROW = (function () {
     formDev: { name: '形态切换装置', sid: null, kind: 'form', sd: '给一只精灵永久解锁一个可以切换的外观形态。', d: '黄石 · 冶炼坊用圣晶石和星砂合成的装置。用在一只精灵身上，给这只精灵永久解锁一个它已经长到过的更小形态的样子（比如让最终形态变回第一形态的样子）。解锁之后，在精灵资料的「外观形态」里，原本的形态和解锁过的形态之间随时免费切换。只改变外观，数值、技能都不变；每只精灵分开解锁。' },
     floraJade: { name: '芙罗拉玉', gem: '草', sd: '芙罗拉星的特产。可以让芙罗拉星的普通野生精灵领悟隐藏技能，也能提高草系精灵的等级上限。', sid: null, sids: ['mush', 'wind', 'kaleo'], kind: 'jade', cost: 100, d: '芙罗拉星深处凝成的绿色玉石。100 个可以让一只玛西露姆、六尾风王、卡莱奥丹一系（进化前的形态也可以）直接领悟一个还没领悟的隐藏技能，不用再满足战斗里的领悟条件。隐藏技能要到 LV' + HIDDEN_MIN_LV + ' 才能装备。瘴气驱逐战的全服奖励会发放；芙罗拉星的丛林、草甸里，每天也有机会捡到少量。', none: '你还没有玛西露姆、六尾风王或卡莱奥丹（进化前的形态也算）。去芙罗拉星的丛林、草甸捕捉吧。' }
   };
+  USE_ITEMS.gneiss = { name: '片麻岩', sid: null, sids: ['glen'], kind: 'jade', cost: 100, sd: '格伦一系的专属培养道具，用于隐藏技能与等级上限。', d: '格伦高地出产的片麻岩，岩层间映着细微的矿物光泽。100个可以让一只格伦或莫格伦领悟一个尚未领悟的隐藏技能；LV70后每次突破等级上限需要500个，LV80后还需要圣杯。在莫格伦处用1个高地的认可兑换5个。', none: '先在格伦高地兑换并孵化格伦的精元。' };
   USE_ITEMS.natRand = { name: '性格重组合剂', sid: null, kind: 'natRand', sd: '把一只精灵的性格随机换成另一种。', d: '把你的任意一只精灵的性格随机换成另一种性格（不会和原来的一样）。圣晶石召唤获得，也可在Threego的苏格兰杂货铺用10个圣诞铃铛兑换。' };   // 2026-11-01
   USE_ITEMS.fencArc = { name: '花剑圆弧', sid: null, sids: ['tiago'], kind: 'jade', cost: 100, sd: '蒂亚戈一系的专属道具。可以让尖盔虫、蒂亚戈领悟隐藏技能。', d: '剑尖划出的一道圆弧，凝成了实体。100 个可以让一只尖盔虫或蒂亚戈领悟一个还没领悟的隐藏技能。使用神秘精灵兑换券时一起获得。', none: '你还没有尖盔虫或蒂亚戈。用神秘精灵兑换券兑换吧。' };   // 2026-11-02
   USE_ITEMS.phLeaf = { name: '魔化之叶', sid: null, sids: ['phantom'], kind: 'jade', cost: 100, sd: '叶粒魔种一系的专属道具。可以让幻境叶果领悟隐藏技能，也能提高它的等级上限。', d: '叶粒魔种一系的专属道具。100 个可以让一只叶粒魔种一系领悟一个隐藏技能，也用来提高幻境叶果的等级上限。召唤代币商店兑换。' };
@@ -51,7 +52,7 @@ var GROW = (function () {
   var CAP_STEPS = [{ lv: 75, jade: 500 }, { lv: 80, jade: 500 }];
   for (var cl = 82; cl <= 100; cl += 2) CAP_STEPS.push({ lv: cl, jade: 500, grail: 1 });   // 2026-11-01：80 级以后每 2 级突破一次，要 500 个对应道具和 1 个圣杯
   var GEM_OF = { 草: 'floraJade', 水: 'kbDrop', 火: 'ppAsh', 电: 'ltOrb', 冰: 'whFrost' };
-  var CAP_SID = { bali: 'crossEssence', barlow: 'crossEssence', clementi: 'fireNote', tagore: 'tgPearl', barren: 'brTwig', odo: 'odoFin', wild: 'iceAncient', phantom: 'phLeaf', tiago: 'earthShard', leaf: 'earthShard', squid: 'earthShard', shroom: 'earthShard', moon: 'moonStone', bone: 'boneDust' };
+  var CAP_SID = { glen: 'gneiss', bali: 'crossEssence', barlow: 'crossEssence', clementi: 'fireNote', tagore: 'tgPearl', barren: 'brTwig', odo: 'odoFin', wild: 'iceAncient', phantom: 'phLeaf', tiago: 'earthShard', leaf: 'earthShard', squid: 'earthShard', shroom: 'earthShard', moon: 'moonStone', bone: 'boneDust' };
   function capGem(m) { if (CAP_SID[m.sid]) return CAP_SID[m.sid]; var t = SPMAP[m.sid] ? SPMAP[m.sid].types : []; for (var i = 0; i < t.length; i++) if (GEM_OF[t[i]]) return GEM_OF[t[i]]; return null; }
   function capNext(m) { var g = capGem(m); if (!g) return null; var c = ACC.capLv(m); for (var i = 0; i < CAP_STEPS.length; i++) if (CAP_STEPS[i].lv > c) return { lv: CAP_STEPS[i].lv, jade: CAP_STEPS[i].jade, grail: CAP_STEPS[i].grail || 0, k: g }; return null; }
   function formLabel(s, i) { var n = formRawName(s, i); return n ? n.replace('?', '') : s.name + '·' + stageLabel(s, i); }

@@ -26,6 +26,7 @@
   window.HL_GATED = HL_GATED;   // battle.js 里用来跳过战斗中领悟
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (valid(raw)) acc = raw; } catch (e) {}
   try { var pg = localStorage.getItem(PKEY); if (pg) page = pg; } catch (e) {}
+  if (window.HSACQUIRE) HSACQUIRE.seed(acc);
   if (acc) {   // 清理坏数据
     acc.mons = acc.mons.filter(function (m) { return SPMAP[m.sid]; });
     while (acc.teams.length < TEAM_N + (acc.teamX | 0)) acc.teams.push([]);
@@ -127,6 +128,7 @@
   function save() {
     if (claimBuf.length) { if (window.CLOUD && CLOUD.claim) CLOUD.claim(claimBuf); claimBuf = []; }   // 进账申报和存档一起交给 cloud.js 上传
     try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch (e) {}
+    if (window.HSACQUIRE) HSACQUIRE.observe(acc);
   }
   /* ---------- 进账申报（2026-10-24）----------
    * 所有让经验背包、能量、竞技代币、先驱代币、功勋、道具变多的地方都要用 earn(来源, 编号, { exp, energy, tokens, twTok, merit, meritXp, items: { 道具: 数量 } })。
@@ -900,7 +902,7 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、自律训练装置、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -924,7 +926,7 @@
     e_leafcat: { name: '叶子喵的精元', d: '用 5 片叶子喵的叶片凝成的精元。放进神农架 · 精灵保育仓，孵化 8 小时后会诞生一只叶子小小喵。', hatch: { sid: 'leafcat', lv: 1, min: 480 } }
   };
   MATS.e_glen = { name: '格伦的精元', d: '在格伦高地用10个圣诞铃铛与1000个高地的认可兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1格伦。', hatch: { sid: 'glen', lv: 1, min: 480 } };
-  MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元和专属天赋重置合剂。' };
+  MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元、片麻岩和专属天赋重置合剂。' };
   MATS.e_pluto = { name: '帕努托尔的精元', d: '在先驱之塔的代币商店兑换的精元。放进神农架 · 精灵保育仓，孵化 12 小时后会诞生一只帕努。', hatch: { sid: 'pluto', lv: 1, min: 720 } };
   MATS.m_psac = { name: '蘑菇毒囊', d: '玛西一族身上的毒囊，鼓鼓的，别捏破。1 个加 5 个药草，可以在黄石 · 冶炼坊合成「解毒药剂」。' };   // 2026-10-27
   MATS.m_hfhorn = { name: '赫菲角片', d: '赫菲一系身上掉下来的角片，还带着一点余温。60 片可以在黄石 · 冶炼坊合成「奇声号角」。' };
@@ -997,8 +999,9 @@
     boneDust: ['泛着幽光的骨粉，摸上去凉凉的。', '每 100 个让骨刃一系领悟一个隐藏技能；到 LV70 后也用它解锁更高的等级上限。', '竞技代币商店（2 竞技代币）。'],
     tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
-    highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
+    highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
+    gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
     xmasBell: ['Vanber准备的稀有圣诞铃铛', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物'],
     xmasCandy: ['红白相间的圣诞拐杖糖', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地 · 高地之王试炼'],
@@ -1257,7 +1260,7 @@
   function useBagItem(k) {
     if (k === 'rename') { setTimeout(function () { renaming = true; renderRename(); $('who-menu').hidden = false; $('who-btn').setAttribute('aria-expanded', true); HSVIEW.to(0, 0); }, 0); return; }   // 等这次点击处理完再打开名字菜单，免得被「点别处关闭」立刻关上
     if (k === 'ctShare') { ctShareDlg(); return; }
-    if (k === 'ctTicket') { txRun('ctRedeem', {}, function (r) { ui.itMsg = '兑换成功！获得 LV10 尖盔虫和 200 个花剑圆弧' + (r && r.added ? '，尖盔虫已加入配队。' : '，尖盔虫在精灵仓库里。'); if (!acc.items.ctTicket) ui.itSel = null; renderItems(); toast(ui.itMsg); }); return; }
+    if (k === 'ctTicket') { txRun('ctRedeem', {}, function () { ui.itMsg = ''; ui.itSel = null; renderItems(); toast('兑换成功！获得 LV10 尖盔虫和 200 个花剑圆弧。'); }); return; }
     var sel = $('it-nat');
     applyMonItem(k, mon(ui.itTarget), sel && sel.value, function (r) {
       ui.itMsg = r.msg; if (r.ok) ui.itNat = null;
@@ -1292,7 +1295,7 @@
       body = '<section class="bag-current-skills"><div class="bag-ability"><p><b>特性 · ' + esc(ability.n || '暂无') + '</b> ' + esc(ability.d || '') + '</p>' + (ability.extra ? '<p>' + esc(ability.extra) + '</p>' : '') + (m.emblem && EMBLEMS[m.sid] ? '<p><b>纹章 · ' + esc(EMBLEMS[m.sid].m) + '</b> ' + esc(EMBLEMS[m.sid].d) + '</p>' : '') + '</div><div class="bag-skill-grid">' + cards + '</div></section>';
     } else {
       tab = 'base';
-      body = '<section class="bag-basic"><div class="d-head"><div class="d-art"><img src="' + f.img + '" alt="' + esc(f.name) + '"></div><div><h3>' + (f.no ? '<span class="dexno">No.' + esc(f.no) + '</span>' : '') + esc(f.name) + (m.shiny ? '<span class="shiny-tag">异色</span>' : '') + '</h3><p><span class="lvbig">LV' + m.lv + '</span> ' + tchips(s.types) + '</p><p class="hint">' + esc(stageLabel(s, f.stage)) + ' · 等级上限 LV' + (m.lvCap || Math.max(60, m.lv)) + '</p>' + (m.nickname ? '<p class="hint">种族：' + esc(f.speciesName) + '</p>' : '') + (m.got ? '<p class="hint">获得于 ' + new Date(m.got).toLocaleDateString('zh-CN') + '</p>' : '') + '</div></div>' + evoLine(m) + '<p class="bag-mon-lore">' + esc(f.d || s.lore || '暂无介绍。') + '</p></section>';
+      body = '<section class="bag-basic"><div class="d-head"><div class="d-art"><img src="' + f.img + '" alt="' + esc(f.name) + '"></div><div><h3>' + (f.no ? '<span class="dexno">No.' + esc(f.no) + '</span>' : '') + esc(f.name) + (m.shiny ? '<span class="shiny-tag">异色</span>' : '') + '</h3><p><span class="lvbig">LV' + m.lv + '</span> ' + tchips(s.types) + '</p><p class="hint">' + esc(stageLabel(s, f.stage)) + ' · 等级上限 LV' + ACC.capLv(m) + '</p>' + (m.nickname ? '<p class="hint">种族：' + esc(f.speciesName) + '</p>' : '') + (m.got ? '<p class="hint">获得于 ' + new Date(m.got).toLocaleDateString('zh-CN') + '</p>' : '') + '</div></div>' + evoLine(m) + '<p class="bag-mon-lore">' + esc(f.d || s.lore || '暂无介绍。') + '</p></section>';
     }
     return '<header class="bag-detail-head"><h2 class="sec">精灵资料 <small>只读</small></h2><button type="button" class="btn ghost" data-card-detail-close>关闭</button></header><nav class="bag-detail-tabs" role="tablist" aria-label="精灵资料">' + tabs.map(function (t) { return '<button type="button" role="tab" data-public-mon-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav><div class="bag-detail-body">' + body + '</div>';
   }
@@ -7008,7 +7011,7 @@
     if (kind === 'shop') { if (D.SHOP.indexOf(k)<0) return null; item(k); var x = goods(k); energy(x.price); offer.limit=D.SHOP_MAX; op='shop'; args.k=k; }
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
-    else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
+    else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);offer.give[x.k]=x.count||1;if(x.count){offer.unit='份';offer.note='每份'+x.count+'个，1个高地的认可兑换'+x.count+'个'+itemName(x.k);}Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
     else if (kind === 'christmas') { var x=CHRISTMAS.SHOP.find(function(x){return x.id===k;});if(!x)return null;if(x.room){offer.name=D.BASE_ROOMS[x.k].n;offer.icon='<img src="'+BASE_UI[x.k].img+'" alt="">';offer.desc='圣诞活动限定基地房型，兑换后可在编辑基地中切换';offer.owned=roomOwned(x.k)?1:0;offer.reason=roomOwned(x.k)?'已拥有此房型':'';}else if(x.deco){offer.name=TX.D.BASE_DECO[x.k].n;offer.icon='<img src="'+DECO_IMG[x.k]+'" alt="">';offer.desc=(TX.D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。')+'兑换后可在基地编辑中摆放。';offer.owned=decoOwn(x.k);}else item(x.k);pay(x.coin,x.price,I[x.coin]);offer.limit=x.room?(roomOwned(x.k)?0:1):999;op='christmas';args={a:'buy',id:k}; }
     else if (kind === 'seed') { op='seedShop';args.k=k;if(k==='plot'){var f=farm(),steps=GROW.PLOT_PRICE.slice(f.extra,GROW.FARM_EXTRA_MAX);offer.name='额外种植栏位';offer.icon=H.itemIcon('s_herb');offer.desc='增加一块种植田，价格随已购买栏位递增';offer.limit=steps.length;energy(0,steps);offer.owned=farmN();}else{if(GROW.SEED_SHOP.indexOf(k)<0)return null;item(k);offer.desc=SEEDS[k].d;offer.limit=GROW.SEED_SHOP_MAX;energy(GROW.SEED_PRICE);} }
     else if (kind === 'forge') { var x=forgeOf(k);if(!x)return null;var out=Object.keys(x.out)[0];item(out);offer.name=forgeOutText(x,1);offer.give=x.out;offer.limit=FORGE_Q;Object.keys(x.need).forEach(function(m){pay(m,x.need[m],I[m]);});op='forge';args.id=k; }
@@ -7302,28 +7305,44 @@
   }
   function renderNursery() {
     var cards = nurseryCards();
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="nursery-back">‹ 返回精灵保育区</button><b>神农架 · 精灵保育仓</b></div>' + nurseryBody(cards);
+    $('pg-explore').innerHTML = '<section class="nursery-page"><div class="crumb"><button type="button" class="btn ghost" id="nursery-back">‹ 返回精灵保育区</button><b>神农架 · 精灵保育仓</b></div>' + nurseryBody(cards) + '</section>';
     nurseryTick();
   }
   function nurseryCards() {
-    var N = nursery(), ess = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
+    var N = nursery(), available = MAT_ORDER.some(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
     return N.slots.map(function (x, i) {
-      if (!x) return '<article class="farm-plot"><b>孵化槽 ' + (i + 1) + '</b><p class="hint">空着</p>' + (ess.length ? '<div class="farm-acts">' + ess.map(function (k) { return '<button type="button" class="btn" data-incub="' + i + '|' + k + '">放入' + itemName(k) + '</button>'; }).join('') + '</div>' : '<p class="hint">没有可以孵化的精元。</p>') + '</article>';
-      var H_ = MATS[x.k].hatch, left = hatchLeft(x), nm = form({ sid: H_.sid, lv: H_.lv }).name;
-      return '<article class="farm-plot' + (left ? ' grow' : ' ready') + '"><b>孵化槽 ' + (i + 1) + ' · ' + itemName(x.k) + '</b>' +
-        (left ? '<p class="hint">还要 <span data-hatchleft="' + i + '">' + farmLeftText({ t: x.t, seed: null, _ms: left }) + '</span>，会诞生一只' + esc(nm) + '。</p>' : '<p class="hint">精元在发光……可以孵化了！</p><div class="farm-acts"><button type="button" class="btn primary" data-hatch="' + i + '">孵化</button></div>') + '</article>';
+      var H0 = x && MATS[x.k].hatch, left = x ? hatchLeft(x) : 0;
+      var name = H0 ? form({ sid: H0.sid, lv: H0.lv }).name : '等待新的生命';
+      return '<article class="nursery-slot' + (x ? left ? ' growing' : ' ready' : ' empty') + '" aria-label="孵化槽' + (i + 1) + '"><span class="nursery-orb">' + H.itemIcon(x ? x.k : 'e_glen') + '</span><div class="nursery-slot-info"><small>孵化槽 ' + (i + 1) + (x ? left ? ' · 孵化中' : ' · 可以孵化' : ' · 空闲') + '</small><h3>' + esc(x ? itemName(x.k) : name) + '</h3>' +
+        (x ? '<p>' + (left ? '还需 <span data-hatchleft="' + i + '">' + farmLeftText({ _ms: left }) + '</span>' : '精元正在发光，' + esc(name) + '等待与你相遇') + '</p><progress max="' + H0.min * 60000 + '" value="' + (H0.min * 60000 - left) + '" data-hatchprogress="' + i + '" aria-label="孵化进度"></progress>' : '<p>放入精元，开始孵化一位新伙伴。</p>') + '</div><div class="nursery-slot-action">' +
+        (!x ? '<button type="button" class="btn" data-nursery-pick="' + i + '"' + (available ? '' : ' disabled') + '>放入精元</button>' : left ? '<span class="nursery-wait">孵化中</span>' : '<button type="button" class="btn primary" data-hatch="' + i + '">孵化</button>') + '</div></article>';
     }).join('');
   }
-  // 孵化面板的内容（保育仓页面和基地里的精元转化仪共用，孵化槽是同一套，2026-11-01）
-  function nurseryBody(cards) { return stockBar('精元', MAT_ORDER.filter(function (k) { return MATS[k].hatch; })) + '<div class="farm-plots">' + cards + '</div>'; }
+  // 保育仓和基地精元转化仪共用三个孵化槽，选精元在二级面板进行。
+  function nurseryBody(cards) {
+    var keys = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
+    var count = keys.reduce(function (n, k) { return n + acc.items[k]; }, 0);
+    return '<div class="nursery-content"><header class="nursery-summary"><span>精元库存 <b>' + count + '</b> 个 · ' + keys.length + ' 种</span><small>精元孵化完成后，点击领取新伙伴</small></header><div class="nursery-slots">' + cards + '</div></div>';
+  }
+  function nurseryChoose(i) {
+    if (nursery().slots[i]) return;
+    var keys = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
+    var old = $('nursery-pick'); if (old) old.remove();
+    var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'nursery-pick';
+    d.innerHTML = '<section class="soc-box nursery-picker" role="dialog" aria-modal="true" aria-labelledby="nursery-pick-title"><header><h2 id="nursery-pick-title">选择精元 · 孵化槽 ' + (i + 1) + '</h2><button type="button" class="btn ghost" data-nursery-close>关闭</button></header><div class="nursery-essences">' + keys.map(function (k) { return '<button type="button" class="nursery-essence" data-nursery-essence="' + k + '"><span>' + H.itemIcon(k) + '</span><b>' + esc(itemName(k)) + '</b><small>持有 ×' + acc.items[k] + ' · ' + growText(MATS[k].hatch.min) + '</small></button>'; }).join('') + '</div></section>';
+    function close() { d.remove(); var b = document.querySelector('[data-nursery-pick="' + i + '"]'); if (b) b.focus({ preventScroll: true }); }
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-nursery-essence]'); if (b) { var k = b.dataset.nurseryEssence; close(); nurseryPut(i, k); } else if (e.target === d || e.target.closest('[data-nursery-close]')) close(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+    document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true });
+  }
   function nurseryInPanel() { return ex.view === 'home' && ex.bpanel === 'nursery'; }
   function nurseryRefresh() { if (nurseryInPanel()) renderHome(); else if (ex.view === 'nursery') renderNursery(); }
   function nurseryTick() {
     clearInterval(ex.farmTick);
     ex.farmTick = setInterval(function () {
-      if ((ex.view !== 'nursery' && !nurseryInPanel()) || !document.querySelector('.farm-plots')) { clearInterval(ex.farmTick); return; }
+      if ((ex.view !== 'nursery' && !nurseryInPanel()) || !document.querySelector('.nursery-slots')) { clearInterval(ex.farmTick); return; }
       var flip = false;
-      nursery().slots.forEach(function (x, i) { if (!x) return; var el = document.querySelector('[data-hatchleft="' + i + '"]'), left = hatchLeft(x); if (!left && el) flip = true; else if (el) el.textContent = farmLeftText({ _ms: left }); });
+      nursery().slots.forEach(function (x, i) { if (!x) return; var el = document.querySelector('[data-hatchleft="' + i + '"]'), left = hatchLeft(x); if (!left && el) flip = true; else if (el) { el.textContent = farmLeftText({ _ms: left }); var p = document.querySelector('[data-hatchprogress="' + i + '"]'); if (p) p.value = p.max - left; } });
       if (flip) nurseryRefresh();
     }, 1000);
   }
@@ -7337,28 +7356,11 @@
   function nurseryHatch(i) {
     var N = nursery(), x = N.slots[i]; if (!x || hatchLeft(x)) return;
     txRun('hatch', { a: 'hatch', i: i }, function (res) {   // 走交易（grow.js）：孵出的精灵由服务器生成
-      var m = mon(res.u);
       nurseryRefresh(); renderRes && renderRes();
-      if (m) hatchReveal(m, res);
+
       checkTitles();
     });
   }
-  // 孵化完成的展示面板（2026-11-02）
-  function hatchReveal(m, res) {
-    var old = $('hatch-dlg'); if (old) old.remove();
-    var f = form(m), s = SPMAP[m.sid] || {}, iv = ivOf(m);
-    var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'hatch-dlg';
-    d.innerHTML = '<div class="soc-box hatch-box' + (res.shiny ? ' shiny' : '') + '" role="dialog" aria-modal="true" aria-label="孵化完成"><span class="tape l"></span><span class="tape r"></span><span class="step">孵化完成</span>' +
-      '<h2>诞生了' + (res.shiny ? '异色的' : '') + esc(f.name) + '！</h2>' +
-      '<div class="hatch-pic"><i class="hatch-glow"></i><img src="' + f.img + '" alt="' + esc(f.name) + '"></div>' +
-      '<div class="hatch-tags">' + (s.types || []).map(function (t) { return '<span class="hatch-t" style="--tc:' + (TYPE_COLOR[t] || '#888') + '">' + t + '</span>'; }).join('') + '<span>LV' + m.lv + '</span><span>' + esc(m.nat || '') + '性格</span>' + (s.ability ? '<span>特性 ' + esc(s.ability.n) + '</span>' : '') + '</div>' +
-      (iv ? '<p class="hatch-iv">天赋：' + STAT_KEYS.map(function (k) { return BASE_NAME[k] + ' <b>' + iv[k] + '</b>'; }).join('　') + '</p>' : '') +
-      '<p class="hint">' + (res.added ? '已加入' + esc(tName(acc.active)) + '。' : '配队已满，已收入精灵仓库。') + '</p>' +
-      '<div class="soc-foot"><button type="button" class="btn primary" data-hatchx="1">好的</button></div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-hatchx]')) d.remove(); });
-  }
-
   /* ---------- 冶炼坊：黄石 · 冶炼工坊 ----------
    * 加强装置吃星砂，华为装置吃圣晶石，200hp药水吃药草。商城不卖这三样。 */
   var FORGE = GROW.FORGE;   // 配方在 js/engine/grow.js
@@ -7854,7 +7856,7 @@
     else if (k === 'shop') { ttl = '基地商城'; cls = ' wide'; body = baseShopBody(); }
     else if (k === 'friends') { ttl = '好友基地'; cls = ' wide bp-friends'; body = window.HSSOCIAL && HSSOCIAL.friendBases ? HSSOCIAL.friendBases() : '<p class="hint">好友功能正在加载，请稍后重试。</p>'; }
     else if (k.indexOf('mon:') === 0) { cls = ' bp-mon'; body = baseMonBody(+k.slice(4)); if (!body) return ''; }
-    else if (k === 'nursery') { ttl = '精元转化仪'; cls = ' wide'; body = '<p class="hint">和神农架 · 精灵保育仓的孵化槽是同一套，在这里放进去、在那边孵化也一样。</p>' + nurseryBody(nurseryCards()); setTimeout(nurseryTick, 0); }
+    else if (k === 'nursery') { ttl = '精元转化仪'; cls = ' wide bp-nursery'; body = '<p class="hint">和神农架 · 精灵保育仓的孵化槽是同一套，在这里放进去、在那边孵化也一样。</p>' + nurseryBody(nurseryCards()); setTimeout(nurseryTick, 0); }
     else if (k === 'mm') { cls = ' mm-box'; body = mmPortraitBody(); }
     else return '';
     return '<div class="soc-dlg bp-dlg"><div class="soc-box bp-box' + cls + '" role="dialog" aria-modal="true"' + (ttl ? ' aria-label="' + ttl + '"' : '') + '><span class="tape l"></span><span class="tape r"></span>' + (ttl ? '<h2>' + ttl + '</h2>' : '') + body +
@@ -8646,6 +8648,7 @@
     if (b.dataset.mdtype) { ex.mdType = b.dataset.mdtype; renderMedal(); return; }
     if (b.id === 'nursery-back') { ex.view = 'area'; ex.area = '神农架'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.incub) { nurseryPut(+b.dataset.incub.split('|')[0], b.dataset.incub.split('|')[1]); return; }
+    if (b.hasAttribute('data-nursery-pick')) { nurseryChoose(+b.dataset.nurseryPick); return; }
     if (b.dataset.hatch) { nurseryHatch(+b.dataset.hatch); return; }
     if (b.dataset.core) { openCore(); return; }
     if (b.dataset.forge) { ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }

@@ -5,7 +5,8 @@ var HIGHLAND = (function () {
   var RULES = { level: 50, hp: 1000000, turns: 20, daily: 5 };
   var SHOP = [
     { id: 'essence', k: 'e_glen', costs: { xmasBell: 10, highlandPt: 1000 } },
-    { id: 'talent', k: 'ivGlen', costs: { highlandPt: 200 } }
+    { id: 'talent', k: 'ivGlen', costs: { highlandPt: 200 } },
+    { id: 'gneiss', k: 'gneiss', count: 5, costs: { highlandPt: 1 } }
   ];
   function read(a) { return CHRISTMAS.story(a).highland || {}; }
   function ready(a) { var k = CHRISTMAS.story(a).knight; return CHRISTMAS.knightOpen(a) && !!(k && k.wins >= 1); }
@@ -31,8 +32,8 @@ var HIGHLAND = (function () {
       if (!s || !Number.isInteger(n) || n < 1 || n > 999) return { ok: false, err: '兑换数量应为1–999的整数' };
       var I = a.items || {}, keys = Object.keys(s.costs);
       if (keys.some(function (k) { return (I[k] || 0) < s.costs[k] * n; })) return { ok: false, err: '兑换所需的圣诞铃铛或高地的认可不足' };
-      keys.forEach(function (k) { I[k] -= s.costs[k] * n; }); I[s.k] = (I[s.k] || 0) + n; a.items = I;
-      return { ok: true, k: s.k, n: n };
+      keys.forEach(function (k) { I[k] -= s.costs[k] * n; }); I[s.k] = (I[s.k] || 0) + n * (s.count || 1); a.items = I;
+      return { ok: true, k: s.k, n: n * (s.count || 1) };
     }
     return { ok: false, err: '没有这个高地活动操作' };
   });
