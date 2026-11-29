@@ -50,6 +50,7 @@ function rankAI(r, stars, dv) {
 }
 function rankAI0(r) {
   return {
+    tactical: r >= 4 ? 1 : 0,
     randomP: Math.max(0, 0.5 - 0.06 * r),          // 黑铁一半招式随便放，宗师以上不乱放
     noise: Math.max(0.05, 0.45 - 0.04 * r),         // 估分噪声越来越小
     switchP: Math.min(0.5, 0.05 * r),               // 越高越会换人躲克制
@@ -105,16 +106,18 @@ function loadoutScore(id, mv, mates) {
   return sc * (0.85 + RNG() * 0.3);
 }
 function smartLoadout(id, tries, mates) {
+  // 铂金及以上采用经模拟筛选的配招；低段位保留随机配置与学习空间。
+  if (tries >= 3 && typeof RANK_BALANCE !== 'undefined' && RANK_BALANCE.loadouts[id]) return RANK_BALANCE.loadouts[id].slice();
+  if (!(tries > 0)) return randomLoadout(id);
   // 2026-10-19：不总取最优的一套，而是在得分前一半的方案里随机挑一套
   var c = [];
   for (var i = 0; i < tries; i++) { var mv = randomLoadout(id); c.push({ mv: mv, v: loadoutScore(id, mv, mates) }); }
   c.sort(function (a, b) { return b.v - a.v; });
-  return c[Math.floor(Math.random() * Math.max(1, Math.ceil(c.length / 2)))].mv;
+  return c[Math.floor(RNG() * Math.max(1, Math.ceil(c.length / 2)))].mv;
 }
-// 隐藏强度值：由 5v5 模拟对战拟合得到（双方每局都随机配招），界面上不显示
-// 隐藏强度值（对胜负的贡献，logit 尺度）：由 12000 场 5v5 模拟对战拟合（2026-10-13，S1 第二期名单：叶子喵移出、方头蘑菇加入），界面上不显示
-// 预测胜率：P(A 胜 B) = 1 / (1 + e^-(ΣA − ΣB))
-var STRENGTH = {"dragon": 0.351, "leaf": 0.157, "gorgon": -0.195, "squid": -0.044, "wind": 0.023, "pluto": 0.221, "pede": -0.245, "tagore": -0.208, "hauris": -0.166, "faraday": -0.043, "moon": 0.023, "frost": -0.02, "wild": 0.02, "hephaestus": 0.046, "leigong": -0.289, "inkarm": -0.001, "barren": 0.217, "mush": 0.016, "kaleo": 0.079, "siren": 0.003, "bone": -0.159, "aegis": -0.167, "shroom": -0.002, "phantom": 0.382};
+// S2 完整名单的实战贡献（logit 尺度）。P(A胜B)=sigmoid(ΣA−ΣB)。
+// 全部30只均由2026-11-29的1000场5v5重新拟合，包含配对交叉验证与独立匹配检验。
+var STRENGTH = Object.assign({}, RANK_BALANCE.strength);
 var TEAM_BAND = 0.15;          // 阵容强度总和须接近平均水平（|Σ| ≤ 0.15，约等于对平均阵容 46%~54%）
 var MATCH_TOL = 0.04;          // 两套阵容的强度差上限：预测胜率 50% ± 1%
 var ALL_TEAMS = null;

@@ -1,0 +1,400 @@
+{
+  "method": "Ridge logistic P(left win)=sigmoid(intercept+sum(left strengths)-sum(right strengths)); draws=0.5. Paired side swaps stay in one 5-fold CV group. Uncertainty: approximate paired-cluster robust 95% intervals around regularized estimates.",
+  "games": 1000,
+  "pairs": 500,
+  "level": 100,
+  "roster": 30,
+  "seed": 20261129,
+  "ridge": 4.0,
+  "intercept": 0.0227,
+  "strength": {
+    "leaf": -0.04,
+    "gorgon": -0.01,
+    "squid": -0.01,
+    "wind": 0.08,
+    "pede": -0.108,
+    "tagore": -0.208,
+    "hauris": 0.29,
+    "faraday": -0.143,
+    "moon": 0.044,
+    "wild": -0.142,
+    "hephaestus": -0.002,
+    "leigong": -0.148,
+    "barren": 0.181,
+    "mush": -0.043,
+    "kaleo": -0.015,
+    "siren": -0.313,
+    "phantom": 0.374,
+    "shroom": -0.234,
+    "leafcat": 0.28,
+    "turkey": -0.016,
+    "glen": 0.332,
+    "barlow": -0.033,
+    "bali": 0.278,
+    "clementi": -0.123,
+    "fate": -0.244,
+    "odo": -0.6,
+    "leiming": 0.131,
+    "tiago": 0.284,
+    "leibniz": 0.537,
+    "firemouse": -0.38
+  },
+  "ranking": [
+    {
+      "id": "leibniz",
+      "strength": 0.537,
+      "approx95": [
+        0.313,
+        0.761
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.6108,
+      "oldStrength": 0
+    },
+    {
+      "id": "phantom",
+      "strength": 0.374,
+      "approx95": [
+        0.146,
+        0.601
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5979,
+      "oldStrength": 0.382
+    },
+    {
+      "id": "glen",
+      "strength": 0.332,
+      "approx95": [
+        0.112,
+        0.551
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5853,
+      "oldStrength": 0
+    },
+    {
+      "id": "hauris",
+      "strength": 0.29,
+      "approx95": [
+        0.065,
+        0.515
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5828,
+      "oldStrength": -0.166
+    },
+    {
+      "id": "tiago",
+      "strength": 0.284,
+      "approx95": [
+        0.062,
+        0.507
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5449,
+      "oldStrength": 0
+    },
+    {
+      "id": "leafcat",
+      "strength": 0.28,
+      "approx95": [
+        0.065,
+        0.495
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5648,
+      "oldStrength": 0
+    },
+    {
+      "id": "bali",
+      "strength": 0.278,
+      "approx95": [
+        0.043,
+        0.514
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5889,
+      "oldStrength": 0
+    },
+    {
+      "id": "barren",
+      "strength": 0.181,
+      "approx95": [
+        -0.043,
+        0.404
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5572,
+      "oldStrength": 0.217
+    },
+    {
+      "id": "leiming",
+      "strength": 0.131,
+      "approx95": [
+        -0.092,
+        0.353
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5254,
+      "oldStrength": 0
+    },
+    {
+      "id": "wind",
+      "strength": 0.08,
+      "approx95": [
+        -0.145,
+        0.304
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5045,
+      "oldStrength": 0.023
+    },
+    {
+      "id": "moon",
+      "strength": 0.044,
+      "approx95": [
+        -0.171,
+        0.26
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.509,
+      "oldStrength": 0.023
+    },
+    {
+      "id": "hephaestus",
+      "strength": -0.002,
+      "approx95": [
+        -0.238,
+        0.234
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.482,
+      "oldStrength": 0.046
+    },
+    {
+      "id": "gorgon",
+      "strength": -0.01,
+      "approx95": [
+        -0.22,
+        0.201
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.491,
+      "oldStrength": -0.195
+    },
+    {
+      "id": "squid",
+      "strength": -0.01,
+      "approx95": [
+        -0.221,
+        0.201
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.497,
+      "oldStrength": -0.044
+    },
+    {
+      "id": "kaleo",
+      "strength": -0.015,
+      "approx95": [
+        -0.224,
+        0.195
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4955,
+      "oldStrength": 0.079
+    },
+    {
+      "id": "turkey",
+      "strength": -0.016,
+      "approx95": [
+        -0.247,
+        0.216
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.497,
+      "oldStrength": 0
+    },
+    {
+      "id": "barlow",
+      "strength": -0.033,
+      "approx95": [
+        -0.254,
+        0.188
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4895,
+      "oldStrength": 0
+    },
+    {
+      "id": "leaf",
+      "strength": -0.04,
+      "approx95": [
+        -0.271,
+        0.19
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4775,
+      "oldStrength": 0.157
+    },
+    {
+      "id": "mush",
+      "strength": -0.043,
+      "approx95": [
+        -0.273,
+        0.187
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4985,
+      "oldStrength": 0.016
+    },
+    {
+      "id": "pede",
+      "strength": -0.108,
+      "approx95": [
+        -0.33,
+        0.114
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.494,
+      "oldStrength": -0.245
+    },
+    {
+      "id": "clementi",
+      "strength": -0.123,
+      "approx95": [
+        -0.34,
+        0.093
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4701,
+      "oldStrength": 0
+    },
+    {
+      "id": "wild",
+      "strength": -0.142,
+      "approx95": [
+        -0.382,
+        0.098
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4596,
+      "oldStrength": 0.02
+    },
+    {
+      "id": "faraday",
+      "strength": -0.143,
+      "approx95": [
+        -0.364,
+        0.077
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4656,
+      "oldStrength": -0.043
+    },
+    {
+      "id": "leigong",
+      "strength": -0.148,
+      "approx95": [
+        -0.368,
+        0.072
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4775,
+      "oldStrength": -0.289
+    },
+    {
+      "id": "tagore",
+      "strength": -0.208,
+      "approx95": [
+        -0.435,
+        0.02
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.4593,
+      "oldStrength": -0.208
+    },
+    {
+      "id": "shroom",
+      "strength": -0.234,
+      "approx95": [
+        -0.452,
+        -0.015
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4581,
+      "oldStrength": -0.002
+    },
+    {
+      "id": "fate",
+      "strength": -0.244,
+      "approx95": [
+        -0.475,
+        -0.013
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4476,
+      "oldStrength": 0
+    },
+    {
+      "id": "siren",
+      "strength": -0.313,
+      "approx95": [
+        -0.531,
+        -0.095
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4117,
+      "oldStrength": 0.003
+    },
+    {
+      "id": "firemouse",
+      "strength": -0.38,
+      "approx95": [
+        -0.602,
+        -0.158
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.3931,
+      "oldStrength": 0
+    },
+    {
+      "id": "odo",
+      "strength": -0.6,
+      "approx95": [
+        -0.841,
+        -0.358
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.3645,
+      "oldStrength": 0
+    }
+  ],
+  "oldModel": {
+    "brier": 0.24687,
+    "logLoss": 0.69543
+  },
+  "pairedCrossValidation": {
+    "brier": 0.22876,
+    "logLoss": 0.65683
+  },
+  "training": {
+    "brier": 0.21374,
+    "logLoss": 0.62403
+  },
+  "outcomes": {
+    "leftWin": 497,
+    "rightWin": 487,
+    "draw": 16
+  },
+  "averageTurns": 29.69,
+  "timeouts": 38,
+  "parryUses": 1148,
+  "parrySuccess": 562,
+  "switches": 4801,
+  "inputs": [
+    "reports/rank-balance-20261129/baseline-0.json",
+    "reports/rank-balance-20261129/baseline-1.json"
+  ]
+}

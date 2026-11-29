@@ -815,7 +815,16 @@
     var n = cb.dataset.amove;
     if (cb.checked) { if (m.moves.length >= 4) { cb.checked = false; flash('最多带 4 个技能，先取消一个'); return; } m.moves.push(n); }
     else m.moves.splice(m.moves.indexOf(n), 1);
+    var nodes = ['#bag-panel', '#bag-panel .bag-panel-body', '#bag-panel .mlist', '#bag-detail .bag-detail-body', '#store-detail .bag-detail-body'];
+    var positions = nodes.map(function (q) { var el = document.querySelector(q); return el ? { q: q, y: el.scrollTop } : null; }).filter(Boolean), y = HSVIEW.y();
     save(); renderTop();
+    function restore() {
+      var input = Array.prototype.find.call(document.querySelectorAll('input[data-amove]'), function (el) { return el.dataset.amove === n && el.getClientRects().length; });
+      if (input) input.focus({ preventScroll: true });
+      positions.forEach(function (p) { var el = document.querySelector(p.q); if (el) el.scrollTop = p.y; });
+      HSVIEW.to(0, y);
+    }
+    restore(); requestAnimationFrame(restore);
   }
   function onDetailClick(e) {
     var m = mon(ui.sel); if (!m) return;

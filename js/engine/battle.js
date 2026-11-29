@@ -215,7 +215,7 @@ function abilityLive(m, foe) {
   var ab = ability(m), t = m.fx.fieldT || 0, on, f = foe && !foe.fainted ? foe : null;
   var lowSelf = m.hp <= m.maxhp / 3;
   switch (ab) {
-    case '孤傲': var gh = m.fx.glenHits || { phys: 0, spec: 0 }; return '已累计受到 ' + (gh.phys + gh.spec) + '/3 次攻击（物攻' + gh.phys + '、特攻' + gh.spec + '），满3次提升较多类型对应的1级防御；连击技能每一击分别计算';
+    case '孤傲': var gh = m.fx.glenHits || { phys: 0, spec: 0 }; return '孤傲 ' + (gh.phys + gh.spec + (gh.self || 0)) + '/3层（受物攻' + gh.phys + '、特攻' + gh.spec + '，主动用技能' + (gh.self || 0) + '）；满3层按本轮受击类型提升防御，未受击则随机提升物防或特防；受到连击逐击计算，主动技能每次只叠1层';
     case '无常': return (abilObj(m).d || '') + ' ' + (abilObj(m).extra || '');
     case '旅行': return '每次被替换上场时，提升1级速度（首发上场不触发）';
     case '脚伤': return '脚底被瘴气浸透，陷入永久的流血状态，无法被解除';
@@ -1174,13 +1174,19 @@ function glenAttackEnd(S, evs) {
   var a = S.glenAttack; if (!a || !a.hit || a.counted || a.slot !== S.sides[a.side].active) return;
   a.counted = true;
   var m = act(S, a.side); if (m.fainted || m.hp <= 0 || ability(m) !== '孤傲') return;
+  glenStack(S, evs, a.side, a.cat === '物攻' ? 'phys' : 'spec');
+}
+function glenStack(S, evs, side, kind) {
+  var m = act(S, side); if (m.fainted || ability(m) !== '孤傲') return;
   var tally = m.fx.glenHits || (m.fx.glenHits = { phys: 0, spec: 0 });
-  tally[a.cat === '物攻' ? 'phys' : 'spec']++;
-  if (tally.phys + tally.spec >= 3) {
-    var stage = tally.phys > tally.spec ? { def: 1 } : { spd: 1 };
-    delete m.fx.glenHits; log(S, evs, nm(m) + '的「孤傲」发动了！', 'fxl'); changeStages(S, evs, a.side, stage);
+  tally[kind] = (tally[kind] || 0) + 1;
+  if (tally.phys + tally.spec + (tally.self || 0) >= 3) {
+    var physical = tally.phys + tally.spec ? tally.phys > tally.spec : RNG() < .5;
+    delete m.fx.glenHits;
+    log(S, evs, nm(m) + '的「孤傲」发动了！', 'fxl');
+    changeStages(S, evs, side, physical ? { def: 1 } : { spd: 1 });
   }
-  E(S, evs, 'stage', { side: a.side });
+  E(S, evs, 'stage', { side: side });
 }
 // total is the refreshed three-turn budget; subtract only damage already settled.
 function glenFracturePool(f) { return f ? f.total - Math.floor(f.total * f.elapsed / 3) : 0; }
@@ -1242,6 +1248,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   }
   S.curMove = i === 0 ? mv.name : null;
   E(S, evs, 'use', { side: i, move: mv.name, type: mt });
+  if (!extra) glenStack(S, evs, i, 'self');
   S.hqMv = mv.name; if (!extra) hqUse(me, mv.name);
   log(S, evs, nm(me) + (extra ? '额外发动了「' : '使用了「') + mv.name + '」！', 'use');
   var PR = !extra && S.parry && S.parry[j];   // 对方这回合在招架：至高之术化解主动攻击，心眼刀化解回合类效果（变化技能里写着「N回合」的）

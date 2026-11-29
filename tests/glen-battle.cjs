@@ -75,9 +75,9 @@ assert.deepEqual(copy(mon(S,1).fx.fracture),{total:56,elapsed:0});assert.equal(f
 // After two more ticks, carry exactly 19 forward; the stronger contribution starts a fresh three-turn schedule.
 end(S);end(S);assert.equal(C.glenFracturePool(mon(S,1).fx.fracture),19);
 mon(S).stats.def=203;mon(S).stats.spd=204;hit(S,'碎震裂踢');
-assert.deepEqual(copy(mon(S,1).fx.fracture),{total:80,elapsed:0});assert.equal(fractureChip(S).t,'碎震 26.67');
+assert.deepEqual(copy(mon(S,1).fx.fracture),{total:95,elapsed:0});assert.equal(fractureChip(S).t,'碎震 31.67');
 const resumed=copy(S);deltas=[];for(let i=0;i<3;i++){before=mon(S,1).hp;end(S);deltas.push(before-mon(S,1).hp);end(resumed);}
-assert.deepEqual(deltas,[26,27,27]);assert.deepEqual(copy(S),resumed);assert(!mon(S,1).fx.fracture);
+assert.deepEqual(deltas,[31,32,32]);assert.deepEqual(copy(S),resumed);assert(!mon(S,1).fx.fracture);
 // Even a zero new contribution refreshes only what remains, including legacy serialized state.
 S=battle();mon(S,1).fx.fracture={total:61,elapsed:2};mon(S).stats.def=1;mon(S).stats.spd=1;hit(S,'碎震裂踢');
 assert.deepEqual(copy(mon(S,1).fx.fracture),{total:21,elapsed:0});assert.equal(fractureChip(S).t,'碎震 7');

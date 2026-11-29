@@ -1,0 +1,608 @@
+{
+  "date": "2026-11-29",
+  "scope": "S2 ranked, 30 legal species, 5v5, LV100, full talents, no EV/nature/emblems/inscriptions/items, official 60-turn rules. Mirror each lineup pair; independent validation RNG seed.",
+  "total5v5": 4000,
+  "pilot": {
+    "games": 1000,
+    "tiagoTeamScore": 0.8548,
+    "parryUse": 2292,
+    "parrySuccess": 1866
+  },
+  "unrestrictedProbe": {
+    "games": 1000,
+    "pairs": 500,
+    "wins": 488,
+    "losses": 495,
+    "draws": 17,
+    "averageTurns": 29.803,
+    "meanStrengthGap": 0.03130799999999998,
+    "maxStrengthGap": 0.7370000000000001,
+    "sameLineupWinsBoth": 0.622,
+    "parryUses": 987,
+    "parrySuccess": 382
+  },
+  "calibration": {
+    "games": 1000,
+    "pairs": 500,
+    "wins": 497,
+    "losses": 487,
+    "draws": 16,
+    "averageTurns": 29.691,
+    "meanStrengthGap": 0.6158439999999986,
+    "maxStrengthGap": 2.34,
+    "sameLineupWinsBoth": 0.608,
+    "parryUses": 1148,
+    "parrySuccess": 562,
+    "crossValidation": {
+      "brier": 0.22876,
+      "logLoss": 0.65683
+    },
+    "oldModel": {
+      "brier": 0.24687,
+      "logLoss": 0.69543
+    }
+  },
+  "validation": {
+    "games": 1000,
+    "pairs": 500,
+    "wins": 478,
+    "losses": 503,
+    "draws": 19,
+    "averageTurns": 30.414,
+    "meanStrengthGap": 0.020052000000000007,
+    "maxStrengthGap": 0.04000000000000005,
+    "sameLineupWinsBoth": 0.59,
+    "parryUses": 1166,
+    "parrySuccess": 520
+  },
+  "interpretation": "Scores are regularized contributions to 5v5 team results, not isolated win rates or globally optimal move proofs. Legal four-move combinations were enumerated, candidates screened, and finalists tested against all other species; strongest searched sets are used. Approximate uncertainty is paired-cluster robust. Overall side win rate alone is not a balance proof; matching reduces estimated composition gaps and paired sweeps are also reported.",
+  "ranking": [
+    {
+      "id": "leibniz",
+      "strength": 0.537,
+      "approx95": [
+        0.313,
+        0.761
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.6108,
+      "oldStrength": 0,
+      "name": "莱布尼茨",
+      "loadout": [
+        "雷切",
+        "风雷滚滚",
+        "霹雳冲击",
+        "翔月极闪"
+      ]
+    },
+    {
+      "id": "phantom",
+      "strength": 0.374,
+      "approx95": [
+        0.146,
+        0.601
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5979,
+      "oldStrength": 0.382,
+      "name": "幻境叶果",
+      "loadout": [
+        "寄生之种",
+        "盛放",
+        "幻境汲取",
+        "生命榨取"
+      ]
+    },
+    {
+      "id": "glen",
+      "strength": 0.332,
+      "approx95": [
+        0.112,
+        0.551
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5853,
+      "oldStrength": 0,
+      "name": "莫格伦",
+      "loadout": [
+        "践踏",
+        "孤高之蹄",
+        "孤王之傲",
+        "碎震裂踢"
+      ]
+    },
+    {
+      "id": "hauris",
+      "strength": 0.29,
+      "approx95": [
+        0.065,
+        0.515
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5828,
+      "oldStrength": -0.166,
+      "name": "哈尔达蒙",
+      "loadout": [
+        "透明射线",
+        "灵光冲击",
+        "顿悟星盘",
+        "刹那灭杀"
+      ]
+    },
+    {
+      "id": "tiago",
+      "strength": 0.284,
+      "approx95": [
+        0.062,
+        0.507
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5449,
+      "oldStrength": 0,
+      "name": "蒂亚戈",
+      "loadout": [
+        "至高之术",
+        "心眼刀",
+        "压制弧光",
+        "迅捷刺击"
+      ]
+    },
+    {
+      "id": "leafcat",
+      "strength": 0.28,
+      "approx95": [
+        0.065,
+        0.495
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5648,
+      "oldStrength": 0,
+      "name": "叶子喵",
+      "loadout": [
+        "绿色幻境",
+        "种子炸弹",
+        "光之杖",
+        "闪光飞叶"
+      ]
+    },
+    {
+      "id": "bali",
+      "strength": 0.278,
+      "approx95": [
+        0.043,
+        0.514
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5889,
+      "oldStrength": 0,
+      "name": "巴利海雅",
+      "loadout": [
+        "原力光线",
+        "原力吸收",
+        "透明射线",
+        "凝神"
+      ]
+    },
+    {
+      "id": "barren",
+      "strength": 0.181,
+      "approx95": [
+        -0.043,
+        0.404
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.5572,
+      "oldStrength": 0.217,
+      "name": "荒芜",
+      "loadout": [
+        "绿色射线",
+        "荒芜之触",
+        "寄生之种",
+        "枯萎之壤"
+      ]
+    },
+    {
+      "id": "leiming",
+      "strength": 0.131,
+      "approx95": [
+        -0.092,
+        0.353
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5254,
+      "oldStrength": 0,
+      "name": "光霆主",
+      "loadout": [
+        "旋转冲撞",
+        "光辉蚀迹",
+        "雷暴",
+        "断觉霆闪"
+      ]
+    },
+    {
+      "id": "wind",
+      "strength": 0.08,
+      "approx95": [
+        -0.145,
+        0.304
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.5045,
+      "oldStrength": 0.023,
+      "name": "六尾风王",
+      "loadout": [
+        "加速",
+        "飞旋一击",
+        "木叶刺",
+        "木叶飓风"
+      ]
+    },
+    {
+      "id": "moon",
+      "strength": 0.044,
+      "approx95": [
+        -0.171,
+        0.26
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.509,
+      "oldStrength": 0.023,
+      "name": "朔望月灵",
+      "loadout": [
+        "月银之刃",
+        "月神降临",
+        "月之暗面",
+        "刺目"
+      ]
+    },
+    {
+      "id": "hephaestus",
+      "strength": -0.002,
+      "approx95": [
+        -0.238,
+        0.234
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.482,
+      "oldStrength": 0.046,
+      "name": "赫菲斯托",
+      "loadout": [
+        "狂乱斩击",
+        "火焰能量",
+        "驭火之力",
+        "火山突堑"
+      ]
+    },
+    {
+      "id": "gorgon",
+      "strength": -0.01,
+      "approx95": [
+        -0.22,
+        0.201
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.491,
+      "oldStrength": -0.195,
+      "name": "戈耳贡",
+      "loadout": [
+        "极速射线",
+        "凝视",
+        "灭生之潮",
+        "创生之潮"
+      ]
+    },
+    {
+      "id": "squid",
+      "strength": -0.01,
+      "approx95": [
+        -0.221,
+        0.201
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.497,
+      "oldStrength": -0.044,
+      "name": "水臂领主",
+      "loadout": [
+        "水枪",
+        "螺旋水弹",
+        "溺毙",
+        "混沌海流"
+      ]
+    },
+    {
+      "id": "kaleo",
+      "strength": -0.015,
+      "approx95": [
+        -0.224,
+        0.195
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4955,
+      "oldStrength": 0.079,
+      "name": "卡莱奥丹",
+      "loadout": [
+        "千针叶",
+        "进食",
+        "千叶斩",
+        "盛宴"
+      ]
+    },
+    {
+      "id": "turkey",
+      "strength": -0.016,
+      "approx95": [
+        -0.247,
+        0.216
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.497,
+      "oldStrength": 0,
+      "name": "冲锋火鸡",
+      "loadout": [
+        "火之刃",
+        "火鸡冲锋",
+        "米饭香",
+        "非凡连击"
+      ]
+    },
+    {
+      "id": "barlow",
+      "strength": -0.033,
+      "approx95": [
+        -0.254,
+        0.188
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4895,
+      "oldStrength": 0,
+      "name": "巴洛霍尔",
+      "loadout": [
+        "纯净护盾",
+        "切裂",
+        "能量弹",
+        "纯化"
+      ]
+    },
+    {
+      "id": "leaf",
+      "strength": -0.04,
+      "approx95": [
+        -0.271,
+        0.19
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4775,
+      "oldStrength": 0.157,
+      "name": "叶粒之果",
+      "loadout": [
+        "猛冲击",
+        "光合作用",
+        "飞叶风暴",
+        "超级吸取"
+      ]
+    },
+    {
+      "id": "mush",
+      "strength": -0.043,
+      "approx95": [
+        -0.273,
+        0.187
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4985,
+      "oldStrength": 0.016,
+      "name": "玛西露姆",
+      "loadout": [
+        "催眠孢子",
+        "毒雾",
+        "寄生之种",
+        "渗透孢子"
+      ]
+    },
+    {
+      "id": "pede",
+      "strength": -0.108,
+      "approx95": [
+        -0.33,
+        0.114
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.494,
+      "oldStrength": -0.245,
+      "name": "坎克托斯",
+      "loadout": [
+        "水打击",
+        "巨刃",
+        "狂涛疾刃",
+        "水纹震击"
+      ]
+    },
+    {
+      "id": "clementi",
+      "strength": -0.123,
+      "approx95": [
+        -0.34,
+        0.093
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4701,
+      "oldStrength": 0,
+      "name": "克莱门蒂",
+      "loadout": [
+        "耀目之曲",
+        "火焰车",
+        "眩惑之律",
+        "音焚烬灭"
+      ]
+    },
+    {
+      "id": "wild",
+      "strength": -0.142,
+      "approx95": [
+        -0.382,
+        0.098
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4596,
+      "oldStrength": 0.02,
+      "name": "亚贝拉赫",
+      "loadout": [
+        "秘术冲击",
+        "神秘之力",
+        "起源暴风",
+        "天罚"
+      ]
+    },
+    {
+      "id": "faraday",
+      "strength": -0.143,
+      "approx95": [
+        -0.364,
+        0.077
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4656,
+      "oldStrength": -0.043,
+      "name": "炽雷天使",
+      "loadout": [
+        "电浆炮",
+        "闪电烙印",
+        "电磁感应",
+        "闪电漩涡"
+      ]
+    },
+    {
+      "id": "leigong",
+      "strength": -0.148,
+      "approx95": [
+        -0.368,
+        0.072
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4775,
+      "oldStrength": -0.289,
+      "name": "雷公",
+      "loadout": [
+        "雷切",
+        "雷光之锤",
+        "电闪光",
+        "雷击"
+      ]
+    },
+    {
+      "id": "tagore",
+      "strength": -0.208,
+      "approx95": [
+        -0.435,
+        0.02
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.4593,
+      "oldStrength": -0.208,
+      "name": "泰戈尔",
+      "loadout": [
+        "修竹拳",
+        "若水拳",
+        "普通拳",
+        "元神崩坏"
+      ]
+    },
+    {
+      "id": "shroom",
+      "strength": -0.234,
+      "approx95": [
+        -0.452,
+        -0.015
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4581,
+      "oldStrength": -0.002,
+      "name": "涅槃方头",
+      "loadout": [
+        "回转之焰",
+        "烈焰冲锋",
+        "凝神",
+        "淬命之焰"
+      ]
+    },
+    {
+      "id": "fate",
+      "strength": -0.244,
+      "approx95": [
+        -0.475,
+        -0.013
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4476,
+      "oldStrength": 0,
+      "name": "查士丁尼",
+      "loadout": [
+        "厄运眷顾",
+        "幸运垂降",
+        "无常命运",
+        "烬燃命运"
+      ]
+    },
+    {
+      "id": "siren",
+      "strength": -0.313,
+      "approx95": [
+        -0.531,
+        -0.095
+      ],
+      "appearances": 334,
+      "teamScoreRate": 0.4117,
+      "oldStrength": 0.003,
+      "name": "塞壬",
+      "loadout": [
+        "水风暴",
+        "海妖之歌",
+        "唤潮之佑",
+        "吸水"
+      ]
+    },
+    {
+      "id": "firemouse",
+      "strength": -0.38,
+      "approx95": [
+        -0.602,
+        -0.158
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.3931,
+      "oldStrength": 0,
+      "name": "费尔茅斯",
+      "loadout": [
+        "爆燃炸弹",
+        "烈焰云",
+        "硬化利爪",
+        "岩洞藏匿"
+      ]
+    },
+    {
+      "id": "odo",
+      "strength": -0.6,
+      "approx95": [
+        -0.841,
+        -0.358
+      ],
+      "appearances": 332,
+      "teamScoreRate": 0.3645,
+      "oldStrength": 0,
+      "name": "奥多亚克",
+      "loadout": [
+        "祈雨",
+        "水打击",
+        "钢铁冲击",
+        "全弹发射"
+      ]
+    }
+  ],
+  "reproduce": [
+    "node tools/simulate-rank.cjs --mode check",
+    "node tools/simulate-rank.cjs --mode search --rounds 1 --loadouts reports/rank-balance-20261129/loadouts-before-counterplay.json --out /tmp/reproduced-loadouts.json",
+    "node tools/simulate-rank.cjs --games 1000 --seed 20261129 --loadouts reports/rank-balance-20261129/loadouts.json --out /tmp/baseline.json",
+    "python3 tools/fit-rank.py /tmp/baseline.json --out /tmp/fit.json",
+    "node tools/simulate-rank.cjs --games 1000 --seed 20261130 --loadouts reports/rank-balance-20261129/loadouts.json --weights /tmp/fit.json --out /tmp/validation.json"
+  ]
+}
