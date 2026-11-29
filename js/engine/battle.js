@@ -273,7 +273,7 @@ function chipsOf(m, foe, S) {
   }
   if (m.fx.stoneMark) c.push({ t: '破石印记', k: 'st', h: '破石印记', d: '受到破石之蹄时，其威力翻倍；不消耗印记，换下场后消失' });
   if (m.fx.fracture) {
-    var fracture = m.fx.fracture, average = Math.round(fracture.total / 3 * 100) / 100;
+    var fracture = m.fx.fracture, average = Math.floor(fracture.total / 3);
     c.push({ t: '碎震 ' + average, k: 'st', h: '碎震', d: '每回合末均摊' + average + '点固定伤害，剩余' + (3 - fracture.elapsed) + '回合；剩余伤害池' + glenFracturePool(fracture) + '点，整数结算余数在后续回合补齐' });
   }
   if (m.fx.prideShield) c.push({ t: '孤王之傲 ' + m.fx.prideShield.hp, k: 'fx', h: '孤王之傲', d: '吸收接下来受到的' + m.fx.prideShield.hp + '点伤害' });

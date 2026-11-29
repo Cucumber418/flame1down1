@@ -61,3 +61,48 @@
  .xmas-play .shop-product-icon { width:35px; height:35px; }
  .xmas-play .xmas-pages .btn { padding:4px 7px; font-size:11px; }
 }
+
+/* 高地结算单独使用内容高度，避免继承挑战页的固定大面板。 */
+#highland-result { z-index: 1450; }
+.soc-dlg > .xmas-highland-result { width: min(680px, 100%); max-width: 680px; height: auto; max-height: var(--dialog-height); padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.hl-result-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hl-result-header small { color: var(--pencil); font-size: 12px; }
+.hl-result-header h2 { margin-top: 5px; font-size: 30px; }
+.hl-result-header .btn { flex: 0 0 auto; padding: 3px 10px; font-size: 20px; }
+.hl-result-body { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 1px; }
+.hl-result-summary { display: grid; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 16px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; }
+.hl-result-portrait { width: 100%; height: 145px; min-width: 0; margin: 0; display: grid; place-items: center; overflow: hidden; }
+.hl-result-portrait img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.hl-result-score { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.hl-result-state { font-size: 11px; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 99px; color: var(--pencil); background: var(--paper-2); }
+.settled .hl-result-state { background: #edf3e7; color: #477142; border-color: #b3c5a5; }
+.hl-result-label { font-size: 13px; color: var(--pencil); }
+.hl-result-score > strong { display: block; max-width: 100%; font: 700 40px/1.1 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hl-result-score > strong.hl-result-retry { font-size: 23px; line-height: 1.35; }
+.hl-result-score p { margin: 0; color: var(--pencil); font-size: 12px; line-height: 1.5; }
+.hl-result-rewards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+.hl-result-reward { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 9px; }
+.hl-result-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; }
+.hl-result-icon .it-ic { width: 100%; height: 100%; object-fit: contain; }
+.hl-result-reward > span:last-child { min-width: 0; display: grid; gap: 3px; }
+.hl-result-reward small { font-size: 12px; color: var(--pencil); }
+.hl-result-reward b { font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hl-result-note, .hl-result-empty { margin: 0; font-size: 12px; color: var(--pencil); line-height: 1.5; }
+.hl-result-empty { padding: 12px; border: 1px dashed var(--rule); border-radius: 9px; background: var(--paper); }
+.hl-result-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--rule); padding-top: 12px; }
+.hl-result-remaining { display: grid; gap: 3px; margin: 0; font-size: 12px; color: var(--pencil); }
+.hl-result-remaining b { color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.hl-result-footer .btn { font-size: 13px; padding: 7px 16px; }
+@media (max-width: 600px) {
+ .soc-dlg > .xmas-highland-result { padding: 13px; gap: 11px; }
+ .hl-result-header h2 { font-size: 26px; }.hl-result-summary { padding: 10px; gap: 10px; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); }
+ .hl-result-portrait { height: 120px; }.hl-result-score > strong { font-size: 33px; }.hl-result-score > strong.hl-result-retry { font-size: 20px; }
+ .hl-result-rewards { gap: 6px; }.hl-result-reward { padding: 8px 4px; flex-direction: column; text-align: center; gap: 5px; }.hl-result-reward small { font-size: 11px; }.hl-result-reward b { font-size: 16px; }
+}
+@media (max-height: 520px) {
+ .soc-dlg > .xmas-highland-result { padding: 11px 14px; gap: 8px; }
+ .hl-result-header h2 { font-size: 25px; margin-top: 2px; }.hl-result-body { gap: 7px; }.hl-result-header small { font-size: 11px; }
+ .hl-result-summary { padding: 7px 12px; grid-template-columns: minmax(0, 17%) minmax(0, 1fr); gap: 12px; }.hl-result-portrait { height: 86px; }.hl-result-score { gap: 4px; }.hl-result-score > strong { font-size: 30px; }.hl-result-score > strong.hl-result-retry { font-size: 21px; }
+ .hl-result-reward { padding: 6px 9px; }.hl-result-reward b { font-size: 16px; }.hl-result-icon { width: 27px; height: 27px; flex-basis: 27px; }
+ .hl-result-footer { padding-top: 7px; }.hl-result-footer .btn { padding: 5px 13px; }
+}

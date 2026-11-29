@@ -12,7 +12,7 @@ body.battle-active #battle {
   padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   display: grid; grid-template-areas: "plates" "field" "console";
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: calc(118px * var(--battle-type-scale)) minmax(0, 1fr) minmax(232px, 32%);
+  grid-template-rows: calc(100px * var(--battle-type-scale)) minmax(0, 1fr) minmax(232px, 32%);
   gap: 8px; overflow: hidden;
   background-color: var(--paper);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
@@ -23,7 +23,7 @@ body.battle-active #battle .plates {
   grid-area: plates; display: grid; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
   gap: 6px; margin: 0; align-items: stretch;
 }
-body.battle-active #battle .plate { padding: 6px 8px; gap: 3px; border-radius: 11px; grid-template-rows: minmax(0, 1fr) 10px 17px 22px; }
+body.battle-active #battle .plate { padding: 6px 8px; gap: 3px; border-radius: 11px; grid-template-rows: minmax(0, 1fr) 10px 17px; }
 body.battle-active #battle .plate .tape { display: none; }
 body.battle-active #battle .plate .row1 { min-width: 0; gap: 3px 5px; align-content: start; }
 body.battle-active #battle .plate .pn { flex: 1 0 100%; font-size: calc(21px * var(--battle-type-scale)); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -34,10 +34,28 @@ body.battle-active #battle .plate .hpbar { height: 10px; }
 body.battle-active #battle .hprow { gap: 3px; font-size: calc(11px * var(--battle-type-scale)); white-space: nowrap; }
 body.battle-active #battle .pips { gap: 3px; }
 body.battle-active #battle .pips span { width: 8px; height: 8px; border-width: 1px; }
-body.battle-active #battle .chips { flex-wrap: nowrap; gap: 4px; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-body.battle-active #battle .chips .chip { flex: 0 0 auto; align-self: start; white-space: nowrap; }
-body.battle-active #battle .chips .chip[role="button"] { cursor: pointer; }
-/* 浮层挂在 body，避开状态栏的滚动裁切，保留原悬浮提示的深色样式。 */
+/* 状态分属战场两侧，自动换行，无需横向翻动。 */
+#battle .field-effects { position: absolute; inset: 8px 8px auto; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; pointer-events: none; }
+#battle .field-status { display: flex; align-content: start; flex-wrap: wrap; gap: 6px; min-width: 0; }
+#battle .field-status.opponent { justify-content: flex-end; }
+#battle .status-icon { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: var(--status-width, 34px); height: 34px; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 9px; background: rgba(255, 253, 245, .94); color: var(--ink); box-shadow: 0 2px 3px #0002; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+#battle .status-icon.st, #battle .status-icon.bad, #battle .status-icon.down { border-color: #b65c58; background: #fff0ed; }
+#battle .status-icon.up { border-color: var(--blue); background: #edf6fc; }
+#battle .status-icon.ab { border-style: dashed; }
+#battle .status-icon.on { border-color: var(--red); }
+#battle .status-icon:hover, #battle .status-icon[aria-expanded="true"] { background: var(--tape); border-color: var(--ink); }
+#battle .status-icon:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#battle .status-emoji { font-size: 22px; line-height: 1; }
+#battle .status-count { position: absolute; right: 0; bottom: -2px; min-width: 14px; padding: 1px 3px; border: 1px solid var(--paper-2); border-radius: 5px; background: var(--ink); color: white; font: 700 10px/1.1 var(--f-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#battle .status-icon.up .status-count { background: var(--blue); }
+#battle .status-icon.down .status-count, #battle .status-icon.st .status-count { background: var(--red); }
+#battle .status-icon .tip { display: none !important; }
+#battle .banner { z-index: 5; }
+body.battle-short #battle .field-effects { inset: 6px 6px auto; gap: 14px; }
+body.battle-short #battle .field-status { gap: 5px; }
+body.battle-short #battle .status-icon { width: var(--status-width, 29px); height: 29px; border-radius: 7px; }
+body.battle-short #battle .status-emoji { font-size: 19px; }
+/* 浮层挂在 body，保留原有深色说明样式。 */
 body.battle-active #battle .plate .tip { display: none !important; }
 .battle-effect-popover { position: fixed; z-index: 1200; width: max-content; max-width: min(280px, calc(100vw - 16px)); border-radius: 10px; background: var(--ink); color: #fff; box-shadow: 3px 3px 0 var(--red); font-size: 12.5px; line-height: 1.55; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
 .battle-effect-content { padding: 9px 11px; max-height: inherit; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -87,7 +105,7 @@ body.battle-active #battle .endcard .btn { padding: 6px 10px; }
 body.battle-active.battle-wide #battle {
   grid-template-areas: "plates console" "field console";
   grid-template-columns: minmax(0, 1fr) minmax(300px, 37%);
-  grid-template-rows: calc(128px * var(--battle-type-scale)) minmax(0, 1fr);
+  grid-template-rows: calc(108px * var(--battle-type-scale)) minmax(0, 1fr);
 }
 body.battle-active.battle-wide #battle .plate { padding: 8px 10px; }
 body.battle-active.battle-wide #battle .cmd { flex: 1 1 0; }
@@ -99,10 +117,10 @@ body.battle-active.battle-wide #battle .mv .md { -webkit-line-clamp: 3; }
 /* 矮画面不把技能压到战场下面：保持左右布局，详细说明和记录按需打开。 */
 body.battle-active.battle-short #battle { gap: 5px; grid-template-rows: calc(100px * var(--battle-type-scale)) minmax(0, 1fr) 224px; padding: 5px; }
 body.battle-active.battle-short.battle-wide #battle {
-  grid-template-rows: calc(105px * var(--battle-type-scale)) minmax(0, 1fr);
+  grid-template-rows: calc(90px * var(--battle-type-scale)) minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) minmax(300px, 41%);
 }
-body.battle-active.battle-short #battle .plate { padding: 5px 6px; grid-template-rows: minmax(0, 1fr) 8px 15px 19px; }
+body.battle-active.battle-short #battle .plate { padding: 5px 6px; grid-template-rows: minmax(0, 1fr) 8px 15px; }
 body.battle-active.battle-short #battle .plate .pn { font-size: calc(18px * var(--battle-type-scale)); }
 body.battle-active.battle-short #battle .plate .hpbar { height: 8px; }
 body.battle-active.battle-short #battle .plate .abil { font-size: calc(9px * var(--battle-type-scale)); }
@@ -180,7 +198,7 @@ body.battle-active.battle-touch #battle .mv .md { display: block; -webkit-line-c
 body.battle-active.battle-touch #battle .mv .mn { line-height: 1.1; }
 body.battle-active.battle-touch #battle .mv .t2 { flex: 0 0 auto; }
 body.battle-active.battle-touch:not(.battle-wide):not(.battle-desktop) #battle { grid-template-rows: calc(100px * var(--battle-type-scale)) minmax(0, 1fr) minmax(300px, 43%); }
-body.battle-active.battle-touch:not(.battle-wide):not(.battle-desktop) #battle .plate { padding: 5px 6px; grid-template-rows: minmax(0, 1fr) 8px 15px 18px; }
+body.battle-active.battle-touch:not(.battle-wide):not(.battle-desktop) #battle .plate { padding: 5px 6px; grid-template-rows: minmax(0, 1fr) 8px 15px; }
 body.battle-active.battle-touch:not(.battle-wide):not(.battle-desktop) #battle .plate .pn { font-size: calc(18px * var(--battle-type-scale)); }
 
 body.battle-active #battle .battle-round { display: flex; flex-direction: column; align-items: center; }
@@ -191,7 +209,7 @@ body.battle-active.battle-desktop #battle {
   max-width: var(--page-width); margin-inline: auto;
   grid-template-areas: "plates" "field" "console";
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 112px minmax(0, 1fr) clamp(170px, 30vh, 270px);
+  grid-template-rows: 100px minmax(0, 1fr) clamp(170px, 30vh, 270px);
   padding: 8px var(--page-gutter); gap: 8px;
 }
 body.battle-active.battle-desktop #battle .plates {

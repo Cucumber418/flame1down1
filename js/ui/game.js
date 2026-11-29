@@ -4181,7 +4181,7 @@
     if (st.err) { toast(st.err); return; }
     var S = newBattle(st.p, st.a); Object.keys(st.S).forEach(function (k) { S[k] = st.S[k]; }); S.noLimit = true; S.items = invCopy(); S.story = { foe: st.opt.foe, diff: st.opt.diff, back: '格伦高地' };
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle(); $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    HSBATTLE.start({ S: S, p: st.p, a: st.a, foe: st.opt.foe, bg: BG.hl_highland, bgm: st.opt.bgm, back: '格伦高地', onItem: useInv, onEnd: function (res, seen, downs, quit, endS) {
+    HSBATTLE.start({ rewardPanel: false, S: S, p: st.p, a: st.a, foe: st.opt.foe, bg: BG.hl_highland, bgm: st.opt.bgm, back: '格伦高地', onItem: useInv, onEnd: function (res, seen, downs, quit, endS) {
       finish(mode.end(acc, st.ctx, { res: res, quit: quit, S: endS || S }, { now: Date.now() }));
     } });
   }
@@ -4620,12 +4620,12 @@
     if (!window.HSBATTLE || HSBATTLE._rew) return;
     var start0 = HSBATTLE.start;
     HSBATTLE.start = function (opt) {
-      var end0 = opt.onEnd;
+      var end0 = opt.onEnd, customReward = opt.rewardPanel === false;
       REW.exp0 = acc ? (acc.exp || 0) : 0;   // 2026-10-27：开战时的经验背包，结算时算这一场加了多少
       opt.onEnd = function () {
-        REW = { collect: true, capture: true, lines: [], gains: [], res: arguments[0], exp0: REW.exp0 };
+        REW = { collect: !customReward, capture: !customReward, lines: [], gains: [], res: arguments[0], exp0: REW.exp0 };
         try { return end0 && end0.apply(this, arguments); }
-        finally { REW.collect = false; setTimeout(rewShow, 0); }   // 等同一轮里排队的提示（如新称号）也收进来，马上弹出
+        finally { REW.collect = false; if (!customReward) setTimeout(rewShow, 0); }   // 等同一轮里排队的提示（如新称号）也收进来，马上弹出
       };
       return start0(opt);
     };
@@ -4673,7 +4673,7 @@
    * 做法：每次点击之后对比道具数量，有增加的就弹出来（同时列出这次一起得到的能量、经验背包）。战斗中 / 战斗结算面板开着时不弹（战斗面板已经会列出来） */
   var IG = { snap: null, acc: null };
   function igSnap() { return { it: Object.assign({}, acc.items || {}), en: acc.energy || 0, ex: acc.exp || 0 }; }
-  function igBusy() { return ex.fighting || ($('battle') && !$('battle').hidden) || !!$('rew-dlg') || !!$('ig-dlg') || document.body.classList.contains('story-fight'); }
+  function igBusy() { return ex.fighting || ($('battle') && !$('battle').hidden) || !!$('rew-dlg') || !!$('highland-result') || !!$('ig-dlg') || document.body.classList.contains('story-fight'); }
   function igCheck() {
     if (!ready()) { IG.snap = null; return; }
     if (!IG.snap || IG.acc !== acc) { IG.snap = igSnap(); IG.acc = acc; return; }
@@ -6128,7 +6128,7 @@
       stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
       if (ui.pre) ui.pre(); else $('pg-explore').hidden = true;
       $('pg-arena').hidden = false;
-      window.HSBATTLE.start({ S: r.S, seq: r.seq || 0, resume: !!r.resume, remote: CLOUD.pve, foe: o.foe, diff: o.diff, bgm: o.bgm || null, bgmAt: o.bgmAt || null, back: ui.back || null, bg: ui.bg || null, corrupt: !!ui.corrupt, cuts: ui.cuts || null, stars: ui.stars || null, preEvs: r.pre || null, env: ui.env || null, wild: r.S.wild || null, onItem: useInv,
+      window.HSBATTLE.start({ rewardPanel: kind !== 'highland', S: r.S, seq: r.seq || 0, resume: !!r.resume, remote: CLOUD.pve, foe: o.foe, diff: o.diff, bgm: o.bgm || null, bgmAt: o.bgmAt || null, back: ui.back || null, bg: ui.bg || null, corrupt: !!ui.corrupt, cuts: ui.cuts || null, stars: ui.stars || null, preEvs: r.pre || null, env: ui.env || null, wild: r.S.wild || null, onItem: useInv,
         onSrvEnd: function (e) { endE = e; if (e && e.acc) adoptAcc(e.acc); },
         onEnd: function (res, seen, downs, quit, endS) {
           var e = endE || (endS && endS.srvEnd) || null;

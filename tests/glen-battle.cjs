@@ -64,18 +64,18 @@ S=battle();expected=Math.floor(C.glenDefense(mon(S))*.15);hit(S,'碎震裂踢');
 S=battle();mon(S).stats.def=203;mon(S).stats.spd=204;hit(S,'碎震裂踢');assert.equal(mon(S,1).fx.fracture.total,61);let deltas=[];for(let i=0;i<3;i++){before=mon(S,1).hp;end(S);deltas.push(before-mon(S,1).hp);}assert.deepEqual(deltas,[20,20,21]);
 const fractureChip=S=>C.snap(S).sides[1].chips.find(c=>c.h==='碎震');
 S=battle();mon(S).stats.def=203;mon(S).stats.spd=204;hit(S,'碎震裂踢');
-assert.equal(fractureChip(S).t,'碎震 20.33');assert(fractureChip(S).d.includes('剩余伤害池61点'));
-hit(S,'碎震裂踢');assert.equal(mon(S,1).fx.fracture.total,122);assert.equal(fractureChip(S).t,'碎震 40.67');
+assert.equal(fractureChip(S).t,'碎震 20');assert(fractureChip(S).d.includes('剩余伤害池61点'));
+hit(S,'碎震裂踢');assert.equal(mon(S,1).fx.fracture.total,122);assert.equal(fractureChip(S).t,'碎震 40');
 before=mon(S,1).hp;for(let i=0;i<3;i++)end(S);assert.equal(before-mon(S,1).hp,122);assert(!mon(S,1).fx.fracture);
 // One elapsed tick leaves 41 of 61; a weaker new hit adds 15, rather than restoring or replacing damage.
 S=battle();mon(S).stats.def=203;mon(S).stats.spd=204;hit(S,'碎震裂踢');end(S);
-assert.equal(C.glenFracturePool(mon(S,1).fx.fracture),41);assert.equal(fractureChip(S).t,'碎震 20.33');assert(fractureChip(S).d.includes('剩余2回合'));
+assert.equal(C.glenFracturePool(mon(S,1).fx.fracture),41);assert.equal(fractureChip(S).t,'碎震 20');assert(fractureChip(S).d.includes('剩余2回合'));
 mon(S).stats.def=50;mon(S).stats.spd=50;hit(S,'碎震裂踢');
-assert.deepEqual(copy(mon(S,1).fx.fracture),{total:56,elapsed:0});assert.equal(fractureChip(S).t,'碎震 18.67');
+assert.deepEqual(copy(mon(S,1).fx.fracture),{total:56,elapsed:0});assert.equal(fractureChip(S).t,'碎震 18');
 // After two more ticks, carry exactly 19 forward; the stronger contribution starts a fresh three-turn schedule.
 end(S);end(S);assert.equal(C.glenFracturePool(mon(S,1).fx.fracture),19);
 mon(S).stats.def=203;mon(S).stats.spd=204;hit(S,'碎震裂踢');
-assert.deepEqual(copy(mon(S,1).fx.fracture),{total:95,elapsed:0});assert.equal(fractureChip(S).t,'碎震 31.67');
+assert.deepEqual(copy(mon(S,1).fx.fracture),{total:95,elapsed:0});assert.equal(fractureChip(S).t,'碎震 31');
 const resumed=copy(S);deltas=[];for(let i=0;i<3;i++){before=mon(S,1).hp;end(S);deltas.push(before-mon(S,1).hp);end(resumed);}
 assert.deepEqual(deltas,[31,32,32]);assert.deepEqual(copy(S),resumed);assert(!mon(S,1).fx.fracture);
 // Even a zero new contribution refreshes only what remains, including legacy serialized state.

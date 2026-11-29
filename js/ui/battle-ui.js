@@ -906,6 +906,53 @@
   function fxMiss(e) { if (!HSFX.on()) return; var p = fxPos(V(e.side)); if (p) fxSpawn('aura', '💨', p.x + 30, p.y, null, 700); }
   function flipSnap(sn) { return PV && sn ? { turn: sn.turn, sides: [sn.sides[1], sn.sides[0]] } : sn; }
   function hpClass(h, m) { var r = h / m; return r > 0.5 ? '' : r > 0.2 ? 'mid' : 'low'; }
+  // 状态只在战场顶部展示；保留按钮节点，让点开的说明随回合更新。
+  var STATUS_EMOJI = {
+    物攻: '💪', 特攻: '✨', 物防: '🛡️', 特防: '🔰', 速度: '💨', 命中: '🎯', 闪避: '👣',
+    烧伤: '🔥', 冻伤: '🧊', 冰冻: '❄️', 中毒: '☠️', 麻痹: '⚡', 睡眠: '💤', 混乱: '💫',
+    害怕: '😨', 失明: '🙈', 石化: '🗿', 疲惫: '😮‍💨', 流血: '🩸', 寄生: '🌱', 溺水: '🫧',
+    幸运: '🍀', 厄运: '🕸️', 命运: '🎲', 无常命运: '🎲', 破石印记: '🪨', 碎震: '💢',
+    孤王之傲: '🛡️', 高地之王: '🏔️', 护盾: '🛡️', 免疫下次攻击: '🪽', 不灭之躯: '❤️‍🔥',
+    解析: '🔎', 侵扰: '📡', 蚀迹: '🔆', 烙印: '⚡', 引雷: '🌩️', 下次必中: '🎯',
+    熔化: '🫠', 异色: '🌈', 星星魔法: '⭐', 残月之痕: '🌘', 闪光: '🔆', 被听穿: '👂',
+    瘴气: '☁️', 瘴毒傀儡: '🎭', 凋零之蚀: '🥀', 爆燃蓄力: '🔥', 协奏: '🎶',
+    潜水蓄力: '🤿', 斑斓之姿: '🌈', 本源之姿: '🌐', 月升: '🌙', 月蚀: '🌑', 光影之月: '🌗',
+    必中必暴: '💥', 下次暴击: '💥', 招架: '⚔️', 免疫异常: '💊', 风王结界: '🌪️',
+    耀音律: '🔆', 灼音律: '🔥', 惑音律: '🎵', 全弹搭载: '🚀', 强效外壳: '🛡️',
+    烙印冷却: '⏳', 蚀迹冷却: '⏳', '雷明·电': '⚡', '雷明·光': '🔆', 闪电云: '🌩️',
+    逆鳞: '🐉', 恒压: '🌀', 绿色幻境: '🌿', 光滑皮肤: '💧', 无法切换: '🔒', 先制: '⏩',
+    祈雨: '🌧️', 三相归元: '🔺', 收魂: '👻', 虚空化: '🫥', 电磁感应: '🧲', 闪电漩涡: '🌩️',
+    风雷滚滚: '🌪️', 反击风暴: '⚔️', 被招架: '⚔️', 禁用变化: '🚫', 引爆: '💣', 月之暗面: '🌑',
+    冰雹: '🌨️', 禁止强化: '🚫', 万灵封印: '🔐', 流火: '☄️', 静谧水域: '💧',
+    物伤减半: '🛡️', 特伤减半: '🔰', 纯净护盾: '🛡️', 纯净领域: '🕊️', 黑雾潮汐: '🌫️',
+    易伤: '💔', 伤害: '📉', 孢子沼泽: '🍄', 白雾: '🌫️', 丛林法则: '🌳', 海妖之歌: '🎵',
+    减伤: '🛡️', 必定暴击: '💥', 寂灭幽映: '👤', 坚不可摧: '🏰', 磁暴反冲: '🧲',
+    谛听: '👂', 灵耳谛听: '👂', 禁疗: '🚫', '？？？': '❔'
+  };
+  function fieldStatuses(box, chips) {
+    var old = Array.from(box.children);
+    chips.forEach(function (c, n) {
+      var name = c.t.replace(/(?:\s*[+−-]?\d|\s*×|\s+·).*$/, ''), key = c.k + '|' + name + '|' + n;
+      var node = old[n];
+      if (!node || node.dataset.statusKey !== key) {
+        node = document.createElement('button'); node.type = 'button'; node.dataset.statusKey = key;
+        node.innerHTML = '<span class="status-emoji" aria-hidden="true"></span><sub class="status-count" aria-hidden="true"></sub><span class="tip" role="tooltip"></span>';
+        if (old[n]) old[n].replaceWith(node); else box.appendChild(node);
+      }
+      node.className = 'status-icon ' + c.k;
+      node.setAttribute('aria-label', c.t + '，点击查看效果');
+      if (!node.hasAttribute('aria-expanded')) node.setAttribute('aria-expanded', 'false');
+      var emoji = STATUS_EMOJI[name] || (/^ab\b/.test(c.k) ? '🧬' : /^刻印/.test(c.t) ? '💎' : /^纹章/.test(c.t) ? '🏅' : /^装备/.test(c.t) ? '🎒' : /^增伤/.test(c.t) ? '💥' : '🌟');
+      if (node.firstChild.textContent !== emoji) node.firstChild.textContent = emoji;
+      var match = c.t.match(/([+−-]?\d+(?:\.\d+)?(?:\/\d+)?%?)$/), badge = match ? match[1] : '';
+      var poison = c.t.match(/×(\d+)\s*·\s*(\d+)$/); if (poison) badge = poison[1] + '·' + poison[2];
+      node.style.setProperty('--status-width', badge.length > 4 ? (badge.length * 6 + 8) + 'px' : '');
+      var sub = node.querySelector('sub'); sub.hidden = !badge; if (sub.textContent !== badge) sub.textContent = badge;
+      var tip = '<b>' + esc(c.h || c.t) + '</b>' + esc(c.d || c.t), tipNode = node.querySelector('.tip');
+      if (tipNode.innerHTML !== tip) tipNode.innerHTML = tip;
+    });
+    old.slice(chips.length).forEach(function (node) { node.remove(); });
+  }
   function renderSnap(sn, instant) {
     sn = flipSnap(sn);
     if (CAST.on) { CAST.snap = castSnap(sn); castQueue(); }
@@ -921,11 +968,10 @@
       var html = '<span class="tape ' + (i ? 'r' : 'l') + '"></span>' +
         '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, sn.sides[1 - i]) + statTip(sd, i === 1 && rankOn()) +
           (sd.id === 'rosette' && sd.ability.n === '星云' ? '<span class="abil" tabindex="0" aria-label="特性 未知">特性 · ？？？<span class="tip" role="tooltip"><b>特性 · ？？？</b>？？？</span></span>' : '<span class="abil" tabindex="0" aria-label="特性 ' + esc(sd.ability.n) + '：' + esc(sd.ability.d) + '">特性 · ' + esc(sd.ability.n) +
-          '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">当前是否生效，看血条下方状态栏里的特性</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
+          '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">点击战场顶部的特性图标，查看当前是否生效</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
         '<div class="' + mbCls(sd) + '"><i class="' + hpClass(sd.hp, sd.maxhp) + mbFill(sd) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
         '<div class="hprow"><span>' + hpTxt(sd) + '</span><span class="pips">' +
-        sd.team.map(function (t) { var hide = i === 1 && rankOn() && !t.seen; return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
-        '<div class="chips">' + sd.chips.map(function (c) { return '<span class="chip sc ' + c.k + '" tabindex="0"' + (c.d ? ' role="button" aria-expanded="false"' : '') + '>' + esc(c.t) + (c.d ? '<span class="tip" role="tooltip"><b>' + esc(c.h || c.t) + '</b>' + esc(c.d) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+        sd.team.map(function (t) { var hide = i === 1 && rankOn() && !t.seen; return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
       // 只更新内容，保留血条动画：首次整块写入，之后逐项更新
       var pkey = sd.id + '|' + sd.types.join(',') + '|' + sn.sides[1 - i].id + '|' + sn.sides[1 - i].types.join(',');
       if (!pl.dataset.ready || pl.dataset.id !== pkey) { pl.innerHTML = html; pl.dataset.ready = '1'; pl.dataset.id = pkey; }
@@ -935,10 +981,10 @@
         var pn = pl.querySelector('.pn'); if (pn && pn.textContent !== sd.name) pn.textContent = sd.name;   // 改名（比如泰戈尔复活后变成「热血·泰戈尔」）
         var tmp = document.createElement('div'); tmp.innerHTML = html;
         pl.querySelector('.pips').innerHTML = tmp.querySelector('.pips').innerHTML;
-        pl.querySelector('.chips').innerHTML = tmp.querySelector('.chips').innerHTML;
         var lv = pl.querySelector('.lvc'), nlv = tmp.querySelector('.lvc');
         if (lv && nlv) { var open = lv.matches(':hover') || lv === document.activeElement; lv.querySelector('.tip').innerHTML = nlv.querySelector('.tip').innerHTML; if (open) fitTip({ target: lv }); }
       }
+      fieldStatuses($('field-status' + i), sd.chips);
       var mon = $('mon' + i), img = mon.querySelector('img');
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
         shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;

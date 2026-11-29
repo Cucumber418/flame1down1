@@ -115,7 +115,7 @@
   effectPop.id = 'battle-effect-popover'; effectPop.hidden = true; effectPop.setAttribute('role', 'tooltip');
   var effectContent = document.createElement('div'); effectContent.className = 'battle-effect-content'; effectPop.appendChild(effectContent);
   document.body.appendChild(effectPop);
-  function effectAt(target) { var el = target.closest && target.closest('#battle .plate [tabindex="0"]'); return el && el.querySelector('.tip') ? el : null; }
+  function effectAt(target) { var el = target.closest && target.closest('#battle .plate [tabindex="0"], #battle .status-icon'); return el && el.querySelector('.tip') ? el : null; }
   function hideEffect() {
     clearTimeout(effectTimer);
     if (effectSource) { effectSource.removeAttribute('aria-describedby'); if (effectSource.hasAttribute('aria-expanded')) effectSource.setAttribute('aria-expanded', 'false'); }
@@ -123,7 +123,7 @@
   }
   function positionEffect() {
     if (!effectSource) return;
-    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.chips, .row1');
+    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.field-status, .row1');
     var clip = area && area.getBoundingClientRect();
     if (!effectSource.isConnected || !tip || !r.width || (clip && (r.right <= clip.left || r.left >= clip.right || r.bottom <= clip.top || r.top >= clip.bottom))) { hideEffect(); return; }
     if (effectContent.innerHTML !== tip.innerHTML) effectContent.innerHTML = tip.innerHTML;
@@ -194,6 +194,7 @@
   [battle, arena, stats].forEach(function (el) { observer.observe(el, { attributes: true, attributeFilter: ['hidden'] }); });
   observer.observe(document.getElementById('mgrid'), { childList: true });
   observer.observe(battle.querySelector('.plates'), { childList: true, subtree: true, characterData: true });
+  observer.observe(battle.querySelector('.field-effects'), { childList: true, subtree: true, characterData: true });
   observer.observe(root, { attributes: true, attributeFilter: ['class'] });
   observer.observe(body, { attributes: true, attributeFilter: ['style'] });
   window.addEventListener('resize', schedule);

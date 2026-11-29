@@ -85,9 +85,24 @@ var HSHIGHLAND = (function () {
   }
   function result(rep) {
     var old = document.getElementById('highland-result'); if (old) old.remove();
+    var counted = !!(rep && rep.counted), limit = HIGHLAND.RULES.daily;
+    var used = rep && Number.isInteger(rep.used) ? rep.used : HIGHLAND.day(HSACC.acc(), Date.now()).used;
+    var remaining = Math.max(0, Math.min(limit, limit - used)), prev = document.activeElement;
+    var rewards = counted ? [['highlandPt', '高地的认可'], ['exp', '经验背包'], ['xmasCandy', '拐杖糖']].map(function (x) {
+      return '<li class="hl-result-reward"><span class="hl-result-icon">' + icon(x[0]) + '</span><span><small>' + x[1] + '</small><b>+' + num(rep.reward[x[0]]) + '</b></span></li>';
+    }).join('') : '';
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'highland-result';
-    d.innerHTML = '<section class="soc-box xmas-knight-box xmas-highland-result" role="dialog" aria-modal="true" aria-label="高地挑战结算"><header><h2>' + (rep && rep.counted ? '高地试炼完成' : '挑战未完成') + '</h2><button class="btn ghost" data-highland-result-close aria-label="关闭挑战结算">×</button></header>' + (rep && rep.counted ? '<p>本次造成伤害 <b>' + num(rep.damage) + '</b></p><div class="xmas-highland-prizes">' + icon('highlandPt') + '高地的认可 ×' + rep.reward.highlandPt + '<br>经验背包 +' + num(rep.reward.exp) + '<br>' + icon('xmasCandy') + '拐杖糖 ×' + rep.reward.xmasCandy + '</div><p class="hint">今日剩余挑战 ' + (5 - rep.used) + ' / 5</p>' : '<p>本次不扣挑战次数，不结算伤害与奖励。</p>') + '<div class="soc-foot"><button class="btn primary" data-highland-result-open>返回高地活动</button></div></section>';
-    document.body.appendChild(d); d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-highland-result-close]')) d.remove(); else if (e.target.closest('[data-highland-result-open]')) { d.remove(); open(); } }); d.addEventListener('keydown', function (e) { if (e.key === 'Escape') d.remove(); }); d.querySelector('[data-highland-result-open]').focus({preventScroll:true});
+    d.innerHTML = '<section class="soc-box xmas-highland-result' + (counted ? ' settled' : '') + '" role="dialog" aria-modal="true" aria-labelledby="highland-result-title"><header class="hl-result-header"><div><small>圣诞仙境 · 格伦高地</small><h2 id="highland-result-title">' + (counted ? '高地试炼完成' : '本次挑战未完成') + '</h2></div><button type="button" class="btn ghost" data-highland-result-close aria-label="关闭挑战结算">×</button></header><div class="hl-result-body"><div class="hl-result-summary"><figure class="hl-result-portrait"><img src="' + SPRITES.glen + '" alt="莫格伦"></figure><div class="hl-result-score"><span class="hl-result-state">' + (counted ? '本次试炼已结算' : '本次未结算') + '</span>' + (counted ? '<span class="hl-result-label">本次累计伤害</span><strong>' + num(rep.damage) + '</strong><p>你的实力，高地已经记住了。</p>' : '<strong class="hl-result-retry">整顿队伍，再来挑战</strong><p>莫格伦仍在高地等候。</p>') + '</div></div>' + (counted ? '<ul class="hl-result-rewards" aria-label="本次获得">' + rewards + '</ul><p class="hl-result-note">道具已放入储存箱，经验已存入经验背包。</p>' : '<p class="hl-result-empty">' + (rep ? '本次不扣挑战次数，不结算伤害与奖励。' : '暂未取得结算结果，请返回高地活动查看挑战记录。') + '</p>') + '</div><footer class="hl-result-footer"><p class="hl-result-remaining"><span>今日剩余挑战</span><b>' + remaining + ' / ' + limit + '</b></p><button type="button" class="btn primary" data-highland-result-open>返回高地活动</button></footer></section>';
+    function close() { d.remove(); if (prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true }); }
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('[data-highland-result-close]')) close();
+      else if (e.target.closest('[data-highland-result-open]')) { close(); open(); }
+    });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (e.key === 'Tab') { var first = d.querySelector('[data-highland-result-close]'), last = d.querySelector('[data-highland-result-open]'); if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+    });
+    document.body.appendChild(d); d.querySelector('[data-highland-result-open]').focus({ preventScroll: true });
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-highland-friend]'); if (b) { friendTalk(b.dataset.highlandFriend); return; }
