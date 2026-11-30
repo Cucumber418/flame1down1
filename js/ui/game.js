@@ -6364,7 +6364,7 @@
     $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="ewk-back">‹ 返回每周挑战</button><b>每周挑战 · ' + (T.team ? '地球挑战' : T.t + '系 · ' + esc(S.name)) + '</b></div>' + tabs +
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art">' + (bg ? '<img src="' + bg + '" alt="" class="boss-bg">' : '') + (T.team ? '<span class="ewk-trio">' + T.team.map(function (x) { return '<img src="' + SPRITES[x] + '" alt="' + esc(SPMAP[x].name) + '">'; }).join('') + '</span>' : '<img src="' + SPRITES[sid] + '" alt="' + esc(S.name) + '" class="boss-mon">') + '</div>' +
       '<div class="boss-txt"><span class="chip boss-diff d' + d + '">' + lb + ' · ' + L.diff + '难度</span><h3>' + esc(nm0) + '</h3><p class="hint">' + (T.team ? '三只轮流上场，打倒一只换下一只。' : '本周的' + T.t + '系BOSS，还剩 ' + ewkLeft() + ' 换下一只。') + '</p>' +
-      '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (T.team ? '每只 ' + fmt(Math.round(L.hp * T.hpMul)) + '（共 ' + T.team.length + ' 只）' : fmt(L.hp)) + '</li>' + rules +
+      '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (T.team ? '每只开战时确定（共 ' + T.team.length + ' 只）' : '开战时确定') + '</li>' + rules +
       '<li><b>奖励</b>每次击败获得' + itemName(T.item) + ' ×' + DR[0] + '–' + DR[1] + '、累积经验 ×' + fmt(L.exp) + '，另有经验和学习力</li><li><b>战绩</b>' + (rec.wins || 0) + ' 胜 / ' + (rec.tries || 0) + ' 次挑战</li></ul>' +
       '<p class="hint">' + (srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') + '对战中可以使用补药。</p>' +
       '<button type="button" class="btn primary" data-ewkgo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战（获胜时消耗 1 枚挑战许可）</button><p class="hint permit-line">挑战许可 <b>' + pn + '</b> / ' + PERMIT.max + ' · ' + permitNext() + '</p></div></article>';
@@ -6392,7 +6392,7 @@
     if (permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
     var team = (acc.teams[acc.active] || []).map(mon).filter(Boolean); if (!team.length) team = acc.mons.slice(0, 1);
     team = team.slice(0, TEAM_SIZE);
-    var a = PVE.ewkFoes(T, L, Date.now());
+    var a = PVE.ewkFoes(T, L, Date.now(), Math.random);
     a.forEach(function (f) { seeMon(f.id, L.lv); });
     var rec = bossRec('ewk_' + t, d); rec.tries++; save();
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();

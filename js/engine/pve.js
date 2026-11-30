@@ -257,7 +257,7 @@ var PVE = (function () {
   ];
   var EWK = {
     types: [{ t: '草', item: 'floraJade' }, { t: '水', item: 'kbDrop' }, { t: '火', item: 'ppAsh' }, { t: '冰', item: 'whFrost' }, { t: '电', item: 'ltOrb' },
-      { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 }],   // 2026-11-01：地球挑战，地球三主宠轮流上场（每只体力是这一档的一半），地球元素掉得更多
+      { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 }],   // 地球三主宠轮流上场，保留每只原有的体力基准与额外掉落。
     lv: [
       { diff: '简单', lv: 40, hp: 1600, boss: { pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },   // 2026-11-01：三档都削弱（体力 −20%，减伤降一档）
       { diff: '普通', lv: 60, hp: 4000, boss: { dr: 0.1, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
@@ -278,10 +278,11 @@ var PVE = (function () {
     return o.sort();
   }
   function ewkType(t) { return EWK.types.filter(function (x) { return x.t === t; })[0]; }
-  function ewkFoes(T, L, now) {   // 这一档的对手：普通属性挑战是本周那一只；地球挑战是三只初始精灵按顺序上场
+  function ewkFoes(T, L, now, rand) {   // 每局只抽取一次体力系数；实际体力随战斗存档，续战不重抽。
+    var hp = Math.max(1, Math.round(Math.round(L.hp * (T.hpMul || 1)) * ((T.team ? .25 : .4) + rand() * .1)));
     var one = function (sid, hp) { return { id: sid, lv: L.lv, moves: ACC.defaultMoves(sid, L.lv), nick: SPMAP[sid].name, img: SPRITES[sid], maxhp: hp, boss: JSON.parse(JSON.stringify(L.boss)) }; };
-    if (T.team) return T.team.map(function (sid) { return one(sid, Math.round(L.hp * (T.hpMul || 1))); });
-    var sid = ewkSid(T.t, now); return sid ? [one(sid, L.hp)] : [];
+    if (T.team) return T.team.map(function (sid) { return one(sid, hp); });
+    var sid = ewkSid(T.t, now); return sid ? [one(sid, hp)] : [];
   }
   function ewkDrop(T, L) { var k = T.dropMul || 1; return [Math.round(L.drop[0] * k), Math.round(L.drop[1] * k)]; }
   function ewkSid(t, now) { var T0 = ewkType(t); if (T0 && T0.team) return T0.team[0]; var P = ewkPool(t), i = EWK.types.indexOf(ewkType(t)); return P.length ? P[ACC.thash(wkNum(now) * 7 + i * 131 + 17) % P.length] : null; }
@@ -386,7 +387,7 @@ var PVE = (function () {
       if (permits(a, env.now) < 1) return { err: '挑战许可用完了。' };
       var Tm = lineTeam(a, args); if (Tm.err) return { err: Tm.err };
       seedSeenFx(a, env.now);
-      var foes = ewkFoes(T, L, env.now);
+      var foes = ewkFoes(T, L, env.now, env.rand);
       foes.forEach(function (f) { ACC.seeMon(a, f.id, L.lv); }); bossRec(a, 'ewk_' + t, d).tries++;
       return { p: Tm.p, a: foes,
         ctx: { t: t, d: d, sid: sid, team: Tm.us, slots: Tm.slots }, dirty: true, opt: { foe: 'BOSS', diff: (T.team ? '地球挑战' : t + '系每周挑战') + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team }, S: { ordered: !!T.team } };
