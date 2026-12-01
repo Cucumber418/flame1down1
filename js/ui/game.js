@@ -6815,7 +6815,7 @@
     var html = '<p class="hint">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类</p>';
     [true, false].forEach(function (negative) {
       html += '<h4 class="wk-sth">' + (negative ? '负面印记' : '正面印记') + '</h4><div class="wk-stg">' + BATTLE_MARKS.filter(function (m) { return m.negative === negative; }).map(function (m) {
-        return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>' + esc(m.d) + '</p><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
+        return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>【印记】' + esc(m.d) + '</p><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
       }).join('') + '</div>';
     });
     return html;

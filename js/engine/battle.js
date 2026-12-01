@@ -170,6 +170,7 @@ var ST_DESC = {
   流血: '每层每回合结束损失40点体力，可无限叠层，重复施加时持续回合取较长值（机械系免疫）', 中毒: '每回合结束损失1/16最大体力×层数；可无限叠加，叠加时回合数取较长的一方', 烧伤: '每回合结束损失1/8最大体力（火系精灵免疫）',
   失明: '攻击时有50%概率落空', 冻伤: '每回合结束损失1/8最大体力（冰系精灵免疫）', 混乱: '攻击时有40%概率攻击自己'
 };
+Object.keys(ST_DESC).forEach(function (k) { ST_DESC[k] = '【异常状态】' + ST_DESC[k]; });
 var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法被降低', rhythmLight: '每回合初有60%概率使对方失明1回合', rhythmBurn: '每回合初有60%概率使对方烧伤1回合', rhythmConfuse: '每回合初有60%概率使对方混乱1回合',
   odoAtk: '全弹搭载：造成的伤害提升25%', odoDef: '强效外壳：受到的伤害减少20%',
   brandCd: '闪电烙印麻痹过后的冷却：这段时间里叠不上闪电烙印',
@@ -261,7 +262,7 @@ function abilityLive(m, foe) {
 // 精灵自身下场后仍保留的附着效果。能力等级、场地、装备与特性不属于印记。
 var BATTLE_MARKS = [
   { key: 'stoneMark', bag: 'perm', n: '破石印记', negative: true, stack: false, d: '受到破石之蹄时威力翻倍，不消耗印记', moves: ['破石之蹄'] },
-  { key: 'fracture', bag: 'fx', n: '碎震', negative: true, stack: false, d: '命中后将新增固定伤害叠入剩余伤害池，刷新为3回合均摊；场下保留伤害池与剩余回合，重新上场后继续结算', moves: ['碎震裂踢'] },
+  { key: 'fracture', bag: 'fx', n: '碎震', negative: true, stack: false, d: '新增固定伤害叠入剩余伤害池，重新均摊至3个回合末结算', moves: ['碎震裂踢'] },
   { key: 'melt', bag: 'perm', n: '熔化', negative: true, max: 5, d: '每层使受到的伤害提升20%，最多5层', moves: ['熔化', '烧却'] },
   { key: 'wither', bag: 'perm', n: '凋零之蚀', negative: true, max: 4, d: '每层在回合末损失1/24最大体力，最多4层', moves: ['凋零之蚀'] },
   { key: 'miasma', bag: 'perm', n: '瘴气', negative: true, d: '每层使双攻提升5%、双防降低5%；双防最低保留10%', moves: ['瘴气领域', '腐殖质'] },
@@ -269,11 +270,11 @@ var BATTLE_MARKS = [
   { key: 'odoJam', bag: 'perm', n: '侵扰', labels: ['侵扰投弹'], negative: true, max: 5, d: '每层使造成的伤害降低8%，最多5层', moves: ['侵扰投弹'] },
   { key: 'doom', bag: 'fate', n: '厄运', negative: true, d: '直接获得时每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力', moves: ['厄运眷顾', '无常命运', '逆转命运', '辩证命运'] },
   { key: 'luck', bag: 'fate', n: '幸运', negative: false, d: '直接获得时每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力', moves: ['幸运垂降', '无常命运', '逆转命运', '辩证命运'] },
-  { key: 'star', bag: 'perm', n: '星星魔法', negative: false, d: '记录使用次数，提高下一次星星魔法威力，上限125', moves: ['星星魔法'] },
-  { key: 'canyue', bag: 'flags', n: '残月之痕', negative: false, d: '记录使用次数，每使用一次使下一次威力翻倍，上限160', moves: ['残月之痕'] },
-  { key: 'rice', bag: 'perm', n: '米饭积累', negative: false, d: '记录吃米饭的次数，提高非凡连击的连击次数，最多15次攻击', moves: ['吃米饭', '米饭香', '非凡连击'] },
-  { key: 'moonFull', bag: 'perm', n: '光影之月', negative: false, stack: false, d: '保留光与暗影属性及转换后的技能属性；伤害提升15%，用技能回复体力并恢复其他技能PP', moves: ['月蚀'] },
-  { key: 'odoForm', bag: 'perm', n: '机体形态', labels: ['歼灭形态', '护阵形态'], negative: false, stack: false, d: '保留歼灭或护阵形态，部分技能随形态改变', moves: ['歼灭形态', '护阵形态'] },
+  { key: 'star', bag: 'perm', n: '星星魔法', negative: false, d: '星星魔法威力随使用次数提高，最高125', moves: ['星星魔法'] },
+  { key: 'canyue', bag: 'flags', n: '残月之痕', negative: false, d: '每使用一次使下一次残月之痕威力翻倍，最高160', moves: ['残月之痕'] },
+  { key: 'rice', bag: 'perm', n: '米饭积累', negative: false, d: '吃米饭的次数越多，非凡连击次数越多，最多15次攻击', moves: ['吃米饭', '米饭香', '非凡连击'] },
+  { key: 'moonFull', bag: 'perm', n: '光影之月', negative: false, stack: false, d: '属性变为光与暗影，伤害提升15%；使用技能回复1/6最大体力，其余技能各恢复1点PP', moves: ['月蚀'] },
+  { key: 'odoForm', bag: 'perm', n: '机体形态', labels: ['歼灭形态', '护阵形态'], negative: false, stack: false, d: '切换为歼灭或护阵形态，部分技能随形态改变', moves: ['歼灭形态', '护阵形态'] },
   { key: 'cbl', n: 'Cumberland', negative: false, stack: false, d: 'Cumber提供的援护，增加体力上限、双攻与减伤；强化后援护进一步提升', moves: ['剧情援护'] }
 ];
 function markCount(m, def) {
@@ -302,15 +303,15 @@ function classifyMarks(c, m) {
     var chip = c.find(function (x) { return [def.n].concat(def.labels || []).some(function (name) { return x.h === name || x.h.indexOf(name + ' ·') === 0 || x.h.indexOf(name + '（') === 0; }); });
     if (!chip) { chip = { t: def.n + (def.stack === false ? '' : ' ×' + n), h: def.n, d: def.d }; c.push(chip); }
     chip.k = 'mark ' + (def.negative ? 'st' : 'fx');
-    chip.d = '【' + (def.negative ? '负面' : '正面') + '印记】换下场后保留；不会带入下一场战斗。' + chip.d;
+    chip.d = '【印记】' + chip.d;
   });
   return c;
 }
 function chipsOf(m, foe, S) {
   var c = [];
   Object.keys(RHYTHMS).forEach(function (t) { if (m.tm[t] > 0) c.push({ t: TM_NAME[t] + ' ' + m.tm[t], k: 'fx', h: TM_NAME[t] + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] }); });
-  if (fateCount(m, 'luck')) c.push({ t: '幸运 ×' + fateCount(m, 'luck'), k: 'fx', h: '幸运 · ' + fateCount(m, 'luck') + ' 层', d: '命运标记，持续至战斗结束，换下场时保留。直接获得每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力' });
-  if (fateCount(m, 'doom')) c.push({ t: '厄运 ×' + fateCount(m, 'doom'), k: 'st', h: '厄运 · ' + fateCount(m, 'doom') + ' 层', d: '命运标记，持续至战斗结束，换下场时保留。直接获得每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力' });
+  if (fateCount(m, 'luck')) c.push({ t: '幸运 ×' + fateCount(m, 'luck'), k: 'fx', h: '幸运 · ' + fateCount(m, 'luck') + ' 层', d: '直接获得每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力' });
+  if (fateCount(m, 'doom')) c.push({ t: '厄运 ×' + fateCount(m, 'doom'), k: 'st', h: '厄运 · ' + fateCount(m, 'doom') + ' 层', d: '直接获得每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力' });
   if (S && S.fateTurns > 0) c.push({ t: '命运 ' + S.fateTurns, k: 'fx', h: '无常命运 · 剩 ' + S.fateTurns + ' 回合', d: '每回合结束时，双方在场精灵获得同种命运标记：幸运或厄运，各50%概率。切换精灵不会结束领域' });
   var abo = abilObj(m);
   if (abo && abo.n !== '无' && !(m.id === 'rosette' && abo.n === '星云')) c.push({ t: '特性 · ' + abo.n, k: 'ab' + (/^生效中/.test(abilityLive(m, foe)) ? ' on' : ''), d: abilityLive(m, foe), h: abo.n + ' · 当前效果' });
@@ -319,10 +320,10 @@ function chipsOf(m, foe, S) {
     var pz = s === '中毒' ? (m.fx.poison || 1) : s === '流血' ? (m.fx.bleed || 1) : 0;
     c.push({ t: s + (pz > 1 ? '×' + pz + ' · ' : ' ') + m.st[s], k: 'st', h: s + (pz ? ' · ' + pz + ' 层' : '') + ' · 剩 ' + m.st[s] + ' 回合', d: (ST_DESC[s] || '') + (pz ? '。当前每回合损失 ' + (s === '流血' ? 40 * pz : Math.max(1, Math.floor(m.maxhp * pz / 16))) + ' 点' : '') });
   }
-  if (hasStoneMark(m)) c.push({ t: '破石印记', k: 'st', h: '破石印记', d: '受到破石之蹄时，其威力翻倍；不消耗印记，换下场后保留' });
+  if (hasStoneMark(m)) c.push({ t: '破石印记', k: 'st', h: '破石印记', d: '受到破石之蹄时，其威力翻倍，不消耗印记' });
   if (m.fx.fracture) {
     var fracture = m.fx.fracture, average = Math.floor(fracture.total / 3);
-    c.push({ t: '碎震 ' + average, k: 'st', h: '碎震', d: '每回合末均摊' + average + '点固定伤害，剩余' + (3 - fracture.elapsed) + '回合；剩余伤害池' + glenFracturePool(fracture) + '点，整数结算余数在后续回合补齐；场下暂停并保留，重新上场继续结算' });
+    c.push({ t: '碎震 ' + average, k: 'st', h: '碎震', d: '每回合末均摊' + average + '点固定伤害，剩余' + (3 - fracture.elapsed) + '回合；剩余伤害池' + glenFracturePool(fracture) + '点' });
   }
   if (m.fx.prideShield) c.push({ t: '孤王之傲 ' + m.fx.prideShield.hp, k: 'fx', h: '孤王之傲', d: '吸收接下来受到的' + m.fx.prideShield.hp + '点伤害' });
   if (m.fx.shield > 0) c.push({ t: '护盾 ' + m.fx.shield, k: 'fx', h: '护盾', d: '先吸收接下来受到的 ' + m.fx.shield + ' 点伤害' });
@@ -335,7 +336,7 @@ function chipsOf(m, foe, S) {
   if (m.fx.brand) c.push({ t: '烙印 ' + m.fx.brand + '/2', k: 'st', h: '闪电烙印', d: '叠满2层时必定陷入麻痹2回合' });
   if (m.fx.leiyin) c.push({ t: '引雷', k: 'st', h: '引雷', d: '下一次受到的伤害提升20%' });
   if (m.fx.sureHit && !m.fx.sureCrit) c.push({ t: '下次必中', k: 'fx', h: '下次必中', d: '下一次攻击必定命中' });
-  if (m.perm && m.perm.melt) c.push({ t: '熔化 ×' + m.perm.melt, k: 'st', h: '熔化 · ' + m.perm.melt + ' 层', d: '受到的伤害提升 ' + m.perm.melt * 20 + '%（每层20%，最多5层），持续到战斗结束，换下场也不会消失' });
+  if (m.perm && m.perm.melt) c.push({ t: '熔化 ×' + m.perm.melt, k: 'st', h: '熔化 · ' + m.perm.melt + ' 层', d: '受到的伤害提升 ' + m.perm.melt * 20 + '%（每层20%，最多5层）' });
   if (m.insFx && typeof SUMMON !== 'undefined') Object.keys(m.insFx).forEach(function (f) { var I = SUMMON.INS[m.insFx[f]]; if (I) c.push({ t: '刻印 · ' + I.name, k: 'fx on', h: '刻印 · ' + I.name, d: I.fd }); });   // 2026-11-01
   if (m.eq && m.eq.length) c.push({ t: '装备 ×' + m.eq.length, k: 'fx on', h: '无尽作战 · 装备', d: m.eq.map(function (q) { return ITEMS[q] ? ITEMS[q].name + '：' + ITEMS[q].d : q; }).join('；') });   // 2026-11-02
   if (m.enDmg) c.push({ t: '增伤 +' + Math.round(m.enDmg * 100) + '%', k: 'fx on', h: '无尽作战 · 增伤', d: '能力、消耗品、装备带来的伤害提升，合计 +' + Math.round(m.enDmg * 100) + '%' });
@@ -350,12 +351,12 @@ function chipsOf(m, foe, S) {
   if (m.shiny) c.push({ t: '异色', k: 'fx', h: '异色精灵', d: '和同类长得不一样的稀有配色，能力和普通的一样' });
   if (m.puppet) c.push({ t: '瘴毒傀儡', k: 'st', h: '瘴毒傀儡', d: '荒芜召唤出来的傀儡，只会使用攻击技能。被击败后荒芜会重新上场。' });
   if (m.emblem && EMBLEMS[m.id]) c.push({ t: '纹章 · ' + m.emblem, k: 'fx' + (m.flags.punch ? '' : ' on'), h: EMBLEMS[m.id].n, d: EMBLEMS[m.id].d + (m.flags.punch ? '（本场已经生效过）' : '') });
-  if (m.perm && m.perm.star) c.push({ t: '星星魔法 ×' + m.perm.star, k: 'fx', h: '星星魔法 · 已使用 ' + m.perm.star + ' 次', d: '下一次星星魔法威力 ' + Math.min(STAR_MAX, 25 * (m.perm.star + 1)) + (25 * (m.perm.star + 1) >= STAR_MAX ? '（已达最高，命中时 50% 降低对方 1 级速度）' : '') + '（换下场也会保留）' });
-  if (m.flags && m.flags.canyue) c.push({ t: '残月之痕 ×' + m.flags.canyue, k: 'fx', h: '残月之痕 · 已使用 ' + m.flags.canyue + ' 次', d: '下一次残月之痕威力 ' + canyuePow(m.flags.canyue) + (canyuePow(m.flags.canyue) >= CANYUE_MAX ? '（已达最高）' : '') + '（每使用一次翻倍，最高 ' + CANYUE_MAX + '；换下场也会保留）' });
+  if (m.perm && m.perm.star) c.push({ t: '星星魔法 ×' + m.perm.star, k: 'fx', h: '星星魔法 · 已使用 ' + m.perm.star + ' 次', d: '下一次星星魔法威力 ' + Math.min(STAR_MAX, 25 * (m.perm.star + 1)) + (25 * (m.perm.star + 1) >= STAR_MAX ? '（已达最高，命中时 50% 降低对方 1 级速度）' : '') });
+  if (m.flags && m.flags.canyue) c.push({ t: '残月之痕 ×' + m.flags.canyue, k: 'fx', h: '残月之痕 · 已使用 ' + m.flags.canyue + ' 次', d: '下一次残月之痕威力 ' + canyuePow(m.flags.canyue) + (canyuePow(m.flags.canyue) >= CANYUE_MAX ? '（已达最高）' : '') + '（每使用一次翻倍，最高 ' + CANYUE_MAX + '）' });
   if (m.fx.flash) c.push({ t: '闪光', k: 'st', h: '闪光飞叶', d: '下一次受到攻击时，额外降低1级命中' });
   if (m.fx.earMark) c.push({ t: '被听穿', k: 'st', h: '灵耳谛听', d: '试图闪避被识破：下一次受到的攻击威力翻倍' });
-  if (miaN(m)) c.push({ t: '瘴气 ×' + miaN(m), k: 'st', h: '瘴气 · ' + miaN(m) + ' 层', d: '物攻、特攻 +' + (miaN(m) * 5) + '%，物防、特防 −' + Math.min(90, miaN(m) * 5) + '%（每层 ±5%，防御最低降到 10%）。持续到战斗结束，换下场也不会消失；在瘴气环境中每回合结束时再获得 1 层。' });
-  if (m.perm && m.perm.wither) c.push({ t: '凋零之蚀' + (witherN(m) > 1 ? ' ×' + witherN(m) : ''), k: 'st', h: '凋零之蚀 · ' + witherN(m) + ' 层', d: '每回合结束损失 ' + witherN(m) + '/' + WITHER_DIV + ' 最大体力（每层 1/' + WITHER_DIV + '，最多 ' + WITHER_MAX + ' 层），持续到战斗结束。当前每回合损失 ' + witherDot(m) + ' 点' });
+  if (miaN(m)) c.push({ t: '瘴气 ×' + miaN(m), k: 'st', h: '瘴气 · ' + miaN(m) + ' 层', d: '物攻、特攻 +' + (miaN(m) * 5) + '%，物防、特防 −' + Math.min(90, miaN(m) * 5) + '%（每层 ±5%，防御最低降到 10%）；在瘴气环境中每回合末再获得1层' });
+  if (m.perm && m.perm.wither) c.push({ t: '凋零之蚀' + (witherN(m) > 1 ? ' ×' + witherN(m) : ''), k: 'st', h: '凋零之蚀 · ' + witherN(m) + ' 层', d: '每回合结束损失 ' + witherN(m) + '/' + WITHER_DIV + ' 最大体力（每层 1/' + WITHER_DIV + '，最多 ' + WITHER_MAX + ' 层）。当前每回合损失 ' + witherDot(m) + ' 点' });
   if (m.fx.charge) c.push({ t: '爆燃蓄力 ×' + m.fx.charge, k: 'fx', h: '爆燃蓄力 · ' + m.fx.charge + ' / 3', d: '下一次攻击伤害提升 ' + m.fx.charge * 10 + '%，攻击时全部消耗。下场时清空。' });
   if (m.fx.concertoNext > 0) c.push({ t: '协奏 +' + Math.round(m.fx.concertoNext * 100) + '%', k: 'fx', h: '协奏和弦', d: '下一次攻击伤害提升' + Math.round(m.fx.concertoNext * 100) + '%；使用变化技能不会消耗' });
   if (m.fx.boostNext) c.push({ t: '潜水蓄力', k: 'fx', h: '潜水蓄力', d: '下一次攻击伤害提升50%' });
@@ -363,7 +364,7 @@ function chipsOf(m, foe, S) {
   if (m.fx.originHits) c.push({ t: '本源之姿 ' + m.fx.originHits, k: 'fx', h: '本源之姿', d: '剩余' + m.fx.originHits + '次攻击命中后恢复1/5最大体力' });
   if (m.fx.moon) c.push({ t: '月升 ×' + m.fx.moon, k: 'fx', h: '月升 · ' + m.fx.moon + ' / 5', d: '达到5层时转化为光影之月。下场时清空。' });
   if (m.fx.moonNext) c.push({ t: '月蚀 · 下次攻击+15%', k: 'fx', h: '月蚀', d: '刚转换过属性，下一次攻击伤害提升15%，命中后恢复 1/6 最大体力' });
-  if (m.perm && m.perm.moonFull) c.push({ t: '光影之月', k: 'fx', h: '光影之月（永久，下场保留）', d: '属性：光 + 暗影\n技能属性：固定为' + (m.perm.moonMv ? '暗影系' : '原属性') + '\n伤害 +15%\n使用技能时，其余技能各恢复1点PP，并恢复 1/6 最大体力\n无法使用月之暗面 / 月之亮面' });
+  if (m.perm && m.perm.moonFull) c.push({ t: '光影之月', k: 'fx', h: '光影之月', d: '属性：光 + 暗影\n技能属性：固定为' + (m.perm.moonMv ? '暗影系' : '原属性') + '\n伤害 +15%\n使用技能时，其余技能各恢复1点PP，并恢复 1/6 最大体力\n无法使用月之暗面 / 月之亮面' });
   if (m.fx.sureCrit) c.push({ t: m.fx.sureHit ? '必中必暴' : '下次暴击', k: 'fx', h: m.fx.sureHit ? '必中必暴' : '下次暴击', d: m.fx.sureHit ? '下一次攻击必定命中并造成致命一击' : '下一次攻击必定致命一击' });
   for (var t in m.tm) if (m.tm[t] > 0 && !RHYTHMS[t]) c.push({ t: (TM_NAME[t] || t) + ' ' + m.tm[t], k: FOE_TM[t] ? 'st' : 'fx', h: (TM_NAME[t] || t) + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] || '' });
   return classifyMarks(c, m);
