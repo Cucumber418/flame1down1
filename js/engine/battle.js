@@ -171,7 +171,7 @@ var ST_DESC = {
   失明: '攻击时有50%概率落空', 冻伤: '每回合结束损失1/8最大体力（冰系精灵免疫）', 混乱: '攻击时有40%概率攻击自己'
 };
 Object.keys(ST_DESC).forEach(function (k) { ST_DESC[k] = '【异常状态】' + ST_DESC[k]; });
-var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法被降低（含消除强化）', rhythmLight: '每回合初有60%概率使对方失明1回合', rhythmBurn: '每回合初有60%概率使对方烧伤1回合', rhythmConfuse: '每回合初有60%概率使对方混乱1回合',
+var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法被降低（含暴击降防、消除强化）', rhythmLight: '每回合初有60%概率使对方失明1回合', rhythmBurn: '每回合初有60%概率使对方烧伤1回合', rhythmConfuse: '每回合初有60%概率使对方混乱1回合',
   odoAtk: '全弹搭载：造成的伤害提升25%', odoDef: '强效外壳：受到的伤害减少20%',
   brandCd: '闪电烙印麻痹过后的冷却：这段时间里叠不上闪电烙印',
   etchCd: '光辉蚀迹失明期间的冷却：这段时间里叠不上蚀迹', lmE: '特性「雷明」：每回合结束对对方造成25点固定伤害', lmL: '特性「雷明」：每回合结束恢复20体力', tcloud: '闪电云：每回合结束对对方造成100点固定伤害',
@@ -1641,7 +1641,7 @@ function doStatus(S, evs, i, mv) {
       var prideHP = Math.floor(glenDefense(me) * .1);
       me.fx.prideShield = { hp: Math.max(prideHP, me.fx.prideShield ? me.fx.prideShield.hp : 0), until: S.turn + (S.turnActed[j] ? 1 : 0) };
       flag(nm(me) + '获得了 ' + prideHP + ' 点孤王之傲护盾'); break;
-    case 'glenHighland': delete me.fx.highlandHits; timer('highland', 5, nm(me) + '成为高地之王：5回合内受到的伤害减免15%，自身能力等级无法被降低（含消除强化）'); break;
+    case 'glenHighland': delete me.fx.highlandHits; timer('highland', 5, nm(me) + '成为高地之王：5回合内受到的伤害减免15%，自身能力等级无法被降低（含暴击降防、消除强化）'); break;
     case 'barlowShield': timer('pureShield', 4, nm(me) + '展开纯净护盾'); gainPureShield(S, evs, i); break;
     case 'barlowField': timer('pureField', 5, nm(me) + '展开纯净领域，双方能力等级无法变化'); break;
     case 'barlowOrigin': me.fx.originHits = 2; flag(nm(me) + '展露本源之姿，下2次攻击命中后恢复体力'); break;
