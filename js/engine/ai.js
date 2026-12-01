@@ -51,7 +51,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
-    if (mv.custom === 'barlowPurify' && !locked) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
+    if (mv.custom === 'barlowPurify' && !locked && !(foe.tm.highland > 0)) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
     if (mv.tgtStage && !locked) s += 4;
     if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
     return s;
@@ -64,7 +64,7 @@ function scoreMove(S, me, foe, mv) {
   var stImmune = mv.status && ((mv.status.k === '寄生' && typesOf(foe).indexOf('草') >= 0) || (mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0));
   if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && !stImmune && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血' || (mv.status.refresh && foe.st[mv.status.k] <= 2)) && !foe.tm.immune && !foe.tm.reflect) s += 38 * mv.status.chance;
   if (stImmune && !mv.tgtStage) s -= 40;
-  if (mv.clearTgtUp && !locked && mv.cat === '变化') { var up = 0; STG.forEach(function (k) { if (foe.stages[k] > 0) up += foe.stages[k]; }); s += up ? 14 * up : -25; }
+  if (mv.clearTgtUp && !locked && mv.cat === '变化') { var up = 0; STG.forEach(function (k) { if (foe.stages[k] > 0 && !(foe.tm.highland > 0)) up += foe.stages[k]; }); s += up ? 14 * up : -25; }
   if (mv.status && foe.tm.reflect) s -= 30;
   var faster = speedOf(me) > speedOf(foe);
   var c = mv.custom;
