@@ -202,6 +202,22 @@ var GROW = (function () {
     m.ev[k] = ev + d; m.evFree = free - d;
     return { ok: true, d: d };
   });
+  // 六项学习力一次确认，全部校验通过后才扣除，避免部分保存。
+  TX.add('evBatch', function (a, args) {
+    var m = monOf(a, args), values = args.values;
+    if (!m || !values || typeof values !== 'object' || Array.isArray(values)) return no('分配不了');
+    if (Object.keys(values).some(function (k) { return ACC.STAT_KEYS.indexOf(k) < 0; })) return no('没有这项能力');
+    var sum = 0, plan = {};
+    for (var i = 0; i < ACC.STAT_KEYS.length; i++) {
+      var k = ACC.STAT_KEYS[i], n = Object.prototype.hasOwnProperty.call(values, k) ? int(values[k]) : 0;
+      if (!(n >= 0) || n > EV_MAX - ((m.ev && m.ev[k]) || 0)) return no('单项学习力超出上限');
+      plan[k] = n; sum += n;
+    }
+    if (!(sum > 0) || sum > (m.evFree || 0) || sum > EV_TOTAL - ACC.evSum(m)) return no('可分配学习力不足或总量超出上限，请重新调整');
+    if (!m.ev) m.ev = {};
+    ACC.STAT_KEYS.forEach(function (k) { if (plan[k]) m.ev[k] = (m.ev[k] || 0) + plan[k]; }); m.evFree -= sum;
+    return { ok: true, d: sum };
+  });
   // 用星球特产 / 专属道具提高等级上限：{ u }
   TX.add('lvcap', function (a, args, env) {
     var m = monOf(a, args); if (!m) return no('找不到这只精灵');

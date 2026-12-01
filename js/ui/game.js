@@ -1286,12 +1286,71 @@
       '<span class="mn">' + esc(mv.name) + '</span><span class="pp">PP ' + mv.pp + '</span><span class="t2">' + tchip(mv.type) + '<span class="mv-kind">' + mv.cat + '</span><span class="mv-power">威力 ' + (mv.power || '—') + '</span></span>' +
       '<span class="md">' + esc(mv.d) + (mv.pri ? ' · 先制 +' + mv.pri : '') + '</span></' + (readOnly ? 'article' : 'button') + '>';
   }
+  var BAG_STAT_MODE = 'pve';
+  function bagStatParts(m, k, mode) {
+    var b = SPMAP[m.sid].base[k], iv = ivOf(m), base = calcStat(b, k, m.lv, 0);
+    var talent = calcStat(b, k, m.lv, iv ? iv[k] : null) - base, ev = Math.floor(((m.ev && m.ev[k]) || 0) / 10);
+    var trained = fullStat(b, k, m.lv, m.ev, m.nat, iv), nature = trained - base - talent - ev;
+    var bm = { hp: trained, maxhp: trained, stats: {} }; bm.stats[k] = trained;
+    if (mode === 'pve') SUMMON.insApply(bm, m);
+    var value = k === 'hp' ? bm.maxhp : bm.stats[k];
+    return { value: value, base: base, talent: talent, ev: ev, nature: nature, ins: value - trained };
+  }
   function bagStats(m, readOnly) {
     var iv = ivOf(m), free = m.evFree || 0, sum = evSum(m), s = SPMAP[m.sid];
-    return '<div class="bag-stat-summary"><span><b>性格 · ' + esc(m.nat) + '</b> · ' + esc(natText(m.nat)) + '</span><span>学习力：可分配 <b>' + free + '</b> · 已分配 ' + sum + '/' + EV_TOTAL + '</span></div><div class="bag-stat-grid">' + STAT_KEYS.map(function (k) {
-      var ev = m.ev[k] || 0, room = Math.min(free, EV_MAX - ev, EV_TOTAL - sum), nm = natureMult(m.nat, k);
-      return '<article class="bag-stat-card"><header><span>' + BASE_NAME[k] + '</span><strong class="' + (nm > 1 ? 'blue' : nm < 1 ? 'red' : '') + '">' + stat(m, k) + (nm > 1 ? '↑' : nm < 1 ? '↓' : '') + '</strong><small class="bag-stat-meta">种族 ' + s.base[k] + ' · 天赋 ' + (iv ? iv[k] : '？') + '</small></header><div class="bag-stat-ev"><span>学习力 ' + ev + '</span>' + (readOnly ? '' : '<button type="button" data-ev="' + k + '" data-d="1" aria-label="' + BASE_NAME[k] + '学习力加1"' + (room > 0 ? '' : ' disabled') + '>+1</button><button type="button" data-ev="' + k + '" data-d="10" aria-label="' + BASE_NAME[k] + '学习力加10"' + (room > 0 ? '' : ' disabled') + '>+10</button>') + '</div></article>';
-    }).join('') + '</div>';
+    return '<section class="bag-stats" data-stat-mode="' + BAG_STAT_MODE + '"><div class="bag-stat-top"><div class="bag-stat-modes" role="group" aria-label="能力显示规则">' + ['pvp', 'pve'].map(function (mode) {
+      return '<button type="button" data-stat-mode-pick="' + mode + '" aria-pressed="' + (mode === BAG_STAT_MODE) + '">' + mode.toUpperCase() + '能力</button>';
+    }).join('') + '</div><span class="bag-stat-nature">性格 · ' + esc(m.nat) + ' <small>' + esc(natText(m.nat)) + '</small></span></div>' + ['pvp', 'pve'].map(function (mode) {
+      return '<div data-stat-view="' + mode + '"' + (mode === BAG_STAT_MODE ? '' : ' hidden') + '><p class="bag-stat-note">' + (mode === 'pve' ? '计入当前已生效的刻印加成' : '不计刻印加成；平衡模式按其专属规则') + '</p><div class="bag-stat-grid">' + STAT_KEYS.map(function (k) {
+        var p = bagStatParts(m, k, mode), nm = natureMult(m.nat, k), name = BASE_NAME[k], parts = [['基础值', p.base], ['天赋加成', p.talent], ['学习力加成', p.ev], ['性格修正', p.nature], ['刻印加成', p.ins]];
+        var equation = name + ' ' + p.value + ' = ' + parts.filter(function (x, i) { return i === 0 || x[1]; }).map(function (x, i) { return (i ? (x[1] < 0 ? '− ' : '+ ') : '') + x[0] + ' ' + Math.abs(x[1]); }).join(' ');
+        return '<article class="bag-stat-card"><header><button type="button" class="bag-stat-number' + (nm > 1 ? ' up' : nm < 1 ? ' dn' : '') + '" data-stat-info="' + k + '" aria-label="' + name + ' ' + p.value + '，查看组成"><span>' + name + '</span> <strong>' + p.value + '</strong></button><small class="bag-stat-meta"><span>种族值 ' + s.base[k] + '</span><span>天赋 ' + (iv ? iv[k] : '？') + '</span></small></header><template><b>' + name + ' · ' + mode.toUpperCase() + '能力</b><p class="stat-equation">' + equation + '</p><dl>' + parts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + (x[1] > 0 ? '+' : x[1] < 0 ? '−' : '') + Math.abs(x[1]) + '</dd></div>'; }).join('') + '</dl><small>LV' + m.lv + '；天赋按当前等级折算，学习力每10点加1，性格修正包含向下取整。</small></template></article>';
+      }).join('') + '</div></div>';
+    }).join('') + '<footer class="bag-stat-footer"><span>可分配学习力 <b>' + free + '</b></span><span>已分配学习力 <b>' + sum + '/' + EV_TOTAL + '</b></span>' + (readOnly ? '' : '<button type="button" class="btn" data-ev-panel="1">分配学习力</button>') + '</footer></section>';
+  }
+  var statInfoAnchor = null;
+  function closeStatInfo() {
+    var pop = $('bag-stat-tooltip'); if (pop) pop.remove();
+    if (statInfoAnchor) statInfoAnchor.removeAttribute('aria-describedby'); statInfoAnchor = null;
+  }
+  function showStatInfo(button) {
+    closeStatInfo();
+    var template = button.closest('.bag-stat-card').querySelector('template'), pop = document.createElement('div');
+    pop.id = 'bag-stat-tooltip'; pop.className = 'bag-stat-tooltip'; pop.setAttribute('role', 'tooltip'); pop.innerHTML = template.innerHTML;
+    document.body.appendChild(pop); statInfoAnchor = button; button.setAttribute('aria-describedby', pop.id);
+    var r = button.getBoundingClientRect(), box = pop.getBoundingClientRect(), w = document.documentElement.clientWidth, h = window.innerHeight;
+    pop.style.left = Math.max(8, Math.min(r.left, w - box.width - 8)) + 'px';
+    pop.style.top = Math.max(8, Math.min(r.bottom + 6 + box.height <= h - 8 ? r.bottom + 6 : r.top - box.height - 6, h - box.height - 8)) + 'px';
+  }
+  document.addEventListener('pointerover', function (e) { var b = e.target.closest('[data-stat-info]'); if (b && e.pointerType === 'mouse' && b !== statInfoAnchor) showStatInfo(b); });
+  document.addEventListener('pointerout', function (e) { var b = e.target.closest('[data-stat-info]'); if (b && !b.contains(e.relatedTarget)) closeStatInfo(); });
+  document.addEventListener('focusin', function (e) { if (e.target.matches('[data-stat-info]')) showStatInfo(e.target); });
+  document.addEventListener('focusout', function (e) { if (e.target.matches('[data-stat-info]')) closeStatInfo(); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stat-mode-pick]'), stats = b && b.closest('.bag-stats');
+    if (stats) {
+      closeStatInfo(); BAG_STAT_MODE = b.dataset.statModePick; stats.dataset.statMode = BAG_STAT_MODE;
+      stats.querySelectorAll('[data-stat-mode-pick]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      stats.querySelectorAll('[data-stat-view]').forEach(function (x) { x.hidden = x.dataset.statView !== BAG_STAT_MODE; });
+      return;
+    }
+    b = e.target.closest('[data-stat-info]'); if (b) showStatInfo(b); else closeStatInfo();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeStatInfo(); });
+  document.addEventListener('scroll', closeStatInfo, true); window.addEventListener('resize', closeStatInfo);
+  function evDraftTotal() { return STAT_KEYS.reduce(function (n, k) { return n + ((ui.evDraft && ui.evDraft[k]) || 0); }, 0); }
+  function evDraftRoom(m, k) { return Math.max(0, Math.min(EV_MAX - ((m.ev && m.ev[k]) || 0), (m.evFree || 0) - evDraftTotal() + (ui.evDraft[k] || 0), EV_TOTAL - evSum(m) - evDraftTotal() + (ui.evDraft[k] || 0))); }
+  function updateEvDraft(d, m) {
+    var n = evDraftTotal();
+    STAT_KEYS.forEach(function (k) {
+      var row = d.querySelector('[data-ev-row="' + k + '"]'), val = ui.evDraft[k] || 0, old = (m.ev && m.ev[k]) || 0, max = evDraftRoom(m, k);
+      row.querySelectorAll('input').forEach(function (inp) { inp.max = max; inp.value = val; inp.disabled = !!ui.evBusy; });
+      row.querySelector('[data-ev-preview]').textContent = (old + val) + '/' + EV_MAX;
+      row.querySelectorAll('button').forEach(function (b) { b.disabled = ui.evBusy || (b.dataset.evAdjust === 'zero' ? !val : val >= max); });
+    });
+    d.querySelector('[data-ev-remaining]').textContent = '可分配学习力 ' + ((m.evFree || 0) - n) + ' · 已分配学习力 ' + (evSum(m) + n) + '/' + EV_TOTAL + ' · 本次分配 ' + n;
+    d.querySelector('[data-ev-confirm]').disabled = !!ui.evBusy || !n;
+    d.querySelector('[data-ev-status]').textContent = ui.evBusy ? '正在保存……' : ui.evMsg || '';
   }
   function publicMonProfile(m, tab) {
     var s = m && SPMAP[m.sid]; if (!s) return '<p class="hint">没有这只精灵的资料。</p>';
@@ -1352,7 +1411,7 @@
     var kind = ui.bagPanel;
     ui.bagPanel = null;
     var d = $('bag-panel'); if (d) d.remove();
-    if (profileAvailable() && kind) { var selector = { teams: '[data-team-panel]', exp: '[data-exp-panel]', moves: '[data-move-panel]', pick: '[data-pickt]', skill: '[data-bag-skill="' + ui.skillIdx + '"]', item: '[data-monitem="' + ui.monItem + '"]' }[kind], trigger = selector && profileHost().querySelector(selector); if (!trigger && kind === 'item') trigger = profileHost().querySelector('[data-monitem], [data-detail-tab="items"]'); if (trigger) trigger.focus({ preventScroll: true }); }
+    if (profileAvailable() && kind) { var selector = { teams: '[data-team-panel]', exp: '[data-exp-panel]', moves: '[data-move-panel]', pick: '[data-pickt]', ev: '[data-ev-panel]', skill: '[data-bag-skill="' + ui.skillIdx + '"]', item: '[data-monitem="' + ui.monItem + '"]' }[kind], trigger = selector && profileHost().querySelector(selector); if (!trigger && kind === 'item') trigger = profileHost().querySelector('[data-monitem], [data-detail-tab="items"]'); if (trigger) trigger.focus({ preventScroll: true }); }
   }
   function renderBagPanel() {
     var kind = ui.bagPanel; if (!kind || !profileAvailable()) { closeBagPanel(); return; }
@@ -1370,6 +1429,12 @@
     } else if (kind === 'exp' && m) {
       title = '分配经验';
       content = (page === 'store' ? '' : '<div class="bag-exp-targets" aria-label="选择当前配队中的精灵">' + t.map(function (u) { var x = mon(u); return '<button type="button" class="btn' + (u === m.u ? ' primary' : '') + '" data-exp-target="' + u + '" aria-pressed="' + (u === m.u) + '">' + esc(form(x).name) + ' · LV' + x.lv + '</button>'; }).join('') + '</div>') + '<h3>' + esc(form(m).name) + '</h3>' + expBox(m);
+    } else if (kind === 'ev' && m && ui.evMon === m.u) {
+      title = '分配学习力';
+      content = '<p class="hint">' + esc(form(m).name) + ' · 每10点学习力增加1点能力，单项上限' + EV_MAX + '。确认前可自由调整本次分配，已分配的学习力需用重置胶囊退回。</p><div class="ev-plan-grid">' + STAT_KEYS.map(function (k) {
+        return '<article class="ev-plan-row" data-ev-row="' + k + '"><header><b>' + BASE_NAME[k] + '</b><span data-ev-preview></span></header><label>本次增加 <input type="number" min="0" step="1" inputmode="numeric" data-ev-input="' + k + '" aria-label="' + BASE_NAME[k] + '本次增加的学习力"></label><input type="range" min="0" step="1" data-ev-range="' + k + '" aria-label="拖动分配' + BASE_NAME[k] + '学习力"><div class="ev-plan-actions"><button type="button" data-ev-adjust="zero" data-ev-key="' + k + '">清零</button><button type="button" data-ev-adjust="10" data-ev-key="' + k + '">+10</button><button type="button" data-ev-adjust="max" data-ev-key="' + k + '">最大</button></div></article>';
+      }).join('') + '</div><p class="ev-plan-totals" data-ev-remaining aria-live="polite"></p><p class="hint red" data-ev-status role="status"></p>';
+      footer = '<button type="button" class="btn ghost" data-bag-close>取消</button><button type="button" class="btn primary" data-ev-confirm="1">确认分配</button>';
     } else if (kind === 'moves' && m) {
       title = '更换技能'; var source = document.createElement('div'); source.innerHTML = monDetail(m); var moves = source.querySelector('[data-mdfold="moves"] .mdf-body');
       content = '<p class="hint flash" role="status">选择已学习的技能，最多装备 4 个；更改会自动保存。</p>' + (moves ? moves.innerHTML : '');
@@ -1384,16 +1449,21 @@
     if (!d) {
       d = document.createElement('div'); d.id = 'bag-panel'; d.className = 'soc-dlg'; document.body.appendChild(d);
       d.addEventListener('click', function (e) {
-        if (e.target === d || e.target.closest('[data-bag-close]')) { closeBagPanel(); return; }
+        if (e.target === d || e.target.closest('[data-bag-close]')) { if (!ui.evBusy) closeBagPanel(); return; }
         var b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.hasAttribute('data-mon-item-min') || b.hasAttribute('data-mon-item-max')) { ui.monItemCount = b.hasAttribute('data-mon-item-max') ? GROW.monItemMax(acc, ui.monItem, mon(ui.sel)) : 1; updateMonItemBatch(d, mon(ui.sel)); return; }
+        if (b.dataset.evAdjust) { var mm = mon(ui.sel), key = b.dataset.evKey, max = evDraftRoom(mm, key); ui.evDraft[key] = b.dataset.evAdjust === 'zero' ? 0 : b.dataset.evAdjust === 'max' ? max : Math.min(max, (ui.evDraft[key] || 0) + 10); ui.evMsg = ''; updateEvDraft(d, mm); return; }
+        if (b.dataset.evConfirm) {
+          if (ui.evBusy) return; ui.evBusy = true; updateEvDraft(d, mon(ui.sel));
+          txRun('evBatch', { u: ui.evMon, values: Object.assign({}, ui.evDraft) }, function () { ui.evBusy = false; closeBagPanel(); renderProfile(); toast('学习力分配完成。'); }, function (err) { ui.evBusy = false; ui.evMsg = err; updateEvDraft(d, mon(ui.sel)); }); return;
+        }
         if (b.dataset.teamChoice != null) { ui.teamChoice = +b.dataset.teamChoice; renderBagPanel(); return; }
         if (b.dataset.teamApply) { acc.active = ui.teamChoice; ui.sel = acc.teams[acc.active][0]; save(); closeBagPanel(); renderBag(); return; }
         if (b.dataset.expTarget) { ui.sel = +b.dataset.expTarget; renderProfile(); return; }
         if (b.dataset.give || b.dataset.lvcap || b.dataset.muse) { onDetailClick(e); return; }
         onBagClick(e);
       });
-      d.addEventListener('input', function (e) { if (e.target.matches('[data-mon-item-range]') && !ui.monItemBusy) { ui.monItemCount = +e.target.value / +e.target.step; updateMonItemBatch(d, mon(ui.sel)); } });
+      d.addEventListener('input', function (e) { if (e.target.matches('[data-ev-input], [data-ev-range]') && !ui.evBusy) { var key = e.target.dataset.evInput || e.target.dataset.evRange, mm = mon(ui.sel); ui.evDraft[key] = Math.max(0, Math.min(evDraftRoom(mm, key), Math.floor(+e.target.value) || 0)); ui.evMsg = ''; updateEvDraft(d, mm); return; } if (e.target.matches('[data-mon-item-range]') && !ui.monItemBusy) { ui.monItemCount = +e.target.value / +e.target.step; updateMonItemBatch(d, mon(ui.sel)); } });
       d.addEventListener('change', function (e) { if (e.target.matches('[data-amove]')) onDetailChange(e); if (e.target.matches('[data-mnat]')) ui.monItemChoice = e.target.value; });
     }
     var y = d.querySelector('.bag-panel-body') ? d.querySelector('.bag-panel-body').scrollTop : 0;
@@ -1401,6 +1471,7 @@
     var focusData = inPanel && [].find.call(focused.attributes, function (attr) { return attr.name.indexOf('data-') === 0; });
     if (kind === 'item') d.innerHTML = '<section class="soc-box shop-detail-box mon-item-dialog" role="dialog" aria-modal="true" aria-labelledby="mon-item-title"><header><span class="shop-detail-icon">' + H.itemIcon(ui.monItem) + '</span><div><small>道具使用</small><h2 id="mon-item-title">' + esc(title) + '</h2></div><button type="button" class="btn ghost" data-bag-close aria-label="关闭道具详情">×</button></header><div class="bag-panel-body shop-detail-scroll">' + content + '</div><footer>' + footer + '</footer></section>';
     else d.innerHTML = '<section class="soc-box bag-panel-box" role="dialog" aria-modal="true" aria-label="' + title + '"><header class="bag-panel-head"><h2>' + title + '</h2><button type="button" class="btn ghost" data-bag-close="1" aria-label="关闭">关闭</button></header><div class="bag-panel-body">' + content + '</div><footer class="soc-foot">' + footer + '</footer></section>';
+    if (kind === 'ev') updateEvDraft(d, m);
     if (kind === 'item') {
       var select = d.querySelector('[data-mnat]');
       if (select && ui.monItemChoice != null && [].some.call(select.options, function (o) { return o.value === ui.monItemChoice && !o.disabled; })) select.value = ui.monItemChoice;
@@ -1413,7 +1484,7 @@
   }
   document.addEventListener('keydown', function (e) {
     var d = $('bag-panel'); if (!d) return;
-    if (e.key === 'Escape') { closeBagPanel(); return; }
+    if (e.key === 'Escape') { if (!ui.evBusy) closeBagPanel(); return; }
     if (e.key === 'Tab') {
       var buttons = [].filter.call(d.querySelectorAll('button, input, select, a[href]'), function (el) { return !el.disabled && el.getClientRects().length; });
       var first = buttons[0], last = buttons[buttons.length - 1];
@@ -1429,6 +1500,7 @@
     var b = t.closest('button'); if (!b) return;
     if (b.dataset.detailTab) { if (page === 'store') ui.storeDetailTab = b.dataset.detailTab; else ui.detailTab = b.dataset.detailTab; renderProfile(); return; }
     if (b.dataset.teamPanel) { ui.teamChoice = acc.active; ui.bagPanel = 'teams'; renderBagPanel(); return; }
+    if (b.dataset.evPanel) { ui.evDraft = {}; ui.evMon = ui.sel; ui.evMsg = ''; ui.evBusy = false; ui.bagPanel = 'ev'; renderBagPanel(); return; }
     if (b.dataset.expPanel) { ui.bagPanel = 'exp'; renderBagPanel(); return; }
     if (b.dataset.movePanel) { ui.bagPanel = 'moves'; renderBagPanel(); return; }
     if (b.dataset.bagSkill != null) { ui.skillIdx = +b.dataset.bagSkill; ui.bagPanel = 'skill'; renderBagPanel(); return; }

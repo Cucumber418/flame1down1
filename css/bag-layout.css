@@ -259,19 +259,59 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
 .storage-energy { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-2); font-size: 13px; white-space: nowrap; }
 .storage-energy img { width: 16px; height: 16px; object-fit: contain; }
 .storage-energy b { color: #b7791f; font-variant-numeric: tabular-nums; }
-.bag-stat-summary { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-bottom: 8px; font-size: calc(11px * var(--bag-type-scale)); line-height: 1.35; }
-.bag-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.bag-stat-card { min-width: 0; padding: 6px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; font-size: calc(11px * var(--bag-type-scale)); }
-.bag-stat-card header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; }
-.bag-stat-card header strong { font-size: calc(15px * var(--bag-type-scale)); }
-.bag-stat-meta { font-size: calc(10px * var(--bag-type-scale)); color: var(--pencil); }
-.bag-stat-ev { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
-.bag-stat-ev > span { margin-right: auto; }
-.bag-stat-ev button { min-width: 22px; min-height: 22px; padding: 1px 3px; font: inherit; font-size: calc(10px * var(--bag-type-scale)); border: 1px solid var(--rule); border-radius: 5px; background: var(--paper-2); cursor: pointer; }
-:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-summary { margin-bottom: 4px; }
-:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-card { padding: 3px 6px; }
-:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-meta { margin-left: auto; }
-:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-ev { margin-top: 1px; }
+/* 能力保留三行两列，数值与培养资料分层显示。 */
+.bag-stats { display: flex; flex-direction: column; gap: 10px; min-width: 0; --bag-type-scale: var(--bag-font-scale, 1); }
+.bag-stat-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 12px; }
+.bag-stat-modes { display: inline-flex; flex: 0 0 auto; gap: 3px; padding: 3px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); }
+.bag-stat-modes button { border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+.bag-stat-modes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.bag-stat-nature { font-size: 12px; }.bag-stat-nature small { color: var(--pencil); font-size: 11px; }
+.bag-stats [hidden] { display: none; }
+.bag-stat-note { margin: 0 0 7px; font-size: 11px; color: var(--pencil); }
+.bag-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bag-stat-card { min-width: 0; padding: 12px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+.bag-stat-card header { display: flex; align-items: center; gap: 8px 14px; min-width: 0; }
+.bag-stat-number { display: inline-flex; flex: 0 0 auto; align-items: baseline; gap: 7px; padding: 2px 0; color: var(--ink); background: none; border: 0; border-radius: 3px; font: inherit; cursor: help; }
+.bag-stat-number > span { font-size: 14px; }.bag-stat-number strong { font-size: 26px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bag-stat-number.up strong { color: var(--blue); }.bag-stat-number.dn strong { color: var(--red); }
+.bag-stat-number:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.bag-stat-meta { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 11px; line-height: 1.4; color: var(--pencil); }
+.bag-stat-meta > span { white-space: nowrap; }
+.bag-stat-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; padding-top: 8px; border-top: 1px dashed var(--rule); font-size: 12px; }
+.bag-stat-footer b { font-variant-numeric: tabular-nums; }.bag-stat-footer button { margin-left: auto; padding: 5px 10px; font-size: 12px; }
+.bag-stat-tooltip { position: fixed; z-index: 1600; box-sizing: border-box; width: min(310px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--ink); border-radius: 9px; background: var(--paper, #fffdf5); color: var(--ink); box-shadow: 0 5px 18px #0003; font-size: 12px; line-height: 1.45; pointer-events: none; }
+.bag-stat-tooltip > b { font-size: 14px; }.bag-stat-tooltip p { margin: 7px 0; }.bag-stat-tooltip small { color: var(--pencil); font-size: 10px; }
+.bag-stat-tooltip dl { display: grid; gap: 3px; margin: 8px 0; }.bag-stat-tooltip dl > div { display: flex; justify-content: space-between; gap: 12px; }.bag-stat-tooltip dd { margin: 0; font-weight: 700; }
+.ev-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ev-plan-row { min-width: 0; padding: 10px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper-2); font-size: 12px; }
+.ev-plan-row header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }.ev-plan-row header b { font-size: 15px; }
+.ev-plan-row label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ev-plan-row input[type="number"] { width: 72px; min-width: 0; padding: 4px; font: inherit; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); }
+.ev-plan-row input[type="range"] { display: block; width: 100%; margin: 8px 0; accent-color: var(--blue); }
+.ev-plan-actions { display: flex; gap: 5px; justify-content: flex-end; }.ev-plan-actions button { border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); font: inherit; font-size: 11px; padding: 4px 8px; cursor: pointer; }
+.ev-plan-totals { font-size: 12px; font-weight: 700; }
+@media (max-width: 1000px) {
+  .bag-stat-card { padding: 9px 7px; }.bag-stat-card header { gap: 5px 10px; }.bag-stat-number { gap: 4px; }.bag-stat-number > span { font-size: 12px; }.bag-stat-number strong { font-size: 22px; }.bag-stat-meta { font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .bag-stats { gap: 7px; }.bag-stat-grid { gap: 5px; }.bag-stat-card { padding: 7px; }.bag-stat-card header { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .bag-stat-modes button { font-size: 11px; padding: 4px 7px; }.bag-stat-nature { font-size: 11px; }.bag-stat-nature small { display: block; font-size: 10px; }.bag-stat-meta { gap: 2px 6px; font-size: 9px; }
+  .bag-stat-footer { gap: 6px; font-size: 11px; }.bag-stat-footer button { margin-left: 0; }.ev-plan-row { padding: 8px; }.ev-plan-actions button { padding: 4px 6px; }
+}
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stats { gap: 3px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-top { gap: 3px 8px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-modes { padding: 2px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-modes button { padding: 2px 7px; font-size: 10px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-nature { font-size: 10px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-nature small { font-size: 9px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-grid { gap: 4px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-card { padding: 2px 6px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-number { padding: 0; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-number strong { font-size: 19px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-meta { font-size: 9px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-note { margin-bottom: 2px; font-size: 9px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-footer { padding-top: 3px; gap: 4px 8px; font-size: 10px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-footer button { font-size: 10px; padding: 3px 7px; }
 .mv-power { white-space: nowrap; }
 @media (max-width: 520px) {
   .soc-dlg > .bag-panel-box { padding: 12px; gap: 8px; }
