@@ -13,12 +13,12 @@ var M = {
   扔石块: { type: '地面', cat: '物攻', power: 50, d: '威力50' },
   飞沙: { type: '地面', cat: '变化', tgtStage: { acc: -1 }, d: '降低对方1级命中' },
   投掷顽石: { type: '地面', cat: '物攻', power: 30, hits: [2, 3], d: '威力30，连续攻击2–3次' },
-  破石之蹄: { type: '地面', cat: '物攻', power: 60, custom: 'glenStone', d: '威力60，命中后附加破石印记；对方有破石印记时威力翻倍，不消耗印记，对方换下场后印记消失' },
+  破石之蹄: { type: '地面', cat: '物攻', power: 60, custom: 'glenStone', d: '威力60，命中后附加破石印记；对方有破石印记时威力翻倍，不消耗印记，对方换下场后仍保留' },
   踏雪无痕: { type: '冰', cat: '变化', selfStage: { eva: 1 }, tgtStage: { spe: -1 }, d: '提升自身1级闪避，降低对方1级速度' },
   孤高之蹄: { type: '地面', cat: '物攻', power: 80, custom: 'glenHeal', d: '威力80，恢复自身物防与特防值总和10%的体力' },
   孤王之傲: { type: '地面', cat: '变化', selfStage: { atk: 1 }, custom: 'glenPride', pp: 10, d: '提升自身1级物攻，获得相当于自身物防与特防值总和10%的护盾，持续1回合' },
   高地之王: { type: '地面', cat: '变化', custom: 'glenHighland', hidden: true, pp: 10, d: '5回合内自身受到的伤害减免15%，自身能力等级无法被降低' },
-  碎震裂踢: { type: '地面', cat: '物攻', power: 80, custom: 'glenFracture', hidden: true, pp: 10, d: '威力80，使对方陷入碎震，附加自身物防与特防值总和15%的固定伤害，分3回合在每回合末造成' },
+  碎震裂踢: { type: '地面', cat: '物攻', power: 80, custom: 'glenFracture', hidden: true, pp: 10, d: '威力80，附加碎震印记，造成自身物防与特防值总和15%的固定伤害，分3个在场回合末结算，下场保留' },
   // —— 堤丰（龙）
   龙息: { type: '龙', cat: '特攻', power: 55, d: '威力55' },
   龙之爪牙: { type: '龙', cat: '物攻', power: 40, fixed: 40, d: '威力40，附加40点固定伤害' },
@@ -103,9 +103,9 @@ var M = {
   潜水: { type: '水', cat: '变化', selfStage: { spe: 1 }, custom: 'boostNext', pp: 10, d: '提升1级速度，下一次攻击伤害提升50%' },
   水打击: { type: '水', cat: '物攻', power: 75, d: '威力75' },
   水风暴: { type: '水', cat: '特攻', power: 75, d: '威力75' },
-  怒海疾刺: { type: '水', cat: '物攻', power: 85, status: { k: '流血', min: 3, max: 3, chance: 0.4 }, d: '威力85，40%概率使对方流血3回合' },
+  怒海疾刺: { type: '水', cat: '物攻', power: 85, status: { k: '流血', min: 2, max: 4, chance: 1, first: true }, d: '威力85，先出手时使对方流血2～4回合' },
   巨刃: { type: '普通', cat: '物攻', power: 100, d: '威力100' },
-  狂涛疾刃: { type: '水', cat: '物攻', power: 100, hidden: true, status: { k: '流血', min: 3, max: 3, chance: 0.45 }, d: '威力100，45%概率使对方流血3回合' },
+  狂涛疾刃: { type: '水', cat: '物攻', power: 100, hidden: true, status: { k: '流血', min: 2, max: 4, chance: 1, first: true }, d: '威力100，先出手时使对方流血2～4回合' },
   水纹震击: { type: '水', cat: '物攻', power: 75, hidden: true, pri: 1, d: '威力75，先制+1' },
 
   // —— 泰戈尔（普通）

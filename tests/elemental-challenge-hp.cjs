@@ -28,6 +28,8 @@ if (process.env.ELEMENTAL_HP_WORKER) {
     const [lo, hi] = bounds(type, difficulty);
     assert.equal(foes.length, type === '地球' ? 3 : 1);
     for (const m of foes) {
+      assert.equal(m.boss.stRes, [.2, .4, .6][difficulty]);
+      assert.equal(E.bossFxName(E.BOSS_FX.find(f => f.k === 'stRes'),m),'异常抗性'+['I','II','III'][difficulty]);
       assert(Number.isInteger(m.maxhp) && m.maxhp >= lo && m.maxhp <= hi, JSON.stringify({ type, difficulty, hp: m.maxhp, lo, hi }));
       if (m.hp != null) assert.equal(m.hp, m.maxhp);
     }

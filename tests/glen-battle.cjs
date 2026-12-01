@@ -10,8 +10,8 @@ for(const n of [...C.SPMAP.glen.moves,...C.SPMAP.glen.hidden]){assert(C.M[n]&&!C
 for(const n of C.SPMAP.glen.hidden){assert(!C.ACC.avail('glen',49,[]).includes(n));assert(!C.ACC.avail('glen',100,[]).includes(n));assert(C.ACC.avail('glen',50,[n]).includes(n));assert(C.ACC.avail('glen',50).includes(n));}
 assert.equal(C.M['旋转冲撞'].power,65);assert.equal(C.M['践踏'].power,10);assert(C.RANK_ROSTER.some(m=>m.id==='glen'));
 // Stone mark affects only the named move, stays when the user leaves, and clears with its target.
-let S=battle();assert.equal(C.movePower(mon(S),mon(S,1),C.M['破石之蹄']),60);hit(S,'破石之蹄');assert(mon(S,1).fx.stoneMark);assert.equal(C.movePower(mon(S),mon(S,1),C.M['破石之蹄']),120);hit(S,'破石之蹄');assert(mon(S,1).fx.stoneMark);assert.equal(C.movePower(mon(S),mon(S,1),C.M['扔石块']),50);C.doSwitch(S,[],0,1,false);assert(mon(S,1).fx.stoneMark);C.doSwitch(S,[],1,1,false);C.doSwitch(S,[],1,0,false);assert(!mon(S,1).fx.stoneMark);
-S=battle();mon(S,1).fx.absDef=1;hit(S,'破石之蹄');assert(!mon(S,1).fx.stoneMark);S=battle();mon(S).stages.acc=-6;C.RNG=()=>.99;hit(S,'破石之蹄');assert(!mon(S,1).fx.stoneMark);
+let S=battle();assert.equal(C.movePower(mon(S),mon(S,1),C.M['破石之蹄']),60);hit(S,'破石之蹄');assert(mon(S,1).perm.stoneMark);assert.equal(C.movePower(mon(S),mon(S,1),C.M['破石之蹄']),120);hit(S,'破石之蹄');assert(mon(S,1).perm.stoneMark);assert.equal(C.movePower(mon(S),mon(S,1),C.M['扔石块']),50);C.doSwitch(S,[],0,1,false);assert(mon(S,1).perm.stoneMark);C.doSwitch(S,[],1,1,false);C.doSwitch(S,[],1,0,false);assert(mon(S,1).perm.stoneMark);
+S=battle();mon(S,1).fx.absDef=1;hit(S,'破石之蹄');assert(!mon(S,1).perm.stoneMark);S=battle();mon(S).stages.acc=-6;C.RNG=()=>.99;hit(S,'破石之蹄');assert(!mon(S,1).perm.stoneMark);
 S=battle();status(S,'飞沙');assert.equal(mon(S,1).stages.acc,-1);status(S,'踏雪无痕');assert.equal(mon(S).stages.eva,1);assert.equal(mon(S,1).stages.spe,-1);hit(S,'践踏');assert.equal(mon(S,1).stages.def,-1);
 for(const roll of [.2,.8]){S=battle();C.RNG=()=>roll;const ev=[];C.useMove(S,ev,0,C.M['投掷顽石'],-1);assert.equal(ev.filter(e=>e.t==='hit'&&e.side===1).length,roll===.2?2:3);}
 // Current, stage-modified defenses determine healing, including on KO; misses and no-heal prevent it.
@@ -82,7 +82,7 @@ assert.deepEqual(deltas,[31,32,32]);assert.deepEqual(copy(S),resumed);assert(!mo
 S=battle();mon(S,1).fx.fracture={total:61,elapsed:2};mon(S).stats.def=1;mon(S).stats.spd=1;hit(S,'碎震裂踢');
 assert.deepEqual(copy(mon(S,1).fx.fracture),{total:21,elapsed:0});assert.equal(fractureChip(S).t,'碎震 7');
 before=mon(S,1).hp;for(let i=0;i<3;i++)end(S);assert.equal(before-mon(S,1).hp,21);assert(!fractureChip(S));
-S=battle();hit(S,'碎震裂踢');expected=mon(S,1).fx.fracture.total;C.doSwitch(S,[],0,1,false);before=mon(S,1).hp;end(S);assert.equal(before-mon(S,1).hp,Math.floor(expected/3));S.sides[0].team[0].fainted=true;before=mon(S,1).hp;end(S);assert(mon(S,1).hp<before);C.doSwitch(S,[],1,1,false);C.doSwitch(S,[],1,0,false);assert(!mon(S,1).fx.fracture);
+S=battle();hit(S,'碎震裂踢');expected=mon(S,1).fx.fracture.total;C.doSwitch(S,[],0,1,false);before=mon(S,1).hp;end(S);assert.equal(before-mon(S,1).hp,Math.floor(expected/3));S.sides[0].team[0].fainted=true;before=mon(S,1).hp;end(S);assert(mon(S,1).hp<before);C.doSwitch(S,[],1,1,false);C.doSwitch(S,[],1,0,false);assert(mon(S,1).fx.fracture);
 S=battle('glen');status(S,'高地之王',1);hit(S,'碎震裂踢');assert.equal(mon(S,1).tm.highland,5);before=mon(S,1).hp;end(S);assert(mon(S,1).hp<before);assert.equal(mon(S,1).tm.highland,4);assert.deepEqual(copy(mon(S,1).fx.glenHits),{phys:1,spec:0});
 S=battle();mon(S,1).fx.absDef=1;hit(S,'碎震裂踢');assert(!mon(S,1).fx.fracture);
 // Delayed bombs count only at impact, including their extra damage, rather than on planting.

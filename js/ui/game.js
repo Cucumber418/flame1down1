@@ -6736,6 +6736,16 @@
     if (rest.length) html += '<h4 class="wk-sth">其他</h4><div class="wk-stg">' + rest.map(card).join('') + '</div>';
     return html;
   }
+  function wikiMarks() {
+    var html = '<p class="hint">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类；普通状态与异常状态在下场时清除。印记与异常状态独立，解除异常状态不会清除印记。场地、特性、装备不属于印记。</p>' +
+      '<p class="hint">巴洛霍尔的「纯净」：每次替换上场时，为己方所有存活的场下精灵净化每种负面印记各1层；不影响正面印记或异常状态。印记只在本场战斗中保留。</p>';
+    [true, false].forEach(function (negative) {
+      html += '<h4 class="wk-sth">' + (negative ? '负面印记' : '正面印记') + '</h4><div class="wk-stg">' + BATTLE_MARKS.filter(function (m) { return m.negative === negative; }).map(function (m) {
+        return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>' + esc(m.d) + '。换下场后保留。</p><small>' + (m.key === 'fracture' ? '伤害池可累积' : m.stack === false ? '不叠层' : m.max ? '最多' + m.max + '层' : '可叠层') + ' · 本场战斗有效</small><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
+      }).join('') + '</div>';
+    });
+    return html;
+  }
   function wikiTypes() {
     var all = Object.keys(TYPE_COLOR), type = all.indexOf(WK.type) >= 0 ? WK.type : all[0], defending = WK.typeSide === 'defend';
     WK.type = type;
@@ -6752,14 +6762,15 @@
     if (!WK.sel || !SPMAP[WK.sel]) WK.sel = list[0] && list[0].id;
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'wiki-dlg';
     d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><span class="tape l"></span><span class="tape r"></span><div class="wk-top"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkx="1">关闭</button></div><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
-      [['mon', '精灵资料'], ['st', '异常状态'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
-      '<div class="wk-st" hidden></div><div class="wk-types" hidden></div><div class="wk-filter"></div><div class="build wk-build"><div><p class="hint" id="wk-cnt"></p><div class="dex-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail"></article></div></div></div>';
+      [['mon', '精灵资料'], ['st', '异常状态'], ['mark', '印记'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
+      '<div class="wk-st" hidden></div><div class="wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-filter"></div><div class="build wk-build"><div><p class="hint" id="wk-cnt"></p><div class="dex-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail"></article></div></div></div>';
     document.body.appendChild(d);
     var content = d.querySelector('.wk-content'), scrolls = {};
     var draw = function (scroll) {
-      var st = WK.part === 'st', typing = WK.part === 'type';
+      var st = WK.part === 'st', typing = WK.part === 'type', marking = WK.part === 'mark';
       d.querySelectorAll('[data-wkpart]').forEach(function (b) { var on = (WK.part || 'mon') === b.dataset.wkpart; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-      d.querySelector('.wk-st').hidden = !st; d.querySelector('.wk-types').hidden = !typing; d.querySelector('.wk-filter').hidden = st || typing; d.querySelector('.wk-build').hidden = st || typing;
+      d.querySelector('.wk-st').hidden = !st; d.querySelector('.wk-marks').hidden = !marking; d.querySelector('.wk-types').hidden = !typing; d.querySelector('.wk-filter').hidden = st || typing || marking; d.querySelector('.wk-build').hidden = st || typing || marking;
+      if (marking) { d.querySelector('.wk-marks').innerHTML = wikiMarks(); return; }
       if (typing) { d.querySelector('.wk-types').innerHTML = wikiTypes(); return; }
       if (st) { d.querySelector('.wk-st').innerHTML = wikiStatus(); return; }
       var L = WK.t ? list.filter(function (s) { return s.types.indexOf(WK.t) >= 0; }) : list;

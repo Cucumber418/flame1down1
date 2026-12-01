@@ -53,7 +53,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
     if (mv.custom === 'barlowPurify' && !locked) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
     if (mv.tgtStage && !locked) s += 4;
-    if (mv.status && (!foe.st[mv.status.k] || mv.status.k === '中毒') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
+    if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
     return s;
   }
   if (mv.heal || mv.healLost) s += hpR < 0.4 ? (mv.healLost ? 30 : 45) * (1 - hpR) + 6 : 0;   // 2026-10-24：电脑少用回血技能（原来体力 55% 以下就积极回血）
@@ -62,7 +62,7 @@ function scoreMove(S, me, foe, mv) {
   if (mv.selfStageOne && !locked && !me.tm.noBoost && !me.tm.seal) s += hpR > 0.5 ? 8 : 2;
   if (mv.tgtStage && !locked) for (var k2 in mv.tgtStage) if (foe.stages[k2] > -4 && !foe.tm.mist && !foe.tm.highland) s += 9 * Math.abs(mv.tgtStage[k2]);
   var stImmune = mv.status && ((mv.status.k === '寄生' && typesOf(foe).indexOf('草') >= 0) || (mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0));
-  if (mv.status && !stImmune && (!foe.st[mv.status.k] || mv.status.k === '中毒' || (mv.status.refresh && foe.st[mv.status.k] <= 2)) && !foe.tm.immune && !foe.tm.reflect) s += 38 * mv.status.chance;
+  if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && !stImmune && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血' || (mv.status.refresh && foe.st[mv.status.k] <= 2)) && !foe.tm.immune && !foe.tm.reflect) s += 38 * mv.status.chance;
   if (stImmune && !mv.tgtStage) s -= 40;
   if (mv.clearTgtUp && !locked && mv.cat === '变化') { var up = 0; STG.forEach(function (k) { if (foe.stages[k] > 0) up += foe.stages[k]; }); s += up ? 14 * up : -25; }
   if (mv.status && foe.tm.reflect) s -= 30;
@@ -167,7 +167,7 @@ function tacticalScore(S, me, foe, mv, intent) {
     if (mv.custom === 'suppressArc') s += Math.max(0, foe.stages.atk) * 9;
     if (mv.custom === 'swiftPierce' && aiFirst(me, foe, mv)) s += Math.max(0, foe.stages.def) * 14;
     if (mv.drain && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, damage * mv.drain) / me.maxhp * 65;
-    if (mv.status && foe.st[mv.status.k] > 0 && mv.status.k !== '中毒') s -= 10;
+    if (mv.status && foe.st[mv.status.k] > 0 && mv.status.k !== '中毒' && mv.status.k !== '流血') s -= 10;
     var denied = intent.reduce(function (sum, x) { return sum + (x.mv.custom === 'parryAtk' && aiFirst(foe, me, x.mv, mv) ? x.p : 0); }, 0);
     s = (1 - denied) * s - denied * (foe.lv * 2 / me.maxhp * 100 + 20);
     return s - threat * (damage >= foe.hp ? 170 : 70);

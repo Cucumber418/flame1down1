@@ -266,9 +266,9 @@ var PVE = (function () {
     types: [{ t: '草', item: 'floraJade' }, { t: '水', item: 'kbDrop' }, { t: '火', item: 'ppAsh' }, { t: '冰', item: 'whFrost' }, { t: '电', item: 'ltOrb' },
       { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 }],   // 地球三主宠轮流上场，保留每只原有的体力基准与额外掉落。
     lv: [
-      { diff: '简单', lv: 40, hp: 1600, boss: { pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },   // 2026-11-01：三档都削弱（体力 −20%，减伤降一档）
-      { diff: '普通', lv: 60, hp: 4000, boss: { dr: 0.1, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
-      { diff: '困难', lv: 80, hp: 8000, boss: { dr: 0.15, stRes: 0.2, pp: 99 }, bgm: 'boss3', drop: [30, 45], exp: 12000 }
+      { diff: '简单', lv: 40, hp: 1600, boss: { stRes: .2, pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },   // 2026-11-01：三档都削弱（体力 −20%，减伤降一档）
+      { diff: '普通', lv: 60, hp: 4000, boss: { dr: 0.1, stRes: .4, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
+      { diff: '困难', lv: 80, hp: 8000, boss: { dr: 0.15, stRes: .6, pp: 99 }, bgm: 'boss3', drop: [30, 45], exp: 12000 }
     ]
   };
 

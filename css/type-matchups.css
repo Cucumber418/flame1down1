@@ -1,7 +1,7 @@
 /* Wiki 共用固定外框，分类标签沿用背包的纸张与选中样式。 */
 #wiki-dlg > .wiki-box { height:min(900px, var(--dialog-height)); overflow:hidden; display:flex; flex-direction:column; }
 .wiki-box .wk-top, .wiki-box .wk-parts { flex:0 0 auto; }
-.wiki-box .wk-parts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:0; }
+.wiki-box .wk-parts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:0; }
 .wiki-box .wk-parts button { min-width:0; padding:6px 5px; border:1.5px solid var(--rule); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-size:13px; line-height:1.2; cursor:pointer; }
 .wiki-box .wk-parts button.on { border-color:var(--ink); background:var(--ink); color:#fff; }
 .wiki-box .wk-parts button:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
@@ -29,3 +29,5 @@
  .wk-type-results { gap:7px; } .wk-type-result { padding:9px; } .wk-type-result h3 { font-size:13px; margin-bottom:8px; }
  .wk-type-match { gap:4px; } .wk-type-match .chip { padding:2px 5px; } .wk-type-intro, .wk-type-note { font-size:11px; }
 }
+
+.wk-marks { display:grid; gap:10px; }
