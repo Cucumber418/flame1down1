@@ -52,6 +52,7 @@
         var h = detail.querySelector('.d-head'); if (h) h.classList.add('mon-get-basic');
         var note = document.createElement('p'); note.className = 'mon-get-nature';
         note.textContent = '性格 · ' + m.nat + '（' + GROW.natText(m.nat) + '）'; detail.prepend(note);
+        note.insertAdjacentHTML('afterend', HSACC.talentsHTML(m, true));
         var ability = document.createElement('p'); ability.className = 'bag-mon-lore';
         ability.innerHTML = '<b>特性 · ' + esc(s.ability && s.ability.n || '暂无') + '</b><br>' + esc(s.ability && s.ability.d || ''); detail.appendChild(ability);
       }

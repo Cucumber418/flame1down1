@@ -470,3 +470,17 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
   .mon-item-dialog .mon-item-target { padding: 3px 8px; }
   .mon-item-dialog .mon-item-target img { width: 30px; height: 30px; }
 }
+
+/* 天赋评级沿用原有五档，能力与新伙伴展示共用。 */
+.bag-stat-subhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; margin-bottom: 7px; }
+.bag-stat-subhead .bag-stat-note { margin: 0; }
+.talent-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 9px; font-size: 11px; }
+.talent-summary > span { white-space: nowrap; }.talent-summary small { font-size: 10px; color: var(--pencil); white-space: nowrap; }
+.talent-summary .iv-grade { margin-left: 2px; }
+.talent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 7px; font-size: 12px; }
+.talent-grid > span { display: flex; align-items: baseline; gap: 5px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); }
+.talent-grid b { margin-left: auto; font-variant-numeric: tabular-nums; }.talent-grid small { color: var(--pencil); font-size: 9px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .bag-stat-subhead { margin-bottom: 3px; gap: 2px 7px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .talent-summary { font-size: 9px; gap: 2px 5px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .talent-summary small { font-size: 9px; }
+:is(body.bag-short.bag-wide, .profile-short.profile-wide) .talent-summary .iv-grade { font-size: 9px; line-height: 12px; }

@@ -225,6 +225,10 @@
   function ivGrade(m) { var iv = ivOf(m); if (!iv) return null; var t = STAT_KEYS.reduce(function (a, k) { return a + iv[k]; }, 0); for (var i = 0; i < IV_GRADE.length; i++) if (t >= IV_GRADE[i][0]) return { n: IV_GRADE[i][1], c: IV_GRADE[i][2], s: t }; return null; }
   function ivSumOf(m) { var iv = ivOf(m); return iv ? STAT_KEYS.reduce(function (a, k) { return a + iv[k]; }, 0) : -1; }
   function gradeTag(m) { var g = ivGrade(m); return g ? '<span class="iv-grade ' + g.c + '" title="天赋评级：' + g.n + '（天赋合计 ' + g.s + ' / 186）">' + g.n + '</span>' : ''; }
+  function talentsHTML(m, detailed) {
+    var iv = ivOf(m), sum = ivSumOf(m); if (!iv) return '<p class="hint">暂无天赋资料</p>';
+    return '<section class="talent-block"><div class="talent-summary" title="一般：0～89；良：90～119；优：120～149；稀：150～169；极品：170～186"><span>天赋评级 ' + gradeTag(m) + '</span><small>合计 <b>' + sum + '</b>/186</small></div>' + (detailed ? '<div class="talent-grid">' + STAT_KEYS.map(function (k) { return '<span>' + BASE_NAME[k] + ' <b>' + iv[k] + '</b><small>/31</small></span>'; }).join('') + '</div>' : '') + '</section>';
+  }
   function evSum(m) { return STAT_KEYS.reduce(function (a, k) { return a + ((m.ev && m.ev[k]) || 0); }, 0); }
   function natText(nat) { var n = NATURES[nat]; return n ? BASE_NAME[n[0]] + ' +10%，' + BASE_NAME[n[1]] + ' −10%' : '各项能力无修正'; }
   // 胜利后，出战过的精灵各得 1 点可分配学习力（总量不超过 750）
@@ -1286,7 +1290,6 @@
       '<span class="mn">' + esc(mv.name) + '</span><span class="pp">PP ' + mv.pp + '</span><span class="t2">' + tchip(mv.type) + '<span class="mv-kind">' + mv.cat + '</span><span class="mv-power">威力 ' + (mv.power || '—') + '</span></span>' +
       '<span class="md">' + esc(mv.d) + (mv.pri ? ' · 先制 +' + mv.pri : '') + '</span></' + (readOnly ? 'article' : 'button') + '>';
   }
-  var BAG_STAT_MODE = 'pve';
   function bagStatParts(m, k, mode) {
     var b = SPMAP[m.sid].base[k], iv = ivOf(m), base = calcStat(b, k, m.lv, 0);
     var talent = calcStat(b, k, m.lv, iv ? iv[k] : null) - base, ev = Math.floor(((m.ev && m.ev[k]) || 0) / 10);
@@ -1297,11 +1300,11 @@
     return { value: value, base: base, talent: talent, ev: ev, nature: nature, ins: value - trained };
   }
   function bagStats(m, readOnly) {
-    var iv = ivOf(m), free = m.evFree || 0, sum = evSum(m), s = SPMAP[m.sid];
-    return '<section class="bag-stats" data-stat-mode="' + BAG_STAT_MODE + '"><div class="bag-stat-top"><div class="bag-stat-modes" role="group" aria-label="能力显示规则">' + ['pvp', 'pve'].map(function (mode) {
-      return '<button type="button" data-stat-mode-pick="' + mode + '" aria-pressed="' + (mode === BAG_STAT_MODE) + '">' + mode.toUpperCase() + '能力</button>';
-    }).join('') + '</div><span class="bag-stat-nature">性格 · ' + esc(m.nat) + ' <small>' + esc(natText(m.nat)) + '</small></span></div>' + ['pvp', 'pve'].map(function (mode) {
-      return '<div data-stat-view="' + mode + '"' + (mode === BAG_STAT_MODE ? '' : ' hidden') + '><p class="bag-stat-note">' + (mode === 'pve' ? '计入当前已生效的刻印加成' : '不计刻印加成；平衡模式按其专属规则') + '</p><div class="bag-stat-grid">' + STAT_KEYS.map(function (k) {
+    var iv = ivOf(m), free = m.evFree || 0, sum = evSum(m), s = SPMAP[m.sid], modeDefault = 'pve';
+    return '<section class="bag-stats" data-stat-mode="' + modeDefault + '"><div class="bag-stat-top"><div class="bag-stat-modes" role="group" aria-label="能力显示规则">' + ['pve', 'pvp'].map(function (mode) {
+      return '<button type="button" data-stat-mode-pick="' + mode + '" aria-pressed="' + (mode === modeDefault) + '">' + mode.toUpperCase() + '能力</button>';
+    }).join('') + '</div><span class="bag-stat-nature">性格 · ' + esc(m.nat) + ' <small>' + esc(natText(m.nat)) + '</small></span></div>' + ['pve', 'pvp'].map(function (mode) {
+      return '<div data-stat-view="' + mode + '"' + (mode === modeDefault ? '' : ' hidden') + '><div class="bag-stat-subhead"><p class="bag-stat-note">' + (mode === 'pve' ? '计入当前已生效的刻印加成' : '不计刻印加成；平衡模式按其专属规则') + '</p>' + talentsHTML(m, false) + '</div><div class="bag-stat-grid">' + STAT_KEYS.map(function (k) {
         var p = bagStatParts(m, k, mode), nm = natureMult(m.nat, k), name = BASE_NAME[k], parts = [['基础值', p.base], ['天赋加成', p.talent], ['学习力加成', p.ev], ['性格修正', p.nature], ['刻印加成', p.ins]];
         var equation = name + ' ' + p.value + ' = ' + parts.filter(function (x, i) { return i === 0 || x[1]; }).map(function (x, i) { return (i ? (x[1] < 0 ? '− ' : '+ ') : '') + x[0] + ' ' + Math.abs(x[1]); }).join(' ');
         return '<article class="bag-stat-card"><header><button type="button" class="bag-stat-number' + (nm > 1 ? ' up' : nm < 1 ? ' dn' : '') + '" data-stat-info="' + k + '" aria-label="' + name + ' ' + p.value + '，查看组成"><span>' + name + '</span> <strong>' + p.value + '</strong></button><small class="bag-stat-meta"><span>种族值 ' + s.base[k] + '</span><span>天赋 ' + (iv ? iv[k] : '？') + '</span></small></header><template><b>' + name + ' · ' + mode.toUpperCase() + '能力</b><p class="stat-equation">' + equation + '</p><dl>' + parts.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + (x[1] > 0 ? '+' : x[1] < 0 ? '−' : '') + Math.abs(x[1]) + '</dd></div>'; }).join('') + '</dl><small>LV' + m.lv + '；天赋按当前等级折算，学习力每10点加1，性格修正包含向下取整。</small></template></article>';
@@ -1329,9 +1332,9 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-stat-mode-pick]'), stats = b && b.closest('.bag-stats');
     if (stats) {
-      closeStatInfo(); BAG_STAT_MODE = b.dataset.statModePick; stats.dataset.statMode = BAG_STAT_MODE;
+      closeStatInfo(); var modeDefault = b.dataset.statModePick; stats.dataset.statMode = modeDefault;
       stats.querySelectorAll('[data-stat-mode-pick]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-      stats.querySelectorAll('[data-stat-view]').forEach(function (x) { x.hidden = x.dataset.statView !== BAG_STAT_MODE; });
+      stats.querySelectorAll('[data-stat-view]').forEach(function (x) { x.hidden = x.dataset.statView !== modeDefault; });
       return;
     }
     b = e.target.closest('[data-stat-info]'); if (b) showStatInfo(b); else closeStatInfo();
@@ -6809,11 +6812,10 @@
     return html;
   }
   function wikiMarks() {
-    var html = '<p class="hint">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类；普通状态与异常状态在下场时清除。印记与异常状态独立，解除异常状态不会清除印记。场地、特性、装备不属于印记。</p>' +
-      '<p class="hint">巴洛霍尔的「纯净」：每次替换上场时，为己方所有存活的场下精灵净化每种负面印记各1层；不影响正面印记或异常状态。印记只在本场战斗中保留。</p>';
+    var html = '<p class="hint">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类</p>';
     [true, false].forEach(function (negative) {
       html += '<h4 class="wk-sth">' + (negative ? '负面印记' : '正面印记') + '</h4><div class="wk-stg">' + BATTLE_MARKS.filter(function (m) { return m.negative === negative; }).map(function (m) {
-        return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>' + esc(m.d) + '。换下场后保留。</p><small>' + (m.key === 'fracture' ? '伤害池可累积' : m.stack === false ? '不叠层' : m.max ? '最多' + m.max + '层' : '可叠层') + ' · 本场战斗有效</small><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
+        return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>' + esc(m.d) + '</p><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
       }).join('') + '</div>';
     });
     return html;
@@ -9248,7 +9250,7 @@
 
   /* ---------- 给社交页（social.js）用的接口 ---------- */
   window.HSACC = {
-    publicMonProfile: publicMonProfile,
+    publicMonProfile: publicMonProfile, talentsHTML: talentsHTML,
     socialTaskName: function (kind, id) { var t = kind === 'story' ? SITES[id] : kind === 'quest' ? WQ.find(function (q) { return q.id === id; }) : QST.DAILY[id]; return t ? t.chapter || t.t || t.name || t.n || id : '任务'; },
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena'); if (window.HSARENA) HSARENA.open('rank'); else $('mode-rank').click(); return true; },
