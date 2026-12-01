@@ -680,6 +680,7 @@ function calcDamage(me, foe, mv, firstMover, est) {
   }
   if (me.tm.jungle > 0 && foe.hp / foe.maxhp < me.hp / me.maxhp) mod *= 1.7;
   if (est && me.fx.concertoNext > 0) mod *= 1 + me.fx.concertoNext;
+  if (est && me.boss && me.boss.scorchSound) mod *= 1.5;
   if (me.fx.boostNext) mod *= 1.5;
   if (me.fx.x2Next) mod *= 2;   // 岩洞藏匿成功后的下一次直接攻击
   if (me.enDmg) mod *= 1 + me.enDmg;   // 无尽作战（2026-11-02）：能力 / 消耗品 / 装备的增伤
@@ -1190,6 +1191,19 @@ function glenStack(S, evs, side, kind) {
 }
 // total is the refreshed three-turn budget; subtract only damage already settled.
 function glenFracturePool(f) { return f ? f.total - Math.floor(f.total * f.elapsed / 3) : 0; }
+function scorchSound(S, evs, i, mv, source) {
+  var me = source || act(S, i), foe = act(S, 1 - i);
+  if (!me.boss || !me.boss.scorchSound || mv.cat === '变化') return 1;
+  RV(me, 'scorchSound');
+  if (RNG() < .5) { log(S, evs, nm(me) + '的「灼穿之音」使本次攻击伤害翻倍', 'fxl'); return 2; }
+  var key = mv.cat === '物攻' ? 'def' : 'spd', boost = foe.stages[key];
+  if (boost > 0) {
+    log(S, evs, nm(me) + '的「灼穿之音」削减了对方的' + STG_NAME[key] + '强化', 'fxl');
+    var change = {}; change[key] = Math.floor(boost / 2) - boost;
+    changeStages(S, evs, 1 - i, change, i);
+  }
+  return 1;
+}
 function applyGlenMove(S, evs, i, mv) {
   var me = act(S, i), j = 1 - i, foe = act(S, j);
   if (mv.custom === 'glenHeal') heal(S, evs, i, glenDefense(me) * .1);
@@ -1309,12 +1323,13 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     E(S, evs, 'stage', { side: j });
   }
   glenAttackStart(S, i, mv);
-  var total = 0, shownT = 0, lastEff = 1, n = 0, hits = 1, raw = 0, burnX = 0, pBoost = 1;
+  var total = 0, shownT = 0, lastEff = 1, n = 0, hits = 1, raw = 0, burnX = 0, pBoost = 1, fixedHits = 0, scorch = 1;
   var glenFixedPerHit = !!S.glenAttack && !!mv.fixedHit;
   if (mv.custom === 'swiftPierce' && firstMover && foe.stages.def > 0 && !stageBlocked(S, evs)) { var dcl = foe.stages.def; foe.stages.def = 0; pBoost = 1 + 0.75 * dcl; E(S, evs, 'stage', { side: j }); log(S, evs, '迅捷刺击清空了' + nm(foe) + '的 ' + dcl + ' 级物防强化，这次伤害 +' + Math.round(75 * dcl) + '%', 'fxl'); }
   function dmgAdd(v) { total += v; shownT += S.lastShown != null ? S.lastShown : v; S.lastShown = null; }
   if (mv.fixedOnly) {
-    var fa = fixedAmount(me, foe, mv);
+    scorch = scorchSound(S, evs, i, mv);
+    var fa = fixedAmount(me, foe, mv) * scorch;
     log(S, evs, '造成 ' + fa + ' 点固定伤害', 'fxl');
     S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fa, i, { noFaint: true }));
   } else {
@@ -1327,7 +1342,9 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     }
     for (var h = 0; h < hits && foe.hp > 0; h++) {
       glenAttackStart(S, i, mv);
+      scorch = scorchSound(S, evs, i, mv);
       var res = calcDamage(me, foe, mv, firstMover, false);
+      res.dmg *= scorch; fixedHits += (mv.fixedHit || 0) * scorch;
       if (pBoost !== 1) res.dmg = Math.floor(res.dmg * pBoost);
       if (foe.boss && foe.boss.noNormal) { if (!h) { RV(foe, 'noNormal'); log(S, evs, nm(foe) + '免疫常规伤害！只有固定伤害和异常状态能伤到它', 'bad'); } res.dmg = 0; res.crit = false; }
       lastEff = res.eff; n++; raw += res.dmg;
@@ -1337,8 +1354,8 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       if (me.boss && me.boss.kill) res.dmg = Math.max(res.dmg, foe.hp * 20 + 99999);   // 剧情限定（2026-10-31 第十六段最后那只奥多亚克）：打中必定秒杀，不显示
       S.lastShown = null; dmgAdd(applyDamage(S, evs, j, res.dmg, i, { crit: res.crit, eff: res.eff, noFaint: true }));
       if (glenFixedPerHit && foe.hp > 0 && !me.fainted) {
-        log(S, evs, '本次命中附加 ' + mv.fixedHit + ' 点固定伤害', 'fxl');
-        S.lastShown = null; dmgAdd(applyDamage(S, evs, j, mv.fixedHit, i, { noFaint: true }));
+        log(S, evs, '本次命中附加 ' + (mv.fixedHit * scorch) + ' 点固定伤害', 'fxl');
+        S.lastShown = null; dmgAdd(applyDamage(S, evs, j, mv.fixedHit * scorch, i, { noFaint: true }));
       }
       if (me.boss && me.boss.kill && foe.hp > 0) foe.hp = 0;
       if (res.petri) petriBreak(S, evs, j);
@@ -1349,7 +1366,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (mv.mercy && foe.hp <= 0 && !foe.fainted) { foe.hp = 1; if (S.worldBoss && j === 1) S.worldBoss.damage = Math.max(0, S.worldBoss.damage - 1); total = Math.max(0, total - 1); shownT = total; log(S, evs, nm(me) + '手下留情，' + nm(foe) + '还剩 1 点体力', 'fxl'); E(S, evs, 'stage', { side: j }); }   // 慈悲气波：不会把对方打倒
     if (lastEff > 1) { log(S, evs, '效果拔群！', 'good'); if (!S.se) S.se = [0, 0]; S.se[i]++; } else if (lastEff < 1) log(S, evs, '效果不太好……');   // S.se：双方打出效果拔群的次数（星球挑战的星级用）
     // 每次攻击附带的固定伤害（飞空连击、非凡连击）：按命中次数合起来结算一次，免得十几次连击动画太长
-    if (mv.fixedHit && !glenFixedPerHit && n && foe.hp > 0 && !me.fainted) { log(S, evs, '每次攻击附带 ' + mv.fixedHit + ' 点固定伤害，共 ' + (mv.fixedHit * n) + ' 点', 'fxl'); S.lastShown = null; dmgAdd(applyDamage(S, evs, j, mv.fixedHit * n, i, { noFaint: true })); }
+    if (mv.fixedHit && !glenFixedPerHit && n && foe.hp > 0 && !me.fainted) { log(S, evs, '攻击附带固定伤害，共 ' + fixedHits + ' 点', 'fxl'); S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fixedHits, i, { noFaint: true })); }
   }
   log(S, evs, '对' + nm(foe) + '造成 ' + shownT + ' 点伤害', 'dmg');
   if (foe.hp <= 0 && !foe.fainted) faint(S, evs, j);
@@ -1358,16 +1375,16 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   // 月蚀的强化攻击（转换属性后的下一次攻击）命中后，恢复 1/6 最大体力
   if (me.fx.moonNext && ability(me) === '月蚀' && !me.fainted && me.hp < me.maxhp) { log(S, evs, nm(me) + '的「月蚀」：强化攻击命中，恢复 1/6 最大体力', 'fxl'); heal(S, evs, i, me.maxhp / 6); }
   me.flags.firstAtk = true; me.fx.boostNext = 0; me.fx.moonNext = 0; if (me.fx.x2Next) { me.fx.x2Next = 0; E(S, evs, 'stage', { side: i }); }
-  var fxd = addFixed(me, mv);
+  var fxd = addFixed(me, mv) * scorch;
   var spP = (ability(me) === '疾驰' && mv.cat !== '变化' ? 0.1 : 0) + (mv.custom === 'spdFix30' ? 0.3 : 0);   // 2026-11-02：特性「疾驰」10%、翔月极闪 30% 的速度差固伤
-  if (spP && n > 0 && !foe.fainted && foe.hp > 0) { var spd0 = Math.floor(Math.abs(speedOf(me) - speedOf(foe)) * spP); if (spd0 > 0) { log(S, evs, (mv.custom === 'spdFix30' ? '翔月极闪' : nm(me) + '的「疾驰」') + '附加 ' + spd0 + ' 点固定伤害（速度差）', 'fxl'); applyDamage(S, evs, j, spd0, i, {}); } }
+  if (spP && n > 0 && !foe.fainted && foe.hp > 0) { var spd0 = Math.floor(Math.abs(speedOf(me) - speedOf(foe)) * spP) * scorch; if (spd0 > 0) { log(S, evs, (mv.custom === 'spdFix30' ? '翔月极闪' : nm(me) + '的「疾驰」') + '附加 ' + spd0 + ' 点固定伤害（速度差）', 'fxl'); applyDamage(S, evs, j, spd0, i, {}); } }
   if (fxd && !foe.fainted) { log(S, evs, '附加 ' + fxd + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, fxd, i, {}); }
   if (mv.foeNoHeal && !foe.fainted && total > 0) { foe.tm.noHeal = Math.max(foe.tm.noHeal || 0, mv.foeNoHeal); E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被淬命之焰灼伤，' + mv.foeNoHeal + '回合内无法恢复体力', 'bad'); }
   if (mv.custom === 'drown' && !foe.fainted) {   // 溺毙：对方每下降 1 级能力，附加 30 点固定伤害（2026-10-19：按等级算，不再按项数）
     var dn = STG.reduce(function (n, k) { return n + Math.max(0, -foe.stages[k]); }, 0);
-    if (dn) { log(S, evs, '对方共下降了 ' + dn + ' 级能力，溺毙附加 ' + (30 * dn) + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, 30 * dn, i, {}); }
+    if (dn) { log(S, evs, '对方共下降了 ' + dn + ' 级能力，溺毙附加 ' + (30 * dn) + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, 30 * dn * scorch, i, {}); }
   }
-  if (mv.custom === 'zeroBreak' && !foe.fainted && foe.st['冰冻'] > 0) { var zb = Math.floor(foe.maxhp / 8); log(S, evs, '冰破附带 ' + zb + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, zb, i, { percent: true }); }
+  if (mv.custom === 'zeroBreak' && !foe.fainted && foe.st['冰冻'] > 0) { var zb = Math.floor(foe.maxhp / 8) * scorch; log(S, evs, '冰破附带 ' + zb + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, zb, i, { percent: true }); }
   if (mv.custom === 'annihilate' && !foe.fainted) {
     var pk = Math.min(0.6, 0.05 + 0.1 * negCount(foe));
     if (RNG() < pk) {
@@ -1725,7 +1742,8 @@ function bombTick(S, evs) {
     E(S, evs, 'use', { side: b.from, move: b.mv.name, type: b.mv.type, bomb: true, target: j });
     if (hitBlocked(t, b.mv.type)) { log(S, evs, nm(t) + '毫发无伤！', 'bad'); return; }
     glenAttackStart(S, b.from, b.mv);
-    var res = calcDamage(b.mon, t, b.mv, false, false);
+    var scorch = scorchSound(S, evs, b.from, b.mv, b.mon);
+    var res = calcDamage(b.mon, t, b.mv, false, false); res.dmg *= scorch;
     if (res.crit) log(S, evs, '致命一击！', 'crit');
     if (res.petri) log(S, evs, '石化中被暴击，伤害翻倍！', 'crit');
     S.lastShown = null; var dmg = applyDamage(S, evs, j, res.dmg, b.from, { crit: res.crit, eff: res.eff, noFaint: true });
@@ -1846,6 +1864,7 @@ function hqKO(S, evs, me, foe, mv) {
  * 写在 js/ui/game.js 的 BOSSES 里，开战时随精灵传进来 */
 var CL_NAME = ['疏散星团-阿尔法', '疏散星团-贝塔', '疏散星团-欧米茄'], CL_DESC = ['造成的伤害提升 50%', '受到的伤害减免 30%', '先出手时造成的伤害提升 50%；后出手时受到的伤害减免 30%'];
 var BOSS_FX = [
+  { k: 'scorchSound', t: '灼穿之音', h: '灼穿之音', d: function () { return '每次攻击有50%概率伤害翻倍，否则将对方对应防御的能力等级提升减半；物攻对应物防，特攻对应特防'; } },
   { k: 'noPercent', t: '免疫百分比伤害', h: '免疫百分比伤害', d: function () { return '免疫按体力比例造成的伤害；常规攻击与定值伤害仍可生效'; } },
   { k: 'tuning', t: '调弦', h: '调弦', d: function () { return '奇数回合免疫直接伤害，偶数回合只受到直接伤害'; } },
   { k: 'chord', t: '和弦', h: '和弦', d: function (m) { return '受到的异常状态伤害与百分比伤害降低' + Math.round(m.boss.chord * 100) + '%，每回合因异常状态无法行动时，有50%概率恢复本次行动'; } },
@@ -1901,10 +1920,36 @@ var BOSS_FX = [
   { k: 'guard', t: '坚壁', h: '坚壁', d: function (m) { return m.boss.guardUsed ? '已经发动过了' : '第一次受到致命伤害时，保留 1 点体力（只发动一次）'; } },
   { k: 'solemn', t: '肃穆', h: '肃穆', d: function () { return '对手只能派出一只精灵单挑'; } },
   { k: 'reaper', t: '死神', h: '死神', d: function () { return '所有技能先制 +1，造成的伤害提升 25%；对方每损失 1% 最大体力，伤害再提升 2%'; } },
-  { k: 'humus', t: '腐殖质', h: '腐殖质', d: function (m) { return '每回合结束时随机给对手附加 1 项：速度 −1 / 物攻 −1 / 特攻 −1 / 寄生 3 回合 / 瘴气 +4 层' + (m.boss && m.boss.rebirthKnown ? '（「枯萎中蜕生」发动后变成「腐殖乐园」，同时附加其中 2 项）' : ''); } },
-  { k: 'weed', t: '除草机', h: '除草机', d: function (m) { var d0 = (m.boss && m.boss.weedDmg) || 30; return '每回合结束时附带 ' + d0 + ' 点固定伤害，每回合 +2（对草系精灵伤害翻倍）' + (m.boss && m.boss.rebirthKnown ? '。「枯萎中蜕生」发动后变成「抹除装置」：伤害定格在当时数值的 1.5 倍，不再增长' : ''); } },
+  { k: 'humus', t: '腐殖质', h: '腐殖质', nm: function (m) { return m.boss.humusN === 2 ? '腐殖乐园' : '腐殖质'; }, d: function (m) { return '每回合结束时随机给对手附加 ' + (m.boss.humusN || 1) + ' 项：速度 −1 / 物攻 −1 / 特攻 −1 / 寄生 3 回合 / 瘴气 +4 层' + (m.boss && m.boss.rebirthKnown && !m.boss.reborn ? '（「枯萎中蜕生」发动后变成「腐殖乐园」，同时附加其中 2 项）' : ''); } },
+  { k: 'weed', t: '除草机', h: '除草机', nm: function (m) { return m.boss.weedFrozen ? '抹除装置' : '除草机'; }, d: function (m) { var d0 = (m.boss && m.boss.weedDmg) || 30; return '每回合结束时附带 ' + d0 + ' 点固定伤害，' + (m.boss.weedFrozen ? '伤害不再增长' : '每回合 +2') + '（对草系精灵伤害翻倍）' + (m.boss && m.boss.rebirthKnown && !m.boss.reborn ? '。「枯萎中蜕生」发动后变成「抹除装置」：伤害定格在当时数值的 1.5 倍，不再增长' : ''); } },
   { k: 'rebirth', t: '枯萎中蜕生', h: '枯萎中蜕生', hide: function (m) { return !m.boss.rebirthKnown; }, d: function () { return '体力首次低于 2500 时发动：恢复 1000 体力，并对敌方造成其最大体力 30% 的固定伤害；「腐殖质」「除草机」从此分别变成「腐殖乐园」「抹除装置」'; } }
 ];
+// 固定等级表：名称由实际效果决定，不随遭遇地点或当前已解锁内容变化。
+var PLANET_DR = [.05, .1, .15, .2, .25];
+var BOSS_FX_TIERS = {
+  dr: PLANET_DR, ambush: [200, 400], erode: [1, 2, 9],
+  stRes: [.2, .8], regen: [.05, .06], chord: [.65],
+  eAtk: [.15, .3], eDr: [.15, .3], eRef: [.25],
+  rPhys: [.5], rSpec: [.5], fixRes: [.5], eSt: [.5], puppet: [50, 70]
+};
+function bossFxName(f, m) { return f.nm ? f.nm(m) : f.t; }
+function fxRoman(n) {
+  var parts = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']], out = '';
+  parts.forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
+  return out;
+}
+BOSS_FX.forEach(function (f) {
+  if (f.k === 'immortal') { f.nm = function (m) { return '不朽' + (m.boss.ppLim ? 'I' : 'II'); }; return; }
+  var levels = BOSS_FX_TIERS[f.k], original = f.nm;
+  if (!levels) return;
+  f.nm = function (m) {
+    var b = m.boss, value = f.k === 'erode' ? erodeMult(m) - 1 : f.k === 'regen' && b.regen === true ? .06 : f.k === 'puppet' ? b.puppetLv || 50 : b[f.k];
+    var base = original ? original(m) : f.k === 'eSt' ? '全效异常抗性' : f.t;
+    var i = levels.findIndex(function (x) { return Math.abs(x - value) < 1e-9; });
+    // 未登记的旧存档强度明确标出数值，绝不冒用已有等级。
+    return base + (i >= 0 ? fxRoman(i + 1) : '（' + (f.k === 'ambush' ? value + '点' : f.k === 'puppet' ? 'LV' + value : Math.round(value * 1000000) / 10000 + '%') + '）');
+  };
+});
 /* 克莱门蒂困难：两管体力；第二乐章按已记录的回合逆转调弦，支持断线重载。 */
 var CLEMENTI_SECOND = [
   ['n', '最后一缕火星散去，克莱门蒂却没有退场。它缓缓拨动琴弦，整座饮火城随之安静下来。'],

@@ -89,9 +89,9 @@ var ENDLESS = (function () {
     }
     return out;
   }
-  var BUFF_NAME = { eAtk: '增伤', eDr: '受伤减免', regen: '再生', thorn: '荆棘', eRef: '反弹', noStatus: '免疫异常', eSt: '异常抗性', fixRes: '固伤减免', rPhys: '反弹物攻', rSpec: '反弹特攻', noStatF: '禁止变化', swift: '疾行', noPhys: '免疫物攻', noSpec: '免疫特攻', noNormal: '免疫常规伤害' };
+  var BUFF_NAME = { eAtk: '增伤', eDr: '受伤减免', regen: '再生', thorn: '荆棘', eRef: '反弹', noStatus: '免疫异常', eSt: '全效异常抗性', fixRes: '固伤减免', rPhys: '反弹物攻', rSpec: '反弹特攻', noStatF: '禁止变化', swift: '疾行', noPhys: '免疫物攻', noSpec: '免疫特攻', noNormal: '免疫常规伤害' };
   function buffText(b) {
-    return Object.keys(b || {}).filter(function (k) { return BUFF_NAME[k]; }).map(function (k) { var v = b[k]; return BUFF_NAME[k] + (typeof v === 'number' && v < 1 && v > 0 && k !== 'regen' ? ' ' + Math.round(v * 100) + '%' : ''); });
+    return Object.keys(b || {}).filter(function (k) { return BUFF_NAME[k]; }).map(function (k) { var v = b[k], f = BOSS_FX.find(function (x) { return x.k === k; }); return (f ? bossFxName(f, { boss: b }) : BUFF_NAME[k]) + (typeof v === 'number' && v < 1 && v > 0 ? ' ' + Math.round(v * 100) + '%' : ''); });
   }
 
   /* ---------- 存档 ---------- */

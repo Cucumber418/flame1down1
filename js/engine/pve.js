@@ -229,7 +229,7 @@ var PVE = (function () {
       lv: [
         { diff: '简单', lv: 40, hp: 1000, boss: { dr: 0.15, pp: 99 }, bgm: 'boss', open: function (a, now) { return done(a, 'flora1'); }, lockText: '开放庞贝星后开放', reward: {} },
         { diff: '普通', lv: 65, hp: 3000, boss: { dr: 0.15, tuning: 1, chord: 0.65, pp: 99 }, bgm: 'boss2', open: function (a, now) { return bossWon(a, 'clementi', 0); }, lockText: '击败简单难度后开放', reward: { mon: { sid: 'clementi', lv: 10 }, items: { fireNote: 40 } } },
-        { diff: '困难', lv: 70, hp: 3460, hpText: '两管体力：3460 / 5813', boss: { dr: 0.15, tuning: 1, chord: 0.65, clementiHard: 1, bars: [3460, 5813], pp: 99 }, bgm: 'boss3', open: function (a, now) { return bossWon(a, 'clementi', 1); }, lockText: '击败普通难度后开放', reward: { title: 'clementiSinger', exp: 50000, items: { fireNote: 80 } } }
+        { diff: '困难', lv: 70, hp: 3460, hpText: '两管体力：3460 / 5813', boss: { dr: 0.15, tuning: 1, chord: 0.65, scorchSound: 1, clementiHard: 1, bars: [3460, 5813], pp: 99 }, bgm: 'boss3', open: function (a, now) { return bossWon(a, 'clementi', 1); }, lockText: '击败普通难度后开放', reward: { title: 'clementiSinger', exp: 50000, items: { fireNote: 80 } } }
       ] }
   };
   // 2026-10-19：每个BOSS每档难度首次击败都送马亚尔晶体，难度越高越多（简单 100 / 普通 200 / 困难 400）
@@ -237,6 +237,13 @@ var PVE = (function () {
   Object.keys(BOSSES).forEach(function (k) { if (k === 'tiger' || k === 'clementi') return; BOSSES[k].lv.forEach(function (L) { if (L.diff !== '困难') return; if (L.boss) L.boss.immortal = 1; (L.team || []).forEach(function (T) { T.boss.immortal = 1; }); }); });
   var BOSS_CRY = [100, 200, 400];
   Object.keys(BOSSES).forEach(function (k) { BOSSES[k].lv.forEach(function (L, i) { if (!L.reward) L.reward = {}; if (!L.reward.items) L.reward.items = {}; L.reward.items.m_mcry = BOSS_CRY[i] || BOSS_CRY[BOSS_CRY.length - 1]; }); });
+  // BOSS难度与聚能等级统一；多形态与每周挑战复用同一份配置。
+  Object.keys(BOSSES).forEach(function (k) {
+    BOSSES[k].lv.forEach(function (L, d) {
+      L.boss = L.boss || {}; L.boss.dr = PLANET_DR[d];
+      (L.team || []).forEach(function (T) { T.boss = T.boss || {}; T.boss.dr = PLANET_DR[d]; });
+    });
+  });
   // 每周挑战：击败困难难度的泰戈尔后开放，规则和困难难度一样，每次消耗 1 枚挑战许可
   // 2026-10-18：每周挑战改成可以有多个BOSS（击败对应BOSS的困难难度后各自开放），挑战许可共用。item 是每次击败必得的BOSS专属道具
   // 2026-10-24：每个BOSS的每一档难度都有每周挑战（击败该难度后开放），规则和对应难度一样
