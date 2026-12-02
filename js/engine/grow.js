@@ -409,7 +409,7 @@ var GROW = (function () {
    * 拿不到第二只的精灵（剧情 / 奖励送的）不能放生；开局选的主宠（那个种类里最早获得的一只）不能放生；在配队里的要先移出配队 */
   var REL_TIER = [{ n: '常见', pt: 2 }, { n: '稀有', pt: 10 }, { n: '珍贵', pt: 30 }], REL_SHINY = 3, REL_MAX = 60;
   function relTier(sid) {
-    if (sid === 'wild') return 2;
+    if (sid === 'wild' || sid === 'cooper') return 2;
     if (sid === 'odo') return -1;   // 2026-11-01：奥多亚克只能获得一只，不能放生
     for (var hk in HATCH) if (HATCH[hk].sid === sid && HATCH[hk].sum !== 'rare') return 2;
     var t = -1, pools = typeof WILD_POOLS !== 'undefined' ? WILD_POOLS : {}, scene = typeof WILD_SCENE !== 'undefined' ? WILD_SCENE : {};

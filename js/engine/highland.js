@@ -2,6 +2,11 @@
 var HIGHLAND = (function () {
   'use strict';
   var FRIENDS = ['oct', 'unicorn', 'may', 'ace'];
+  var FATE_DAMAGE = 5000;
+  var SNOW_PARTS = ['雪裙', '身体', '长耳', '眼睛', '左臂', '右臂'];
+  function fateReady(a) { return open(a) && !!read(a).intro && (read(a).total || 0) >= FATE_DAMAGE; }
+  function snowOpen(a) { return open(a) && !!read(a).fateStory; }
+  function snowDone(a, now) { return read(a).snowDay === ACC.dayStr(now); }
   var RULES = { level: 50, hp: 1000000, turns: 20, daily: 5 };
   var SHOP = [
     { id: 'essence', k: 'e_glen', costs: { xmasBell: 10, highlandPt: 1000 } },
@@ -17,7 +22,7 @@ var HIGHLAND = (function () {
     damage = Math.max(0, Math.floor(damage || 0));
     return { highlandPt: 40 + Math.min(60, Math.floor(damage / 100)), exp: damage > 0 ? 20000 + Math.min(180000, damage * 5) : 0, xmasCandy: damage > 0 ? 10 + Math.min(90, Math.floor(damage / 500)) : 0 };
   }
-  TX.add('highland', function (a, args) {
+  TX.add('highland', function (a, args, env) {
     if (!ready(a)) return { ok: false, err: '先在圣诞仙境击败一次鲁普雷希特骑士的召唤精灵' };
     if (args.a === 'talk') {
       if (FRIENDS.indexOf(args.id) < 0) return { ok: false, err: '没有这位伙伴' };
@@ -26,6 +31,28 @@ var HIGHLAND = (function () {
     }
     if (!open(a)) return { ok: false, err: '先点击圣诞仙境中的任意一位伙伴，听完四人的建议' };
     if (args.a === 'intro') { rec(a).intro = true; return { ok: true }; }
+    if (args.a === 'fateStory') {
+      if (!fateReady(a)) return { ok: false, err: '高地之王试炼历史累计结算伤害达到5000后开放' };
+      var record = rec(a); if (!record.fateStory) record.fateStory = env.now;
+      return { ok: true, unlocked: true };
+    }
+    if (args.a === 'snowStart' || args.a === 'snowClaim') {
+      if (!snowOpen(a)) return { ok: false, err: '先与莫格伦同行，听完命运的线索' };
+      if (snowDone(a, env.now)) return { ok: false, err: '今天已和库珀成为伙伴，明天再来堆雪人吧' };
+      var record = rec(a), date = ACC.dayStr(env.now);
+      if (args.a === 'snowStart') {
+        if (!record.snowRun || record.snowRun.day !== date) {
+          var order = SNOW_PARTS.map(function (_, i) { return i; });
+          for (var j = order.length - 1; j > 0; j--) { var ri = Math.floor(env.rand() * (j + 1)), tmp = order[j]; order[j] = order[ri]; order[ri] = tmp; }
+          record.snowSeq = (record.snowSeq || 0) + 1; record.snowRun = { id: record.snowSeq, day: date, order: order };
+        }
+        return { ok: true, run: JSON.parse(JSON.stringify(record.snowRun)) };
+      }
+      var run = record.snowRun, answer = args.answer;
+      if (!run || run.day !== date || args.id !== run.id || !Array.isArray(answer) || answer.length !== SNOW_PARTS.length || !answer.every(function (n, i) { return Number.isInteger(n) && n >= 0 && n < run.order.length && run.order[n] === i; })) return { ok: false, err: '雪人还没有堆好，请把六个部件放回正确的位置' };
+      var gained = ACC.giveMon(a, 'cooper', 10, env); record.snowDay = date; delete record.snowRun;
+      return { ok: true, u: gained.m.u, sid: 'cooper', lv: 10, added: gained.added };
+    }
     if (args.a === 'buy') {
       if (!read(a).intro) return { ok: false, err: '先与格伦高地的莫格伦交谈' };
       var s = SHOP.filter(function (x) { return x.id === args.id; })[0], n = args.n;
@@ -62,5 +89,5 @@ var HIGHLAND = (function () {
       return out;
     }
   };
-  return { FRIENDS: FRIENDS, RULES: RULES, SHOP: SHOP, read: read, ready: ready, open: open, day: day, rewards: rewards };
+  return { FATE_DAMAGE: FATE_DAMAGE, fateReady: fateReady, snowOpen: snowOpen, snowDone: snowDone, SNOW_PARTS: SNOW_PARTS, FRIENDS: FRIENDS, RULES: RULES, SHOP: SHOP, read: read, ready: ready, open: open, day: day, rewards: rewards };
 })();

@@ -435,3 +435,7 @@ var FORM_FX_SPRITES = {
 var AWAKE_SPRITES = {
   "tagore": "images/sprites/tagore_awake_v2.webp"
 };
+
+// 库珀原图接入位；当前使用明确标注的临时示意图，库珀菲尔立绘待补。
+SPRITES.cooper = 'images/sprites/cooper_pending.svg';
+PRE_SPRITES.cooper_s1 = 'images/pre_sprites/cooper_s1.svg';

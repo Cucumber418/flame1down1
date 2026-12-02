@@ -99,10 +99,11 @@ var HSCHRISTMAS = (function () {
     storyBusy = true;
     var d = document.createElement('div'), at = 0, portrait = '', friends = false, scene = sceneKey || (action === 'knightIntro' ? 'hl_wonderland' : action === 'shopIntro' ? 'hl_shop' : action === 'shopHint' ? 'hl_cabin' : 'hl_castle'); d.className = 'soc-dlg xmas-story-layer xmas-loading'; d.id = 'xmas-story'; document.body.appendChild(d);
     var assets = [BG[scene]]; if (action === 'cabinIntro') assets.push(BG.hl_cabin);
-    lines.forEach(function (l) { if (l.img) assets.push(CHARS[l.img] || SPRITES[l.img]); if (l.friends) ['oct','unicorn','may','ace'].forEach(function (k) { assets.push(CHARS['christmas_'+k]); }); });
+    lines.forEach(function (l) { if (l.img) assets.push(CHARS[l.img] || SPRITES[l.img]); if (l.opponent) assets.push(CHARS[l.opponent] || SPRITES[l.opponent]); if (l.scene) assets.push(BG[l.scene]); if (l.friends) ['oct','unicorn','may','ace'].forEach(function (k) { assets.push(CHARS['christmas_'+k]); }); });
     function draw() {
       var l = lines[at];
       if (l.img) portrait = l.img;
+      if (l.scene) scene = l.scene;
       if (l.friends) friends = true;
       if (action === 'cabinIntro' && portrait) scene = 'hl_cabin';
       var color = l.n === 'Vanber' ? '#2a4ca0' : l.n === 'Threego' ? '#6f8f2a' : 'var(--ink)';
@@ -110,7 +111,7 @@ var HSCHRISTMAS = (function () {
       d.innerHTML = '<section class="xmas-story-scene" role="dialog" aria-modal="true" aria-labelledby="xmas-story-name" aria-describedby="xmas-story-text">' +
         '<img class="vn-bg xmas-story-bg" src="' + BG[scene] + '" alt=""><div class="xmas-story-shade" aria-hidden="true"></div>' +
         '<header class="xmas-story-heading"><span>圣诞奇遇 · ' + place + '</span><small>' + (at + 1) + ' / ' + lines.length + '</small></header>' +
-        '<div class="xmas-story-cast' + (friends ? ' with-friends' : '') + '" aria-hidden="true">' + (friends ? friendsHTML(!!l.friends) : '') + (portrait ? '<img class="xmas-story-art' + (l.img ? ' speaking' : ' listening') + '" src="' + (CHARS[portrait] || SPRITES[portrait]) + '" alt="">' : '') + '</div>' +
+        '<div class="xmas-story-cast' + (friends ? ' with-friends' : '') + (l.opponent ? ' helena-duel-cast' : '') + '" aria-hidden="true">' + (friends ? friendsHTML(!!l.friends) : '') + (portrait ? '<img class="xmas-story-art' + (l.img ? ' speaking' : ' listening') + '" src="' + (CHARS[portrait] || SPRITES[portrait]) + '" alt="">' : '') + (l.opponent ? '<img class="helena-duel-opponent" src="' + (CHARS[l.opponent] || SPRITES[l.opponent]) + '" alt=""><span class="helena-duel-effect">' + esc(l.effect || '') + ' ✦</span>' : '') + '</div>' +
         '<div class="vn-box xmas-story-box" style="--cc:' + color + '"><div class="vn-name" id="xmas-story-name">' + esc(l.n) + '</div>' +
         '<p class="vn-text xmas-story-text" id="xmas-story-text">' + esc(l.t) + '</p><small class="hint red" data-xmas-story-error role="alert" hidden></small>' +
         '<div class="xmas-story-actions">' + (l.choices ? l.choices.map(function (q) { return '<button class="vn-opt" data-xmas-next>' + esc(q) + '</button>'; }).join('') : '<button class="btn primary" data-xmas-next>' + (at < lines.length - 1 ? '继续 ›' : '知道了') + '</button>') + '</div></div></section>';
@@ -222,9 +223,9 @@ var HSCHRISTMAS = (function () {
   }
   function sceneObjects(bg) {
     if (bg === 'hl_shop') return '<button class="xmas-secret-corner" data-xmas-pipes aria-label="查看杂货铺角落的管道"><span aria-hidden="true">✦</span><b>' + (CHRISTMAS.wonderOpen(HSACC.acc()) ? '通往圣诞仙境' : '神秘角落') + '</b></button>';
-    if (bg === 'hl_highland') return '<button class="xmas-scene-npc xmas-highland-npc" data-xmas-highland style="left:60%;top:88%" aria-label="莫格伦 · 高地之王"><img src="' + SPRITES.glen + '" alt="莫格伦"><span>莫格伦 · LV50 · 世界BOSS</span></button><button class="btn xmas-wonder-return" data-highland-return>‹ 返回圣诞仙境</button>';
+    if (bg === 'hl_highland') return HSHELENA.prompt(bg) + '<button class="xmas-scene-npc xmas-highland-npc" data-xmas-highland style="left:60%;top:88%" aria-label="莫格伦 · 高地之王"><img src="' + SPRITES.glen + '" alt="莫格伦"><span>莫格伦 · LV50 · 世界BOSS</span></button><button class="btn xmas-wonder-return" data-highland-return>‹ 返回圣诞仙境</button>';
     if (bg !== 'hl_wonderland') return '';
-    return '<button class="xmas-scene-npc xmas-knight-npc" data-xmas-knight style="left:71%;top:91%" aria-label="bttp · 讨伐鲁普雷希特骑士"><img src="' + CHARS.bttp_christmas + '" alt="鲁普雷希特骑士bttp"><span>bttp · 讨伐活动</span></button><div class="xmas-scene-friends">' + (HIGHLAND.ready(HSACC.acc()) ? HSHIGHLAND.friends() : friendsHTML(false)) + '</div>' + (HIGHLAND.ready(HSACC.acc()) && !HIGHLAND.open(HSACC.acc()) ? '<p class="xmas-friend-hint">点击任意一位伙伴，与四人商议打败骑士的方法</p>' : '') + '<button type="button" class="btn xmas-highland-enter" data-highland-enter' + (HIGHLAND.open(HSACC.acc()) ? '' : ' disabled') + '>格伦高地 ›</button><button class="btn xmas-wonder-return" data-xmas-scene="2">‹ 返回杂货铺</button>';
+    return HSHELENA.prompt(bg) + '<button class="xmas-scene-npc xmas-knight-npc" data-xmas-knight style="left:71%;top:91%" aria-label="bttp · 讨伐鲁普雷希特骑士"><img src="' + CHARS.bttp_christmas + '" alt="鲁普雷希特骑士bttp"><span>bttp · 讨伐活动</span></button><div class="xmas-scene-friends">' + (HIGHLAND.ready(HSACC.acc()) ? HSHIGHLAND.friends() : friendsHTML(false)) + '</div>' + (HIGHLAND.ready(HSACC.acc()) && !HIGHLAND.open(HSACC.acc()) ? '<p class="xmas-friend-hint">点击任意一位伙伴，与四人商议打败骑士的方法</p>' : '') + '<button type="button" class="btn xmas-highland-enter" data-highland-enter' + (HIGHLAND.open(HSACC.acc()) ? '' : ' disabled') + '>格伦高地 ›</button><button class="btn xmas-wonder-return" data-xmas-scene="2">‹ 返回杂货铺</button>';
   }
   function sourcePanel(k) {
     if (k !== 'xmasBell' && k !== 'xmasCandy') return;

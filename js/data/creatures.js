@@ -160,6 +160,13 @@ var SP = [
 var DUMMY = { id: 'dummy', name: '木桩', types: ['无'], type: '无', base: { hp: 100, atk: 0, def: 50, spa: 0, spd: 50, spe: 0 }, ability: { n: '无', d: '训练用木桩，不会攻击，体力无限' }, moves: [], hidden: [], def: [] };
 // 扩展精灵：当前排位是否可用由 S2_ROSTER 决定，沙盒开放全部
 var EXTRA_SP = [
+  { id: 'cooper', name: '库珀菲尔', types: ['冰'],
+    base: { hp: 98, atk: 60, def: 68, spa: 118, spd: 82, spe: 104 },
+    evo: [{ n: '库珀', lv: 1, no: '085', d: '堆好的雪人里诞生的小精灵，喜欢把长长的耳朵伸向飘雪。' }, { lv: 30, no: '086', d: '库珀的进化形态，立绘待补充。' }], evoLvSure: false, artPending: true,
+    ability: { n: '化雪', d: '自身体力归零时，消除对方全部能力提升' },
+    lore: '在格伦高地完成堆雪人小游戏，每日可获得1只LV10库珀。',
+    moves: ['冰砾', '速冻', '霜冻结界', '冰封', '伪装雪人', '冰冻打击', '寒流', '雪崩', '冰影穿透'],
+    hidden: ['雪人替身', '汹涌雪流'], def: ['寒流', '冰影穿透', '伪装雪人', '雪崩'] },
   { id: 'glen', name: '莫格伦', types: ['地面'],
     base: { hp: 114, atk: 82, def: 100, spa: 74, spd: 103, spe: 70 },
     evo: [{ n: '格伦', lv: 1, no: '083' }, { lv: 30, no: '084' }], evoLvSure: false,

@@ -9,6 +9,16 @@
    selfStage / tgtStage 能力等级（chance 概率）；status 异常状态；heal 回复比例
    custom 特殊效果，见 useMove / doStatus */
 var M = {
+  // —— 库珀菲尔（冰）
+  冰砾: { type: '冰', cat: '特攻', power: 45, d: '威力45' },
+  速冻: { type: '冰', cat: '变化', tgtStage: { spd: -1, spe: -1 }, d: '降低对方1级特防、速度' },
+  伪装雪人: { type: '冰', cat: '变化', custom: 'snowGuard', pp: 10, d: '先出手时抵挡本回合攻击，成功抵挡后使对方冻伤1–3回合' },
+  寒流: { type: '冰', cat: '变化', custom: 'coldMark', pp: 15, d: '附加1层寒流印记，每层使对方在回合初有8%概率冰冻1回合，最多5层' },
+  雪崩: { type: '冰', cat: '特攻', power: 95, d: '威力95' },
+  冰影穿透: { type: '冰', cat: '特攻', power: 80, custom: 'icePierce', d: '威力80，对方特防存在提升时，提升自身1级特攻、速度' },
+  雪人替身: { type: '冰', cat: '变化', custom: 'snowDummy', hidden: true, pp: 5, d: '在出战背包中生成1个雪人替身，可正常替换上场；各项能力值与最大体力为本体的一半，拥有化雪，仅可使用替身攻击；同时最多存在1个' },
+  替身攻击: { type: '普通', cat: '特攻', power: 70, pp: 20, d: '威力70' },
+  汹涌雪流: { type: '冰', cat: '特攻', power: 135, recoil: .2, hidden: true, pp: 10, d: '威力135，自身受到造成伤害1/5的反弹伤害' },
   // —— 莫格伦（地面）
   扔石块: { type: '地面', cat: '物攻', power: 50, d: '威力50' },
   飞沙: { type: '地面', cat: '变化', tgtStage: { acc: -1 }, d: '降低对方1级命中' },

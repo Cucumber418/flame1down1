@@ -49,6 +49,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'vuln' && !foe.tm.vuln) s += 10;
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
+    if (mv.custom === 'icePierce' && foe.stages.spd > 0 && !locked) s += 14;
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
     if (mv.custom === 'barlowPurify' && !locked && !(foe.tm.highland > 0)) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
@@ -56,6 +57,9 @@ function scoreMove(S, me, foe, mv) {
     if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
     return s;
   }
+  if (mv.custom === 'coldMark') s += typesOf(foe).indexOf('冰') >= 0 || foe.boss && (foe.boss.noStatus || foe.boss.immortal) ? -50 : ((foe.perm.coldMark || 0) < 5 ? 24 : -50);
+  if (mv.custom === 'snowDummy') s += S.sides.some(function (side) { return side.team.indexOf(me) >= 0 && side.team.some(function (m) { return m.snowDummy && !m.fainted; }); }) ? -80 : 25;
+  if (mv.custom === 'snowGuard') s += aiFirst(me, foe, mv) ? 22 : -70;
   if (mv.heal || mv.healLost) s += hpR < 0.4 ? (mv.healLost ? 30 : 45) * (1 - hpR) + 6 : 0;   // 2026-10-24：电脑少用回血技能（原来体力 55% 以下就积极回血）
   if (mv.selfStage && !locked) for (var k in mv.selfStage) if (me.stages[k] < 4 && !me.tm.noBoost && !me.tm.seal) s += (hpR > 0.5 ? 16 : 4) * mv.selfStage[k];
   if (mv.selfStage && me.tm.seal > 0) s -= 40;
@@ -137,7 +141,7 @@ function aiIntent(S, me, foe) {
   }
   var mine = options(me, foe), theirs = options(foe, me); normalize(mine, 0); normalize(theirs, 0);
   // 双方拥有招架时迭代估计攻防选择，识别强化诱招、直接进攻与回合效果之间的博弈。
-  if (mine.concat(theirs).some(function (x) { return x.mv.custom === 'parryAtk' || x.mv.custom === 'parryTm'; })) {
+  if (mine.concat(theirs).some(function (x) { return x.mv.custom === 'parryAtk' || x.mv.custom === 'parryTm' || x.mv.custom === 'snowGuard'; })) {
     for (var round = 0; round < 4; round++) {
       mine.forEach(function (x) { x.v = tacticalScore(S, me, foe, x.mv, theirs); });
       theirs.forEach(function (x) { x.v = tacticalScore(S, foe, me, x.mv, mine); });
@@ -149,15 +153,15 @@ function aiIntent(S, me, foe) {
 function tacticalScore(S, me, foe, mv, intent) {
   var s = scoreMove(S, me, foe, mv), hpR = me.hp / me.maxhp, incoming = 0, threat = 0;
   intent.forEach(function (x) { var d = estAttack(foe, me, x.mv, aiFirst(foe, me, x.mv, mv)); incoming += d * x.p; if (!aiFirst(me, foe, mv, x.mv) && d >= me.hp) threat += x.p; });
-  if (mv.custom === 'parryAtk' || mv.custom === 'parryTm') {
+  if (mv.custom === 'parryAtk' || mv.custom === 'parryTm' || mv.custom === 'snowGuard') {
     var probability = 0, saved = 0;
     intent.forEach(function (x) {
-      var matches = mv.custom === 'parryAtk' ? x.mv.cat !== '变化' : x.mv.cat === '变化' && /\d+\s*回合/.test(x.mv.d || '');
+      var matches = mv.custom !== 'parryTm' ? x.mv.cat !== '变化' : x.mv.cat === '变化' && /\d+\s*回合/.test(x.mv.d || '');
       if (!matches || !aiFirst(me, foe, mv, x.mv)) return;
       probability += x.p;
-      saved += x.p * (mv.custom === 'parryAtk' ? estAttack(foe, me, x.mv, true) / me.maxhp * 90 : 30);
+      saved += x.p * (mv.custom !== 'parryTm' ? estAttack(foe, me, x.mv, true) / me.maxhp * 90 : 30);
     });
-    var reward = mv.custom === 'parryAtk' ? me.lv * 2 / foe.maxhp * 100 : Math.max(0, me.lv * 2.5 - (me.fx.shield || 0)) / me.maxhp * 65;
+    var reward = mv.custom === 'snowGuard' ? (typesOf(foe).indexOf('冰') >= 0 ? 0 : 20) : mv.custom === 'parryAtk' ? me.lv * 2 / foe.maxhp * 100 : Math.max(0, me.lv * 2.5 - (me.fx.shield || 0)) / me.maxhp * 65;
     return probability * (reward + 18) + saved - (1 - probability) * 20 + (incoming >= me.hp ? probability * 35 : 0);
   }
   if (mv.cat !== '变化') {
@@ -165,10 +169,10 @@ function tacticalScore(S, me, foe, mv, intent) {
     if (mv.bomb) s -= 12 + (foe.hp <= damage ? 90 : 0); // 延迟炸弹不会立即收掉对手。
     if (!mv.bomb && damage >= foe.hp && threat < .5) s += 60;
     if (mv.custom === 'suppressArc') s += Math.max(0, foe.stages.atk) * 9;
-    if (mv.custom === 'swiftPierce' && aiFirst(me, foe, mv)) s += Math.max(0, foe.stages.def) * 14;
+    if (mv.custom === 'swiftPierce' && !(foe.tm.highland > 0) && aiFirst(me, foe, mv)) s += Math.max(0, foe.stages.def) * 14;
     if (mv.drain && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, damage * mv.drain) / me.maxhp * 65;
     if (mv.status && foe.st[mv.status.k] > 0 && mv.status.k !== '中毒' && mv.status.k !== '流血') s -= 10;
-    var denied = intent.reduce(function (sum, x) { return sum + (x.mv.custom === 'parryAtk' && aiFirst(foe, me, x.mv, mv) ? x.p : 0); }, 0);
+    var denied = intent.reduce(function (sum, x) { return sum + ((x.mv.custom === 'parryAtk' || x.mv.custom === 'snowGuard') && aiFirst(foe, me, x.mv, mv) ? x.p : 0); }, 0);
     s = (1 - denied) * s - denied * (foe.lv * 2 / me.maxhp * 100 + 20);
     return s - threat * (damage >= foe.hp ? 170 : 70);
   }
@@ -224,7 +228,7 @@ function aiChoose(S) {
   var usable = []; me.moves.forEach(function (slot, idx) { if (slot.pp > 0 && !moveBlocked(me, slot) && !banned(slot)) usable.push(idx); });
   if (usable.length && RNG() < P.randomP) return { kind: 'move', i: usable[Math.floor(RNG() * usable.length)] };
   var intent = P.tactical ? aiIntent(S, me, foe) : null;
-  var safeParry = P.tactical && usable.some(function (idx) { var mv = M[me.moves[idx].n]; return (mv.custom === 'parryAtk' || mv.custom === 'parryTm') && tacticalScore(S, me, foe, mv, intent) >= 75; });
+  var safeParry = P.tactical && usable.some(function (idx) { var mv = M[me.moves[idx].n]; return (mv.custom === 'parryAtk' || mv.custom === 'parryTm' || mv.custom === 'snowGuard') && tacticalScore(S, me, foe, mv, intent) >= 75; });
   if (!safeParry && !me.tm.noSwitch && !bossOf(S) && !S.ordered && RNG() < P.switchP) {   // ordered：按顺序上场的对战（明明教官的试炼）不主动换人   // BOSS战里电脑不主动换人（傀儡要打倒才会换回BOSS）
     var incoming = P.tactical ? intent.reduce(function (sum, x) { return sum + x.p * estAttack(foe, me, x.mv); }, 0) : bestEst(foe, me);
     var threat = incoming / Math.max(1, me.hp), mine = bestEst(me, foe) / Math.max(1, foe.hp);
@@ -246,7 +250,7 @@ function aiChoose(S) {
     if (!best || v > best.v) best = { v: v, i: idx };
   });
   if (!best && noPctHeal) { noPctHeal = false; me.moves.forEach(function (slot, idx) { if (!best && slot.pp > 0 && !moveBlocked(me, slot) && !banned(slot)) best = { v: 0, i: idx }; }); }   // 只剩回复技能可用时照样用
-  if (P.tactical && best && intent.some(function (x) { return x.p > .01 && (x.mv.custom === 'parryAtk' || x.mv.custom === 'parryTm'); })) {
+  if (P.tactical && best && intent.some(function (x) { return x.p > .01 && (x.mv.custom === 'parryAtk' || x.mv.custom === 'parryTm' || x.mv.custom === 'snowGuard'); })) {
     var sum = 0; scored.forEach(function (x) { x.weight = Math.exp(Math.max(-20, (x.v - best.v) / 10)); sum += x.weight; });
     var pick = RNG() * sum; for (var n = 0; n < scored.length; n++) { pick -= scored[n].weight; if (pick <= 0) { best = scored[n]; break; } }
   }

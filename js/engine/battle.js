@@ -261,6 +261,7 @@ function abilityLive(m, foe) {
 }
 // 精灵自身下场后仍保留的附着效果。能力等级、场地、装备与特性不属于印记。
 var BATTLE_MARKS = [
+  { key: 'coldMark', bag: 'perm', n: '寒流', negative: true, max: 5, d: '每层使回合初有8%概率冰冻1回合，最多5层', moves: ['寒流'] },
   { key: 'stoneMark', bag: 'perm', n: '破石印记', negative: true, stack: false, d: '受到破石之蹄时威力翻倍，不消耗印记', moves: ['破石之蹄'] },
   { key: 'fracture', bag: 'fx', n: '碎震', negative: true, stack: false, d: '新增固定伤害叠入剩余伤害池，重新均摊至3个回合末结算', moves: ['碎震裂踢'] },
   { key: 'melt', bag: 'perm', n: '熔化', negative: true, max: 5, d: '每层使受到的伤害提升20%，最多5层', moves: ['熔化', '烧却'] },
@@ -320,6 +321,8 @@ function chipsOf(m, foe, S) {
     var pz = s === '中毒' ? (m.fx.poison || 1) : s === '流血' ? (m.fx.bleed || 1) : 0;
     c.push({ t: s + (pz > 1 ? '×' + pz + ' · ' : ' ') + m.st[s], k: 'st', h: s + (pz ? ' · ' + pz + ' 层' : '') + ' · 剩 ' + m.st[s] + ' 回合', d: (ST_DESC[s] || '') + (pz ? '。当前每回合损失 ' + (s === '流血' ? 40 * pz : Math.max(1, Math.floor(m.maxhp * pz / 16))) + ' 点' : '') });
   }
+  if (m.perm && m.perm.coldMark) c.push({ t: '寒流 ×' + m.perm.coldMark, k: 'st', h: '寒流 · ' + m.perm.coldMark + ' 层', d: '每回合初有' + (8 * Math.min(5, m.perm.coldMark)) + '%概率冰冻1回合（每层8%，最多5层）' });
+  if (S && m.fx.snowGuard === S.turn) c.push({ t: '伪装雪人', k: 'fx', h: '伪装雪人', d: '抵挡本回合攻击，成功后使对方冻伤1–3回合' });
   if (hasStoneMark(m)) c.push({ t: '破石印记', k: 'st', h: '破石印记', d: '受到破石之蹄时，其威力翻倍，不消耗印记' });
   if (m.fx.fracture) {
     var fracture = m.fx.fracture, average = Math.floor(fracture.total / 3);
@@ -457,8 +460,33 @@ function faint(S, evs, j) {
   if (t.boss && t.boss.past && !t.boss.revived && !S.pvp) { reviveTiger(S, evs, j, t); return; }
   if (t.boss && t.boss.bars && (t.boss.bar || 0) < t.boss.bars.length - 1 && !S.pvp) { t.hp = 0; if (!t.boss.broken) { t.boss.broken = 1; E(S, evs, 'hit', { side: j, amount: 0 }); log(S, evs, nm(t) + '的第 ' + ((t.boss.bar || 0) + 1) + ' 管体力被击破了！', 'good'); } return; }   // 玫瑰星云（第十九段）的多管体力：击破一管后溢出伤害无效，回合结束换下一管（nebPhase）
   t.fainted = true; t.hp = 0;
+  snowMelt(S, evs, j, t);
   E(S, evs, 'faint', { side: j }); log(S, evs, nm(t) + '倒下了！', 'bad');
   if (j === 1 && S.en && S.en.on && S.en.on.ab_soul && !act(S, 0).fainted) { var sh0 = Math.floor(t.maxhp * 0.3); log(S, evs, '超度形态：吸收了' + nm(t) + '的生命', 'fxl'); heal(S, evs, 0, sh0); }
+}
+// 库珀一系与战斗临时替身共用化雪，包含场下被波及而归零。
+function snowGuardBlock(S, evs, target, source) {
+  var m = act(S, target); if (m.fainted || m.fx.snowGuard !== S.turn) return false;
+  log(S, evs, nm(m) + '的伪装雪人抵挡了这次攻击', 'fxl');
+  if (m.fx.snowGuardHit !== S.turn) { m.fx.snowGuardHit = S.turn; addStatus(S, evs, source, '冻伤', rint(1, 3), target); }
+  return true;
+}
+function snowMelt(S, evs, side, m) {
+  if (ability(m) !== '化雪') return;
+  log(S, evs, nm(m) + '的「化雪」发动了', 'fxl'); clearUps(S, evs, 1 - side);
+}
+function coldStart(S, evs) {
+  [0, 1].forEach(function (i) { var m = act(S, i), n = Math.min(5, (m.perm && m.perm.coldMark) || 0); if (n && !m.fainted && RNG() < .08 * n) addStatus(S, evs, i, '冰冻', 1, 1 - i); });
+}
+function snowDummy(S, evs, i) {
+  var side = S.sides[i], me = act(S, i), old = side.team.findIndex(function (m) { return !!m.snowDummy; });
+  if (old >= 0 && !side.team[old].fainted) { log(S, evs, '雪人替身还在，无法再生成一个', 'fxl'); return; }
+  var m = makeMon('cooper', ['替身攻击'], 1, me.lv); m.nick = '雪人替身'; m.snowDummy = true;
+  m.img = PRE_SPRITES.cooper_s1; m.maxhp = m.hp = Math.max(1, Math.floor(me.maxhp / 2));
+  Object.keys(m.stats).forEach(function (k) { m.stats[k] = Math.max(1, Math.floor(me.stats[k] / 2)); });
+  m.abil = { n: '化雪', d: '自身体力归零时，消除对方全部能力提升' };
+  if (old >= 0) side.team[old] = m; else side.team.push(m);
+  E(S, evs, 'stage', { side: i }); log(S, evs, nm(me) + '堆出了雪人替身，可以从出战背包替换上场', 'fxl');
 }
 // S.cs：我方（side 0）这场战斗的表现统计，星球挑战的星级要求用（2026-10-17）
 function CS(S) { return S.cs || (S.cs = { crit: 0, st: {}, up6: 0, down6: 0, heal: 0, maxHit: 0, oneShot: 0, dotKO: 0, items: 0, sw: 0 }); }
@@ -797,6 +825,7 @@ function resolveTurn(S, acts) {
   log(S, evs, '第 ' + S.turn + ' 回合', 'turn');
   clementiTune(S, evs);
   barlowStart(S, evs);
+  coldStart(S, evs);
   if (rhythmStart(S, evs)) {
     checkOver(S, evs);
     if (S.over) { S.turn++; return evs; }
@@ -1353,6 +1382,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   if (unstop) sure = 1;
   if (!sure && me.st['失明'] > 0 && RNG() < 0.5) { E(S, evs, 'miss', { side: j }); log(S, evs, nm(me) + '看不清目标，攻击落空了！'); me.fx.boostNext = 0; return; }
   if (!sure && RNG() >= hitChance(me, foe, mv)) { E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！'); me.fx.boostNext = 0; return; }
+  if (snowGuardBlock(S, evs, j, i)) { me.fx.boostNext = 0; return; }
   if (!unstop && foe.fx.cave === S.turn) { foe.fx.x2Next = 1; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '躲进岩洞，规避了这次攻击！下一次直接攻击伤害翻倍', 'fxl'); me.fx.boostNext = 0; return; }   // 岩洞藏匿：只管这一回合
   if (!unstop && foe.fx.absDef) { foe.fx.absDef = 0; log(S, evs, nm(foe) + '闪开了这次攻击！', 'fxl'); me.fx.boostNext = 0; return; }
   if (!unstop && foe.tm.dodge > 0 && RNG() < 0.4) { log(S, evs, nm(foe) + '用光滑皮肤闪开了攻击！', 'fxl'); me.fx.boostNext = 0; return; }
@@ -1369,14 +1399,15 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       if (k === S.sides[j].active || x.fainted) return;
       var od = Math.floor(calcDamage(me, x, mv, firstMover, true).dmg * (x.cbl ? 1 - 0.25 * x.cbl : 1)); od = Math.min(x.hp, Math.max(1, od)); x.hp -= od;
       log(S, evs, '超温辐射波及了背包里的' + nm(x) + '（-' + od + '）', 'fxl');
-      if (x.hp <= 0) { x.hp = 0; x.fainted = true; log(S, evs, nm(x) + '倒下了！', 'bad'); }
+      if (x.hp <= 0) { x.hp = 0; x.fainted = true; snowMelt(S, evs, j, x); log(S, evs, nm(x) + '倒下了！', 'bad'); }
     });
     E(S, evs, 'stage', { side: j });
   }
+  var icePierceBoost = mv.custom === 'icePierce' && foe.stages.spd > 0;
   glenAttackStart(S, i, mv);
   var total = 0, shownT = 0, lastEff = 1, n = 0, hits = 1, raw = 0, burnX = 0, pBoost = 1, fixedHits = 0, scorch = 1;
   var glenFixedPerHit = !!S.glenAttack && !!mv.fixedHit;
-  if (mv.custom === 'swiftPierce' && firstMover && foe.stages.def > 0 && !stageBlocked(S, evs)) { var dcl = foe.stages.def; foe.stages.def = 0; pBoost = 1 + 0.75 * dcl; E(S, evs, 'stage', { side: j }); log(S, evs, '迅捷刺击清空了' + nm(foe) + '的 ' + dcl + ' 级物防强化，这次伤害 +' + Math.round(75 * dcl) + '%', 'fxl'); }
+  if (mv.custom === 'swiftPierce' && firstMover && foe.stages.def > 0 && !(foe.tm.highland > 0) && !stageBlocked(S, evs)) { var dcl = foe.stages.def; foe.stages.def = 0; pBoost = 1 + 0.75 * dcl; E(S, evs, 'stage', { side: j }); log(S, evs, '迅捷刺击清空了' + nm(foe) + '的 ' + dcl + ' 级物防强化，这次伤害 +' + Math.round(75 * dcl) + '%', 'fxl'); }
   function dmgAdd(v) { total += v; shownT += S.lastShown != null ? S.lastShown : v; S.lastShown = null; }
   if (mv.fixedOnly) {
     scorch = scorchSound(S, evs, i, mv);
@@ -1478,6 +1509,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   else if (mv.selfTiredHit && !me.fainted) { me.st['疲惫'] = mv.selfTiredHit + 1; E(S, evs, 'stage', { side: i }); log(S, evs, nm(me) + '耗尽了力气，陷入「疲惫」状态（' + mv.selfTiredHit + '回合）', 'bad'); }   // 全弹发射
   if (mv.recoil && total > 0 && !me.fainted) loseHp(S, evs, i, Math.max(1, Math.floor(total * mv.recoil)), nm(me) + '受到了反弹伤害');   // 烈焰冲锋
   if (total > 0 && me.tm.induct > 0) { log(S, evs, '电磁感应生效', 'fxl'); changeStages(S, evs, i, { spa: 1 }); }
+  if (icePierceBoost && n > 0 && !me.fainted) changeStages(S, evs, i, { spa: 1, spe: 1 });
   applyFateMove(S, evs, i, mv);
   applyClementMove(S, evs, i, mv);
   applyBaliMove(S, evs, i, mv);
@@ -1584,7 +1616,7 @@ function clearUps(S, evs, j) {
   return removed;
 }
 
-var FOE_CUSTOM = { noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1 };
+var FOE_CUSTOM = { coldMark: 1, noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1 };
 function targetsFoe(mv) { return !!(mv.tgtStage || mv.status || mv.clearTgtUp || FOE_CUSTOM[mv.custom]); }
 
 var EVADE_CUSTOM = { dodge: 1, absDef: 1, dodgeOne: 1, voidPhys: 1, cave: 1 };
@@ -1637,6 +1669,13 @@ function doStatus(S, evs, i, mv) {
   function foeTimer(key, n, text) { foe.tm[key] = n; E(S, evs, 'stage', { side: j }); log(S, evs, text, 'bad'); }
   function flag(text) { E(S, evs, 'stage', { side: i }); log(S, evs, text, 'fxl'); }
   switch (c) {
+    case 'coldMark':
+      if (foe.fainted) break;
+      foe.perm.coldMark = Math.min(5, (foe.perm.coldMark || 0) + 1); flag(nm(foe) + '的寒流印记叠至' + foe.perm.coldMark + '层'); break;
+    case 'snowGuard':
+      if (S.turnActed[j]) { flag('后出手时，伪装雪人未能形成防护'); break; }
+      me.fx.snowGuard = S.turn; flag(nm(me) + '伪装成雪人，准备抵挡本回合攻击'); break;
+    case 'snowDummy': snowDummy(S, evs, i); break;
     case 'glenPride':
       var prideHP = Math.floor(glenDefense(me) * .1);
       me.fx.prideShield = { hp: Math.max(prideHP, me.fx.prideShield ? me.fx.prideShield.hp : 0), until: S.turn + (S.turnActed[j] ? 1 : 0) };
@@ -1793,6 +1832,7 @@ function bombTick(S, evs) {
     log(S, evs, nm(b.mon) + '埋下的「' + b.mv.name + '」爆炸了！', 'use');
     E(S, evs, 'use', { side: b.from, move: b.mv.name, type: b.mv.type, bomb: true, target: j });
     if (hitBlocked(t, b.mv.type)) { log(S, evs, nm(t) + '毫发无伤！', 'bad'); return; }
+    if (snowGuardBlock(S, evs, j, b.from)) return;
     glenAttackStart(S, b.from, b.mv);
     var scorch = scorchSound(S, evs, b.from, b.mv, b.mon);
     var res = calcDamage(b.mon, t, b.mv, false, false); res.dmg *= scorch;
@@ -2337,5 +2377,6 @@ function endOfTurn(S, evs) {
     var oth = osw.active === 0 ? 1 : osw.active === 1 ? 0 : -1;
     if (oth >= 0 && osw.team[oth] && !osw.team[oth].fainted) { log(S, evs, nm(om) + '切换了形态！', 'fxl'); doSwitch(S, evs, 1, oth, true); }
   }
+  S.sides.forEach(function (side) { side.team.forEach(function (m) { delete m.fx.snowGuard; delete m.fx.snowGuardHit; }); });
   E(S, evs, 'stage', { side: 0 });
 }

@@ -5623,8 +5623,8 @@
     var skills = (p.skills || s.def || s.moves).map(function (name) { var m = M[name]; if (!m) return ''; return '<li><div><b>' + esc(name) + '</b><small>' + esc(m.type) + ' · ' + esc(m.cat) + (m.hidden ? ' · 隐藏' : '') + '</small></div><p>' + esc(m.d || '') + '</p></li>'; }).join('');
     return '<article class="log-card wide log-promo" data-promo="' + esc(c.sid) + '" style="--promo-accent:' + esc(p.accent) + ';--promo-wash:' + esc(p.wash) + '">' +
       '<header class="log-promo-header"><span>新精灵档案</span><span>' + tchips(s.types) + '<b>No.' + esc(last.no || '') + '</b></span></header>' +
-      '<div class="log-promo-stage"><button type="button" class="log-standee" data-promo-art="' + esc(c.sid) + '" aria-expanded="false" aria-controls="promo-skills-' + esc(c.sid) + '" aria-label="查看' + esc(s.name) + '的核心技能"><span class="log-standee-halo" aria-hidden="true"></span><img src="' + SPRITES[c.sid] + '" alt="' + esc(s.name) + '完整立绘"><span class="log-standee-hint">悬停或点击立绘 · 核心技能</span></button>' +
-      '<div class="log-promo-heading"><small>' + esc(p.epithet) + '</small><h3>' + esc(s.name) + '</h3><p>' + esc(c.title) + '</p><span class="log-promo-role">' + esc(p.role) + '</span></div>' +
+      '<div class="log-promo-stage"><button type="button" class="log-standee" data-promo-art="' + esc(c.sid) + '" aria-expanded="false" aria-controls="promo-skills-' + esc(c.sid) + '" aria-label="查看' + esc(s.name) + '的核心技能"><span class="log-standee-halo" aria-hidden="true"></span><img src="' + (p.art || SPRITES[c.sid]) + '" alt="' + esc(p.name || s.name) + '立绘"><span class="log-standee-hint">悬停或点击立绘 · 核心技能</span></button>' +
+      '<div class="log-promo-heading"><small>' + esc(p.epithet) + '</small><h3>' + esc(p.name || s.name) + '</h3><p>' + esc(c.title) + '</p><span class="log-promo-role">' + esc(p.role) + '</span></div>' +
       '<div class="log-promo-story"><p class="log-promo-intro">' + esc(p.intro) + '</p><div class="log-promo-ability"><small>特性 / ' + esc(s.ability.n) + '</small><p>' + esc(s.ability.d) + '</p></div><p class="log-promo-play">' + esc(p.play) + '</p></div>' +
       '<section class="log-promo-skills" id="promo-skills-' + esc(c.sid) + '"><h4>核心技能</h4><ul>' + skills + '</ul></section></div>' +
       '<footer class="log-promo-source"><div><small>获得方式 · ' + esc(p.place) + '</small><p>' + esc(p.source) + '</p>' + (!open ? '<p class="log-promo-lock">' + esc(p.requirement) + '</p>' : '') + '</div><button type="button" class="log-promo-go" ' + (p.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(p.route) + '"') + ' aria-label="' + esc(p.action) + '" title="' + esc(open ? p.action : p.requirement) + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? p.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button></footer>' +
@@ -6629,6 +6629,7 @@
   // 获得方式以独立条目保存，跳转时再次检查当前进度
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var WIKI_GET = {
+    cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；格伦高地堆雪人每日获得1只LV10库珀', go: 'snowman' }],
     leaf: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     squid: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     shroom: [{ text: '初始精灵（三选一）' }, SUM_RARE],
@@ -6679,6 +6680,7 @@
       if (kind === 'fmgift') return !acc.fmNpc && fmFireN() >= FMNPC.need;
       return true;
     }
+    if (kind === 'snowman') return HIGHLAND.snowOpen(acc);
     if (kind === 'highland') return HIGHLAND.open(acc);
     if (kind === 'knight') return CHRISTMAS.knightOpen(acc);
     if (kind === 'christmas') return PVE.helenaOpen(acc) && (id === 'gifts' ? CHRISTMAS.sceneOpen(acc,1) : CHRISTMAS.sceneOpen(acc,2));
@@ -6733,6 +6735,7 @@
   function wikiSourceGo(route) {
     if (!wikiRouteOpen(route)) return false;
     var q = route.split('|'), kind = q[0], id = q[1];
+    if (kind === 'snowman') { HSACC.goHighland(); HSHELENA.snow(); return true; }
     if (kind === 'highland') { HSACC.goHighland(); HSCHRISTMAS.openHighland('shop'); return true; }
     if (kind === 'knight') { HSACC.goWonderland(); HSCHRISTMAS.openKnight(); return true; }
     if (kind === 'christmas') { goChristmas(id); return true; }

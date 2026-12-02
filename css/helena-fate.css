@@ -1,0 +1,26 @@
+.helena-next-hint { position: absolute; z-index: 8; top: 10px; left: 10px; max-width: min(300px, calc(100% - 20px)); padding: 7px; background: #fffdf3ee; border: 1px dashed #627b92; border-radius: 9px; box-shadow: 2px 3px 0 #0002; }
+.helena-next-hint .btn { font-size: 12px; }.xmas-highland-rules > [data-helena-story], .xmas-highland-rules > [data-helena-snow] { display: block; margin-top: 9px; }
+.xmas-story-cast.helena-duel-cast { justify-content: space-between; padding-inline: 7%; gap: 8%; }
+.helena-duel-cast .xmas-story-art, .helena-duel-opponent { width: 46%; min-height: 0; height: 100%; object-fit: contain; object-position: bottom; }
+.helena-duel-cast .xmas-story-art { animation: helena-charge .6s ease-out; }.helena-duel-opponent { animation: helena-stagger .7s ease-out; }
+.helena-duel-effect { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); color: #fff5cf; text-shadow: 0 2px 4px #183b55; font-weight: 700; font-size: 22px; white-space: nowrap; }
+@keyframes helena-charge { 0% { transform: translateX(-20%); } 60% { transform: translateX(14%); } 100% { transform: translateX(0); } }
+@keyframes helena-stagger { 35% { filter: brightness(2); transform: translateX(10%); } 65% { transform: translateX(-3%); } }
+.soc-dlg > .snow-game-box { width: min(820px,100%); max-width: 820px; height: min(650px,var(--dialog-height,90dvh)); min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 9px; padding: 15px; }
+.snow-game-box > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }.snow-game-box h2 { font-size: 30px; margin: 3px 0 0; }.snow-game-box small { color: var(--pencil); font-size: 11px; }
+.snow-rules { font-size: 12px; line-height: 1.5; margin: 0; flex: 0 0 auto; }
+.snow-game-main { flex: 1 1 0; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 12px; overflow: auto; overscroll-behavior: contain; }
+.snow-board { position: relative; min-width: 0; min-height: 0; height: 100%; width: auto; max-width: 100%; aspect-ratio: 1; align-self: center; justify-self: center; background: radial-gradient(ellipse at center,#effcff,#d7edf5); border: 1px solid #abcbd9; border-radius: 12px; overflow: hidden; }
+.snow-reference { width: 100%; height: 100%; position: absolute; object-fit: fill; opacity: .12; pointer-events: none; }
+.snow-slot { position: absolute; border: 1px dashed #6b94a9; background: #ffffff55; border-radius: 12px; font: inherit; font-size: 11px; color: #34546a; padding: 0; cursor: pointer; }
+.snow-slot.filled { pointer-events: none; border-color: transparent; background: none; opacity: 1; }.snow-slot > svg { width: 100%; height: 100%; }
+.snow-tray { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: repeat(3,minmax(0,1fr)); gap: 7px; min-width: 0; }
+.snow-piece { min-width: 0; min-height: 55px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; padding: 5px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); font: inherit; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.snow-piece > svg { height: min(64px,70%); width: 100%; min-height: 0; }.snow-piece b { font-size: 12px; }.snow-piece.selected { border-color: var(--blue); background: #e3f3ff; box-shadow: inset 0 0 0 1px var(--blue); }.snow-piece:disabled { opacity: .4; cursor: default; }
+.snow-game-box footer { display: flex; justify-content: flex-end; gap: 8px; flex: 0 0 auto; }.snow-game-status { min-height: 1.5em; margin: 0; font-size: 12px; color: var(--blue); flex: 0 0 auto; }
+.snow-drag { position: fixed; z-index: 1800; pointer-events: none; width: 70px; height: 70px; transform: translate(-50%,-50%); filter: drop-shadow(2px 4px 2px #0005); }.snow-drag svg { width: 100%; height: 100%; }
+@media(max-width:600px) and (min-height:521px) { .snow-game-main { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(200px,60%) minmax(0,1fr); }.snow-tray { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); }.snow-piece > svg { height: 45px; }.snow-game-box h2 { font-size: 25px; } }
+@media(max-height:520px) { .soc-dlg > .snow-game-box { padding: 9px; gap: 5px; }.snow-game-box h2 { font-size: 23px; }.snow-game-box header small { font-size: 9px; }.snow-rules { font-size: 10px; }.snow-game-main { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 8px; }.snow-board { min-height: 130px; }.snow-tray { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); gap: 4px; }.snow-piece { min-height: 42px; padding: 2px; }.snow-piece > svg { height: 45px; }.snow-piece b { font-size: 10px; }.snow-game-status { font-size: 10px; }.snow-game-box footer .btn { font-size: 11px; padding: 4px 9px; }.helena-next-hint { top: 6px; left: 6px; padding: 4px; }.helena-next-hint .btn { font-size: 10px; padding: 4px 6px; } }
+@media(prefers-reduced-motion:reduce) { .helena-duel-cast .xmas-story-art, .helena-duel-opponent { animation: none; } }
+
+.snow-board.complete .snow-reference { opacity: 1; }.snow-board.complete .snow-slot { visibility: hidden; }
