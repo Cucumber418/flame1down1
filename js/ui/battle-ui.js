@@ -999,7 +999,9 @@
       }
       fieldStatuses($('field-status' + i), sd.chips);
       var mon = $('mon' + i), img = mon.querySelector('img');
-      mon.style.setProperty('--battle-form-scale', HSUI.battleFormScale(sd));
+      var formScale = HSUI.battleFormScale(sd);
+      mon.style.setProperty('--battle-form-scale', formScale);
+      mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
         shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
         mon.classList.remove('fainted'); if (!instant) restartAnim(mon, 'enter');

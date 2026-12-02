@@ -3401,7 +3401,7 @@
   }
   function renderSummon() {
     var tab = ex.sumTab || 'saint', S = sumRec(), B = SUMMON.banner(Date.now()), I = acc.items, core = I.g_core || 0, fp = I.fPt || 0, tok = I.sumTok || 0, today = ACC.dayStr(Date.now());
-    var tabs = '<div class="fparts forge-tabs" role="tablist">' + [['saint', '圣晶石召唤'], ['friend', '友情点召唤'], ['shop', '召唤代币商店']].map(function (t) { var on = t[0] === tab; var dt = (t[0] === 'saint' && (S.free | 0) > 0) || (t[0] === 'friend' && S.fsDay !== today); return '<button type="button" role="tab" class="tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-sumtab="' + t[0] + '" style="position:relative">' + t[1] + (dt ? '<i class="red-dot" aria-label="有免费召唤"></i>' : '') + '</button>'; }).join('') + '</div>';
+    var tabs = '<div class="fparts forge-tabs" role="tablist" aria-label="召唤分类">' + [['saint', '圣晶石召唤'], ['friend', '友情点召唤'], ['shop', '召唤代币商店']].map(function (t) { var on = t[0] === tab; var dt = (t[0] === 'saint' && (S.free | 0) > 0) || (t[0] === 'friend' && S.fsDay !== today); return '<button type="button" role="tab" class="tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-sumtab="' + t[0] + '" style="position:relative">' + t[1] + (dt ? '<i class="red-dot" aria-label="有免费召唤"></i>' : '') + '</button>'; }).join('') + '</div>';
     var body = '';
     if (tab === 'saint') {
       var upName = SPMAP[B.up].evo[0].n, left = SUMMON.PITY_HARD - (S.pity || 0), toFree = SUMMON.FREE_EVERY - ((S.n || 0) % SUMMON.FREE_EVERY);
@@ -3409,21 +3409,21 @@
       var POS = [['l', 1, 22, 100, -8, 0], ['r', 1, 26, 104, 8, 0], ['l', 15, 4, 62, 10, 1], ['r', 16, 6, 64, -10, 1], ['l', 24, 96, 76, -4, 0], ['r', 25, 98, 74, 5, 0], ['l', 8, 128, 56, 6, 1], ['r', 9, 130, 56, -6, 1]];
       var side = SUMMON.rareSids().map(function (s, i) { var P = POS[i % POS.length]; return '<img class="sb-s' + (P[5] ? ' back' : '') + '" style="' + (P[0] === 'l' ? 'left' : 'right') + ':' + P[1] + '%;top:' + P[2] + 'px;--sz:' + P[3] + 'px;--rot:' + P[4] + 'deg;animation-delay:-' + (i * 0.7).toFixed(1) + 's" src="' + formImg(SPMAP[s], 0) + '" alt="' + esc(SPMAP[s].evo[0].n || SPMAP[s].name) + '">'; }).join('');
       var spark = [[12, 30], [30, 70], [44, 18], [58, 60], [72, 24], [86, 66], [20, 120], [80, 130], [50, 8], [64, 110]].map(function (q, i) { return '<i class="sb-spark" style="left:' + q[0] + '%;top:' + q[1] + 'px;animation-delay:' + (i * 0.37).toFixed(2) + 's"></i>'; }).join('');
-      body = '<section class="sum-banner saint"><div class="sb-glow"></div><div class="sb-rays"></div>' + spark + side + '<img class="sb-c" src="' + SPRITES[B.up] + '" alt="' + esc(SPMAP[B.up].name) + '"><div class="sb-band"></div>' +
+      body = '<div class="summon-content"><section class="sum-banner saint"><div class="sb-glow"></div><div class="sb-rays"></div>' + spark + side + '<img class="sb-c" src="' + SPRITES[B.up] + '" alt="' + esc(SPMAP[B.up].name) + '"><div class="sb-band"></div>' +
         '<div class="sb-ins">' + B.ins.map(function (k) { return '<span title="' + esc(SUMMON.INS[k].name) + '">' + H.itemIcon(k) + '</span>'; }).join('') + '</div>' +
-        '<div class="sb-txt"><span class="sb-kicker">期间限定 · UP</span><h3>圣晶石召唤</h3><p><b>' + esc(upName) + '</b>（' + esc(SPMAP[B.up].name) + '一系）的精元 ' + Math.round(SUMMON.UP_RATE * 100) + '% · 第 ' + SUMMON.PITY_HARD + ' 次必出</p><p class="sb-sub">每次召唤送 ' + SUMMON.TOK_EACH + ' 召唤代币，抽到 UP 再送 ' + SUMMON.TOK_UP + ' · 每召唤 ' + SUMMON.FREE_EVERY + ' 次送 1 次免费召唤</p></div></section>' +
+        '<div class="sb-txt"><span class="sb-kicker">期间限定 · UP</span><h3>圣晶石召唤</h3><p><b>' + esc(upName) + '</b>（' + esc(SPMAP[B.up].name) + '一系）的精元 ' + Math.round(SUMMON.UP_RATE * 100) + '% · 第 ' + SUMMON.PITY_HARD + ' 次必出</p><p class="sb-sub">每次召唤送 ' + SUMMON.TOK_EACH + ' 召唤代币，抽到 UP 再送 ' + SUMMON.TOK_UP + ' · 每召唤 ' + SUMMON.FREE_EVERY + ' 次送 1 次免费召唤</p></div></section><section class="summon-controls" aria-label="召唤操作">' +
         '<div class="sum-stat"><span>' + H.itemIcon('g_core') + '圣晶石 <b>' + fmt(core) + '</b></span><span>' + H.itemIcon('sumTok') + '召唤代币 <b>' + fmt(tok) + '</b></span><span>距离 UP 保底还有 <b>' + left + '</b> 次（下次 UP 概率 ' + Math.round(SUMMON.upChance(S.pity || 0) * 100) + '%）</span><span>再召唤 <b>' + toFree + '</b> 次送 1 次免费召唤</span></div>' +
         '<div class="sum-btns"><button type="button" class="sum-btn" data-sumgo="saint|1"' + (core >= SUMMON.SAINT_COST ? '' : ' disabled') + '><b>召唤 ×1</b><small>' + H.itemIcon('g_core') + '消耗 圣晶石 ' + SUMMON.SAINT_COST + '</small></button>' +
         '<button type="button" class="sum-btn ten" data-sumgo="saint|10"' + (core >= SUMMON.SAINT_COST * 10 ? '' : ' disabled') + '><b>召唤 ×10</b><small>' + H.itemIcon('g_core') + '消耗 圣晶石 ' + SUMMON.SAINT_COST * 10 + '</small></button>' +
-        (S.free > 0 ? '<button type="button" class="sum-btn free" data-sumgo="saint|1|free"><b>免费召唤</b><small>剩余 ' + S.free + ' 次</small></button>' : '') + '</div>' + sumRates(B);
+        (S.free > 0 ? '<button type="button" class="sum-btn free" data-sumgo="saint|1|free"><b>免费召唤</b><small>剩余 ' + S.free + ' 次</small></button>' : '') + '</div>' + sumRates(B) + '</section></div>';
     } else if (tab === 'friend') {
       var fUsed = S.fsDay === today;
-      body = '<section class="sum-banner friend"><div class="sb-glow"></div><div class="sb-pile">' + ['exp', 'floraJade', 'kbDrop', 'g_sand', 'fruit2', 'ins_atk1'].map(function (k) { return '<span>' + H.itemIcon(k) + '</span>'; }).join('') + '</div>' +
-        '<div class="sb-txt"><span class="sb-kicker">常驻</span><h3>友情点召唤</h3><p>经验、星球特产、星砂、精灵道具和常规刻印</p><p class="sb-sub">每天第一次十连免费 · 友情点：社交里给好友送经验（每位好友每天一次，双方各 200，自己每天最多 2000）、借好友的助战精灵（双方各 100，每天最多 1000）</p></div></section>' +
+      body = '<div class="summon-content"><section class="sum-banner friend"><div class="sb-glow"></div><div class="sb-pile">' + ['exp', 'floraJade', 'kbDrop', 'g_sand', 'fruit2', 'ins_atk1'].map(function (k) { return '<span>' + H.itemIcon(k) + '</span>'; }).join('') + '</div>' +
+        '<div class="sb-txt"><span class="sb-kicker">常驻</span><h3>友情点召唤</h3><p>经验、星球特产、星砂、精灵道具和常规刻印</p><p class="sb-sub">每天第一次十连免费 · 友情点：社交里给好友送经验（每位好友每天一次，双方各 200，自己每天最多 2000）、借好友的助战精灵（双方各 100，每天最多 1000）</p></div></section><section class="summon-controls" aria-label="召唤操作">' +
         '<div class="sum-stat"><span>' + H.itemIcon('fPt') + '友情点 <b>' + fmt(fp) + '</b></span><span>今日免费十连：<b>' + (fUsed ? '已使用' : '可用') + '</b></span></div>' +
         '<div class="sum-btns">' + (fUsed ? '' : '<button type="button" class="sum-btn free" data-sumgo="friend|10|free"><b>免费十连</b><small>每天一次</small></button>') +
         '<button type="button" class="sum-btn" data-sumgo="friend|1"' + (fp >= SUMMON.FRIEND_COST ? '' : ' disabled') + '><b>召唤 ×1</b><small>' + H.itemIcon('fPt') + '消耗 友情点 ' + SUMMON.FRIEND_COST + '</small></button>' +
-        '<button type="button" class="sum-btn ten" data-sumgo="friend|10"' + (fp >= SUMMON.FRIEND_COST * 10 ? '' : ' disabled') + '><b>召唤 ×10</b><small>' + H.itemIcon('fPt') + '消耗 友情点 ' + fmt(SUMMON.FRIEND_COST * 10) + '</small></button></div>' + fRates();
+        '<button type="button" class="sum-btn ten" data-sumgo="friend|10"' + (fp >= SUMMON.FRIEND_COST * 10 ? '' : ' disabled') + '><b>召唤 ×10</b><small>' + H.itemIcon('fPt') + '消耗 友情点 ' + fmt(SUMMON.FRIEND_COST * 10) + '</small></button></div>' + fRates() + '</section></div>';
     } else {
       var pick = B.ins.indexOf(ex.sumIns) >= 0 ? ex.sumIns : B.ins[0];
       var card = function (T, title, desc, extra) {
@@ -3432,12 +3432,12 @@
           '<div class="si-buy"><span class="si-price">' + H.itemIcon('sumTok') + T.price + '</span><button type="button" class="btn primary" data-sumbuy="' + T.k + '"' + (ok ? '' : ' disabled') + '>' + (lim === 0 ? '本月已兑完' : tok >= T.price ? '兑换' : '代币不够') + '</button></div></article>';
       };
       var Ts = {}; SUMMON.TOK_SHOP.forEach(function (T) { Ts[T.k] = T; });
-      body = '<div class="sum-stat"><span>' + H.itemIcon('sumTok') + '召唤代币 <b>' + fmt(tok) + '</b></span><span class="hint">圣晶石召唤每次送 ' + SUMMON.TOK_EACH + ' 个，抽到 UP 再送 ' + SUMMON.TOK_UP + ' 个</span></div><div class="shop-grid">' +
+      body = '<div class="summon-shop"><div class="sum-stat"><span>' + H.itemIcon('sumTok') + '召唤代币 <b>' + fmt(tok) + '</b></span><span class="hint">圣晶石召唤每次送 ' + SUMMON.TOK_EACH + ' 个，抽到 UP 再送 ' + SUMMON.TOK_UP + ' 个</span></div><div class="shop-grid">' +
         card(Ts.core, '圣晶石 ×1', '每月限 30 次。') +
         card(Ts.leaf, itemName(B.leaf) + ' ×100', esc(shortD(USE_ITEMS[B.leaf]))) +
-        card(Ts.ins, '限定刻印 · 自选一个', '每月限 5 次。选一个当期限定刻印：', '<p class="gxc-row">' + B.ins.map(function (k) { return '<button type="button" class="btn ' + (k === pick ? 'primary' : 'ghost') + ' gx-chip" data-sumins="' + k + '" title="' + esc(SUMMON.insDesc(k)) + '">' + esc(SUMMON.INS[k].name) + '</button>'; }).join('') + '</p><p class="hint">' + esc(SUMMON.insDesc(pick)) + '</p>') + '</div>';
+        card(Ts.ins, '限定刻印 · 自选一个', '每月限 5 次。选一个当期限定刻印：', '<p class="gxc-row">' + B.ins.map(function (k) { return '<button type="button" class="btn ' + (k === pick ? 'primary' : 'ghost') + ' gx-chip" data-sumins="' + k + '" title="' + esc(SUMMON.insDesc(k)) + '">' + esc(SUMMON.INS[k].name) + '</button>'; }).join('') + '</p><p class="hint">' + esc(SUMMON.insDesc(pick)) + '</p>') + '</div></div>';
     }
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="sum-back">‹ 返回飞船终端</button><b>荆楚号 · 召唤</b></div>' + tabs + body;
+    $('pg-explore').innerHTML = '<section class="summon-page" data-summon-tab="' + tab + '"><div class="crumb"><button type="button" class="btn ghost" id="sum-back">‹ 返回飞船终端</button><b>荆楚号 · 召唤</b></div>' + tabs + body + '</section>';
   }
   $('pg-explore').addEventListener('click', function (e) {
     if (ex.view !== 'summon') return;

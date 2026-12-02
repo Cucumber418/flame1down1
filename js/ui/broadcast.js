@@ -27,7 +27,7 @@
     if (!queue.length) return;
     var item = queue.shift(), el = document.createElement('aside');
     el.className = 'global-broadcast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-atomic', 'true');
-    el.innerHTML = '<span class="broadcast-label" aria-hidden="true">📣 全服</span><div class="broadcast-clip"><span class="broadcast-message"></span></div><button type="button" class="broadcast-close" aria-label="关闭本条全服播报">×</button>';
+    el.innerHTML = '<span class="broadcast-label" aria-hidden="true">📣</span><div class="broadcast-clip"><span class="broadcast-message"></span></div><button type="button" class="broadcast-close" aria-label="关闭本条播报">×</button>';
     var text = el.querySelector('.broadcast-message'); text.textContent = item.text;
     document.body.appendChild(el);
     var view = current = { el: el, animation: null, timer: null }, clip = el.querySelector('.broadcast-clip');

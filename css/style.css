@@ -3781,3 +3781,7 @@ body {
   background: var(--paper-2); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink);
   font-size: 13px; overflow-wrap: anywhere;
 }
+
+/* 奥多亚克最终形态以更宽的体量呈现，战斗、观战与回放共用。 */
+.mon.colossus { width: 54%; height: 90%; }
+.mon.p0.colossus { left: 0; }.mon.p1.colossus { right: 0; }

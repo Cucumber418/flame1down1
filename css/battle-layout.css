@@ -333,3 +333,5 @@ body:not(.battle-desktop) .skill-bubble { display: none; }
 
 /* 克制提示在鼠标与触屏布局中均直接可见 */
 body.battle-active #battle #mgrid .mv :is(.eff2,.eff0) { display:inline-flex; align-items:center; white-space:nowrap; font-weight:700; line-height:1.3; }
+
+body.battle-active #battle .mon.colossus { width: 54%; }
