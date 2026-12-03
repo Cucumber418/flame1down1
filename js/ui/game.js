@@ -6730,7 +6730,15 @@
       else if (/化开.*冰块/.test(t)) route = 'ice|wh_snow';
       else if (/每周挑战/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) route = 'weekly|' + (found || host); else if (SPEC_EWK[k]) route = 'ewk|' + SPEC_EWK[k]; }
       else if (/瘴气驱逐战/.test(t)) route = 'purge';
-      else if (/首次击败/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) { found = found || host; if (/普通.*困难/.test(t)) { var parts = t.split('、困难'); out.push({ text: parts[0], go: 'boss|' + found + '|1' }); out.push({ text: '首次击败困难难度的' + BOSSES[found].name + parts[1].replace(/^难度/, ''), go: 'boss|' + found + '|2' }); return out; } route = 'boss|' + found + '|' + (/普通/.test(t) ? 1 : /困难/.test(t) ? 2 : 0); } }
+      else if (/首次击败/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) { found = found || host; if (/普通.*困难/.test(t)) {
+        // 获取说明可能使用「普通 / 困难」或「普通…、困难…」，奖励和档位直接取BOSS规则。
+        var parts = t.split('、困难'), boss = BOSSES[found];
+        [1, 2].forEach(function (d) {
+          var level = boss.lv && boss.lv[d], reward = level && level.reward && level.reward.items && level.reward.items[k];
+          var label = d === 1 ? '普通' : '困难', text = reward != null ? '首次击败' + label + '难度的' + boss.name + '，获得' + itemName(k) + ' ×' + reward : d === 1 ? parts[0] : parts.length > 1 ? '首次击败困难难度的' + boss.name + parts[1].replace(/^难度/, '') : t;
+          out.push({ text: text, go: 'boss|' + found + '|' + d });
+        }); return out;
+      } route = 'boss|' + found + '|' + (/普通/.test(t) ? 1 : /困难/.test(t) ? 2 : 0); } }
       else if (/支线/.test(t)) { found = Object.keys(SITES).filter(function (id) { return SITES[id].side && t.indexOf(SITES[id].chapter.split(' · ').pop()) >= 0; })[0]; if (found) route = 'quest|' + found; }
       else { found = WILD_REGIONS.filter(function (R) { var P = planetOf(R.planet); return !R.record && R.pool && P && t.indexOf(P.name) >= 0; })[0]; if (found) route = 'field|' + found.id; }
       if (t) out.push({ text: t, go: route }); return out;
