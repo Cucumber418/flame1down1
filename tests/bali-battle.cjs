@@ -33,6 +33,19 @@ S=battle();b=mon(S,1);C.spendPP(S,[],1,0,2);b.moves[0].pp=b.moves[0].max;C.endOf
 S=battle();mon(S).hp=mon(S).maxhp-1;hit(S,'绫彩光束');C.endOfTurn(S,[]);assert.equal(mon(S).hp,mon(S).maxhp);
 // Missing PP is a current sum over all equipped moves, including recovery and depleted slots.
 S=battle();a=mon(S);b=mon(S,1);assert.equal(C.movePower(a,b,C.M['幻想切割']),80);b.moves[0].pp-=3;b.moves[1].pp-=2;assert.equal(C.movePower(a,b,C.M['幻想切割']),105);b.moves[0].pp++;assert.equal(C.movePower(a,b,C.M['幻想切割']),100);
+// PP bonuses apply in full to each split hit: four missing PP gives (40+20) twice.
+for(const missing of [0,1,4,8]){
+ S=battle();stance(S);mon(S,1).moves[0].pp-=missing;
+ const attack={...C.M['幻想切割'],prismHalf:true};
+ assert.equal(C.movePower(mon(S),mon(S,1),attack),40+5*missing);
+ assert.equal(C.movePower(mon(S),mon(S,1),C.M['幻想切割']),80+5*missing);
+ const reference={...C.M['幻想切割'],power:40+5*missing,custom:null};
+ const perHit=C.calcDamage(mon(S),mon(S,1),reference,true,true).dmg;
+ const hpBefore=mon(S,1).hp,ppBefore=mon(S).moves[3].pp,events=[];
+ C.useMove(S,events,0,C.M['幻想切割'],3);
+ assert.equal(hpBefore-mon(S,1).hp,perHit*2);assert.equal(events.filter(e=>e.t==='use').length,2);
+ assert.equal(mon(S).moves[3].pp,ppBefore-1);assert.equal(mon(S).fx.prismAttacks,2);
+}
 // Drain uses dealt damage; 50% stat steal excludes accuracy/evasion and respects protection/caps.
 S=battle();C.RNG=()=>.1;hp=mon(S,1).hp;hit(S,'原力吸收');assert.equal(mon(S).hp,500+Math.floor((hp-mon(S,1).hp)/2));assert.equal(mon(S).stages.atk,1);assert.equal(mon(S,1).stages.atk,-1);assert.equal(mon(S).stages.acc,0);
 S=battle();C.RNG=()=>.5;hit(S,'原力吸收');assert.equal(mon(S).stages.spa,0);

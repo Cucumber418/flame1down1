@@ -261,7 +261,7 @@ function abilityLive(m, foe) {
 }
 // 精灵自身下场后仍保留的附着效果。能力等级、场地、装备与特性不属于印记。
 var BATTLE_MARKS = [
-  { key: 'devilTouch', bag: 'fx', n: '恶魔触手', negative: true, stack: false, d: '3回合内受到的伤害提升20%，不可叠加', moves: ['恶魔触手'] },
+  { key: 'devilTouch', bag: 'fx', n: '恶魔触手', negative: true, stack: false, d: '受到的伤害提升20%，不可叠加', moves: ['恶魔触手'] },
   { key: 'coldMark', bag: 'perm', n: '寒流', negative: true, max: 5, d: '每层使回合初有8%概率冰冻1回合，最多5层', moves: ['寒流'] },
   { key: 'stoneMark', bag: 'perm', n: '破石印记', negative: true, stack: false, d: '受到破石之蹄时威力翻倍，不消耗印记', moves: ['破石之蹄'] },
   { key: 'fracture', bag: 'fx', n: '碎震', negative: true, stack: false, d: '新增固定伤害叠入剩余伤害池，重新均摊至3个回合末结算', moves: ['碎震裂踢'] },
@@ -311,7 +311,6 @@ function classifyMarks(c, m) {
 }
 function chipsOf(m, foe, S) {
   var c = [];
-  if (m.fx.devilTouch) c.push({ t: '恶魔触手 ' + m.fx.devilTouch.turns, h: '恶魔触手 · 剩 ' + m.fx.devilTouch.turns + ' 回合', d: '受到的伤害提升20%，不可叠加' });
   Object.keys(RHYTHMS).forEach(function (t) { if (m.tm[t] > 0) c.push({ t: TM_NAME[t] + ' ' + m.tm[t], k: 'fx', h: TM_NAME[t] + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] }); });
   if (fateCount(m, 'luck')) c.push({ t: '幸运 ×' + fateCount(m, 'luck'), k: 'fx', h: '幸运 · ' + fateCount(m, 'luck') + ' 层', d: '直接获得每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力' });
   if (fateCount(m, 'doom')) c.push({ t: '厄运 ×' + fateCount(m, 'doom'), k: 'st', h: '厄运 · ' + fateCount(m, 'doom') + ' 层', d: '直接获得每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力' });
@@ -694,7 +693,7 @@ function posSum(m) { var n = 0; STG.forEach(function (k) { if (m.stages[k] > 0) 
 
 /* ---------- 伤害公式（参考赛尔号） ---------- */
 function movePower(me, foe, mv) {
-  var power = mv.power, t = mvType(me, mv);
+  var power = mv.power, t = mvType(me, mv), perHitPower = 0;
   if (hasEmblem(me, '音速喷射') && mv.name === '音速喷射') power += 30;
   if (ability(me) === '元素' && (t === '水' || t === '火' || t === '草')) power += 10;
   if (me.tm.liuhuo > 0 && t === '火') power += 5;
@@ -706,10 +705,13 @@ function movePower(me, foe, mv) {
     case 'canyue': power = canyuePow(me.fx.canyueNow ? (me.flags.canyue || 1) - 1 : me.flags.canyue || 0); break;
     case 'starMagic': var sn = me.perm.star || 0; power = Math.min(STAR_MAX, 25 * (me.fx.starNow ? sn : sn + 1)); break;
     case 'glenStone': if (hasStoneMark(foe)) power *= 2; break;
-    case 'baliFantasy': power += 5 * missingPP(foe); break;
+    case 'baliFantasy': perHitPower = 5 * missingPP(foe); break;
   }
+  // 拆分只减基础威力，缺失PP提供的追加威力在每次攻击完整生效。
+  if (mv.prismHalf) power /= 2;
+  if (perHitPower) power += perHitPower;
   if (foe.fx && foe.fx.earMark) power *= 2;
-  return mv.prismHalf ? power / 2 : power;
+  return power;
 }
 function calcDamage(me, foe, mv, firstMover, est) {
   var power = movePower(me, foe, mv), t = mvType(me, mv);
@@ -1557,7 +1559,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
         if (cl) { log(S, evs, nm(me) + '清空了 ' + cl + ' 级能力变化，附加 ' + (cl * 50) + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, cl * 50, i, {}); }
         break;
       case 'flashLeaf': foe.fx.flash = 1; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被闪光飞叶的光芒笼罩：下一次受到攻击时会额外降低1级命中', 'fxl'); break;
-      case 'vuln': delete foe.tm.vuln; foe.fx.devilTouch = { turns: 3 }; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被恶魔触手缠住，3回合内受到的伤害提升20%', 'bad'); break;
+      case 'vuln': delete foe.tm.vuln; foe.fx.devilTouch = true; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被附加了恶魔触手印记，受到的伤害提升20%', 'bad'); break;
       case 'weak3': foe.tm.weak = 3; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '的力量被荒芜侵蚀，3回合内伤害降低30%', 'bad'); break;
       case 'blastSlash': if (firstMover && statusRoll(me, 0.5)) addStatus(S, evs, j, '烧伤', rint(2, 5), i); break;
       case 'randStatus': if (statusRoll(me, 0.5)) { var rk = RAND_ST[Math.floor(RNG() * RAND_ST.length)]; addStatus(S, evs, j, rk, CONTROL[rk] ? 2 : 3, i); } break;   // 氢-α发射线：50% 随机一种异常状态
@@ -2364,7 +2366,6 @@ function endOfTurn(S, evs) {
   [0, 1].forEach(function (i) {
     var m = act(S, i); if (m.fainted) return;
     if (m.fx.prideShield && m.fx.prideShield.until <= S.turn) { delete m.fx.prideShield; log(S, evs, nm(m) + '的孤王之傲护盾消失了'); }
-    if (m.fx.devilTouch && --m.fx.devilTouch.turns <= 0) { delete m.fx.devilTouch; log(S, evs, nm(m) + '的恶魔触手印记消失了'); }
     for (var s in m.st) { if (m.st[s] > 0 && --m.st[s] <= 0) { delete m.st[s]; if (s === '中毒') delete m.fx.poison; if (s === '流血') delete m.fx.bleed; log(S, evs, nm(m) + '的「' + s + '」状态解除了'); } }
     for (var t in m.tm) {
       if (RHYTHMS[t]) continue;
