@@ -202,7 +202,7 @@
     if (typeof ENDLESS !== 'undefined' && ENDLESS.IT[k]) { var EI = ENDLESS.IT[k].ic; return genIcon(EI[0], EI[1], EI[2]); }   // 无尽作战的道具（2026-11-02）
     if (k === 'enTok') return genIcon('coin', '#2f3d6b', '尽');
     var G = {
-      insChip: ['box', '#7b5ac8'], natRand: ['pill', '#c95fd0', '随'], phLeaf: ['leaf', '#7a3fa0'], fencArc: ['gem', '#b5452c'], fPt: ['coin', '#e86a8a', '友'], sumTok: ['coin', '#c9a227', '召'],
+      insChip: ['box', '#7b5ac8'], natRand: ['pill', '#c95fd0', '随'], phLeaf: ['leaf', '#7a3fa0'], evilTouch: ['gem', '#7951a3', '触'], fencArc: ['gem', '#b5452c'], fPt: ['coin', '#e86a8a', '友'], sumTok: ['coin', '#c9a227', '召'],
       e_phantom: ['orb', '#8f4fd0', '精'], e_kaleo: ['orb', '#5d8a3c', '精'], e_leaf: ['orb', '#4caf50', '精'], e_squid: ['orb', '#3b8fd9', '精'], e_shroom: ['orb', '#e8603c', '精'], e_turkey: ['orb', '#d9773a', '精'], e_siren: ['orb', '#4aa8c8', '精'], e_hauris: ['orb', '#7b5ac8', '精'],
       floraJade: ['gem', '#4caf50'], kbDrop: ['drop', '#3b8fd9'], ppAsh: ['pile', '#7a5d4a', '#ff8a3d'], ltOrb: ['orb', '#f2c94c', '⚡'], whFrost: ['gem', '#9fe3f5'], earthShard: ['orb', '#3aa7a0', '🌏'],
       moonStone: ['moon', '#9b87e6'], boneDust: ['pile', '#d9d4c7', '#fff'], tgPearl: ['orb', '#f0a43a'], brTwig: ['twig', '#8b6b3f'], deathTok: ['coin', '#2b2a33', '死'],
@@ -924,7 +924,7 @@
     物攻: '💪', 特攻: '✨', 物防: '🛡️', 特防: '🔰', 速度: '💨', 命中: '🎯', 闪避: '👣',
     烧伤: '🔥', 冻伤: '🧊', 冰冻: '❄️', 中毒: '☠️', 麻痹: '⚡', 睡眠: '💤', 混乱: '💫',
     害怕: '😨', 失明: '🙈', 石化: '🗿', 疲惫: '😮‍💨', 流血: '🩸', 寄生: '🌱', 溺水: '🫧',
-    寒流: '🌬️', 伪装雪人: '⛄', 化雪: '💧', 幸运: '🍀', 厄运: '🕸️', 命运: '🎲', 无常命运: '🎲', 破石印记: '🪨', 碎震: '💢',
+    恶魔触手: '🐙', 寒流: '🌬️', 伪装雪人: '⛄', 化雪: '💧', 幸运: '🍀', 厄运: '🕸️', 命运: '🎲', 无常命运: '🎲', 破石印记: '🪨', 碎震: '💢',
     孤王之傲: '🛡️', 高地之王: '🏔️', 护盾: '🛡️', 免疫下次攻击: '🪽', 不灭之躯: '❤️‍🔥',
     解析: '🔎', 侵扰: '📡', 蚀迹: '🔆', 烙印: '⚡', 引雷: '🌩️', 下次必中: '🎯',
     熔化: '🫠', 异色: '🌈', 星星魔法: '⭐', 残月之痕: '🌘', 闪光: '🔆', 被听穿: '👂',

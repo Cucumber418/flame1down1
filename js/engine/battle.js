@@ -183,7 +183,7 @@ var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法�
   enCrit: '攻击必定致命一击', counter: '受到主动攻击时，把25%的伤害反弹给对方', parryBan: '被招架的技能这回合不能使用', noStat: '不能使用变化类技能',
   vortex: '每回合结束降低对方1级命中', fenglei: '每回合结束一半概率降低对方1级速度，否则提升自身1级速度', darkside: '精灵属性和技能属性都变成暗影系',
   hail: '每回合结束对对方造成其1/10最大体力的伤害', noBoost: '无法提升能力等级',
-  seal: '无法提升能力等级；强行提升会损失1/4当前体力', liuhuo: '火系技能威力+5', calm: '每回合恢复1/5最大体力',
+  seal: '无法提升能力等级；强行提升会损失1/4当前体力', liuhuo: '火系技能威力+5', calm: '每回合末恢复自身已损失体力的1/5',
   halfPhys: '受到的物理伤害减半', halfSpec: '受到的特殊攻击伤害减半', pureShield: '每回合初获得50点护盾', pureField: '自身在场时，双方能力等级无法变化', tide: '从使用的下回合起，每回合结束额外发动一次黑雾潮汐（共4次）', vuln: '受到的伤害提升30%',
   weak: '造成的伤害降低30%', swamp: '施加异常状态的成功率×1.5', mist: '免疫能力下降',
   jungle: '对体力比例低于自己的敌人伤害提升70%', siren: '倒计时结束时，若自己还在场，对方失去全部体力', sirenOn: '海妖之歌：倒计时结束时，若唱歌的精灵还在场，失去全部体力；换下场就会解除',
@@ -261,6 +261,7 @@ function abilityLive(m, foe) {
 }
 // 精灵自身下场后仍保留的附着效果。能力等级、场地、装备与特性不属于印记。
 var BATTLE_MARKS = [
+  { key: 'devilTouch', bag: 'fx', n: '恶魔触手', negative: true, stack: false, d: '3回合内受到的伤害提升20%，不可叠加', moves: ['恶魔触手'] },
   { key: 'coldMark', bag: 'perm', n: '寒流', negative: true, max: 5, d: '每层使回合初有8%概率冰冻1回合，最多5层', moves: ['寒流'] },
   { key: 'stoneMark', bag: 'perm', n: '破石印记', negative: true, stack: false, d: '受到破石之蹄时威力翻倍，不消耗印记', moves: ['破石之蹄'] },
   { key: 'fracture', bag: 'fx', n: '碎震', negative: true, stack: false, d: '新增固定伤害叠入剩余伤害池，重新均摊至3个回合末结算', moves: ['碎震裂踢'] },
@@ -281,7 +282,7 @@ var BATTLE_MARKS = [
 function markCount(m, def) {
   var value = def.bag ? m[def.bag] && m[def.bag][def.key] : m[def.key];
   if (def.key === 'stoneMark' && m.fx && m.fx.stoneMark) value = true; // 兼容已保存的旧战斗。
-  if (def.key === 'fracture') return value ? 1 : 0;
+  if (def.key === 'fracture' || def.key === 'devilTouch') return value ? 1 : 0;
   return value === true || typeof value === 'string' ? 1 : value > 0 ? value : 0;
 }
 function hasStoneMark(m) { return !!(m.perm && m.perm.stoneMark || m.fx && m.fx.stoneMark); }
@@ -310,6 +311,7 @@ function classifyMarks(c, m) {
 }
 function chipsOf(m, foe, S) {
   var c = [];
+  if (m.fx.devilTouch) c.push({ t: '恶魔触手 ' + m.fx.devilTouch.turns, h: '恶魔触手 · 剩 ' + m.fx.devilTouch.turns + ' 回合', d: '受到的伤害提升20%，不可叠加' });
   Object.keys(RHYTHMS).forEach(function (t) { if (m.tm[t] > 0) c.push({ t: TM_NAME[t] + ' ' + m.tm[t], k: 'fx', h: TM_NAME[t] + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] }); });
   if (fateCount(m, 'luck')) c.push({ t: '幸运 ×' + fateCount(m, 'luck'), k: 'fx', h: '幸运 · ' + fateCount(m, 'luck') + ' 层', d: '直接获得每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力' });
   if (fateCount(m, 'doom')) c.push({ t: '厄运 ×' + fateCount(m, 'doom'), k: 'st', h: '厄运 · ' + fateCount(m, 'doom') + ' 层', d: '直接获得每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力' });
@@ -412,6 +414,7 @@ function statSheet(m, foe) {
   if (ab === '水形' && STG.some(function (k) { return m.stages[k] > 0; })) dmgIn *= 0.9;
   if (m.tm.soul > 0) dmgIn *= 1.2;
   if (m.tm.vuln > 0) dmgIn *= 1.3;
+  if (m.fx.devilTouch) dmgIn *= 1.2;
   if (m.perm && m.perm.melt) dmgIn *= 1 + 0.2 * m.perm.melt;
   if (m.fx.leiyin) dmgIn *= 1.2;
   if (m.tm.highland > 0) dmgIn *= .85;
@@ -679,7 +682,7 @@ function addStatus(S, evs, j, k, turns, src, noReflect, refresh) {
   if (k === '冰冻' && src != null && ability(act(S, src)) === '冰刺') { log(S, evs, nm(act(S, src)) + '的「冰刺」发动了', 'fxl'); clearUps(S, evs, j); }
 }
 function statusRoll(me, chance) { return RNG() < chance * (me.tm.swamp > 0 ? 1.5 : 1); }
-function clearVolatile(m) { var fracture = m.fx.fracture; if (m.fx.stoneMark) { m.perm = m.perm || {}; m.perm.stoneMark = true; } m.stages = blankStages(); m.st = {}; m.tm = {}; m.fx = {}; if (fracture) m.fx.fracture = fracture; }
+function clearVolatile(m) { var fracture = m.fx.fracture, devilTouch = m.fx.devilTouch; if (m.fx.stoneMark) { m.perm = m.perm || {}; m.perm.stoneMark = true; } m.stages = blankStages(); m.st = {}; m.tm = {}; m.fx = {}; if (fracture) m.fx.fracture = fracture; if (devilTouch) m.fx.devilTouch = devilTouch; }
 function rint(a, b) { return a + Math.floor(RNG() * (b - a + 1)); }
 function negCount(m) {
   var n = 0; for (var s in m.st) if (m.st[s] > 0) n++;
@@ -770,6 +773,7 @@ function calcDamage(me, foe, mv, firstMover, est) {
   if (me.st['溺水'] > 0) mod *= 0.3;
   if (foe.tm.soul > 0) mod *= 1.2;
   if (foe.tm.vuln > 0) mod *= 1.3;
+  if (foe.fx.devilTouch) mod *= 1.2;
   if (foe.perm.melt) mod *= 1 + 0.2 * foe.perm.melt;
   if (foe.fx.leiyin) { mod *= 1.2; if (!est) foe.fx.leiyin = 0; }
   if (phys && foe.tm.halfPhys > 0) mod *= 0.5;
@@ -1553,7 +1557,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
         if (cl) { log(S, evs, nm(me) + '清空了 ' + cl + ' 级能力变化，附加 ' + (cl * 50) + ' 点固定伤害', 'fxl'); applyDamage(S, evs, j, cl * 50, i, {}); }
         break;
       case 'flashLeaf': foe.fx.flash = 1; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被闪光飞叶的光芒笼罩：下一次受到攻击时会额外降低1级命中', 'fxl'); break;
-      case 'vuln': foe.tm.vuln = 3; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被恶魔触手缠住，3回合内受到的伤害增加30%', 'bad'); break;
+      case 'vuln': delete foe.tm.vuln; foe.fx.devilTouch = { turns: 3 }; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被恶魔触手缠住，3回合内受到的伤害提升20%', 'bad'); break;
       case 'weak3': foe.tm.weak = 3; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '的力量被荒芜侵蚀，3回合内伤害降低30%', 'bad'); break;
       case 'blastSlash': if (firstMover && statusRoll(me, 0.5)) addStatus(S, evs, j, '烧伤', rint(2, 5), i); break;
       case 'randStatus': if (statusRoll(me, 0.5)) { var rk = RAND_ST[Math.floor(RNG() * RAND_ST.length)]; addStatus(S, evs, j, rk, CONTROL[rk] ? 2 : 3, i); } break;   // 氢-α发射线：50% 随机一种异常状态
@@ -1782,7 +1786,7 @@ function doStatus(S, evs, i, mv) {
     case 'calm': timer('calm', 5, nm(me) + '周围化作静谧水域（5回合）'); break;
     case 'halfPhys5': timer('halfPhys', 5, nm(me) + '展开幽冥结界：5回合内物理伤害减半'); break;
     case 'halfPhys3': timer('halfPhys', 3, nm(me) + '竖起盾墙：3回合内物理伤害减半'); break;
-    case 'chaosWater': if (!foe.fainted) { var cw = loseHp(S, evs, j, foe.hp / 5, '混沌水域吸取了' + nm(foe) + '的体力', false, { percent: true }); heal(S, evs, i, cw); } break;
+    case 'chaosWater': if (!foe.fainted) { var cw = loseHp(S, evs, j, foe.hp / 6, '混沌水域吸取了' + nm(foe) + '的体力', false, { percent: true }); heal(S, evs, i, cw); } break;
     case 'wither':
       if (witherN(foe) >= WITHER_MAX) { log(S, evs, nm(foe) + '身上的凋零之蚀已经叠满 ' + WITHER_MAX + ' 层，没有效果'); break; }
       foe.perm.wither = witherN(foe) + 1; foe.hqWither = me; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被凋零之蚀侵蚀（' + foe.perm.wither + ' 层），每回合损失 ' + foe.perm.wither + '/' + WITHER_DIV + ' 最大体力，直到战斗结束', 'bad'); break;
@@ -1791,7 +1795,7 @@ function doStatus(S, evs, i, mv) {
       loseHp(S, evs, i, Math.floor(me.hp / 2), nm(me) + '损失了一半现有体力', false, { cost: true });
       if (!me.fainted) {
         STG.forEach(function (k) { if (me.stages[k] < 0 && !pureFieldActive(S)) me.stages[k] = 0; }); me.st = {}; delete me.fx.poison; delete me.fx.bleed;
-        delete me.tm.noBoost; delete me.tm.seal; delete me.tm.weak; delete me.tm.vuln; delete me.tm.noSwitch; me.perm = {};
+        delete me.tm.noBoost; delete me.tm.seal; delete me.tm.weak; delete me.tm.vuln; delete me.tm.noSwitch; delete me.fx.devilTouch; me.perm = {};
         flag(nm(me) + '以毒攻毒，清除了自身一切不利状态');
       }
       break;
@@ -1934,7 +1938,7 @@ function hqKO(S, evs, me, foe, mv) {
     起源巨刃: foe.stages.spe <= -6 && q.u['起源暴风'] > 0,
     烧却: (foe.perm.melt || 0) >= 5 && foe.hqMelt === me,
     雷击: hqFrom(st['麻痹'], '电磁脉冲', me),
-    黑雾潮汐: prev === '恶魔触手' && foe.tm.vuln > 0,
+    黑雾潮汐: prev === '恶魔触手' && !!foe.fx.devilTouch,
     混沌水域: (q.h['静谧水域'] || 0) >= me.maxhp * 0.5,
     以毒攻毒: me.hp <= me.maxhp / 4 && negCount(me) >= 2,
     渗透孢子: hqStN(foe) >= 2 || (foe.fx.poison || 0) >= 3,
@@ -2330,7 +2334,7 @@ function endOfTurn(S, evs) {
     if (!m.fainted && m.tm.hail > 0 && !o.fainted) { log(S, evs, '冰雹砸向' + nm(o), 'fxl'); S.dotSrc = '冰雹'; applyDamage(S, evs, 1 - i, Math.floor(o.maxhp / 10), null, { percent: true }); S.dotSrc = null; }
     if (!m.fainted && m.tm.genggu > 0) { changeStages(S, evs, i, { spa: 1 }); heal(S, evs, i, m.maxhp / 6); }
     if (!m.fainted && m.tm.green > 0) heal(S, evs, i, (m.maxhp - m.hp) / 5);   // 已损失体力的 1/5
-    if (!m.fainted && m.tm.calm > 0) { var ch = heal(S, evs, i, m.maxhp / 5), cq = hqR(m); cq.h['静谧水域'] = (cq.h['静谧水域'] || 0) + ch; if (cq.h['静谧水域'] >= m.maxhp * 0.6) hqGet(S, evs, m, '寂静之海'); }
+    if (!m.fainted && m.tm.calm > 0) { var ch = heal(S, evs, i, (m.maxhp - m.hp) / 5), cq = hqR(m); cq.h['静谧水域'] = (cq.h['静谧水域'] || 0) + ch; if (cq.h['静谧水域'] >= m.maxhp * 0.6) hqGet(S, evs, m, '寂静之海'); }
     if (!m.fainted && m.tm.fenglei > 0 && !o.fainted) { if (RNG() < 0.5) { log(S, evs, '风雷滚滚拖慢了' + nm(o), 'fxl'); changeStages(S, evs, 1 - i, { spe: -1 }, i); } else { log(S, evs, '风雷滚滚推着' + nm(m) + '加速', 'fxl'); changeStages(S, evs, i, { spe: 1 }); } }
     if (!m.fainted && m.tm.vortex > 0 && !o.fainted) { log(S, evs, '闪电漩涡干扰了' + nm(o) + '的视线', 'fxl'); changeStages(S, evs, 1 - i, { acc: -1 }, i); }
     if (!m.fainted && m.tm.tide > 0 && m.fx.tideWait) delete m.fx.tideWait;   // 使用当回合不触发，从下回合末开始
@@ -2360,6 +2364,7 @@ function endOfTurn(S, evs) {
   [0, 1].forEach(function (i) {
     var m = act(S, i); if (m.fainted) return;
     if (m.fx.prideShield && m.fx.prideShield.until <= S.turn) { delete m.fx.prideShield; log(S, evs, nm(m) + '的孤王之傲护盾消失了'); }
+    if (m.fx.devilTouch && --m.fx.devilTouch.turns <= 0) { delete m.fx.devilTouch; log(S, evs, nm(m) + '的恶魔触手印记消失了'); }
     for (var s in m.st) { if (m.st[s] > 0 && --m.st[s] <= 0) { delete m.st[s]; if (s === '中毒') delete m.fx.poison; if (s === '流血') delete m.fx.bleed; log(S, evs, nm(m) + '的「' + s + '」状态解除了'); } }
     for (var t in m.tm) {
       if (RHYTHMS[t]) continue;

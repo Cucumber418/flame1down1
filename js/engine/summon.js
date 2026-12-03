@@ -76,7 +76,8 @@ var SUMMON = (function () {
   /* ---------- 召唤 ---------- */
   // 每一期：up 是 UP 精灵，ess 是它的精元，leaf 是它的专属道具（代币商店卖），ins 是这一期的限定刻印
   var BANNERS = [
-    { id: 's1', from: '2026-11-01', up: 'phantom', ess: 'e_phantom', leaf: 'phLeaf', ins: ['ins_grass', 'ins_water', 'ins_fire', 'ins_elec', 'ins_ice'] }
+    { id: 's1', from: '2026-11-01', up: 'phantom', ess: 'e_phantom', leaf: 'phLeaf', ins: ['ins_grass', 'ins_water', 'ins_fire', 'ins_elec', 'ins_ice'] },
+    { id: 'inkarm-20261206', from: '2026-12-06', up: 'inkarm', ess: 'e_inkarm', leaf: 'evilTouch', ins: ['ins_grass', 'ins_water', 'ins_fire', 'ins_elec', 'ins_ice'] }
   ];
   function banner(now) { var d = ACC.dayStr(now), B = BANNERS[0]; BANNERS.forEach(function (x) { if (x.from <= d) B = x; }); return B; }
   var SAINT_COST = 3, FRIEND_COST = 100, TOK_EACH = 10, TOK_UP = 200, FREE_EVERY = 10, PITY_SOFT = 35, PITY_STEP = 0.06, PITY_HARD = 50, UP_RATE = 0.05;
@@ -147,12 +148,14 @@ var SUMMON = (function () {
   var TOK_SHOP = [
     { k: 'core', price: 20, give: function () { return { g_core: 1 }; }, month: 30 },
     { k: 'leaf', price: 100, give: function (B) { var o = {}; o[B.leaf] = 100; return o; } },
+    { k: 'phLeaf', item: 'phLeaf', from: '2026-12-06', price: 100, give: function () { return { phLeaf: 100 }; } },
     { k: 'ins', price: 100, give: function (B, pick) { var o = {}; o[pick] = 1; return o; }, month: 5 }
   ];
+  function shop(now) { var day = ACC.dayStr(now); return TOK_SHOP.filter(function (T) { return !T.from || T.from <= day; }); }
   function monthKey(now) { return ACC.dayStr(now).slice(0, 7); }
   function boughtM(a, k, now) { var S = sumRec(a); if (S.m !== monthKey(now)) return 0; return S.buy[k] || 0; }
   TX.add('sumShop', function (a, args, env) {
-    var T = TOK_SHOP.filter(function (x) { return x.k === args.k; })[0], n = int(args.n), I = items(a), S = sumRec(a), B = banner(env.now);
+    var T = shop(env.now).filter(function (x) { return x.k === args.k; })[0], n = int(args.n), I = items(a), S = sumRec(a), B = banner(env.now);
     if (!T) return no('没有这件商品');
     if (!(n >= 1 && n <= 99)) return no('数量不对');
     if (T.k === 'ins' && B.ins.indexOf(String(args.ins || '')) < 0) return no('先选一个刻印');
@@ -176,6 +179,6 @@ var SUMMON = (function () {
 
   return { INS: INS, STATS: STATS, INS_NORMAL1: INS_NORMAL1, INS_NORMAL2: INS_NORMAL2, INS_LV2: INS_LV2, insDesc: insDesc, insRec: insRec, slotOpen: slotOpen, slotLock: slotLock, insApply: insApply,
     BANNERS: BANNERS, banner: banner, SAINT_COST: SAINT_COST, FRIEND_COST: FRIEND_COST, TOK_EACH: TOK_EACH, TOK_UP: TOK_UP, FREE_EVERY: FREE_EVERY, PITY_SOFT: PITY_SOFT, PITY_HARD: PITY_HARD, UP_RATE: UP_RATE,
-    SAINT_POOL: SAINT_POOL, FRIEND_POOL: FRIEND_POOL, FRIEND_ITEMS: FRIEND_ITEMS, rareSids: rareSids, upChance: upChance, sumRec: sumRec, TOK_SHOP: TOK_SHOP, boughtM: boughtM };
+    SAINT_POOL: SAINT_POOL, FRIEND_POOL: FRIEND_POOL, FRIEND_ITEMS: FRIEND_ITEMS, rareSids: rareSids, upChance: upChance, sumRec: sumRec, TOK_SHOP: TOK_SHOP, shop: shop, boughtM: boughtM };
 })();
 if (typeof module !== 'undefined') module.exports = SUMMON;

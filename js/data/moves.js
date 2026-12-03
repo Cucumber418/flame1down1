@@ -223,8 +223,8 @@ var M = {
 
   // —— 幽冥水臂（水/暗影）
   幽冥息: { type: '暗影', cat: '特攻', power: 60, d: '威力60' },
-  静谧水域: { type: '水', cat: '变化', custom: 'calm', pp: 10, d: '5回合内每回合恢复1/5HP' },
-  恶魔触手: { type: '暗影', cat: '物攻', power: 65, custom: 'vuln', d: '威力65，使对方受到伤害增加30%，持续3回合' },
+  静谧水域: { type: '水', cat: '变化', custom: 'calm', pp: 10, d: '5回合内，每回合末恢复自身已损失体力的1/5' },
+  恶魔触手: { type: '暗影', cat: '物攻', power: 65, custom: 'vuln', d: '威力65，附加恶魔触手印记，3回合内受到的伤害提升20%，不可叠加' },
   贯穿水线: { type: '水', cat: '特攻', power: 90, d: '威力90' },
   幽冥结界: { type: '暗影', cat: '变化', custom: 'halfPhys5', pp: 10, d: '5回合内受到物理伤害减半' },
   // 玫瑰星云专属（第十九段 · 码头决战，2026-11-01）
@@ -249,8 +249,8 @@ var M = {
   翔月极闪: { type: '飞行', cat: '物攻', power: 90, hidden: true, selfStage: { atk: 1 }, selfChance: 0.4, firstSure: 1, custom: 'spdFix30', pp: 10, d: '威力90，40%概率提升1级物攻，先出手时必定提升；附加等同于双方速度差值30%的固定伤害' },
   贯穿雷刃: { type: '电', cat: '物攻', power: 100, hidden: true, custom: 'pierceDef', pp: 10, d: '威力100，无视对方的物防提升' },
   '氢-α发射线': { type: '暗影', cat: '特攻', power: 80, custom: 'randStatus', pp: 20, d: '威力80，50%几率让对方随机陷入一种异常状态' },
-  黑雾潮汐: { type: '暗影', cat: '特攻', power: 65, hidden: true, custom: 'tide', pp: 10, d: '威力65，使用后从下回合起，连续4回合在每回合行动结束后额外发动一次【黑雾潮汐】' },
-  混沌水域: { type: '水', cat: '变化', hidden: true, selfStage: { spa: 2 }, custom: 'chaosWater', pp: 10, d: '提升2级特攻，吸取对方1/5当前体力值' },
+  黑雾潮汐: { type: '暗影', cat: '特攻', power: 60, hidden: true, custom: 'tide', pp: 10, d: '威力60，使用后从下回合起，连续4回合在每回合行动结束后额外发动一次【黑雾潮汐】' },
+  混沌水域: { type: '水', cat: '变化', hidden: true, selfStage: { spa: 2 }, custom: 'chaosWater', pp: 10, d: '提升自身2级特攻，吸取对方当前体力的1/6' },
 
   // —— 荒芜（草）
   次级吸取: { type: '草', cat: '特攻', power: 35, drain: 0.5, d: '威力35，造成伤害的一半转化为体力回复' },

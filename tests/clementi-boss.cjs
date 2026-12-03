@@ -20,7 +20,7 @@ S=battle(undefined,2);mon(S).st['中毒']=3;mon(S).fx.poison=2;C.endOfTurn(S,[])
 // Percentage fate loss, field damage, and leech healing use actual mitigated HP loss.
 S=battle();C.gainFate(S,[],1,'doom',1);assert.equal(mon(S).hp,957);
 S=battle(undefined,2);C.gainFate(S,[],1,'doom',1);assert.equal(mon(S).hp,1000);assert.equal(C.fateCount(mon(S),'doom'),1);
-S=battle();mon(S,0).hp=500;C.doStatus(S,[],0,C.M['混沌水域']);assert.equal(mon(S).hp,930);assert.equal(mon(S,0).hp,570);
+S=battle();mon(S,0).hp=500;C.doStatus(S,[],0,C.M['混沌水域']);assert.equal(mon(S).hp,942);assert.equal(mon(S,0).hp,558);
 S=battle(undefined,2);mon(S,0).hp=500;C.doStatus(S,[],0,C.M['混沌水域']);assert.equal(mon(S).hp,1000);assert.equal(mon(S,0).hp,500);
 S=battle();mon(S).tm.hail=0;mon(S,0).tm.hail=2;C.endOfTurn(S,[]);assert.equal(mon(S).hp,965);
 // Direct percentage add-on: only the add-on receives Chord, and odd rounds block both parts.

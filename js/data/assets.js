@@ -106,7 +106,6 @@ var PRE_SPRITES = {
   "leigong_s1": "images/pre_sprites/leigong_s1.webp",
   "leigong_s2": "images/pre_sprites/leigong_s2.webp",
   "inkarm_s1": "images/pre_sprites/inkarm_s1.png",
-  "inkarm_s2": "images/pre_sprites/inkarm_s2.png",
   "barren_s1": "images/pre_sprites/barren_s1.png",
   "mush_s1": "images/pre_sprites/mush_s1.webp",
   "mush_s2": "images/pre_sprites/mush_s2.webp",

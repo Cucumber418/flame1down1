@@ -46,7 +46,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'fateBurn') s += 7 * Math.min(6 - me.stages.spa, fateCount(me, 'luck') + fateCount(foe, 'luck')) + 5 * Math.min(6 + foe.stages.spd, fateCount(me, 'doom') + fateCount(foe, 'doom'));
     if (mv.custom === 'fateInvert' && fateCount(me, 'luck') === 2 && fateCount(me, 'doom') < 2) s += 10; // 避免下次获得幸运时立即转化反噬
     if (mv.custom === 'tide' && !me.tm.tide) s += 30;
-    if (mv.custom === 'vuln' && !foe.tm.vuln) s += 10;
+    if (mv.custom === 'vuln' && !foe.fx.devilTouch) s += 10;
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
     if (mv.custom === 'icePierce' && foe.stages.spd > 0 && !locked) s += 14;

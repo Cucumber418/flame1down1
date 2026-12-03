@@ -44,6 +44,7 @@ var GROW = (function () {
   USE_ITEMS.gneiss = { name: '片麻岩', sid: null, sids: ['glen'], kind: 'jade', cost: 100, sd: '格伦一系的专属培养道具，用于隐藏技能与等级上限。', d: '格伦高地出产的片麻岩，岩层间映着细微的矿物光泽。100个可以让一只格伦或莫格伦领悟一个尚未领悟的隐藏技能；LV70后每次突破等级上限需要500个，LV80后还需要圣杯。在莫格伦处用1个高地的认可兑换5个。', none: '先在格伦高地兑换并孵化格伦的精元。' };
   USE_ITEMS.natRand = { name: '性格重组合剂', sid: null, kind: 'natRand', sd: '把一只精灵的性格随机换成另一种。', d: '把你的任意一只精灵的性格随机换成另一种性格（不会和原来的一样）。圣晶石召唤获得，也可在Threego的苏格兰杂货铺用10个圣诞铃铛兑换。' };   // 2026-11-01
   USE_ITEMS.fencArc = { name: '花剑圆弧', sid: null, sids: ['tiago'], kind: 'jade', cost: 100, sd: '蒂亚戈一系的专属道具。可以让尖盔虫、蒂亚戈领悟隐藏技能。', d: '剑尖划出的一道圆弧，凝成了实体。100 个可以让一只尖盔虫或蒂亚戈领悟一个还没领悟的隐藏技能。使用神秘精灵兑换券时一起获得。', none: '你还没有尖盔虫或蒂亚戈。用神秘精灵兑换券兑换吧。' };   // 2026-11-02
+  USE_ITEMS.evilTouch = { name: '邪化之触', sid: null, sids: ['inkarm'], kind: 'jade', cost: 100, sd: '邪恶水臂一系的专属道具。可以领悟隐藏技能，也能提高等级上限。', d: '邪恶水臂一系的专属道具。100个领悟一个隐藏技能，也用于提高等级上限。召唤代币商店兑换。' };
   USE_ITEMS.phLeaf = { name: '魔化之叶', sid: null, sids: ['phantom'], kind: 'jade', cost: 100, sd: '叶粒魔种一系的专属道具。可以让幻境叶果领悟隐藏技能，也能提高它的等级上限。', d: '叶粒魔种一系的专属道具。100 个可以让一只叶粒魔种一系领悟一个隐藏技能，也用来提高幻境叶果的等级上限。召唤代币商店兑换。' };
   USE_ITEMS.iceAncient = { name: '远古冰块', sid: null, sids: ['wild'], kind: 'jade', cost: 100, sd: '亚哆一系的专属道具。可以让亚哆领悟隐藏技能，也能提高亚哆的等级上限。', d: '从白之星冰层深处凿下来的冰块，冻着比冰更古老的东西。100 个可以让一只亚哆一系领悟一个隐藏技能；也用来提高亚哆一系的等级上限。击碎封着亚哆的冰块时获得 80～120 个，击败白之星的野生精灵有 10% 几率掉落 10～20 个。' };   // 2026-11-01
   USE_ITEMS.mmEye = { name: '雷明之眼', sid: null, sids: ['leiming'], kind: 'jade', cost: 100, sd: '雷明灯一系的专属道具。100 个可以让一只雷明灯一系领悟一个隐藏技能。', d: '明明代币抽奖从第 5 个奖池起，每逢 5 的倍数的奖池里有 50 个。100 个可以让一只雷明灯一系（进化前的形态也可以）领悟一个还没领悟的隐藏技能。' };
@@ -53,7 +54,7 @@ var GROW = (function () {
   var CAP_STEPS = [{ lv: 75, jade: 500 }, { lv: 80, jade: 500 }];
   for (var cl = 82; cl <= 100; cl += 2) CAP_STEPS.push({ lv: cl, jade: 500, grail: 1 });   // 2026-11-01：80 级以后每 2 级突破一次，要 500 个对应道具和 1 个圣杯
   var GEM_OF = { 草: 'floraJade', 水: 'kbDrop', 火: 'ppAsh', 电: 'ltOrb', 冰: 'whFrost' };
-  var CAP_SID = { cooper: 'cooperStone', glen: 'gneiss', bali: 'crossEssence', barlow: 'crossEssence', clementi: 'fireNote', tagore: 'tgPearl', barren: 'brTwig', odo: 'odoFin', wild: 'iceAncient', phantom: 'phLeaf', tiago: 'earthShard', leaf: 'earthShard', squid: 'earthShard', shroom: 'earthShard', moon: 'moonStone', bone: 'boneDust' };
+  var CAP_SID = { inkarm: 'evilTouch', cooper: 'cooperStone', glen: 'gneiss', bali: 'crossEssence', barlow: 'crossEssence', clementi: 'fireNote', tagore: 'tgPearl', barren: 'brTwig', odo: 'odoFin', wild: 'iceAncient', phantom: 'phLeaf', tiago: 'earthShard', leaf: 'earthShard', squid: 'earthShard', shroom: 'earthShard', moon: 'moonStone', bone: 'boneDust' };
   function capGem(m) { if (CAP_SID[m.sid]) return CAP_SID[m.sid]; var t = SPMAP[m.sid] ? SPMAP[m.sid].types : []; for (var i = 0; i < t.length; i++) if (GEM_OF[t[i]]) return GEM_OF[t[i]]; return null; }
   function capNext(m) { var g = capGem(m); if (!g) return null; var c = ACC.capLv(m); for (var i = 0; i < CAP_STEPS.length; i++) if (CAP_STEPS[i].lv > c) return { lv: CAP_STEPS[i].lv, jade: CAP_STEPS[i].jade, grail: CAP_STEPS[i].grail || 0, k: g }; return null; }
   function formLabel(s, i) { var n = formRawName(s, i); return n ? n.replace('?', '') : s.name + '·' + stageLabel(s, i); }
@@ -449,6 +450,7 @@ var GROW = (function () {
   var NURSERY_N = 3;
   var HATCH = { e_cooper: { sid: 'cooper', lv: 1, min: 480 }, e_glen: { sid: 'glen', lv: 1, min: 480 }, e_odo: { sid: 'odo', lv: 1, min: 480 }, e_leafcat: { sid: 'leafcat', lv: 1, min: 480 }, e_pluto: { sid: 'pluto', lv: 1, min: 720 }, e_leiming: { sid: 'leiming', lv: 1, min: 480, shiny: 0.1 } };   // shiny：孵出异色的概率
   // 2026-11-01 圣晶石召唤：当期 UP 精灵的精元（sum: 'up'，算珍贵）和稀有精灵的精元（sum: 'rare'，不改变这些精灵的稀有度）。召唤池按这份名单，新出的稀有精灵不会自动加进来
+  HATCH.e_inkarm = { sid: 'inkarm', lv: 1, min: 480, sum: 'up' };
   HATCH.e_phantom = { sid: 'phantom', lv: 1, min: 480, sum: 'up' };
   ['kaleo', 'leaf', 'squid', 'shroom', 'turkey', 'siren', 'hauris'].forEach(function (s) { HATCH['e_' + s] = { sid: s, lv: 1, min: 480, sum: 'rare' }; });
   function nurseryRec(a) { if (!a.nursery || !Array.isArray(a.nursery.slots)) a.nursery = { slots: [] }; while (a.nursery.slots.length < NURSERY_N) a.nursery.slots.push(null); return a.nursery; }

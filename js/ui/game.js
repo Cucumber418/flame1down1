@@ -915,7 +915,7 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、自律训练装置、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -1018,6 +1018,8 @@
     e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
     highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
+    evilTouch: ['邪恶水臂一系的专属培养道具', '每100个领悟一个隐藏技能；LV70后每次突破消耗500个，LV80后另需圣杯', '12月6日起在召唤代币商店兑换：100代币换100个'],
+    phLeaf: ['叶粒魔种一系的专属培养道具', '每100个领悟一个隐藏技能；LV70后每次突破消耗500个，LV80后另需圣杯', '召唤代币商店兑换：100代币换100个，精灵暂时绝版后仍可兑换'],
     cooperStone: ['雪精怪一系的专属培养道具', '每100个解锁一个隐藏技能，每次突破等级上限需500个', '圣诞堆雪人 · 1个雪晶石兑换500个'],
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
@@ -3434,13 +3436,14 @@
       var pick = B.ins.indexOf(ex.sumIns) >= 0 ? ex.sumIns : B.ins[0];
       var card = function (T, title, desc, extra) {
         var lim = T.month ? T.month - SUMMON.boughtM(acc, T.k, Date.now()) : null, ok = tok >= T.price && (lim == null || lim > 0);
-        return '<article class="shop-it"><span class="tape r"></span>' + H.itemIcon(T.k === 'core' ? 'g_core' : T.k === 'leaf' ? B.leaf : pick) + '<div class="si-txt"><b>' + title + '</b><p class="hint">' + desc + '</p>' + (extra || '') + (lim != null ? '<p class="si-own">本月还能兑换 <b>' + lim + '</b> / ' + T.month + ' 次</p>' : '') + '</div>' +
+        return '<article class="shop-it"><span class="tape r"></span>' + H.itemIcon(T.item || (T.k === 'core' ? 'g_core' : T.k === 'leaf' ? B.leaf : pick)) + '<div class="si-txt"><b>' + title + '</b><p class="hint">' + desc + '</p>' + (extra || '') + (lim != null ? '<p class="si-own">本月还能兑换 <b>' + lim + '</b> / ' + T.month + ' 次</p>' : '') + '</div>' +
           '<div class="si-buy"><span class="si-price">' + H.itemIcon('sumTok') + T.price + '</span><button type="button" class="btn primary" data-sumbuy="' + T.k + '"' + (ok ? '' : ' disabled') + '>' + (lim === 0 ? '本月已兑完' : tok >= T.price ? '兑换' : '代币不够') + '</button></div></article>';
       };
-      var Ts = {}; SUMMON.TOK_SHOP.forEach(function (T) { Ts[T.k] = T; });
+      var Ts = {}; SUMMON.shop(Date.now()).forEach(function (T) { Ts[T.k] = T; });
       body = '<div class="summon-shop"><div class="sum-stat"><span>' + H.itemIcon('sumTok') + '召唤代币 <b>' + fmt(tok) + '</b></span><span class="hint">圣晶石召唤每次送 ' + SUMMON.TOK_EACH + ' 个，抽到 UP 再送 ' + SUMMON.TOK_UP + ' 个</span></div><div class="shop-grid">' +
         card(Ts.core, '圣晶石 ×1', '每月限 30 次。') +
         card(Ts.leaf, itemName(B.leaf) + ' ×100', esc(shortD(USE_ITEMS[B.leaf]))) +
+        (Ts.phLeaf ? card(Ts.phLeaf, itemName('phLeaf') + ' ×100', esc(shortD(USE_ITEMS.phLeaf))) : '') +
         card(Ts.ins, '限定刻印 · 自选一个', '每月限 5 次。选一个当期限定刻印：', '<p class="gxc-row">' + B.ins.map(function (k) { return '<button type="button" class="btn ' + (k === pick ? 'primary' : 'ghost') + ' gx-chip" data-sumins="' + k + '" title="' + esc(SUMMON.insDesc(k)) + '">' + esc(SUMMON.INS[k].name) + '</button>'; }).join('') + '</p><p class="hint">' + esc(SUMMON.insDesc(pick)) + '</p>') + '</div></div>';
     }
     $('pg-explore').innerHTML = '<section class="summon-page" data-summon-tab="' + tab + '"><div class="crumb"><button type="button" class="btn ghost" id="sum-back">‹ 返回飞船终端</button><b>荆楚号 · 召唤</b></div>' + tabs + body + '</section>';
@@ -3454,7 +3457,7 @@
     if (b.dataset.sumins) { ex.sumIns = b.dataset.sumins; renderSummon(); return; }
     if (b.dataset.sumbuy) {
       if (b.disabled) return; var k = b.dataset.sumbuy, B = SUMMON.banner(Date.now()), pk = B.ins.indexOf(ex.sumIns) >= 0 ? ex.sumIns : B.ins[0];
-      txRun('sumShop', { k: k, n: 1, ins: pk }, function () { renderRes(); renderSummon(); toast('兑换成功：' + (k === 'core' ? '圣晶石 ×1' : k === 'leaf' ? itemName(B.leaf) + ' ×100' : SUMMON.INS[pk].name) + '，已放入储存箱。'); });
+      txRun('sumShop', { k: k, n: 1, ins: pk }, function () { renderRes(); renderSummon(); toast('兑换成功：' + (k === 'core' ? '圣晶石 ×1' : k === 'leaf' ? itemName(B.leaf) + ' ×100' : k === 'phLeaf' ? itemName('phLeaf') + ' ×100' : SUMMON.INS[pk].name) + '，已放入储存箱。'); });
     }
   });
   /* 友情点：服务器记下的友情点（送经验、借助战）和好友送来的经验，定时领取 */
@@ -5521,7 +5524,7 @@
   }
   /* 航行日志 · 立绘更新投票（服务器 server/artvote.js 计票；每人最多 5 只，截止前可以改）
    * ART_VOTE：还没有完全换上新立绘的精灵（某一阶还是旧图或占位图）。新立绘换上后从这里删掉即可 */
-  var ART_VOTE = ['dragon', 'squid', 'wind', 'pluto', 'pede', 'tagore', 'faraday', 'frost', 'wild', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'phantom', 'shroom', 'turkey', 'firemouse'];
+  var ART_VOTE = ['dragon', 'squid', 'wind', 'pluto', 'pede', 'tagore', 'faraday', 'frost', 'wild', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'phantom', 'shroom', 'turkey', 'firemouse'];
   // 已经换上新立绘的形态（其余形态待更新）
   var ART_NEW = { hephaestus: [0, 1, 2], barren: [1], wind: [0], tagore: [1, 2], faraday: [0], mush: [0], kaleo: [0], shroom: [0], turkey: [0, 1, 2], squid: [0, 1, 2] };
   var AV_END = Date.UTC(2026, 9, 16, 16, 0, 0);   // 北京时间 10 月 16 日 24:00 截止（服务器也按这个时间）
@@ -5598,6 +5601,7 @@
     return '<article class="log-card wide sum-log"><span class="tape l"></span><span class="chip log-tag">新玩法</span><h3>圣晶石召唤</h3>' +
       '<div class="next-art"><img src="' + SPRITES[B.up] + '" alt=""></div>' +
       '<p>荆楚号上开放了「召唤」！用圣晶石召唤，可以抽到当期 UP 精灵<b>' + esc(nm) + '</b>的精元（5%，第 50 次必出）、稀有精灵的精元、限定刻印、刻印激活晶片、性格重组合剂等丰厚奖励。每次召唤送召唤代币，可以在代币商店兑换。</p>' +
+      '<p><b>12月6日零点（北京时间）召唤轮换：</b>邪恶水臂 → 幽冥水臂成为当期UP精灵，叶粒魔种暂时绝版。邪化之触用于新精灵隐藏技能与等级上限；魔化之叶仍可兑换，已有精元与保底进度保留。</p>' +
       '<p>还有<b>友情点召唤</b>：每天免费十连一次。给好友送经验、借好友的助战精灵都能得到友情点。</p>' +
       '<p>全新的<b>刻印</b>系统：每只精灵可以装 3 个刻印，只在 PVE 对战中生效。</p>' +
       (acc.gifts && acc.gifts.sum1 ? '<p class="log-st">已领取召唤上线纪念：圣晶石 ×30</p>' : '<div class="sum-gift">' + H.itemIcon('g_core') + '<span><b>召唤上线纪念</b>：圣晶石 ×30（每位船员一次）</span><button type="button" class="btn primary" data-gift="sum1">领取</button></div>') +
@@ -6659,11 +6663,12 @@
     firemouse: [{ text: '炙热核心里瑟瑟发抖的火月鼠：带3只火系精灵去和它说话，获得LV18火月鼠（每个账号一次）', go: 'fmgift|pp_city|pp_core' }],
     tiago: [{ text: '第一届做题大王争霸赛参赛奖励：在储存箱使用「神秘精灵兑换券」，兑换LV10尖盔虫', go: 'items|ctTicket' }, { text: '参赛选手使用「S1争霸赛精灵分享券」赠送好友LV10尖盔虫', go: 'items|ctShare' }],
     dragon: [{ text: '星际探索中暂时无法获得' }, { text: '竞技对战（平衡排位、模拟对战）中可以直接使用', go: 'arena' }],
-    inkarm: [{ text: '星际探索中暂时无法获得' }, { text: '竞技对战（平衡排位、模拟对战）中可以直接使用', go: 'arena' }]
+    inkarm: [{ text: '12月6日起，圣晶石召唤：当期UP邪恶水臂的精元（每抽5%，第50抽必出），保育仓孵化8小时', go: 'up|inkarm' }, { text: 'S2平衡排位、模拟对战中可以直接使用', go: 'arena' }]
   };
   function wikiNo(s) { var n = (s.evo || []).map(function (e) { return e.no; }).filter(Boolean); return n.length ? +n[0] : 9999; }
   function wikiGet(sid) {
     var rows = (WIKI_GET[sid] || []).slice();
+    if (sid === 'phantom' && SUMMON.banner(Date.now()).up !== 'phantom') rows = [{ text: '叶粒魔种已暂时绝版；已持有的精元仍可孵化，魔化之叶继续在召唤代币商店兑换', go: 'summon' }];
     WILD_REGIONS.forEach(function (R) {
       if (R.record) return;
       var base = (WILD[R.pool] || []).filter(function (w) { return w.sid === sid && w.w > 0; }), P = planetOf(R.planet);
@@ -7133,9 +7138,9 @@
       choice('from','拿出',GX_SRC.map(function(x){return {k:x,n:itemName(x)};}),from);choice('to','换成',GX_KEYS.filter(function(x){return x!==from;}).map(function(x){return {k:x,n:itemName(x)};}),to);
     }
     else if (kind === 'summon') {
-      var x=SUMMON.TOK_SHOP.find(function(x){return x.k===k;}),B=SUMMON.banner(Date.now());if(!x)return null;
-      var ins=B.ins.indexOf(selection.ins)>=0?selection.ins:B.ins.indexOf(ex.sumIns)>=0?ex.sumIns:B.ins[0], out=k==='core'?'g_core':k==='leaf'?B.leaf:ins;
-      item(out);offer.limit=Math.min(99,x.month?Math.max(0,x.month-SUMMON.boughtM(acc,k,Date.now())):99);pay('sumTok',x.price,I.sumTok);if(k==='leaf')offer.give[out]=100;
+      var x=SUMMON.shop(Date.now()).find(function(x){return x.k===k;}),B=SUMMON.banner(Date.now());if(!x)return null;
+      var ins=B.ins.indexOf(selection.ins)>=0?selection.ins:B.ins.indexOf(ex.sumIns)>=0?ex.sumIns:B.ins[0], out=x.item||(k==='core'?'g_core':k==='leaf'?B.leaf:ins);
+      item(out);offer.limit=Math.min(99,x.month?Math.max(0,x.month-SUMMON.boughtM(acc,k,Date.now())):99);pay('sumTok',x.price,I.sumTok);offer.give=x.give(B,ins);
       if(k==='ins'){offer.name='限定刻印 · '+SUMMON.INS[ins].name;offer.desc=SUMMON.insDesc(ins);choice('ins','选择刻印',B.ins.map(function(v){return {k:v,n:SUMMON.INS[v].name};}),ins);}
       if(x.month)offer.note='本月剩余 '+offer.limit+' 次';op='sumShop';args={k:k,ins:ins};
     }

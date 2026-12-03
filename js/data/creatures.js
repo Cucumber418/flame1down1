@@ -95,8 +95,8 @@ var SP = [
     lore: '十几只锰怪的聚合重构体。一些迹象表明，这或许才是这种生物的本体：锰怪只是分身。',
     moves: ['电击', '磁力波', '聚雷', '雷切', '电磁脉冲', '雷光之锤', '电闪光', '恐怖电容', '自爆'],
     hidden: ['雷击', '舍身爆破'], def: ['雷光之锤', '恐怖电容', '雷切', '电闪光'] },
-  { id: 'inkarm', name: '幽冥水臂', types: ['水', '暗影'], base: { hp: 105, atk: 75, def: 70, spa: 108, spd: 88, spe: 79 }, unsure: ['atk', 'spa'],
-    evo: [{ n: '黑化水臂', lv: 1 }, { n: '邪恶水臂', lv: 25 }, { lv: 50 }], evoLvSure: false,
+  { id: 'inkarm', name: '幽冥水臂', types: ['水', '暗影'], base: { hp: 105, atk: 75, def: 70, spa: 108, spd: 88, spe: 99 }, unsure: ['atk', 'spa'],
+    evo: [{ n: '邪恶水臂', lv: 1, no: '088' }, { lv: 30, no: '089' }], evoLvSure: false,
     ability: { n: '暗潮', d: '恢复体力时有几率提升1级闪避（30%）' },
     lore: '黑雾之间，乌贼统率着潮汐。',
     moves: ['水枪', '吸水', '幽冥息', '静谧水域', '淹没', '恶魔触手', '光滑皮肤', '贯穿水线', '幽冥结界'],
@@ -249,7 +249,7 @@ var ARENA_ROSTER = ['dragon', 'leaf', 'gorgon', 'squid', 'wind', 'pluto', 'pede'
   'wild', 'hephaestus', 'leigong', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'shroom', 'phantom'];   // S1 第二期：叶子喵移出，方头蘑菇（涅槃蘑菇）加入
 (function () { var all = SP.concat(EXTRA_SP), keep = []; EXTRA_SP = []; all.forEach(function (s) { (ARENA_ROSTER.indexOf(s.id) >= 0 ? keep : EXTRA_SP).push(s); }); SP = keep; })();   // 名单里的进 SP（竞技对战），其余进 EXTRA_SP
 // S2：仅已完成上色的最终形态；Wiki / 沙盒仍保留全部精灵
-var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper'];
+var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm'];
 var RANK_ROSTER = SP.concat(EXTRA_SP).filter(function (s) { return S2_ROSTER.indexOf(s.id) >= 0; });
 var SPMAP = {};
 EXTRA_SP.concat(SP).forEach(function (s) { if (!s.types) s.types = [s.type]; s.type = s.types[0]; SPMAP[s.id] = s; });
