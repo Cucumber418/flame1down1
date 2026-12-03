@@ -9,7 +9,18 @@ for(const now of [cutoff-1,cutoff,cutoff+86400000]){const a=account(),future=now
  r=E.TX.run(a,'sumShop',{k:'leaf',n:2},env(now));assert(r.ok);assert.equal(a.items[B.leaf],200);let before=copy(a);r=E.TX.run(a,'sumShop',{k:'phLeaf',n:3},env(now));assert.equal(r.ok,future);if(future){assert.equal(a.items.phLeaf,300);assert.equal(a.items.evilTouch,200);}else assert.deepEqual(copy(a),before);assert.equal(E.SUMMON.shop(now).length,future?4:3);}
 assert(!E.SUMMON.rareSids().includes('phantom'));assert(!E.SUMMON.rareSids().includes('inkarm'));
 let a=account(),m=E.ACC.newMon(a,'inkarm',70,env(cutoff)),other=E.ACC.newMon(a,'phantom',70,env(cutoff));a.items.evilTouch=1700;a.items.phLeaf=1200;
-assert.equal(E.GROW.capNext(m).k,'evilTouch');for(const n of E.SPMAP.inkarm.hidden)assert(!E.ACC.avail('inkarm',100,[]).includes(n));let r=E.TX.run(a,'mitem',{u:m.u,k:'evilTouch',n:2},env(cutoff));assert(r.ok);assert.equal(r.cost,200);assert.equal(m.hl.length,2);assert.equal(a.items.evilTouch,1500);assert(!E.TX.run(a,'mitem',{u:other.u,k:'evilTouch'},env(cutoff)).ok);assert(!E.TX.run(a,'mitem',{u:m.u,k:'phLeaf'},env(cutoff)).ok);for(const lv of [75,80]){assert(E.TX.run(a,'lvcap',{u:m.u},env(cutoff)).ok);assert.equal(m.lvCap,lv);}assert(!E.TX.run(a,'lvcap',{u:m.u},env(cutoff)).ok);a.items.grail=1;assert(E.TX.run(a,'lvcap',{u:m.u},env(cutoff)).ok);assert.equal(m.lvCap,82);assert.equal(a.items.evilTouch,0);assert.equal(a.items.phLeaf,1200);
+assert.equal(E.GROW.capNext(m).k,'earthShard');for(const n of E.SPMAP.inkarm.hidden)assert(!E.ACC.avail('inkarm',100,[]).includes(n));let r=E.TX.run(a,'mitem',{u:m.u,k:'evilTouch',n:2},env(cutoff));assert(r.ok);assert.equal(r.cost,200);assert.equal(m.hl.length,2);assert.equal(a.items.evilTouch,1500);assert(!E.TX.run(a,'mitem',{u:other.u,k:'evilTouch'},env(cutoff)).ok);assert(!E.TX.run(a,'mitem',{u:m.u,k:'phLeaf'},env(cutoff)).ok);// Both summon families spend Earth elements on caps while exclusive items remain hidden-skill-only.
+for(const target of [m,other]){
+ assert.equal(E.GROW.capNext(target).k,'earthShard');
+ const before=copy(a);assert(!E.TX.run(a,'lvcap',{u:target.u},env(cutoff)).ok);assert.deepEqual(copy(a),before);
+ assert(!E.TX.run(a,'mitem',{u:target.u,k:'earthShard'},env(cutoff)).ok);
+ a.items.earthShard=1500;
+ for(const lv of [75,80]){assert(E.TX.run(a,'lvcap',{u:target.u},env(cutoff)).ok);assert.equal(target.lvCap,lv);}
+ assert.equal(a.items.earthShard,500);assert(!E.TX.run(a,'lvcap',{u:target.u},env(cutoff)).ok);
+ a.items.grail=1;assert(E.TX.run(a,'lvcap',{u:target.u},env(cutoff)).ok);assert.equal(target.lvCap,82);assert.equal(a.items.earthShard,0);assert.equal(a.items.grail,0);
+ assert.equal(a.items.evilTouch,1500);assert.equal(a.items.phLeaf,1200);
+}
+r=E.TX.run(a,'mitem',{u:other.u,k:'phLeaf',n:2},env(cutoff));assert(r.ok);assert.equal(r.cost,200);assert.equal(other.hl.length,2);assert.equal(a.items.phLeaf,1000);
 for(const k of ['e_inkarm','e_phantom']){a=account();a.items[k]=1;assert(E.TX.run(a,'hatch',{a:'put',i:0,k},env(cutoff)).ok);assert(!E.TX.run(a,'hatch',{a:'hatch',i:0},env(cutoff+480*60000-1)).ok);assert(E.TX.run(a,'hatch',{a:'hatch',i:0},env(cutoff+480*60000)).ok);assert.equal(a.mons[0].sid,k.slice(2));assert.equal(a.mons[0].lv,1);}
 const mon=(S,i=0)=>E.act(S,i);
 function battle(){const S=E.newBattle([{id:'inkarm',lv:100,moves:['混沌水域','恶魔触手','静谧水域','黑雾潮汐']},{id:'leaf',lv:100,moves:['撞击']}],[{id:'gorgon',lv:100,moves:['撞击']},{id:'leaf',lv:100,moves:['撞击']}]);for(const sd of S.sides)for(const m of sd.team)m.hp=m.maxhp=1200;E.RNG=()=>.5;return S;}
