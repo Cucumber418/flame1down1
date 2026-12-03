@@ -36,10 +36,16 @@ var HSHELENA = (function () {
   function rewardHTML(r) {
     return [['energy','能量'],['exp','经验'],['xmasCandy','拐杖糖'],['snowCrystal','雪晶石']].filter(function (v) { return r[v[0]] > 0; }).map(function (v) { return '<span>' + HSUI.itemIcon(v[0]) + v[1] + ' <b>+' + r[v[0]] + '</b></span>'; }).join('');
   }
+  function exchangeHTML(a, unlocked) {
+    var I = a.items || {};
+    return [{ id: 'essence', k: 'e_cooper', n: '雪精怪的精元', count: 1, note: '孵化8小时获得LV1雪精怪' }, { id: 'stone', k: 'cooperStone', n: '库珀石', count: 500, note: '100个领悟一个隐藏技能；500个用于一次等级上限突破' }].map(function (s) {
+      return '<article class="xmas-good snow-exchange"><div class="xmas-good-title">' + HSUI.itemIcon(s.k) + '<b>' + s.n + ' ×' + s.count + '</b></div><small>' + s.note + '</small><span class="xmas-price">' + HSUI.itemIcon('snowCrystal') + '1 / 份　持有 ' + (I[s.k] || 0) + '</span><div class="xmas-buy"><input type="number" min="1" max="999" step="1" value="1" aria-label="' + s.n + '兑换份数"><button class="btn primary" data-snow-buy="' + s.id + '"' + (!unlocked || !(I.snowCrystal > 0) ? ' disabled' : '') + '>兑换</button></div></article>';
+    }).join('');
+  }
   function panel(el, a, header) {
     var unlocked = HIGHLAND.snowOpen(a), d = HIGHLAND.snowDay(a, Date.now()), I = a.items || {}, run = HIGHLAND.read(a).snowRun;
     el.innerHTML = header + '<div class="xmas-wallet"><span>' + HSUI.itemIcon('snowCrystal') + '雪晶石 <b>' + (I.snowCrystal || 0) + '</b></span><span>今日奖励局数 <b>' + d.used + ' / 3</b></span></div>' +
-      '<div class="xmas-npc-layout snow-activity-layout"><aside class="xmas-npc-side snow-activity-art"><img src="' + SPRITES.cooper + '" alt="库珀菲尔"><b>冰雪魔术师</b><button class="btn ghost" data-snow-highland>前往格伦高地</button></aside><section class="xmas-play"><div class="xmas-scroll snow-activity-info"><article class="xmas-highland-rules"><h3>来堆雪人吧！</h3><p>观察轮廓，把六块拼图放回原位。每局三轮，限时分别为60、50、40秒；每轮都会遇见不同的精灵。</p><p>每天前三局成功可获得能量、经验与拐杖糖，各轮单独结算；此后可无限练习。失败的轮次不会发奖。</p><p>前两轮不会出现库珀一系；第三轮有30%概率出现库珀或库珀菲尔，成功堆好额外获得1个雪晶石。首次游玩的第三轮必定遇见其中一只。</p>' + (!unlocked ? '<p class="snow-lock">完成高地之王累计5000伤害的命运线索续章后开放。</p>' : '') + '</article><article class="xmas-good snow-exchange"><div class="xmas-good-title">' + HSUI.itemIcon('e_cooper') + '<b>雪精怪的精元</b></div><small>1个雪晶石兑换1个精元 · 孵化8小时获得LV1雪精怪</small><span class="xmas-price">' + HSUI.itemIcon('snowCrystal') + '1 / 个　持有精元 ' + (I.e_cooper || 0) + '</span><div class="xmas-buy"><input type="number" min="1" max="999" step="1" value="1" aria-label="雪精怪精元兑换数量"><button class="btn primary" data-snow-buy' + (!unlocked || !(I.snowCrystal > 0) ? ' disabled' : '') + '>兑换</button></div></article></div><button class="btn primary snow-activity-start" data-helena-snow' + (!unlocked ? ' disabled' : '') + '>' + (run && run.v === 2 && run.round < 3 && run.day === ACC.dayStr(Date.now()) ? '继续这局堆雪人' : d.used >= 3 ? '开始练习' : '开始堆雪人') + '</button></section></div>';
+      '<div class="xmas-npc-layout snow-activity-layout"><aside class="xmas-npc-side snow-activity-art"><img src="' + SPRITES.cooper + '" alt="库珀菲尔"><b>冰雪魔术师</b><button class="btn ghost" data-snow-highland>前往格伦高地</button></aside><section class="xmas-play"><div class="xmas-scroll snow-activity-info"><article class="xmas-highland-rules"><h3>来堆雪人吧！</h3><p>观察轮廓，把六块拼图放回原位。每局三轮，限时分别为60、50、40秒；每轮都会遇见不同的精灵。</p><p>每天前三局成功可获得能量、经验与拐杖糖，各轮单独结算；此后可无限练习。失败的轮次不会发奖。</p><p>前两轮不会出现库珀一系；第三轮有30%概率出现库珀或库珀菲尔，成功堆好额外获得1个雪晶石。首次游玩的第三轮必定遇见其中一只。</p>' + (!unlocked ? '<p class="snow-lock">完成高地之王累计5000伤害的命运线索续章后开放。</p>' : '') + '</article>' + exchangeHTML(a, unlocked) + '</div><button class="btn primary snow-activity-start" data-helena-snow' + (!unlocked ? ' disabled' : '') + '>' + (run && run.v === 2 && run.round < 3 && run.day === ACC.dayStr(Date.now()) ? '继续这局堆雪人' : d.used >= 3 ? '开始练习' : '开始堆雪人') + '</button></section></div>';
   }
   function refreshPanel() { HSACC.renderRes(); var el = document.getElementById('pg-christmas'); if (el && !el.hidden) HSACC.goChristmas('snow'); }
   function tileSVG(target, k) {
@@ -119,7 +125,7 @@ var HSHELENA = (function () {
     else if (e.target.closest('[data-helena-snow]')) snow();
     else if (e.target.closest('[data-snow-highland]')) HSACC.goHighland();
     else { var b = e.target.closest('[data-snow-buy]'); if (!b || b.disabled) return; var n = Number(b.closest('.snow-exchange').querySelector('input').value); b.disabled = true;
-      HSACC.highlandTx({ a: 'snowBuy', n: n }, function (r) { refreshPanel(); HSACC.toast('获得雪精怪的精元 ×' + r.n); }, function (err) { b.disabled = false; HSACC.toast(err); });
+      HSACC.highlandTx({ a: 'snowBuy', id: b.dataset.snowBuy || 'essence', n: n }, function (r) { refreshPanel(); HSACC.toast('获得' + HSACC.itemName(r.k) + ' ×' + r.n); }, function (err) { b.disabled = false; HSACC.toast(err); });
     }
   });
   return { story: story, snow: snow, panel: panel, inviteHTML: inviteHTML, prompt: prompt };

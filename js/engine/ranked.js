@@ -115,9 +115,10 @@ function smartLoadout(id, tries, mates) {
   c.sort(function (a, b) { return b.v - a.v; });
   return c[Math.floor(RNG() * Math.max(1, Math.ceil(c.length / 2)))].mv;
 }
-// S2 完整名单的实战贡献（logit 尺度）。P(A胜B)=sigmoid(ΣA−ΣB)。
-// 全部30只均由2026-11-29的1000场5v5重新拟合，包含配对交叉验证与独立匹配检验。
+// 已校准精灵沿用2026-11-29的1000场5v5拟合结果；新入列精灵暂取均值0。
+// P(A胜B)=sigmoid(ΣA−ΣB)；新增精灵的配招由候选方案评分生成。
 var STRENGTH = Object.assign({}, RANK_BALANCE.strength);
+RANK_ROSTER.forEach(function (s) { if (!Number.isFinite(STRENGTH[s.id])) STRENGTH[s.id] = 0; });
 var TEAM_BAND = 0.15;          // 阵容强度总和须接近平均水平（|Σ| ≤ 0.15，约等于对平均阵容 46%~54%）
 var MATCH_TOL = 0.04;          // 两套阵容的强度差上限：预测胜率 50% ± 1%
 var ALL_TEAMS = null;

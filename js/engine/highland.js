@@ -35,11 +35,13 @@ var HIGHLAND = (function () {
     if (!snowOpen(a)) return { ok: false, err: '先与莫格伦同行，听完命运的线索' };
     var r = rec(a), date = ACC.dayStr(env.now);
     if (args.a === 'snowBuy') {
-      var n = args.n, I = a.items || {};
+      var n = args.n, I = a.items || {}, id = args.id == null ? 'essence' : args.id;
+      if (id !== 'essence' && id !== 'stone') return { ok: false, err: '没有这个雪晶石兑换项目' };
+      var k = id === 'stone' ? 'cooperStone' : 'e_cooper', count = id === 'stone' ? 500 : 1;
       if (!Number.isInteger(n) || n < 1 || n > 999) return { ok: false, err: '兑换数量应为1–999的整数' };
       if ((I.snowCrystal || 0) < n * SNOW.essenceCost) return { ok: false, err: '雪晶石不足' };
-      I.snowCrystal -= n * SNOW.essenceCost; I.e_cooper = (I.e_cooper || 0) + n; a.items = I;
-      return { ok: true, k: 'e_cooper', n: n };
+      I.snowCrystal -= n * SNOW.essenceCost; I[k] = (I[k] || 0) + n * count; a.items = I;
+      return { ok: true, k: k, n: n * count };
     }
     if (args.a === 'snowStart') return { ok: true, now: env.now, run: JSON.parse(JSON.stringify(snowRun(a, env))) };
     var run = r.snowRun, step = run && run.rounds && run.rounds[run.round];

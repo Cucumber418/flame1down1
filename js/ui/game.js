@@ -915,7 +915,7 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、自律训练装置、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -938,7 +938,7 @@
     e_odo: { name: '奥多的精元', d: '旧版BOSS奖励中从深海里带回的一团精元。放进神农架 · 精灵保育仓，孵化 8 小时后会诞生一只奥多。', hatch: { sid: 'odo', lv: 1, min: 480 } },
     e_leafcat: { name: '叶子喵的精元', d: '用 5 片叶子喵的叶片凝成的精元。放进神农架 · 精灵保育仓，孵化 8 小时后会诞生一只叶子小小喵。', hatch: { sid: 'leafcat', lv: 1, min: 480 } }
   };
-  MATS.snowCrystal = { name: '雪晶石', d: '圣诞堆雪人第三轮成功堆出库珀或库珀菲尔时获得；1个可在活动面板兑换1个雪精怪的精元。' };
+  MATS.snowCrystal = { name: '雪晶石', d: '圣诞堆雪人第三轮成功堆出库珀或库珀菲尔时获得；1个可在活动面板兑换1个雪精怪的精元或500个库珀石。' };
   MATS.e_cooper = { name: '雪精怪的精元', d: '在圣诞堆雪人活动面板用1个雪晶石兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1雪精怪。', hatch: { sid: 'cooper', lv: 1, min: 480 } };
   MATS.e_glen = { name: '格伦的精元', d: '在格伦高地用10个圣诞铃铛与1000个高地的认可兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1格伦。', hatch: { sid: 'glen', lv: 1, min: 480 } };
   MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元、片麻岩和专属天赋重置合剂。' };
@@ -1014,10 +1014,11 @@
     boneDust: ['泛着幽光的骨粉，摸上去凉凉的。', '每 100 个让骨刃一系领悟一个隐藏技能；到 LV70 后也用它解锁更高的等级上限。', '竞技代币商店（2 竞技代币）。'],
     tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
-    snowCrystal: ['冰雪汇聚的晶石', '1个兑换1个雪精怪的精元', '圣诞堆雪人 · 第三轮堆出库珀或库珀菲尔'],
+    snowCrystal: ['冰雪汇聚的晶石', '1个兑换1个雪精怪的精元或500个库珀石', '圣诞堆雪人 · 第三轮堆出库珀或库珀菲尔'],
     e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
     highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
+    cooperStone: ['雪精怪一系的专属培养道具', '每100个解锁一个隐藏技能，每次突破等级上限需500个', '圣诞堆雪人 · 1个雪晶石兑换500个'],
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
     xmasBell: ['Vanber准备的稀有圣诞铃铛', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物'],
