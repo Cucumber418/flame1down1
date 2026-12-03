@@ -482,7 +482,7 @@ function snowDummy(S, evs, i) {
   var side = S.sides[i], me = act(S, i), old = side.team.findIndex(function (m) { return !!m.snowDummy; });
   if (old >= 0 && !side.team[old].fainted) { log(S, evs, '雪人替身还在，无法再生成一个', 'fxl'); return; }
   var m = makeMon('cooper', ['替身攻击'], 1, me.lv); m.nick = '雪人替身'; m.snowDummy = true;
-  m.img = PRE_SPRITES.cooper_s1; m.maxhp = m.hp = Math.max(1, Math.floor(me.maxhp / 2));
+  m.img = PRE_SPRITES.cooper_s2; m.maxhp = m.hp = Math.max(1, Math.floor(me.maxhp / 2));
   Object.keys(m.stats).forEach(function (k) { m.stats[k] = Math.max(1, Math.floor(me.stats[k] / 2)); });
   m.abil = { n: '化雪', d: '自身体力归零时，消除对方全部能力提升' };
   if (old >= 0) side.team[old] = m; else side.team.push(m);

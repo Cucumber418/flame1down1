@@ -938,6 +938,8 @@
     e_odo: { name: '奥多的精元', d: '旧版BOSS奖励中从深海里带回的一团精元。放进神农架 · 精灵保育仓，孵化 8 小时后会诞生一只奥多。', hatch: { sid: 'odo', lv: 1, min: 480 } },
     e_leafcat: { name: '叶子喵的精元', d: '用 5 片叶子喵的叶片凝成的精元。放进神农架 · 精灵保育仓，孵化 8 小时后会诞生一只叶子小小喵。', hatch: { sid: 'leafcat', lv: 1, min: 480 } }
   };
+  MATS.snowCrystal = { name: '雪晶石', d: '圣诞堆雪人第三轮成功堆出库珀或库珀菲尔时获得；1个可在活动面板兑换1个雪精怪的精元。' };
+  MATS.e_cooper = { name: '雪精怪的精元', d: '在圣诞堆雪人活动面板用1个雪晶石兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1雪精怪。', hatch: { sid: 'cooper', lv: 1, min: 480 } };
   MATS.e_glen = { name: '格伦的精元', d: '在格伦高地用10个圣诞铃铛与1000个高地的认可兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1格伦。', hatch: { sid: 'glen', lv: 1, min: 480 } };
   MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元、片麻岩和专属天赋重置合剂。' };
   MATS.e_pluto = { name: '帕努托尔的精元', d: '在先驱之塔的代币商店兑换的精元。放进神农架 · 精灵保育仓，孵化 12 小时后会诞生一只帕努。', hatch: { sid: 'pluto', lv: 1, min: 720 } };
@@ -959,8 +961,8 @@
   INS_ITEMS.fPt = { name: '友情点', d: '友情点召唤用的点数。社交里每天可以给每位好友各送一次经验（双方各 200 点，自己每天从送礼最多拿 2000 点）；借用好友的助战精灵，双方各 100 点（每天最多 1000 点）。' };
   INS_ITEMS.sumTok = { name: '召唤代币', d: '每次圣晶石召唤送 10 个，抽到当期 UP 再送 200 个。可以在召唤代币商店兑换圣晶石、UP 精灵的专属道具和限定刻印。' };
   MATS.xmasBell = { name: '圣诞铃铛', d: 'Vanber的圣诞任务奖励，较为稀少，可在Threego的苏格兰杂货铺兑换道具' };
-  MATS.xmasCandy = { name: '拐杖糖', d: '完成Vanber的圣诞任务、讨伐鲁普雷希特骑士或完成格伦高地试炼获得，可在Threego的苏格兰杂货铺兑换道具' };
-  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'highlandPt', 'e_glen', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
+  MATS.xmasCandy = { name: '拐杖糖', d: '完成Vanber的圣诞任务、讨伐鲁普雷希特骑士、格伦高地试炼或圣诞堆雪人获得，可在Threego的苏格兰杂货铺兑换道具' };
+  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'snowCrystal', 'e_cooper', 'highlandPt', 'e_glen', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
   // 太空种植园只种药草。min 是成熟分钟，yield 是收获数量。收获时退回种子。
   var SEEDS = GROW.SEEDS;   // 在 js/engine/grow.js
 
@@ -1012,6 +1014,8 @@
     boneDust: ['泛着幽光的骨粉，摸上去凉凉的。', '每 100 个让骨刃一系领悟一个隐藏技能；到 LV70 后也用它解锁更高的等级上限。', '竞技代币商店（2 竞技代币）。'],
     tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
+    snowCrystal: ['冰雪汇聚的晶石', '1个兑换1个雪精怪的精元', '圣诞堆雪人 · 第三轮堆出库珀或库珀菲尔'],
+    e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
     highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
@@ -1155,7 +1159,7 @@
   /* 储存箱分类（2026-10-19 整理）：精灵培养 / 战斗道具 / 材料 / 其他，每类下面再分小组；每个道具都带图标 */
   function ibGroups(wk) {
     var byKind = function (kinds) { return MON_ORDER.filter(function (k) { return USE_ITEMS[k] && kinds.indexOf(USE_ITEMS[k].kind) >= 0; }); };
-    var listed = ['e_glen', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo'].concat(SUM_ESS);
+    var listed = ['e_cooper', 'e_glen', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo'].concat(SUM_ESS);
     var evt = MAT_ORDER.filter(function (k) { return listed.indexOf(k) < 0; });
     return [
       { id: 'mon', n: '精灵培养', subs: [['特产 · 隐藏技能与等级上限', byKind(['jade'])], ['性格 · 天赋 · 学习力', byKind(['nat', 'natRand', 'iv', 'iv2', 'ev', 'evreset'])], ['经验', byKind(['exp'])], ['形态与命名', byKind(['form', 'nameTag'])]] },
@@ -6629,7 +6633,7 @@
   // 获得方式以独立条目保存，跳转时再次检查当前进度
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var WIKI_GET = {
-    cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；格伦高地堆雪人每日获得1只LV10库珀', go: 'snowman' }],
+    cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；圣诞堆雪人第三轮成功堆出库珀或库珀菲尔获得雪晶石，1个兑换雪精怪精元，孵化8小时获得LV1雪精怪', go: 'snowman' }],
     leaf: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     squid: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     shroom: [{ text: '初始精灵（三选一）' }, SUM_RARE],
@@ -6735,7 +6739,7 @@
   function wikiSourceGo(route) {
     if (!wikiRouteOpen(route)) return false;
     var q = route.split('|'), kind = q[0], id = q[1];
-    if (kind === 'snowman') { HSACC.goHighland(); HSHELENA.snow(); return true; }
+    if (kind === 'snowman') { HSACC.goChristmas('snow'); return true; }
     if (kind === 'highland') { HSACC.goHighland(); HSCHRISTMAS.openHighland('shop'); return true; }
     if (kind === 'knight') { HSACC.goWonderland(); HSCHRISTMAS.openKnight(); return true; }
     if (kind === 'christmas') { goChristmas(id); return true; }

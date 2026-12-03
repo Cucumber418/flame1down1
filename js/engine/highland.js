@@ -3,10 +3,70 @@ var HIGHLAND = (function () {
   'use strict';
   var FRIENDS = ['oct', 'unicorn', 'may', 'ace'];
   var FATE_DAMAGE = 5000;
-  var SNOW_PARTS = ['雪裙', '身体', '长耳', '眼睛', '左臂', '右臂'];
+  var SNOW = { daily: 3, limits: [60, 50, 40], crystalChance: .3, essenceCost: 1,
+    rewards: [{ energy: 500, exp: 3000, xmasCandy: 5 }, { energy: 800, exp: 5000, xmasCandy: 8 }, { energy: 1200, exp: 8000, xmasCandy: 12 }] };
+  function snowDay(a, now) { var d = read(a).snowRewards, date = ACC.dayStr(now); return d && d.date === date ? d : { date: date, used: 0 }; }
+  // 部分旧立绘虽然是PNG/WebP，内容仍是线稿；逐形态排除，不能只按扩展名判断。
+  var SNOW_UNCOLORED = { dragon: [0,1,2], pluto: [0,1,2], frost: [0,1,2], inkarm: [0,1,2], bone: [0,1,2], aegis: [0,1,2], barren: [0], leafcat: [2] };
+  function snowPool() {
+    var pool = [];
+    SP.concat(EXTRA_SP).forEach(function (s) { if (s.id === 'cooper' || s.artPending) return;
+      s.evo.forEach(function (e, st) { if ((SNOW_UNCOLORED[s.id] || []).indexOf(st) >= 0) return; var img = formImg(s, st), name = formRawName(s, st);
+        if (name && name.indexOf('?') < 0 && (/\.(png|webp|jpe?g)(?:\?|$)/i.test(img || '') || s.id === 'glen' && st === 0)) pool.push({ sid: s.id, stage: st, name: name, img: img });
+      });
+    }); return pool;
+  }
+  function snowRun(a, env) {
+    var r = rec(a), old = r.snowRun, date = ACC.dayStr(env.now);
+    if (old && old.v === 2 && old.day === date && old.round < 3) return old;
+    var first = !r.snowPlayed, pool = snowPool(), special = first || env.rand() < SNOW.crystalChance;
+    var rounds = SNOW.limits.map(function (seconds, i) {
+      var target;
+      if (i === 2 && special) { var st = env.rand() < .5 ? 1 : 2; target = { sid: 'cooper', stage: st, name: formRawName(SPMAP.cooper, st), img: formImg(SPMAP.cooper, st) }; }
+      else target = pool.splice(Math.floor(env.rand() * pool.length), 1)[0];
+      var order = [0,1,2,3,4,5];
+      for (var j = 5; j > 0; j--) { var n = Math.floor(env.rand() * (j + 1)), tmp = order[j]; order[j] = order[n]; order[n] = tmp; }
+      return { target: target, order: order, seconds: seconds };
+    });
+    r.snowPlayed = true; r.snowSeq = (r.snowSeq || 0) + 1;
+    return r.snowRun = { v: 2, id: r.snowSeq, day: date, first: first, round: 0, rewarded: null, rounds: rounds };
+  }
+  function snowTx(a, args, env) {
+    if (!snowOpen(a)) return { ok: false, err: '先与莫格伦同行，听完命运的线索' };
+    var r = rec(a), date = ACC.dayStr(env.now);
+    if (args.a === 'snowBuy') {
+      var n = args.n, I = a.items || {};
+      if (!Number.isInteger(n) || n < 1 || n > 999) return { ok: false, err: '兑换数量应为1–999的整数' };
+      if ((I.snowCrystal || 0) < n * SNOW.essenceCost) return { ok: false, err: '雪晶石不足' };
+      I.snowCrystal -= n * SNOW.essenceCost; I.e_cooper = (I.e_cooper || 0) + n; a.items = I;
+      return { ok: true, k: 'e_cooper', n: n };
+    }
+    if (args.a === 'snowStart') return { ok: true, now: env.now, run: JSON.parse(JSON.stringify(snowRun(a, env))) };
+    var run = r.snowRun, step = run && run.rounds && run.rounds[run.round];
+    if (!run || run.v !== 2 || run.day !== date || run.id !== args.id || run.round !== args.round || !step) return { ok: false, err: '这一局已结束或过期，请重新开始' };
+    if (args.a === 'snowBegin') {
+      if (step.started == null) { step.started = env.now; step.deadline = env.now + step.seconds * 1000; }
+      return { ok: true, now: env.now, run: JSON.parse(JSON.stringify(run)) };
+    }
+    if (args.a !== 'snowSubmit' || step.started == null || step.done) return { ok: false, err: '先开始本轮堆雪人' };
+    var answer = args.answer, success = env.now < step.deadline;
+    if (success && (!Array.isArray(answer) || answer.length !== 6 || !answer.every(function (n, i) { return Number.isInteger(n) && n >= 0 && n < 6 && step.order[n] === i; }))) return { ok: false, err: '请将六块拼图放入正确的位置' };
+    var reward = { energy: 0, exp: 0, xmasCandy: 0, snowCrystal: 0 }, d = snowDay(a, env.now);
+    if (success) {
+      if (run.rewarded === null) { run.rewarded = d.used < SNOW.daily; if (run.rewarded) { d.used++; r.snowRewards = d; } }
+      if (run.rewarded) {
+        var rw = SNOW.rewards[run.round]; reward.energy = rw.energy; reward.exp = rw.exp; reward.xmasCandy = rw.xmasCandy;
+        if (run.round === 2 && step.target.sid === 'cooper') reward.snowCrystal = 1;
+        a.energy = (a.energy || 0) + rw.energy; a.exp = (a.exp || 0) + rw.exp;
+        ACC.addItems(a, { xmasCandy: rw.xmasCandy, snowCrystal: reward.snowCrystal });
+      }
+    }
+    step.done = true; step.success = success; step.reward = reward; run.round++;
+    return { ok: true, now: env.now, success: success, reward: reward, practice: run.rewarded === false || run.rewarded === null && d.used >= SNOW.daily, run: JSON.parse(JSON.stringify(run)) };
+  }
   function fateReady(a) { return open(a) && !!read(a).intro && (read(a).total || 0) >= FATE_DAMAGE; }
   function snowOpen(a) { return open(a) && !!read(a).fateStory; }
-  function snowDone(a, now) { return read(a).snowDay === ACC.dayStr(now); }
+  function snowDone(a, now) { return snowDay(a, now).used >= SNOW.daily; }
   var RULES = { level: 50, hp: 1000000, turns: 20, daily: 5 };
   var SHOP = [
     { id: 'essence', k: 'e_glen', costs: { xmasBell: 10, highlandPt: 1000 } },
@@ -36,23 +96,7 @@ var HIGHLAND = (function () {
       var record = rec(a); if (!record.fateStory) record.fateStory = env.now;
       return { ok: true, unlocked: true };
     }
-    if (args.a === 'snowStart' || args.a === 'snowClaim') {
-      if (!snowOpen(a)) return { ok: false, err: '先与莫格伦同行，听完命运的线索' };
-      if (snowDone(a, env.now)) return { ok: false, err: '今天已和库珀成为伙伴，明天再来堆雪人吧' };
-      var record = rec(a), date = ACC.dayStr(env.now);
-      if (args.a === 'snowStart') {
-        if (!record.snowRun || record.snowRun.day !== date) {
-          var order = SNOW_PARTS.map(function (_, i) { return i; });
-          for (var j = order.length - 1; j > 0; j--) { var ri = Math.floor(env.rand() * (j + 1)), tmp = order[j]; order[j] = order[ri]; order[ri] = tmp; }
-          record.snowSeq = (record.snowSeq || 0) + 1; record.snowRun = { id: record.snowSeq, day: date, order: order };
-        }
-        return { ok: true, run: JSON.parse(JSON.stringify(record.snowRun)) };
-      }
-      var run = record.snowRun, answer = args.answer;
-      if (!run || run.day !== date || args.id !== run.id || !Array.isArray(answer) || answer.length !== SNOW_PARTS.length || !answer.every(function (n, i) { return Number.isInteger(n) && n >= 0 && n < run.order.length && run.order[n] === i; })) return { ok: false, err: '雪人还没有堆好，请把六个部件放回正确的位置' };
-      var gained = ACC.giveMon(a, 'cooper', 10, env); record.snowDay = date; delete record.snowRun;
-      return { ok: true, u: gained.m.u, sid: 'cooper', lv: 10, added: gained.added };
-    }
+    if (['snowStart','snowBegin','snowSubmit','snowBuy'].indexOf(args.a) >= 0) return snowTx(a, args, env);
     if (args.a === 'buy') {
       if (!read(a).intro) return { ok: false, err: '先与格伦高地的莫格伦交谈' };
       var s = SHOP.filter(function (x) { return x.id === args.id; })[0], n = args.n;
@@ -89,5 +133,5 @@ var HIGHLAND = (function () {
       return out;
     }
   };
-  return { FATE_DAMAGE: FATE_DAMAGE, fateReady: fateReady, snowOpen: snowOpen, snowDone: snowDone, SNOW_PARTS: SNOW_PARTS, FRIENDS: FRIENDS, RULES: RULES, SHOP: SHOP, read: read, ready: ready, open: open, day: day, rewards: rewards };
+  return { FATE_DAMAGE: FATE_DAMAGE, fateReady: fateReady, snowOpen: snowOpen, snowDone: snowDone, SNOW: SNOW, snowDay: snowDay, snowPool: snowPool, FRIENDS: FRIENDS, RULES: RULES, SHOP: SHOP, read: read, ready: ready, open: open, day: day, rewards: rewards };
 })();

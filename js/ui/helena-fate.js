@@ -27,61 +27,100 @@ var HSHELENA = (function () {
   }
   function inviteHTML() {
     var a = HSACC.acc();
-    if (HIGHLAND.snowOpen(a)) return '<button type="button" class="btn' + (HIGHLAND.snowDone(a, Date.now()) ? ' ghost' : ' primary') + '" data-helena-snow' + (HIGHLAND.snowDone(a, Date.now()) ? ' disabled' : '') + '>' + (HIGHLAND.snowDone(a, Date.now()) ? '今天已获得库珀' : '☃ 来堆雪人吧！') + '</button>';
+    if (HIGHLAND.snowOpen(a)) return '<button type="button" class="btn primary" data-helena-snow-panel>☃ 来堆雪人吧！</button>';
     if (HIGHLAND.fateReady(a)) return '<button type="button" class="btn primary" data-helena-story>邀请高地之王同行</button>';
     return '';
   }
-  function prompt(bg) { var html = inviteHTML(); return html && (bg === 'hl_highland' || bg === 'hl_wonderland' && !HIGHLAND.snowOpen(HSACC.acc())) ? '<aside class="helena-next-hint">' + html + '</aside>' : ''; }
-  var SHAPES = [
-    '<path d="M5 60Q28 62 37 35L50 52 63 35Q72 62 95 60L78 85 59 77 50 88 40 77 21 85Z"/>',
-    '<path d="M30 8Q50 22 70 8L65 57 82 91 60 82 50 93 40 82 18 91 35 57Z"/>',
-    '<path d="M23 90Q37 57 8 5 44 28 50 51 65 25 92 5 65 64 77 90Z"/>',
-    '<g fill="#009bd2"><ellipse cx="30" cy="48" rx="13" ry="37"/><ellipse cx="70" cy="48" rx="13" ry="37"/></g><path d="M43 88q1 10 7 3 7 7 8-3" fill="none"/>',
-    '<path d="M91 64 5 15 25 55 75 82Z" fill="#0299d0"/>',
-    '<path d="M9 64 91 25 97 51 24 83Z" fill="#0299d0"/>'
-  ];
-  var ZONES = [[8,83,84,16],[34,53,32,30],[22,0,56,30],[34,30,32,23],[4,53,30,30],[66,53,30,30]];
-  function partSVG(k) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#dbfaff" stroke="#793a32" stroke-width="4" stroke-linejoin="round">' + SHAPES[k] + '</g></svg>'; }
+  function prompt(bg) { var html = inviteHTML(); return html && (bg === 'hl_highland' || bg === 'hl_wonderland' && !HIGHLAND.snowOpen(HSACC.acc())) ? '<aside class="helena-next-hint' + (bg === 'hl_highland' ? ' on-highland' : '') + '">' + html + '</aside>' : ''; }
+  function esc(s) { return HSUI.esc(String(s)); }
+  function rewardHTML(r) {
+    return [['energy','能量'],['exp','经验'],['xmasCandy','拐杖糖'],['snowCrystal','雪晶石']].filter(function (v) { return r[v[0]] > 0; }).map(function (v) { return '<span>' + HSUI.itemIcon(v[0]) + v[1] + ' <b>+' + r[v[0]] + '</b></span>'; }).join('');
+  }
+  function panel(el, a, header) {
+    var unlocked = HIGHLAND.snowOpen(a), d = HIGHLAND.snowDay(a, Date.now()), I = a.items || {}, run = HIGHLAND.read(a).snowRun;
+    el.innerHTML = header + '<div class="xmas-wallet"><span>' + HSUI.itemIcon('snowCrystal') + '雪晶石 <b>' + (I.snowCrystal || 0) + '</b></span><span>今日奖励局数 <b>' + d.used + ' / 3</b></span></div>' +
+      '<div class="xmas-npc-layout snow-activity-layout"><aside class="xmas-npc-side snow-activity-art"><img src="' + SPRITES.cooper + '" alt="库珀菲尔"><b>冰雪魔术师</b><button class="btn ghost" data-snow-highland>前往格伦高地</button></aside><section class="xmas-play"><div class="xmas-scroll snow-activity-info"><article class="xmas-highland-rules"><h3>来堆雪人吧！</h3><p>观察轮廓，把六块拼图放回原位。每局三轮，限时分别为60、50、40秒；每轮都会遇见不同的精灵。</p><p>每天前三局成功可获得能量、经验与拐杖糖，各轮单独结算；此后可无限练习。失败的轮次不会发奖。</p><p>前两轮不会出现库珀一系；第三轮有30%概率出现库珀或库珀菲尔，成功堆好额外获得1个雪晶石。首次游玩的第三轮必定遇见其中一只。</p>' + (!unlocked ? '<p class="snow-lock">完成高地之王累计5000伤害的命运线索续章后开放。</p>' : '') + '</article><article class="xmas-good snow-exchange"><div class="xmas-good-title">' + HSUI.itemIcon('e_cooper') + '<b>雪精怪的精元</b></div><small>1个雪晶石兑换1个精元 · 孵化8小时获得LV1雪精怪</small><span class="xmas-price">' + HSUI.itemIcon('snowCrystal') + '1 / 个　持有精元 ' + (I.e_cooper || 0) + '</span><div class="xmas-buy"><input type="number" min="1" max="999" step="1" value="1" aria-label="雪精怪精元兑换数量"><button class="btn primary" data-snow-buy' + (!unlocked || !(I.snowCrystal > 0) ? ' disabled' : '') + '>兑换</button></div></article></div><button class="btn primary snow-activity-start" data-helena-snow' + (!unlocked ? ' disabled' : '') + '>' + (run && run.v === 2 && run.round < 3 && run.day === ACC.dayStr(Date.now()) ? '继续这局堆雪人' : d.used >= 3 ? '开始练习' : '开始堆雪人') + '</button></section></div>';
+  }
+  function refreshPanel() { HSACC.renderRes(); var el = document.getElementById('pg-christmas'); if (el && !el.hidden) HSACC.goChristmas('snow'); }
+  function tileSVG(target, k) {
+    return '<svg viewBox="' + ((k % 2) * 150) + ' ' + (Math.floor(k / 2) * 100) + ' 150 100" aria-hidden="true"><image href="' + esc(target.img) + '" width="300" height="300" preserveAspectRatio="xMidYMid meet"/></svg>';
+  }
   function snow() {
     if (opening || HSACC.inBattle() || document.getElementById('helena-snow')) return;
     opening = true;
     var modal = document.getElementById('xmas-highland'); if (modal) modal.querySelector('[data-highland-close]').click();
-    HSACC.highlandTx({ a: 'snowStart' }, function (r) { opening = false; playSnow(r.run); }, function (err) { opening = false; HSACC.toast(err); });
+    var L = LOADER.show('正在准备雪人拼图～', { delay: 120 });
+    HSACC.highlandTx({ a: 'snowStart' }, function (r) {
+      HSCHRISTMAS.images(r.run.rounds.map(function (s) { return s.target.img; })).then(function () { opening = false; L.done(function () { playSnow(r); }); }, function () { opening = false; L.close(); HSACC.toast('立绘还没有加载好，请重试；本轮尚未开始计时。'); });
+    }, function (err) { opening = false; L.close(); HSACC.toast(err); });
   }
-  function playSnow(run) {
-    var d = document.createElement('div'), answer = new Array(6).fill(-1), selected = -1, busy = false, drag = null, ghost = null, status = '', prev = document.activeElement;
-    d.id = 'helena-snow'; d.className = 'soc-dlg'; document.body.appendChild(d);
+  function playSnow(initial) {
+    var run = initial.run, offset = initial.now - Date.now(), answer = new Array(6).fill(-1), selected = -1, busy = false, drag = null, ghost = null, status = '', showingResult = false, autoPaused = false, prev = document.activeElement, timer;
+    var d = document.createElement('div'); d.id = 'helena-snow'; d.className = 'soc-dlg'; document.body.appendChild(d);
+    function step() { return run.rounds[run.round]; }
     function cleanDrag() { if (ghost) ghost.remove(); ghost = null; drag = null; }
-    function close() { if (busy) return; cleanDrag(); d.remove(); if (prev && prev.isConnected) prev.focus({ preventScroll: true }); }
+    function close() { if (busy) return; clearInterval(timer); cleanDrag(); d.remove(); refreshPanel(); if (prev && prev.isConnected) prev.focus({ preventScroll: true }); }
+    function tx(args, ok) {
+      busy = true; autoPaused = false; cleanDrag(); draw();
+      HSACC.highlandTx(args, function (r) { if (!d.isConnected) return; busy = false; offset = r.now - Date.now(); run = r.run; HSACC.renderRes(); ok(r); }, function (err) { if (!d.isConnected) return; busy = false; autoPaused = true; status = err; draw(); });
+    }
+    function submit() {
+      if (busy || !step() || step().started == null || showingResult) return;
+      tx({ a: 'snowSubmit', id: run.id, round: run.round, answer: answer.slice() }, function () { showingResult = true; answer.fill(-1); selected = -1; status = ''; draw(); });
+    }
     function draw() {
-      var count = answer.filter(function (n) { return n >= 0; }).length;
-      d.innerHTML = '<section class="soc-box snow-game-box" role="dialog" aria-modal="true" aria-labelledby="snow-title"><header><div><small>格伦高地 · 每日小乐趣</small><h2 id="snow-title">来堆雪人吧！</h2></div><button type="button" class="btn ghost" data-snow-close aria-label="关闭堆雪人">×</button></header><p class="snow-rules">拖动部件到对应位置，或先点部件、再点轮廓。完成后获得1只LV10库珀，每天1次。</p><div class="snow-game-main"><div class="snow-board' + (count === 6 ? ' complete' : '') + '" aria-label="库珀雪人轮廓"><img class="snow-reference" src="' + PRE_SPRITES.cooper_s1 + '" alt="参考库珀造型堆出雪人">' + ZONES.map(function (z, k) { return '<button type="button" class="snow-slot' + (answer[k] >= 0 ? ' filled' : '') + '" data-snow-slot="' + k + '" style="left:' + z[0] + '%;top:' + z[1] + '%;width:' + z[2] + '%;height:' + z[3] + '%" aria-label="放置' + HIGHLAND.SNOW_PARTS[k] + '"' + (answer[k] >= 0 ? ' disabled' : '') + '>' + (answer[k] >= 0 ? partSVG(k) : '<span>' + HIGHLAND.SNOW_PARTS[k] + '</span>') + '</button>'; }).join('') + '</div><div class="snow-tray" aria-label="雪人部件">' + run.order.map(function (k, i) { var used = answer.indexOf(i) >= 0; return '<button type="button" class="snow-piece' + (selected === i ? ' selected' : '') + '" data-snow-piece="' + i + '" aria-pressed="' + (selected === i) + '"' + (used || busy ? ' disabled' : '') + '>' + partSVG(k) + '<b>' + HIGHLAND.SNOW_PARTS[k] + (used ? ' ✓' : '') + '</b></button>'; }).join('') + '</div></div><p class="snow-game-status" role="status" aria-live="polite">' + (busy ? '库珀正从雪里醒来……' : status || '已完成 ' + count + '/6') + '</p><footer><button type="button" class="btn ghost" data-snow-reset' + (busy ? ' disabled' : '') + '>重新堆</button><button type="button" class="btn primary" data-snow-finish' + (count < 6 || busy ? ' disabled' : '') + '>完成雪人</button></footer></section>';
+      var s = step(), result = showingResult ? run.rounds[run.round - 1] : null, finished = run.round >= 3, active = s && s.started != null && !showingResult;
+      var count = answer.filter(function (n) { return n >= 0; }).length, content;
+      if (result || finished) {
+        var list = finished ? run.rounds : [result];
+        content = '<div class="snow-round-results xmas-scroll">' + list.map(function (v) { return '<article class="snow-result"><img src="' + esc(v.target.img) + '" alt="' + esc(v.target.name) + '"><div><small>第' + (run.rounds.indexOf(v) + 1) + '轮 · ' + (v.success ? '堆好了！' : '时间到，下次再试') + '</small><h3>' + esc(v.target.name) + '</h3><div class="snow-reward-list">' + (rewardHTML(v.reward || {}) || (v.success ? '练习成功 · 本次不发放奖励' : '本轮未获得奖励')) + '</div></div></article>'; }).join('') + '</div>';
+      } else if (!active) {
+        content = '<div class="snow-ready"><span aria-hidden="true">☃</span><h3>第' + (run.round + 1) + '轮 · ' + esc(s.target.name) + '</h3><p>本轮限时 ' + s.seconds + ' 秒</p><p>拼图没有部位提示，仔细观察轮廓吧。</p>' + (run.round === 2 && s.target.sid === 'cooper' ? '<b>成功堆好可获得雪晶石！</b>' : '') + '</div>';
+      } else {
+        content = '<div class="snow-game-main"><div class="snow-board' + (count === 6 ? ' complete' : '') + '" aria-label="' + esc(s.target.name) + '的雪人轮廓"><img class="snow-reference" src="' + esc(s.target.img) + '" alt="雪人参考轮廓">' + [0,1,2,3,4,5].map(function (k) { return '<button type="button" class="snow-slot' + (answer[k] >= 0 ? ' filled' : '') + '" data-snow-slot="' + k + '" style="left:' + ((k % 2) * 50) + '%;top:' + (Math.floor(k / 2) * 100 / 3) + '%;width:50%;height:calc(100% / 3)" aria-label="拼图位置' + (k + 1) + '"' + (answer[k] >= 0 || busy ? ' disabled' : '') + '>' + (answer[k] >= 0 ? tileSVG(s.target, k) : '') + '</button>'; }).join('') + '</div><div class="snow-tray" aria-label="打乱的拼图片">' + s.order.map(function (k, i) { var used = answer.indexOf(i) >= 0; return '<button type="button" class="snow-piece' + (selected === i ? ' selected' : '') + '" data-snow-piece="' + i + '" aria-label="拼图片' + (i + 1) + '" aria-pressed="' + (selected === i) + '"' + (used || busy ? ' disabled' : '') + '>' + tileSVG(s.target, k) + '</button>'; }).join('') + '</div></div>';
+      }
+      d.innerHTML = '<section class="soc-box snow-game-box" role="dialog" aria-modal="true" aria-labelledby="snow-title"><header><div><small>圣诞堆雪人 · ' + (run.rewarded === false || run.rewarded === null && HIGHLAND.snowDone(HSACC.acc(), Date.now()) ? '练习模式' : '奖励局') + '</small><h2 id="snow-title">' + (finished ? '雪地里的新作品' : '来堆雪人吧！') + '</h2></div><div class="snow-round-clock"><b>' + (finished ? '三轮结束' : showingResult ? '第' + run.round + '轮完成' : '第' + (run.round + 1) + '/3轮') + '</b><span data-snow-clock aria-live="off"></span></div><button type="button" class="btn ghost" data-snow-close aria-label="关闭堆雪人"' + (busy ? ' disabled' : '') + '>×</button></header><p class="snow-rules">' + (active ? esc(s.target.name) + ' · 拖动拼图片，或先点拼图、再点轮廓。' : finished ? '每天前三局可领奖，此后仍能无限练习。' : '每轮成功获得能量、经验与拐杖糖；库珀一系额外带来雪晶石。') + '</p>' + content + '<p class="snow-game-status" role="status">' + (busy ? '正在确认……' : status || (active ? '已完成 ' + count + '/6' : '')) + '</p><footer>' + (active ? '<button class="btn ghost" data-snow-reset' + (busy ? ' disabled' : '') + '>重新摆放</button><button class="btn primary" data-snow-finish' + (busy || count < 6 && (!s || Date.now() + offset < s.deadline) ? ' disabled' : '') + '>完成雪人</button>' : finished ? '<button class="btn ghost" data-snow-close>返回活动</button><button class="btn primary" data-snow-again>再玩一局</button>' : showingResult ? '<button class="btn primary" data-snow-next>准备下一轮</button>' : '<button class="btn primary" data-snow-begin' + (busy ? ' disabled' : '') + '>开始本轮</button>') + '</footer></section>';
+      tick();
+    }
+    function tick() {
+      if (!d.isConnected || busy || showingResult || !step() || step().started == null) return;
+      var left = Math.max(0, Math.ceil((step().deadline - Date.now() - offset) / 1000)), el = d.querySelector('[data-snow-clock]');
+      if (el) { el.textContent = left + ' 秒'; el.classList.toggle('urgent', left <= 10); }
+      if (!left && !autoPaused) submit();
     }
     function place(i, k) {
-      if (busy || i < 0 || answer[k] >= 0 || answer.indexOf(i) >= 0) return;
-      if (run.order[i] !== k) status = '这块部件似乎不适合这里，再试试吧。';
-      else { answer[k] = i; selected = -1; status = answer.every(function (n) { return n >= 0; }) ? '雪人堆好了！它好像正眨着眼睛。' : ''; }
+      if (busy || !step() || step().started == null || showingResult || i < 0 || answer[k] >= 0 || answer.indexOf(i) >= 0) return;
+      if (step().order[i] !== k) status = '轮廓对不上，再观察一下。';
+      else { answer[k] = i; selected = -1; status = answer.every(function (n) { return n >= 0; }) ? '雪人堆好了！' : ''; }
       draw();
     }
     d.addEventListener('click', function (e) {
       if (e.target === d || e.target.closest('[data-snow-close]')) { close(); return; }
       if (busy) return;
       var b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.snowPiece != null) { selected = +b.dataset.snowPiece; status = '已选择' + HIGHLAND.SNOW_PARTS[run.order[selected]] + '，请点击对应轮廓。'; draw(); return; }
+      if (b.dataset.snowPiece != null) { selected = +b.dataset.snowPiece; status = '已选择拼图片，请找到对应轮廓。'; draw(); return; }
       if (b.dataset.snowSlot != null) { place(selected, +b.dataset.snowSlot); return; }
       if (b.hasAttribute('data-snow-reset')) { answer.fill(-1); selected = -1; status = ''; draw(); return; }
-      if (b.hasAttribute('data-snow-finish') && answer.every(function (n) { return n >= 0; })) {
-        busy = true; cleanDrag(); draw();
-        HSACC.highlandTx({ a: 'snowClaim', id: run.id, answer: answer.slice() }, function () { busy = false; close(); HSACC.goHighland(); HSACC.toast('雪人醒来了！获得LV10库珀。'); }, function (err) { busy = false; status = err; draw(); });
-      }
+      if (b.hasAttribute('data-snow-next')) { showingResult = false; draw(); return; }
+      if (b.hasAttribute('data-snow-begin')) { tx({ a: 'snowBegin', id: run.id, round: run.round }, function () { draw(); }); return; }
+      if (b.hasAttribute('data-snow-finish')) { submit(); return; }
+      if (b.hasAttribute('data-snow-again')) { close(); snow(); }
     });
     d.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-snow-piece]'); if (b && !b.disabled && !busy && e.button === 0) { drag = { id: e.pointerId, i: +b.dataset.snowPiece, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); } });
-    d.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; if (!ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { ghost = document.createElement('div'); ghost.className = 'snow-drag'; ghost.innerHTML = partSVG(run.order[drag.i]); document.body.appendChild(ghost); } if (ghost) { e.preventDefault(); ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; } });
+    d.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; if (!ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { ghost = document.createElement('div'); ghost.className = 'snow-drag'; ghost.innerHTML = tileSVG(step().target, step().order[drag.i]); document.body.appendChild(ghost); } if (ghost) { e.preventDefault(); ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; } });
     d.addEventListener('pointerup', function (e) { if (!drag || e.pointerId !== drag.id) return; var i = drag.i, moved = !!ghost, hit = document.elementFromPoint(e.clientX, e.clientY), slot = hit && hit.closest('[data-snow-slot]'); cleanDrag(); if (moved) { e.preventDefault(); if (slot) place(i, +slot.dataset.snowSlot); } });
     d.addEventListener('pointercancel', cleanDrag);
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { var bs = Array.from(d.querySelectorAll('button:not(:disabled)')), first = bs[0], last = bs[bs.length-1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } } });
-    draw(); d.querySelector('[data-snow-close]').focus({ preventScroll: true });
+    draw(); timer = setInterval(tick, 200); d.querySelector('[data-snow-close]').focus({ preventScroll: true });
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-helena-story]')) story(); else if (e.target.closest('[data-helena-snow]')) snow(); });
-  return { story: story, snow: snow, inviteHTML: inviteHTML, prompt: prompt };
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-helena-story]')) story();
+    else if (e.target.closest('[data-helena-snow-panel]')) { var modal = document.getElementById('xmas-highland'); if (modal) modal.querySelector('[data-highland-close]').click(); HSACC.goChristmas('snow'); }
+    else if (e.target.closest('[data-helena-snow]')) snow();
+    else if (e.target.closest('[data-snow-highland]')) HSACC.goHighland();
+    else { var b = e.target.closest('[data-snow-buy]'); if (!b || b.disabled) return; var n = Number(b.closest('.snow-exchange').querySelector('input').value); b.disabled = true;
+      HSACC.highlandTx({ a: 'snowBuy', n: n }, function (r) { refreshPanel(); HSACC.toast('获得雪精怪的精元 ×' + r.n); }, function (err) { b.disabled = false; HSACC.toast(err); });
+    }
+  });
+  return { story: story, snow: snow, panel: panel, inviteHTML: inviteHTML, prompt: prompt };
 })();

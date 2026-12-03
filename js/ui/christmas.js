@@ -53,7 +53,7 @@ var HSCHRISTMAS = (function () {
   function icon(k) { return HSUI.itemIcon(k); }
   function wallet(a) { var i = a.items || {}; return '<div class="xmas-wallet">' + [['xmasBell','圣诞铃铛'],['xmasCandy','拐杖糖']].map(function (x) { return '<span>' + icon(x[0]) + x[1] + ' <b>' + (i[x[0]] || 0) + '</b><button type="button" class="xmas-source-arrow" data-xmas-source="' + x[0] + '" aria-label="查看' + x[1] + '获取方式">›</button></span>'; }).join('') + '</div>'; }
   function reward(bell, candy) { return '<span class="xmas-rewards">' + icon('xmasBell') + '×' + bell + '　' + icon('xmasCandy') + '×' + candy + '</span>'; }
-  function title(panel) { return panel === 'gifts' ? 'Vanber的圣诞礼物' : panel === 'shop' ? 'Threego的苏格兰杂货铺' : '圣诞'; }
+  function title(panel) { return panel === 'gifts' ? 'Vanber的圣诞礼物' : panel === 'shop' ? 'Threego的苏格兰杂货铺' : panel === 'snow' ? '来堆雪人吧！' : '圣诞'; }
   function npc(panel) {
     var who = panel === 'gifts' ? 'Vanber' : panel === 'shop' ? 'Threego' : 'bttp', key = panel === 'gifts' ? 'vanber_christmas' : panel === 'shop' ? 'threego_christmas' : 'bttp_christmas';
     return '<aside class="xmas-npc-side"><button type="button" class="xmas-npc-portrait" data-xmas-talk="' + panel + '" aria-label="与' + who + '交谈"><img src="' + CHARS[key] + '" alt="' + who + '圣诞立绘"><b>' + who + '</b><small>点击交谈</small></button><button type="button" class="btn ghost xmas-npc-place" ' + (panel === 'knight' ? 'data-xmas-wonder-location' : 'data-xmas-scene="' + (panel === 'gifts' ? 1 : 2) + '"') + '>' + (panel === 'gifts' ? '前往秘密小屋' : panel === 'shop' ? '前往杂货铺' : '前往圣诞仙境') + '</button></aside>';
@@ -74,11 +74,13 @@ var HSCHRISTMAS = (function () {
         ['shop', 'Threego的苏格兰杂货铺', '用圣诞铃铛与拐杖糖兑换道具', CHARS.threego_christmas],
         ['knight', '讨伐鲁普雷希特骑士', '挑战召唤精灵，赢取拐杖糖', CHARS.bttp_christmas],
         ['highland', '高地之王', '挑战莫格伦，用高地的认可兑换格伦精元', SPRITES.glen],
+        ['snow', '来堆雪人吧！', '三轮限时拼图，收集雪晶石迎接新伙伴', SPRITES.cooper],
         ['rank', '竞技排位S2新赛季', '胜利20拐杖糖，失败或平局10拐杖糖', null]
       ];
-      el.innerHTML = header + wallet(a) + '<section class="xmas-cards">' + cards.map(function (c) { var allowed = c[0] === 'highland' ? HIGHLAND.open(a) : c[0] === 'rank' ? HSACC.arenaOpen() : open && (c[0] === 'helena' || (c[0] === 'knight' ? CHRISTMAS.wonderOpen(a) : CHRISTMAS.sceneOpen(a, c[0] === 'gifts' ? 1 : 2))); return '<button type="button" class="xmas-card" ' + (c[0] === 'helena' ? 'data-helena' : c[0] === 'highland' ? 'data-xmas-highland' : c[0] === 'knight' ? 'data-xmas-raid' : c[0] === 'rank' ? 'data-xmas-rank' : 'data-xmas-open="' + c[0] + '"') + (allowed ? '' : ' disabled') + '>' + (c[0] === 'gifts' && CHRISTMAS.claimable(a,Date.now()) ? '<i class="red-dot" aria-label="圣诞任务奖励可领取"></i>' : '') + '<span class="tape l"></span>' + (c[0] === 'rank' ? '<span class="xmas-rank-icon">' + icon('s2MonTicket') + '</span>' : '<img src="' + c[3] + '" alt="">') + '<span><b>' + c[1] + '</b><small>' + c[2] + '</small><em>' + (allowed ? '前往 ›' : c[0] === 'rank' ? '完成孝感大厅支线后解锁' : c[0] === 'highland' ? '击败bttp后点击任意伙伴，听完四人对话' : !open ? '完成地球主线后解锁' : c[0] === 'knight' ? '先接通杂货铺角落的管道' : c[0] === 'gifts' ? '先带上巴洛，敲开城堡大门' : '先完成Vanber的一项任务') + '</em></span></button>'; }).join('') + '</section><p class="xmas-coming hint">更多圣诞活动待补充</p>';
+      el.innerHTML = header + wallet(a) + '<section class="xmas-cards">' + cards.map(function (c) { var allowed = c[0] === 'snow' ? HIGHLAND.snowOpen(a) : c[0] === 'highland' ? HIGHLAND.open(a) : c[0] === 'rank' ? HSACC.arenaOpen() : open && (c[0] === 'helena' || (c[0] === 'knight' ? CHRISTMAS.wonderOpen(a) : CHRISTMAS.sceneOpen(a, c[0] === 'gifts' ? 1 : 2))); return '<button type="button" class="xmas-card" ' + (c[0] === 'helena' ? 'data-helena' : c[0] === 'highland' ? 'data-xmas-highland' : c[0] === 'knight' ? 'data-xmas-raid' : c[0] === 'rank' ? 'data-xmas-rank' : 'data-xmas-open="' + c[0] + '"') + (allowed ? '' : ' disabled') + '>' + (c[0] === 'gifts' && CHRISTMAS.claimable(a,Date.now()) ? '<i class="red-dot" aria-label="圣诞任务奖励可领取"></i>' : '') + '<span class="tape l"></span>' + (c[0] === 'rank' ? '<span class="xmas-rank-icon">' + icon('s2MonTicket') + '</span>' : '<img src="' + c[3] + '" alt="">') + '<span><b>' + c[1] + '</b><small>' + c[2] + '</small><em>' + (allowed ? '前往 ›' : c[0] === 'snow' ? '完成高地之王5000伤害的命运线索续章' : c[0] === 'rank' ? '完成孝感大厅支线后解锁' : c[0] === 'highland' ? '击败bttp后点击任意伙伴，听完四人对话' : !open ? '完成地球主线后解锁' : c[0] === 'knight' ? '先接通杂货铺角落的管道' : c[0] === 'gifts' ? '先带上巴洛，敲开城堡大门' : '先完成Vanber的一项任务') + '</em></span></button>'; }).join('') + '</section><p class="xmas-coming hint">更多圣诞活动待补充</p>';
       return;
     }
+    if (panel === 'snow') { HSHELENA.panel(el, a, header); return; }
     if (panel === 'gifts') {
       var r = CHRISTMAS.read(a, Date.now()), all = CHRISTMAS.TASKS.every(function (t) { return (r.progress[t.id] || 0) >= t.n; });
       el.innerHTML = header + wallet(a) + '<div class="xmas-npc-layout">' + npc(panel) + '<section class="xmas-play"><div class="xmas-scroll xmas-task-list">' + CHRISTMAS.TASKS.map(function (t) {
@@ -236,6 +238,7 @@ var HSCHRISTMAS = (function () {
       { to:'all', title:'全部完成大礼包', text:'完成全部圣诞任务后，额外领取' + title + ' ×' + (bell ? CHRISTMAS.ALL.bell : CHRISTMAS.ALL.candy) }
     ];
     if (!bell) {
+      rows.push({ to:'snow', title:'来堆雪人吧！', text:'每日前三局的成功轮次可获得拐杖糖，还能收集雪晶石' });
       rows.push({ to:'highland', title:'格伦高地 · 高地之王', text:'每天可完成5次试炼，按伤害获得拐杖糖、高地的认可与经验' });
       rows.push({ to:'knight', title:'讨伐鲁普雷希特骑士', text:'击败50、60、70级召唤精灵，分别获得5、8、12个拐杖糖，可重复挑战' });
       if (CHRISTMAS.RANK_EVENT.enabled) rows.push({ to:'rank', title:'竞技排位S2新赛季', text:'活动期间胜利获得20个，失败或平局获得10个，认输不发放' });
@@ -245,6 +248,7 @@ var HSCHRISTMAS = (function () {
     function close(){d.remove();document.removeEventListener('keydown',key);if(prev&&prev.isConnected)prev.focus({preventScroll:true});}
     function key(e){if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){var list=Array.from(d.querySelectorAll('button')),first=list[0],last=list[list.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}
     d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-source-close]')){close();return;}var b=e.target.closest('[data-source-go]');if(!b)return;var row=rows[+b.dataset.sourceGo];if(!row)return;close();var knight=document.getElementById('xmas-knight');if(knight)knight.remove();
+      if(row.to==='snow'){HSACC.goChristmas('snow');return;}
       if(row.to==='highland'){if(HIGHLAND.open(a))HSHIGHLAND.open();else{HSACC.goWonderland();HSACC.toast('先击败一次bttp，再点击任意一位伙伴听完四人对话');}return;}
       if(row.to==='rank'){if(!HSACC.goRank())HSACC.openQuests('side');return;}
       if(!PVE.helenaOpen(a)){HSACC.openQuests('main');return;}
