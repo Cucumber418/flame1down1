@@ -44,3 +44,9 @@
   .snow-activity-art > img { grid-row: 1/3; height: 108px; width: 108px; }
   .snow-activity-art > b { align-self: end; font-size: 21px; }.snow-activity-art > .btn { align-self: start; font-size: 12px; }
 }
+/* 活动入口与其他圣诞玩法一致，在当前页面上打开面板。 */
+.soc-dlg > .snow-activity-box { width:min(880px,100%); height:min(660px,var(--dialog-height,90dvh)); min-height:0; display:flex;flex-direction:column;gap:12px;overflow:hidden; }
+.snow-activity-box > .page-head { display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;margin:0; }.snow-activity-box .sec { margin:0;font-size:28px; }
+.snow-activity-box .snow-activity-layout { flex:1 1 0;min-height:0; }
+@media(max-width:600px) and (min-height:521px) { .soc-dlg > .snow-activity-box { padding:12px;gap:8px; }.snow-activity-box .sec{font-size:25px;} }
+@media(max-height:520px) { .soc-dlg > .snow-activity-box { padding:10px;gap:6px; }.snow-activity-box .sec{font-size:22px;}.snow-activity-box .xmas-wallet{font-size:11px;gap:6px;} }

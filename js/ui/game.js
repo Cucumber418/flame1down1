@@ -1938,6 +1938,7 @@
   function goChristmas(panel) {
     if (!PVE.helenaOpen(acc)) { toast('完成地球主线后开放圣诞活动'); return; }
     if ((panel === 'gifts' && !CHRISTMAS.sceneOpen(acc, 1)) || (panel === 'shop' && !CHRISTMAS.sceneOpen(acc, 2))) { toast(panel === 'gifts' ? '先带上巴洛，去城堡大门敲门' : '先完成Vanber的一项任务'); return; }
+    if (panel === 'snow') { HSHELENA.openPanel(); return; }
     ui.xmasPanel = panel || 'home';
     if (panel === 'gifts') {
       var L = LOADER.show('正在载入Vanber的圣诞礼物～', {delay:120}); L.to(.7);
@@ -9270,6 +9271,22 @@
     socialTaskName: function (kind, id) { var t = kind === 'story' ? SITES[id] : kind === 'quest' ? WQ.find(function (q) { return q.id === id; }) : QST.DAILY[id]; return t ? t.chapter || t.t || t.name || t.n || id : '任务'; },
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena'); if (window.HSARENA) HSARENA.open('rank'); else $('mode-rank').click(); return true; },
+    activity: function () {
+      if (document.hidden) return { kind:'away' };
+      if ($('helena-snow')) return { kind:'snow' };
+      if ($('xmas-snow-activity')) return { kind:'snowPanel' };
+      if ($('xmas-highland')) return { kind:'highland' };
+      if ($('xmas-knight')) return { kind:'knight' };
+      if ($('wiki-dlg')) return { kind:'wiki' };
+      if ($('xmas-story') || page==='explore' && ex.view==='vn') return { kind:'story' };
+      if (page === 'arena') return { kind:'arena',id:window.HSARENA && HSARENA.current() || 'home' };
+      if (page === 'explore') {
+        if (['home','farm','summon','nursery','forge','spa','tower'].indexOf(ex.view)>=0) return { kind:ex.view };
+        if (ex.view === 'boss' || ex.view === 'weekly') return { kind:'boss',id:ex.bossK || ex.boss };
+        if (ex.view === 'field') return { kind:'field',id:ex.region };
+      }
+      return { kind:'page',id:page };
+    },
     acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
     farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },

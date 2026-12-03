@@ -60,6 +60,7 @@
 var crypto = require('crypto');
 var A = require('./accounts');
 var CONTENT = require('../js/engine/content');
+var activityPresence = require('./presence-activity');
 var pvp = require('./pvp');   // 联网对战的服务器裁判（2026-10-24）
 
 var CH_SECONDS = 30;          // 宣战弹窗等待回应的时间
@@ -177,7 +178,7 @@ function lastOnlineAt(u, acc) {
 function summary(u, me) {
   var p = parseSave(u), acc = p.acc, on = isOnline(u.name);
   var cw = on && castOf(u.name);
-  var o = { user: u.name, online: on, busy: on && isBusy(u.name), battle: on ? battleOf(u.name) : null, watchOpen: !!(cw && cw.cast.open), friend: A.areFriends(me, u),
+  var o = { user: u.name, online: on, busy: on && isBusy(u.name), activity: on ? activityOf(u.name) : null, battle: on ? battleOf(u.name) : null, watchOpen: !!(cw && cw.cast.open), friend: A.areFriends(me, u),
     fan: false, me: !!(me && me.name === u.name), lastSeen: lastOnlineAt(u, acc) };
   if (!acc || !acc.introDone) { o.noChar = true; return o; }
   o.name = str(acc.name, 20); o.title = str(acc.title, 20) || null; o.avatar = avatarOf(acc); o.gender = acc.gender === 'f' ? 'f' : 'm';   // 主角形象（名片上显示）
@@ -215,12 +216,16 @@ var lastSeen = {};
 var allSockets = [];
 function isOnline(name) { return !!(online[name] && online[name].length); }
 function isBusy(name) { return (online[name] || []).some(function (w) { return !!w.match || !!w.cast; }); }
+function activityOf(name) {
+  var list = (online[name] || []).filter(function (w) { return w.activity && Date.now()-w.activity.at < activityPresence.age; }).sort(function (a,b) { return (a.activity.label==='暂离')-(b.activity.label==='暂离') || b.activity.at-a.activity.at; });
+  return list.length ? list[0].activity.label : null;
+}
 function castOf(name) { return (online[name] || []).filter(function (w) { return !!w.cast; })[0] || null; }
 function battleOf(name) { var c = castOf(name); return c ? c.cast.head.label : isBusy(name) ? '切磋' : null; }
 function out(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function toUser(name, obj) { (online[name] || []).forEach(function (w) { out(w, obj); }); }
 function presence(name) {
-  var c = castOf(name), msg = { type: 'presence', user: name, online: isOnline(name), busy: isBusy(name), battle: battleOf(name), watchOpen: !!(c && c.cast.open) };
+  var c = castOf(name), msg = { type: 'presence', user: name, online: isOnline(name), busy: isBusy(name), activity: activityOf(name), battle: battleOf(name), watchOpen: !!(c && c.cast.open) };
   allSockets.forEach(function (w) { if (w.user) out(w, msg); });
 }
 
@@ -587,6 +592,14 @@ function canWatch(ws, name) {
 
 function onMessage(ws, msg) {
   switch (msg.type) {
+    case 'activity': {
+      if (!ws.user) return true;
+      var label = activityPresence.label(msg.activity), now = Date.now(), old = ws.activity;
+      if (old && now-old.at < 500) return true;
+      ws.activity = label ? { label:label,at:now } : null;
+      if ((old && old.label || null) !== label) presence(ws.user);
+      return true;
+    }
     case 'auth': {
       var who = A.whoToken(msg.token);
       if (!who) { out(ws, { type: 'auth-fail' }); return true; }
@@ -818,7 +831,8 @@ function onClose(ws) {
   if (ws.cast) castEnd(ws, '转播中断', '对方离开了游戏');
   if (ws.user && online[ws.user]) {
     online[ws.user] = online[ws.user].filter(function (w) { return w !== ws; });
-    if (!online[ws.user].length) { delete online[ws.user]; lastSeen[ws.user] = Date.now(); A.touchOnline(ws.user, true); presence(ws.user); }
+    if (!online[ws.user].length) { delete online[ws.user]; lastSeen[ws.user] = Date.now(); A.touchOnline(ws.user, true); }
+    presence(ws.user);
   }
 }
 

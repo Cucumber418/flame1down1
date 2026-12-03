@@ -39,9 +39,8 @@
   function rankLabel(r, stars, dv) { return rankName(r, dv) + (r === RANKS.length - 1 && stars != null ? ' ' + stars + ' 星' : ''); }
   function rankChip(r, stars, dv) { return r > 0 && typeof RANK_COLOR !== 'undefined' ? '<span class="chip rk" style="--rc:' + RANK_COLOR[r] + '">' + rankLabel(r, stars, dv) + '</span>' : ''; }
   function statusOf(p) {
-    if (p.me) return '<span class="dot on"></span>在线（我）';
     if (p.busy) return '<span class="dot busy"></span>对战中' + (p.battle ? ' · ' + esc(p.battle) : '');
-    if (p.online) return '<span class="dot on"></span>在线';
+    if (p.online) return '<span class="dot on"></span>' + (p.activity ? (p.activity==='暂离'?'':'正在') + esc(p.activity) : '在线') + (p.me ? '（我）' : '');
     return '<span class="dot"></span>离线';   // 2026-10-26：不再显示上次在线时间
   }
   function monThumb(m) {
@@ -541,6 +540,15 @@
     st.ws.send(JSON.stringify(obj, function (k, v) { return k.slice(0, 2) === 'hq' ? undefined : v; }));
     return true;
   }
+  var lastActivity = '', activityAt = 0;
+  function reportActivity(force) {
+    if (!st.wsOk || !A.activity) return;
+    var a = A.activity(), key = JSON.stringify(a), now = Date.now();
+    if (!force && key === lastActivity && now-activityAt < 20000) return;
+    if (send({ type:'activity',activity:a })) { lastActivity=key;activityAt=now; }
+  }
+  setInterval(function () { reportActivity(false); },1000);
+  document.addEventListener('visibilitychange',function () { reportActivity(true); });
   function connect() {
     if (!online) return;
     var ws;
@@ -564,7 +572,7 @@
   function onMsg(m) {
     switch (m.type) {
       case 'global-announcement': if (window.HSBROADCAST) HSBROADCAST.push(m.event); break;
-      case 'authed': st.wsOk = true; st.retry = 0; load(); render(); renderBrawl(); if (HB.castResync) HB.castResync(); dmLoadList(true); if (!hb.peeked) { hb.peeked = true; hbPeek(); farmPeek(); } break;
+      case 'authed': st.wsOk = true; st.retry = 0; reportActivity(true); load(); render(); renderBrawl(); if (HB.castResync) HB.castResync(); dmLoadList(true); if (!hb.peeked) { hb.peeked = true; hbPeek(); farmPeek(); } break;
       case 'cast-viewers': if (HB.castViewers) HB.castViewers(m.n, m.names); break;
       case 'cast-invited': if (HB.castInvited) HB.castInvited(m.ok, m.ok ? '已向 ' + m.n + ' 位在线船员发出观战邀请，现在所有人都可以观战这场对战' : m.msg); break;
       case 'cast-note': if (HB.castNote) HB.castNote(m.msg); break;
@@ -579,7 +587,7 @@
       case 'brawl-end': brawlEnd(m); break;
       case 'auth-fail': st.wsOk = false; break;
       case 'presence':
-        (st.players || []).forEach(function (p) { if (p.user === m.user) { p.online = m.online; p.busy = m.busy; p.battle = m.battle || null; p.watchOpen = !!m.watchOpen; if (!m.online) p.lastSeen = Date.now(); } });
+        (st.players || []).forEach(function (p) { if (p.user === m.user) { p.online = m.online; p.busy = m.busy; p.battle = m.battle || null; p.activity = m.activity || null; p.watchOpen = !!m.watchOpen; if (!m.online) p.lastSeen = Date.now(); } });
         if (st.players && m.online && !(st.players || []).some(function (p) { return p.user === m.user; })) load();   // 列表里没有的（新玩家；没建角色的不在列表里）
         if (st.tab !== 'mine') render();
         renderBrawl();

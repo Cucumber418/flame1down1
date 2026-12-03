@@ -8,6 +8,13 @@
   builder.prepend(home); home.appendChild(bar); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '选择作战模式');
   var contest = document.createElement('button'); contest.type = 'button'; contest.id = 'mode-contest'; contest.className = 'mode';
   contest.innerHTML = '<b>争霸赛</b><span>报名、抽签、赛程与积分榜</span>'; bar.appendChild(contest);
+  var entrances = [
+    { id:'sandbox',title:'沙盒调试',tag:'自由配置',desc:'自由配队与木桩训练，试试新的战术。',art:SPRITES.odo,accent:'#438196' },
+    { id:'rank',title:'竞技排位',tag:'S2赛季',desc:'选择五人阵容，向更高段位进发。',art:SPRITES.cooper,accent:'#b17b2c' },
+    { id:'brawl',title:'精灵大乱斗',tag:'在线匹配',desc:'双方各派三只，随机分队展开对战。',art:SPRITES.bali,accent:'#95669b' },
+    { id:'contest',title:'争霸赛',tag:'赛程与报名',desc:'查看赛事安排，与船员争夺荣誉。',art:SPRITES.clementi,accent:'#ae5140' }
+  ];
+  entrances.forEach(function(c){var b=$('mode-'+c.id);b.style.setProperty('--mode-accent',c.accent);b.innerHTML='<span class="arena-mode-art" aria-hidden="true"><img src="'+c.art+'" alt=""></span><span class="arena-mode-copy"><small class="arena-mode-tag">'+c.tag+'</small><b>'+c.title+'</b><span class="arena-mode-description"'+(c.id==='brawl'?' id="brawl-sub"':'')+'>'+c.desc+'</span><span class="arena-mode-enter">进入 <i aria-hidden="true">↗</i></span></span>';});
   var work = document.createElement('section'); work.id = 'arena-work'; work.hidden = true;
   work.innerHTML = '<header class="arena-mode-head"><button type="button" class="btn ghost" data-arena-home>‹ 竞技大厅</button><h2 id="arena-mode-title"></h2></header><div id="arena-scroll"></div>';
   var content = work.querySelector('#arena-scroll');
@@ -47,12 +54,28 @@
   function modal(title, html, onClose, kind) {
     if (active) active.close();
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'arena-details';
-    d.innerHTML = '<section class="soc-box arena-details' + (kind==='choose'||kind==='skills'?' arena-editor':'') + '" role="dialog" aria-modal="true" aria-labelledby="arena-details-title"><header><h2 id="arena-details-title">' + title + '</h2><button type="button" class="btn ghost" data-arena-close aria-label="关闭面板">×</button></header><div class="arena-details-body">' + html + '</div></section>';
+    d.innerHTML = '<section class="soc-box arena-details' + (kind==='choose'||kind==='skills'?' arena-editor':kind==='stats'?' arena-weekly-stats':'') + '" role="dialog" aria-modal="true" aria-labelledby="arena-details-title"><header><h2 id="arena-details-title">' + title + '</h2><button type="button" class="btn ghost" data-arena-close aria-label="关闭面板">×</button></header><div class="arena-details-body">' + html + '</div></section>';
     var prev = document.activeElement;
     function close() { if (!d.isConnected) return; if (onClose) onClose(); d.remove(); document.removeEventListener('keydown', key); if (active && active.el === d) active = null; if (prev && prev.isConnected) prev.focus({preventScroll:true}); }
     function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { var list = Array.from(d.querySelectorAll('button,input,select,a,summary')).filter(function (n) { return !n.disabled && n.getClientRects().length; }); var first=list[0],last=list[list.length-1]; if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); } } }
     d.addEventListener('click', function (e) { if (e.target===d || e.target.closest('[data-arena-close]')) close(); });
     document.addEventListener('keydown',key); document.body.appendChild(d); active={el:d,close:close,kind:kind}; d.querySelector('[data-arena-close]').focus(); return d;
+  }
+  function weeklyStats() {
+    var d=modal('每周排位精灵榜','<div class="rank-week-tools"><div role="group" aria-label="统计周期"><button type="button" class="btn primary" data-rank-week="current">本周</button><button type="button" class="btn ghost" data-rank-week="previous">上周</button></div><button type="button" class="btn ghost" data-rank-refresh>刷新</button></div><p class="hint" data-rank-period>正在读取…</p><label class="rank-week-search">搜索精灵<input type="search" data-rank-search placeholder="输入精灵名称" aria-label="搜索榜单精灵"></label><div class="rank-week-scroll" data-rank-rows></div><p class="hint rank-week-note">北京时间每周一更新周期。按玩家出战阵容统计，同场同系计一次；平局计入总场数。记录从本功能上线开始积累。</p>',null,'stats'),scope='current',data=null,ticket=0,query='';
+    function rows() {
+      var box=d.querySelector('[data-rank-rows]');if(!data)return;
+      var list=data.rows.map(function(r,i){return Object.assign({position:i+1},r);}).filter(function(r){var s=SPMAP[r.sid];return !query||r.name.indexOf(query)>=0||s&&(s.evo||[]).some(function(e){return(e.n||'').indexOf(query)>=0;});});
+      box.innerHTML='<table class="rank-week-table"><thead><tr><th>排名</th><th>精灵</th><th>总场数</th><th>胜率</th></tr></thead><tbody>'+list.map(function(r){return '<tr><td>'+(r.games?r.position:'—')+'</td><td><span class="rank-week-mon"><img src="'+r.img+'" alt=""><b>'+esc(r.name)+'</b></span></td><td>'+r.games+'</td><td title="'+r.wins+'胜 / '+r.losses+'负 / '+r.draws+'平"><strong>'+(r.rate==null?'—':(r.rate*100).toFixed(1)+'%')+'</strong></td></tr>';}).join('')+'</tbody></table>'+(!list.length?'<p class="hint">没有找到这只精灵</p>':'');
+    }
+    function load() {
+      var t=++ticket;data=null;d.querySelector('[data-rank-rows]').innerHTML='<p class="hint" role="status">正在读取排位记录…</p>';
+      d.querySelectorAll('[data-rank-week]').forEach(function(b){b.classList.toggle('primary',b.dataset.rankWeek===scope);b.classList.toggle('ghost',b.dataset.rankWeek!==scope);b.setAttribute('aria-pressed',b.dataset.rankWeek===scope);});
+      if(!window.CLOUD||!CLOUD.user()){d.querySelector('[data-rank-period]').textContent='联网登录后可查看全服排位统计';d.querySelector('[data-rank-rows]').innerHTML='';return;}
+      CLOUD.api('GET','/api/rank-stats?week='+scope).then(function(r){if(!d.isConnected||t!==ticket)return;if(!r.ok)throw new Error(r.error||'读取失败');data=r;d.querySelector('[data-rank-period]').textContent=r.start+' — '+r.end+' · '+r.season+' · 共 '+r.games+' 场排位';rows();}).catch(function(){if(d.isConnected&&t===ticket){d.querySelector('[data-rank-period]').textContent='暂时读不到排行，请点击刷新重试';d.querySelector('[data-rank-rows]').innerHTML='';}});
+    }
+    d.addEventListener('click',function(e){var b=e.target.closest('[data-rank-week]');if(b){scope=b.dataset.rankWeek;load();}else if(e.target.closest('[data-rank-refresh]'))load();});
+    d.addEventListener('input',function(e){if(e.target.matches('[data-rank-search]')){query=e.target.value.trim();rows();}});load();
   }
   function panel(id, title) {
     var node=$(id), d=modal(title, '<div class="arena-existing-panel"></div>', function () { panels.appendChild(node); if (id==='trainset') HSBATTLE.renderMode(); }, id);
@@ -132,6 +155,7 @@
     var own=e.target.closest('[data-arena-own]');if(own){var m=HSACC.acc().mons.find(function(m){return String(m.u)===own.dataset.arenaOwn;});if(m)skills(m.sid,m);}
     if(e.target.closest('[data-arena-contest]'))modal('争霸赛 · 赛程与报名',HSACC.contestOpen()?HSACC.contestHTML():'<p class="hint">读完「降临芙罗拉」后开放争霸赛</p>');
     if(e.target.closest('[data-arena-brawl]'))panel('brawl','精灵大乱斗');
+    if(e.target.closest('[data-arena-rank-stats]'))weeklyStats();
     if(e.target.closest('[data-arena-rules]'))modal('S2 赛季规则与奖励',HSBATTLE.rankRules());
     if(e.target.closest('[data-arena-token]'))HSACC.openTokenShop();
   });

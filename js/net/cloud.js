@@ -424,7 +424,7 @@
     (function next() {
       if (L) L.set((total - list.length) / total);
       if (!list.length) { if (L) L.done(); if (st.user) { setStatus(lsGet(DIRTY) === '1' ? 'wait' : 'ok'); setTimeout(syncProfile, 1500); } return; }
-      var s = document.createElement('script'); var src = list.shift(); s.src = st.ver ? src + (src.indexOf('?') >= 0 ? '&' : '?') + 'build=' + encodeURIComponent(st.ver) : src;
+      var s = document.createElement('script'); var src = list.shift(); s.src = window.HSASSETS ? HSASSETS.url(src) : src;
       s.onload = next;
       s.onerror = function () { if (L) L.close(); alert('加载 ' + s.src + ' 失败，请刷新页面重试'); };
       document.body.appendChild(s);
@@ -451,7 +451,7 @@
       else showLogin('连不上服务器，请检查网络后刷新页面。', start);
     });
   }
-  function start() { watchStorage(); checkVersion().then(function () { watchVersion(); loadGame(); }); }
+  function start() { watchStorage(); Promise.all([checkVersion(), window.HSASSETS ? HSASSETS.init() : Promise.resolve()]).then(function () { watchVersion(); loadGame(); }); }
 
   // 等本机还没上传的进度传完（最多等 5 秒）。发起切磋前用，保证服务器拿到的是最新的配队
   function flush() {
@@ -519,6 +519,7 @@
     return api('GET', '/api/version').then(function (r) {
       if (!r || !r.v) return;
       if (!st.ver) { st.ver = r.v; st.rules = r.rules || null; } else if (r.v !== st.ver) showUpdate(false);
+      if(window.HSASSETS&&HSASSETS.refresh)return HSASSETS.refresh().then(function(changed){if(changed)showUpdate(false);});
     }).catch(function () {});
   }
   function showUpdate(force) {

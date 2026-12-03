@@ -47,7 +47,28 @@ var HSHELENA = (function () {
     el.innerHTML = header + '<div class="xmas-wallet"><span>' + HSUI.itemIcon('snowCrystal') + '雪晶石 <b>' + (I.snowCrystal || 0) + '</b></span><span>今日奖励局数 <b>' + d.used + ' / 3</b></span></div>' +
       '<div class="xmas-npc-layout snow-activity-layout"><aside class="xmas-npc-side snow-activity-art"><img src="' + SPRITES.cooper + '" alt="库珀菲尔"><b>冰雪魔术师</b><button class="btn ghost" data-snow-highland>前往格伦高地</button></aside><section class="xmas-play"><div class="xmas-scroll snow-activity-info"><article class="xmas-highland-rules"><h3>来堆雪人吧！</h3><p>观察轮廓，把六块拼图放回原位。每局三轮，限时分别为60、50、40秒；每轮都会遇见不同的精灵。</p><p>每天前三局成功可获得能量、经验与拐杖糖，各轮单独结算；此后可无限练习。失败的轮次不会发奖。</p><p>前两轮不会出现库珀一系；第三轮有30%概率出现库珀或库珀菲尔，成功堆好额外获得1个雪晶石。首次游玩的第三轮必定遇见其中一只。</p>' + (!unlocked ? '<p class="snow-lock">完成高地之王累计5000伤害的命运线索续章后开放。</p>' : '') + '</article>' + exchangeHTML(a, unlocked) + '</div><button class="btn primary snow-activity-start" data-helena-snow' + (!unlocked ? ' disabled' : '') + '>' + (run && run.v === 2 && run.round < 3 && run.day === ACC.dayStr(Date.now()) ? '继续这局堆雪人' : d.used >= 3 ? '开始练习' : '开始堆雪人') + '</button></section></div>';
   }
-  function refreshPanel() { HSACC.renderRes(); var el = document.getElementById('pg-christmas'); if (el && !el.hidden) HSACC.goChristmas('snow'); }
+  function openPanel() {
+    if (HSACC.inBattle()) return;
+    var old = document.getElementById('xmas-snow-activity'); if (old) return;
+    var prev = document.activeElement, d = document.createElement('div'); d.id='xmas-snow-activity';d.className='soc-dlg';
+    d.innerHTML='<section class="soc-box xmas-knight-box snow-activity-box" role="dialog" aria-modal="true" aria-labelledby="snow-activity-title"></section>';document.body.appendChild(d);
+    function close() { if (document.getElementById('helena-snow')) return; d.remove();document.removeEventListener('keydown',key);if(prev&&prev.isConnected)prev.focus({preventScroll:true}); }
+    function key(e) {
+      if(!d.isConnected){document.removeEventListener('keydown',key);return;}
+      if (document.getElementById('helena-snow')) return;
+      if(e.key==='Escape'){e.preventDefault();close();}
+      if(e.key==='Tab'){var bs=Array.from(d.querySelectorAll('button,input')).filter(function(b){return !b.disabled&&b.getClientRects().length;}),first=bs[0],last=bs[bs.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+    }
+    d.addEventListener('click',function(e){if(e.target===d||e.target.closest('[data-snow-activity-close]'))close();});document.addEventListener('keydown',key);
+    refreshPanel(); HSCHRISTMAS.gate(d,'正在载入堆雪人活动～',function(){var b=d.querySelector('[data-snow-activity-close]');if(b)b.focus({preventScroll:true});});
+  }
+  function refreshPanel() {
+    HSACC.renderRes(); var d=document.getElementById('xmas-snow-activity');if(!d)return;
+    var scroll=d.querySelector('.snow-activity-info'), top=scroll?scroll.scrollTop:0;
+    panel(d.querySelector('.snow-activity-box'),HSACC.acc(),'<header class="page-head"><h2 class="sec" id="snow-activity-title">来堆雪人吧！</h2><button type="button" class="btn ghost" data-snow-activity-close aria-label="关闭堆雪人活动">×</button></header>');
+    d.querySelector('.snow-activity-info').scrollTop=top;
+  }
+
   function tileSVG(target, k) {
     return '<svg viewBox="' + ((k % 2) * 150) + ' ' + (Math.floor(k / 2) * 100) + ' 150 100" aria-hidden="true"><image href="' + esc(target.img) + '" width="300" height="300" preserveAspectRatio="xMidYMid meet"/></svg>';
   }
@@ -65,7 +86,7 @@ var HSHELENA = (function () {
     var d = document.createElement('div'); d.id = 'helena-snow'; d.className = 'soc-dlg'; document.body.appendChild(d);
     function step() { return run.rounds[run.round]; }
     function cleanDrag() { if (ghost) ghost.remove(); ghost = null; drag = null; }
-    function close() { if (busy) return; clearInterval(timer); cleanDrag(); d.remove(); refreshPanel(); if (prev && prev.isConnected) prev.focus({ preventScroll: true }); }
+    function close() { if (busy) return; clearInterval(timer); document.removeEventListener('keydown',key); cleanDrag(); d.remove(); refreshPanel(); if (prev && prev.isConnected) prev.focus({ preventScroll: true }); }
     function tx(args, ok) {
       busy = true; autoPaused = false; cleanDrag(); draw();
       HSACC.highlandTx(args, function (r) { if (!d.isConnected) return; busy = false; offset = r.now - Date.now(); run = r.run; HSACC.renderRes(); ok(r); }, function (err) { if (!d.isConnected) return; busy = false; autoPaused = true; status = err; draw(); });
@@ -89,7 +110,8 @@ var HSHELENA = (function () {
       tick();
     }
     function tick() {
-      if (!d.isConnected || busy || showingResult || !step() || step().started == null) return;
+      if(!d.isConnected){clearInterval(timer);document.removeEventListener('keydown',key);cleanDrag();return;}
+      if (busy || showingResult || !step() || step().started == null) return;
       var left = Math.max(0, Math.ceil((step().deadline - Date.now() - offset) / 1000)), el = d.querySelector('[data-snow-clock]');
       if (el) { el.textContent = left + ' 秒'; el.classList.toggle('urgent', left <= 10); }
       if (!left && !autoPaused) submit();
@@ -116,17 +138,18 @@ var HSHELENA = (function () {
     d.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== drag.id) return; if (!ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { ghost = document.createElement('div'); ghost.className = 'snow-drag'; ghost.innerHTML = tileSVG(step().target, step().order[drag.i]); document.body.appendChild(ghost); } if (ghost) { e.preventDefault(); ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; } });
     d.addEventListener('pointerup', function (e) { if (!drag || e.pointerId !== drag.id) return; var i = drag.i, moved = !!ghost, hit = document.elementFromPoint(e.clientX, e.clientY), slot = hit && hit.closest('[data-snow-slot]'); cleanDrag(); if (moved) { e.preventDefault(); if (slot) place(i, +slot.dataset.snowSlot); } });
     d.addEventListener('pointercancel', cleanDrag);
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { var bs = Array.from(d.querySelectorAll('button:not(:disabled)')), first = bs[0], last = bs[bs.length-1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } } });
+    function key(e) { if(!d.isConnected){document.removeEventListener('keydown',key);return;} if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } if (e.key === 'Tab') { var bs = Array.from(d.querySelectorAll('button:not(:disabled)')), first = bs[0], last = bs[bs.length-1]; if(!first)return; if(!d.contains(document.activeElement)){e.preventDefault();first.focus();}else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } } }
+    document.addEventListener('keydown',key);
     draw(); timer = setInterval(tick, 200); d.querySelector('[data-snow-close]').focus({ preventScroll: true });
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-helena-story]')) story();
     else if (e.target.closest('[data-helena-snow-panel]')) { var modal = document.getElementById('xmas-highland'); if (modal) modal.querySelector('[data-highland-close]').click(); HSACC.goChristmas('snow'); }
     else if (e.target.closest('[data-helena-snow]')) snow();
-    else if (e.target.closest('[data-snow-highland]')) HSACC.goHighland();
+    else if (e.target.closest('[data-snow-highland]')) {var activity=document.getElementById('xmas-snow-activity');if(activity)activity.querySelector('[data-snow-activity-close]').click();HSACC.goHighland();}
     else { var b = e.target.closest('[data-snow-buy]'); if (!b || b.disabled) return; var n = Number(b.closest('.snow-exchange').querySelector('input').value); b.disabled = true;
       HSACC.highlandTx({ a: 'snowBuy', id: b.dataset.snowBuy || 'essence', n: n }, function (r) { refreshPanel(); HSACC.toast('获得' + HSACC.itemName(r.k) + ' ×' + r.n); }, function (err) { b.disabled = false; HSACC.toast(err); });
     }
   });
-  return { story: story, snow: snow, panel: panel, inviteHTML: inviteHTML, prompt: prompt };
+  return { story: story, snow: snow, openPanel: openPanel, panel: panel, inviteHTML: inviteHTML, prompt: prompt };
 })();

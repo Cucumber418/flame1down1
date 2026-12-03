@@ -19,6 +19,7 @@ var path = require('path');
 var WebSocket = require('ws');
 var accounts = require('./accounts');
 var social = require('./social');
+var assets = require('./assets');
 require('./board');   // 讨论区（公开留言板）
 require('./bossboard');
 require('./highland');
@@ -90,13 +91,15 @@ function streamFile(req, res, file, urlPath, extra) {
   fs.stat(file, function (err, st) {
     if (err || !st.isFile()) return send(res, 404, 'text/plain; charset=utf-8', '找不到：' + urlPath);
     var ext = path.extname(file).toLowerCase();
-    var etag = '"' + st.size.toString(16) + '-' + st.mtime.getTime().toString(16) + '"';
+    var hash = file.indexOf(ROOT + path.sep) === 0 ? assets.digest(file, st) : null;
+    var etag = '"' + (hash || st.size.toString(16) + '-' + st.mtime.getTime().toString(16)) + '"';
+    var versioned = hash && new URL(req.url, 'http://localhost').searchParams.get('asset') === hash;
     var headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': st.size,
       'ETag': etag,
-      // 每次都向服务器确认有没有更新：没变时只回 304，不会重新下载；换了图刷新就能看到
-      'Cache-Control': 'no-cache'
+      // 内容版本地址可长期复用；普通地址保留条件验证，更新文件立即生效。
+      'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'no-cache'
     };
     if (extra) Object.keys(extra).forEach(function (k) { headers[k] = extra[k]; });
     headers['Accept-Ranges'] = 'bytes';

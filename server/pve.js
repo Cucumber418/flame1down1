@@ -17,6 +17,7 @@
 'use strict';
 
 var A = require('./accounts');
+var rankStats = require('./rank-stats');
 function X() { return require('./tx').engine(); }
 
 var sessions = {};
@@ -32,7 +33,7 @@ function persistPve() {
   var E = X(), out = {};
   Object.keys(sessions).forEach(function (k) {
     var s = sessions[k]; if (!s || (s.done && Date.now() - s.t > DONE_AGE)) return;
-    out[k] = { kind: s.kind, S: JSON.parse(E.battleJSON(s.S, s.S)), ctx: s.ctx, items0: s.items0, used: s.used, t: s.t, seq: s.seq, last: s.last, opt: s.opt || null, ui: s.ui || null, bid: s.bid, done: s.done, legacy: s.legacy, team: s.team, f: s.f, F: s.F };
+    out[k] = { kind: s.kind, S: JSON.parse(E.battleJSON(s.S, s.S)), ctx: s.ctx, items0: s.items0, used: s.used, t: s.t, seq: s.seq, last: s.last, opt: s.opt || null, ui: s.ui || null, bid: s.bid, statsTeam: s.statsTeam, done: s.done, legacy: s.legacy, team: s.team, f: s.f, F: s.F };
   });
   try { fs.writeFileSync(PVE_FILE + '.tmp', JSON.stringify(out)); fs.renameSync(PVE_FILE + '.tmp', PVE_FILE); }
   catch (e) { console.error('保存PVE战斗失败', e.message); }
@@ -119,6 +120,7 @@ function finish(name, sess) {
   u.save.data['hs-account-v1'] = JSON.stringify(acc);
   u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
   A.saveUser(u);
+  try { rankStats.record(sess, now); } catch (err) { console.error('排位周榜写入失败',err.message); }
   require('./battle-announcements').pve(u, sess, now);
   end.rev = u.save.rev; end.seen = seen; end.downs = downs;
   end.rewards = { items: {}, energy: Math.max(0, (acc.energy || 0) - reward0.energy), tokens: Math.max(0, (acc.tokens || 0) - reward0.tokens) };
@@ -169,7 +171,7 @@ function startMode(E, res, name, kind, u, acc, args, ui) {
   if (st.preStrike) out.pre = E.resolveTurn(S, [{ kind: 'pass' }, E.aiChoose(S)]);   // 剧情：对方偷袭，开场先出一招
   if (st.dirty || st.keys) { out.rev = saveAcc(u, acc); out.acc = u.save.data['hs-account-v1']; }
   if (st.keys) { out.keys = {}; st.keys.forEach(function (k) { out.keys[k] = u.save.data[k]; }); }   // 服务器改过的其他存档项（段位、本局阵容）
-  sessions[name] = { kind: kind, S: S, ctx: st.ctx || {}, items0: items0, used: {}, t: now, seq: 0, last: null, done: false, opt: o, ui: ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
+  sessions[name] = { kind: kind, statsTeam: st.p.map(function (m) { return m.id; }), S: S, ctx: st.ctx || {}, items0: items0, used: {}, t: now, seq: 0, last: null, done: false, opt: o, ui: ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
   out.bid = sessions[name].bid; persistPve();
   return A.reply(res, 200, JSON.parse(E.battleJSON(S, out)));
 }
