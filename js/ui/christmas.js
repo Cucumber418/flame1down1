@@ -225,7 +225,7 @@ var HSCHRISTMAS = (function () {
   }
   function sceneObjects(bg) {
     if (bg === 'hl_shop') return '<button class="xmas-secret-corner" data-xmas-pipes aria-label="查看杂货铺角落的管道"><span aria-hidden="true">✦</span><b>' + (CHRISTMAS.wonderOpen(HSACC.acc()) ? '通往圣诞仙境' : '神秘角落') + '</b></button>';
-    if (bg === 'hl_highland') return HSHELENA.prompt(bg) + '<button class="xmas-scene-npc xmas-highland-npc" data-xmas-highland style="left:60%;top:88%" aria-label="莫格伦 · 高地之王"><img src="' + SPRITES.glen + '" alt="莫格伦"><span>莫格伦 · LV50 · 世界BOSS</span></button><button class="btn xmas-wonder-return" data-highland-return>‹ 返回圣诞仙境</button>';
+    if (bg === 'hl_highland') return HSHELENA.prompt(bg) + '<button class="xmas-scene-npc xmas-highland-npc" data-xmas-highland style="left:60%;top:88%" aria-label="莫格伦 · 高地之王"><img src="' + SPRITES.glen + '" alt="莫格伦"><span>莫格伦 · LV50 · 世界BOSS</span></button>';
     if (bg !== 'hl_wonderland') return '';
     return HSHELENA.prompt(bg) + '<button class="xmas-scene-npc xmas-knight-npc" data-xmas-knight style="left:71%;top:91%" aria-label="bttp · 讨伐鲁普雷希特骑士"><img src="' + CHARS.bttp_christmas + '" alt="鲁普雷希特骑士bttp"><span>bttp · 讨伐活动</span></button><div class="xmas-scene-friends">' + (HIGHLAND.ready(HSACC.acc()) ? HSHIGHLAND.friends() : friendsHTML(false)) + '</div>' + (HIGHLAND.ready(HSACC.acc()) && !HIGHLAND.open(HSACC.acc()) ? '<p class="xmas-friend-hint">点击任意一位伙伴，与四人商议打败骑士的方法</p>' : '') + '<button type="button" class="btn xmas-highland-enter" data-highland-enter' + (HIGHLAND.open(HSACC.acc()) ? '' : ' disabled') + '>格伦高地 ›</button><button class="btn xmas-wonder-return" data-xmas-scene="2">‹ 返回杂货铺</button>';
   }

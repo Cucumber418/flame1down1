@@ -108,7 +108,6 @@ var HSHIGHLAND = (function () {
     var b = e.target.closest('[data-highland-friend]'); if (b) { friendTalk(b.dataset.highlandFriend); return; }
     if (e.target.closest('[data-xmas-highland]')) { open(); return; }
     if (e.target.closest('[data-highland-enter]')) { HSACC.goHighland(); return; }
-    if (e.target.closest('[data-highland-return]')) HSACC.goWonderland();
   });
   return { open: open, friends: friends, result: result, refresh: function () { if (refreshActive) refreshActive(); } };
 })();

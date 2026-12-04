@@ -27,11 +27,14 @@ var HSHELENA = (function () {
   }
   function inviteHTML() {
     var a = HSACC.acc();
-    if (HIGHLAND.snowOpen(a)) return '<button type="button" class="btn primary" data-helena-snow-panel>☃ 来堆雪人吧！</button>';
+    if (HIGHLAND.snowOpen(a)) return '';
     if (HIGHLAND.fateReady(a)) return '<button type="button" class="btn primary" data-helena-story>邀请高地之王同行</button>';
     return '';
   }
-  function prompt(bg) { var html = inviteHTML(); return html && (bg === 'hl_highland' || bg === 'hl_wonderland' && !HIGHLAND.snowOpen(HSACC.acc())) ? '<aside class="helena-next-hint' + (bg === 'hl_highland' ? ' on-highland' : '') + '">' + html + '</aside>' : ''; }
+  function prompt(bg) {
+    var html = bg === 'hl_highland' && HIGHLAND.snowOpen(HSACC.acc()) ? '<button type="button" class="btn primary" data-helena-snow-panel>☃ 来堆雪人吧！</button>' : inviteHTML();
+    return html && (bg === 'hl_highland' || bg === 'hl_wonderland') ? '<aside class="helena-next-hint' + (bg === 'hl_highland' ? ' on-highland' : '') + '">' + html + '</aside>' : '';
+  }
   function esc(s) { return HSUI.esc(String(s)); }
   function rewardHTML(r) {
     return [['energy','能量'],['exp','经验'],['xmasCandy','拐杖糖'],['snowCrystal','雪晶石']].filter(function (v) { return r[v[0]] > 0; }).map(function (v) { return '<span>' + HSUI.itemIcon(v[0]) + v[1] + ' <b>+' + r[v[0]] + '</b></span>'; }).join('');
