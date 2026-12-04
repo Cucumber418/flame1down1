@@ -883,19 +883,22 @@ function resolveTurn(S, acts) {
   if (rhythmStart(S, evs)) {
     checkOver(S, evs);
     if (S.over) { S.turn++; return evs; }
-    if ([0, 1].some(function (i) { var m = act(S, i); return m.fainted || (m.boss && m.boss.broken); })) acts = acts.map(function (a) { return a.kind === 'move' ? { kind: 'pass' } : a; });
   }
   [0, 1].forEach(function (i) { var em = act(S, i); if (!em.fainted && em.insFx && em.insFx.elec && RNG() < 0.2) { log(S, evs, nm(em) + '的刻印「迅疾之电」发动了', 'fxl'); changeStages(S, evs, i, { spe: 1 }); } });   // 2026-11-01
-  if (S.turn === 1 && !S.ambushed) { S.ambushed = 1; var amb = act(S, 1); if (amb.boss && amb.boss.ambush && !act(S, 0).fainted) { RV(amb, 'ambush'); log(S, evs, nm(amb) + '使用了「突然袭击」！', 'use'); E(S, evs, 'use', { side: 1, move: '突然袭击', type: typesOf(amb)[0] }); applyDamage(S, evs, 0, amb.boss.ambush, null, {}); if (act(S, 0).fainted && !S.over) { checkOver(S, evs); } } }
-  if (S.turn === 1 && !S.nebOpen) { var nb = act(S, 1); if (nb.boss && nb.boss.neb && !act(S, 0).fainted && M['强烈恒星风']) { S.nebOpen = 1; log(S, evs, nm(nb) + '一现身，就释放了恒星风暴！', 'crit'); useMove(S, evs, 1, M['强烈恒星风'], -1, true); checkOver(S, evs); if (S.over) { S.turn++; return evs; } } }   // 玫瑰星云：开局先放一次强烈恒星风
+  if (S.turn === 1 && !S.ambushed) { S.ambushed = 1; var amb = act(S, 1); if (!amb.fainted && amb.boss && !amb.boss.broken && amb.boss.ambush && !act(S, 0).fainted) { RV(amb, 'ambush'); log(S, evs, nm(amb) + '使用了「突然袭击」！', 'use'); E(S, evs, 'use', { side: 1, move: '突然袭击', type: typesOf(amb)[0] }); applyDamage(S, evs, 0, amb.boss.ambush, null, {}); if (act(S, 0).fainted && !S.over) { checkOver(S, evs); } } }
+  if (S.turn === 1 && !S.nebOpen) { var nb = act(S, 1); if (!nb.fainted && nb.boss && !nb.boss.broken && nb.boss.neb && !act(S, 0).fainted && M['强烈恒星风']) { S.nebOpen = 1; log(S, evs, nm(nb) + '一现身，就释放了恒星风暴！', 'crit'); useMove(S, evs, 1, M['强烈恒星风'], -1, true); checkOver(S, evs); if (S.over) { S.turn++; return evs; } } }   // 玫瑰星云：开局先放一次强烈恒星风
+  // 回合初已有精灵倒下时，取消已选技能；倒下方的换人留到回合结束后的替补阶段。
+  // 主动收回仍存活的精灵则照常换人，随后技能作用于刚上场的替补。
+  if ([0, 1].some(function (i) { var m = act(S, i); return m.fainted || (m.boss && m.boss.broken); })) {
+    acts = acts.map(function (a, i) {
+      var m = act(S, i);
+      if (a.kind === 'move' || a.kind === 'switch' && (m.fainted || (m.boss && m.boss.broken))) { S.turnActed[i] = true; return { kind: 'pass' }; }
+      return a;
+    });
+  }
   if (S.en) enTurnStart(S, evs, acts);
   if (acts[0].kind === 'item') { useItem(S, evs, 0, acts[0].key); S.turnActed[0] = true; if (S.over) { S.turn++; return evs; } }
   [0, 1].forEach(function (i) { if (acts[i].kind === 'switch') doSwitch(S, evs, i, acts[i].to, true, true); });
-  // 对方成功收回精灵后，本回合已锁定的技能取消；不进入出招、PP、特性或动画流程。
-  acts = acts.map(function (a, i) {
-    if (a.kind === 'move' && S.hiddenEntry && S.hiddenEntry[1 - i]) { S.turnActed[i] = true; return { kind: 'pass' }; }
-    return a;
-  });
   // BOSS「瘴毒傀儡」：占用BOSS这一回合，下场并召唤傀儡
   if (!S.pvp && acts[1].kind === 'move' && puppetRoll(S)) { summonPuppet(S, evs); acts = [acts[0], { kind: 'pass' }]; S.turnActed[1] = true; }
   var info = [0, 1].filter(function (i) { return acts[i].kind === 'move'; }).map(function (i) {

@@ -5,7 +5,7 @@ const E=require('../server/tx').engine(),P=require('../server/pvp'),copy=x=>JSON
 function battle(){const S=E.newBattle([{id:'leaf',lv:100,moves:['飞叶刀','光合作用']},{id:'glen',lv:100,moves:['扔石块']}],[{id:'inkarm',lv:100,moves:['幽冥息','黑雾潮汐']},{id:'bali',lv:100,moves:['原力光线']}]);for(const sd of S.sides)for(const m of sd.team)m.hp=m.maxhp=5000;E.RNG=()=>.5;return S;}
 const mon=(S,i=0)=>E.act(S,i),hasUse=(evs,i)=>evs.some(e=>e.t==='use'&&e.side===i),unchanged=(S,f)=>{const before=E.battleJSON(S,S);f();assert.equal(E.battleJSON(S,S),before);};
 // A voluntary switch is hidden throughout the locked turn and the next selection phase.
-let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(!hasUse(evs,0));const withdrawal=evs.find(e=>e.t==='withdraw');assert(withdrawal);assert(!withdrawal.snap.sides[1].fainted);assert.equal(withdrawal.snap.sides[1].id,'inkarm');assert(!withdrawal.snap.sides[1].concealed);assert(evs.indexOf(withdrawal)<evs.findIndex(e=>e.t==='switch'));
+let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));const withdrawal=evs.find(e=>e.t==='withdraw');assert(withdrawal);assert(!withdrawal.snap.sides[1].fainted);assert.equal(withdrawal.snap.sides[1].id,'inkarm');assert(!withdrawal.snap.sides[1].concealed);assert(evs.indexOf(withdrawal)<evs.findIndex(e=>e.t==='switch'));
 let mine,owner;unchanged(S,()=>{mine=E.battlePublic(S,{S,evs},0);owner=E.battlePublic(S,{S,evs},1);});
 assert.equal(mine.S.sides[1].active,0);assert(mine.S.sides[1].team.every(m=>m.id==='dummy'));assert.equal(owner.S.sides[1].active,1);assert.equal(owner.S.sides[1].team[1].id,'bali');
 assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'');assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].previous,null);assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
@@ -17,13 +17,27 @@ S=battle();for(let t=0;t<4;t++){evs=E.resolveTurn(S,[{kind:'move',i:1},{kind:'mo
 // AI can voluntarily recall a threatened but living monster. This must be an explicit animation event.
 S=E.newBattle([{id:'leaf',lv:100,maxhp:5000,moves:['飞叶刀']}],[{id:'gorgon',lv:100,maxhp:5000,moves:['水枪']},{id:'firemouse',lv:100,maxhp:5000,moves:['火焰车']}]);mon(S,1).hp=10;S.ai={randomP:0,noise:0,switchP:1,tactical:true};E.RNG=()=>.5;
 const choice=E.aiChoose(S);assert.equal(choice.kind,'switch');evs=E.resolveTurn(S,[{kind:'move',i:0},choice]);assert.equal(evs.find(e=>e.t==='withdraw').snap.sides[1].hp,10);assert(evs.find(e=>e.t==='withdraw').snap.sides[1].id==='gorgon');
-// A successful recall cancels every kind of selected move on the other side, symmetrically.
+// Voluntary recalls redirect the locked attack to the replacement, for either side; healing still works.
 for(const switching of [0,1])for(const selected of [0,1]){
- S=battle();const side=1-switching,m=mon(S,side);m.id='glen';m.moves=[{n:'扔石块',pp:7,max:10},{n:'光合作用',pp:7,max:10}];m.hp=3000;m.fx.prismAttacks=3;m.fx.charge=2;m.perm.moonFull=true;m.boss={swift:1};const before=copy(m),incoming=S.sides[switching].team[1],hp=incoming.hp;
+ S=battle();const side=1-switching,m=mon(S,side);m.moves=[{n:'扔石块',pp:7,max:10},{n:'光合作用',pp:7,max:10}];m.hp=3000;const old=mon(S,switching),oldHp=old.hp,incoming=S.sides[switching].team[1],hp=incoming.hp;
  const acts=[null,null];acts[switching]={kind:'switch',to:1};acts[side]={kind:'move',i:selected};evs=E.resolveTurn(S,acts);
- assert(evs.some(e=>e.t==='withdraw'&&e.side===switching));assert(!hasUse(evs,side));assert(!evs.some(e=>e.t==='text'&&e.cls==='use'));assert.equal(m.moves[selected].pp,7);assert.equal(m.hp,before.hp);assert.equal(incoming.hp,hp);assert.equal(m.fx.prismAttacks,3);assert.equal(m.fx.charge,2);assert(!(m.fx.glenHits&&m.fx.glenHits.self));assert(!(m.boss.seen&&m.boss.seen.swift));assert.equal(S.order.length,0);
- // The canceled PP is still available and the move works normally once the next turn reveals the target.
- evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(hasUse(evs,side));assert.equal(m.moves[0].pp,6);
+ assert(evs.some(e=>e.t==='withdraw'&&e.side===switching));assert(hasUse(evs,side));assert.equal(m.moves[selected].pp,6);assert.equal(old.hp,oldHp);assert(evs.findIndex(e=>e.t==='switch')<evs.findIndex(e=>e.t==='use'));
+ if(selected===0){assert(incoming.hp<hp);assert(evs.some(e=>e.t==='hit'&&e.side===switching&&e.amount>0));}else{assert(m.hp>3000);assert.equal(incoming.hp,hp);}
+ assert(S.hiddenEntry[switching]); // Taking the redirected attack does not reveal the replacement.
+}
+// Start-of-turn coda KOs cancel both selected moves, without PP/animations/passive consumption.
+// A switch selected by the creature that just fainted must wait for the replacement phase.
+for(const fallen of [0,1])for(const kind of ['move','switch'])for(const selected of [0,1]){
+ S=battle();S.pvp={mode:2};const side=1-fallen,m=mon(S,side),victim=mon(S,fallen),incoming=S.sides[fallen].team[1];m.id='clementi';m.abil={n:'终律',d:''};m.tm.rhythmLight=3;m.tm.rhythmBurn=3;m.moves=[{n:'扔石块',pp:7,max:10},{n:'光合作用',pp:7,max:10}];m.fx.prismAttacks=3;victim.hp=20;victim.boss={ambush:100,neb:1};E.RNG=()=>.1;
+ const acts=[null,null];acts[side]={kind:'move',i:selected};acts[fallen]=kind==='switch'?{kind:'switch',to:1}:{kind:'move',i:0};evs=E.resolveTurn(S,acts);
+ assert(victim.fainted);assert.equal(S.sides[fallen].active,0);assert(S.need[fallen]);assert(!hasUse(evs,0)&&!hasUse(evs,1));assert(!evs.some(e=>e.t==='switch'||e.t==='withdraw'));assert.equal(m.moves[selected].pp,7);assert.equal(m.fx.prismAttacks,3);assert.equal(incoming.hp,5000);assert.equal(S.turn,2);
+ const picks=[null,null];picks[fallen]=1;E.pvpReplace(S,picks);assert.equal(S.sides[fallen].active,1);assert(S.hiddenEntry[fallen]);assert.equal(E.battleSnapshotView(E.snap(S),side).sides[fallen].previous.hp,0);
+ E.RNG=()=>.9;evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(hasUse(evs,side));assert.equal(m.moves[0].pp,6);
+}
+// Opening ambush KOs follow the same cancellation rule, even when the victim selected a switch.
+for(const kind of ['move','switch']){
+ S=battle();S.pvp={mode:2};mon(S).hp=1;mon(S,1).boss={ambush:100};const pp=mon(S).moves[0].pp,foePP=mon(S,1).moves[0].pp;
+ evs=E.resolveTurn(S,[kind==='move'?{kind:'move',i:0}:{kind:'switch',to:1},{kind:'move',i:0}]);assert(mon(S).fainted);assert.equal(S.sides[0].active,0);assert(S.need[0]);assert.equal(mon(S).moves[0].pp,pp);assert.equal(mon(S,1).moves[0].pp,foePP);assert(!evs.some(e=>e.t==='switch'));assert(evs.filter(e=>e.t==='use').every(e=>e.move==='突然袭击'));
 }
 // Invalid/current/fainted replacement choices do not cancel the opponent's selected move.
 for(const to of [0,-1,99,1]){
