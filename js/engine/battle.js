@@ -890,7 +890,7 @@ function resolveTurn(S, acts) {
   if (S.turn === 1 && !S.nebOpen) { var nb = act(S, 1); if (nb.boss && nb.boss.neb && !act(S, 0).fainted && M['强烈恒星风']) { S.nebOpen = 1; log(S, evs, nm(nb) + '一现身，就释放了恒星风暴！', 'crit'); useMove(S, evs, 1, M['强烈恒星风'], -1, true); checkOver(S, evs); if (S.over) { S.turn++; return evs; } } }   // 玫瑰星云：开局先放一次强烈恒星风
   if (S.en) enTurnStart(S, evs, acts);
   if (acts[0].kind === 'item') { useItem(S, evs, 0, acts[0].key); S.turnActed[0] = true; if (S.over) { S.turn++; return evs; } }
-  [0, 1].forEach(function (i) { if (acts[i].kind === 'switch') doSwitch(S, evs, i, acts[i].to, true); });
+  [0, 1].forEach(function (i) { if (acts[i].kind === 'switch') doSwitch(S, evs, i, acts[i].to, true, true); });
   // BOSS「瘴毒傀儡」：占用BOSS这一回合，下场并召唤傀儡
   if (!S.pvp && acts[1].kind === 'move' && puppetRoll(S)) { summonPuppet(S, evs); acts = [acts[0], { kind: 'pass' }]; S.turnActed[1] = true; }
   var info = [0, 1].filter(function (i) { return acts[i].kind === 'move'; }).map(function (i) {
@@ -1076,11 +1076,13 @@ function onEnter(S, evs, i, midTurn) {
 }
 function doSwitch(S, evs, i, to, midTurn, conceal) {
   var side = S.sides[i], out = act(S, i);
+  if (to === side.active || !side.team[to] || side.team[to].fainted) return;
   if (i === 0 && midTurn && !out.fainted) CS(S).sw++;
   if (!out.fainted) { clearVolatile(out); log(S, evs, side.name + '收回了' + nm(out)); }
   side.active = to;
   var inn = act(S, i); inn.seen = true;
-  if (midTurn || conceal) { if (!S.hiddenEntry) S.hiddenEntry = [false, false]; S.hiddenEntry[i] = true; }
+  // 回合内入场也可能是BOSS自动换形态或召唤，隐藏只由主动换人与倒下替补显式启用。
+  if (!S.hiddenEntry) S.hiddenEntry = [false, false]; S.hiddenEntry[i] = !!conceal;
   if (side.soulMark) { inn.tm.soul = 1; side.soulMark = false; }
   var odoA = side.odoAlly; side.odoAlly = false;
   E(S, evs, 'switch', { side: i });

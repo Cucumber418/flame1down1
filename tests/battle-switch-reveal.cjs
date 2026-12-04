@@ -28,6 +28,12 @@ for(const side of [0,1])for(const selected of [0,1])for(const attack of ['自爆
 S=battle();mon(S,1).fainted=true;mon(S,1).hp=0;let pp=mon(S).moves[1].pp;evs=[];E.useMove(S,evs,0,E.M['光合作用'],1);assert.equal(mon(S).moves[1].pp,pp);assert(!hasUse(evs,0));
 // Defeating the final opponent still reveals the final result normally.
 S=battle();S.hiddenEntry=[false,true];S.over='win';assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].id,'inkarm');assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+// Boss form cycling and scripted summons remain visible while alive.
+S=E.newBattle([{id:'leaf',lv:100,moves:['凝神']}],[{id:'odo',lv:100,moves:['祈雨'],odoForm:'atk',boss:{odoSwap:1}},{id:'odo',lv:100,moves:['祈雨'],odoForm:'def',boss:{odoSwap:1}}]);S.turn=2;E.RNG=()=>.5;
+for(let turn=2;turn<=4;turn++){evs=E.resolveTurn(S,[{kind:'pass'},{kind:'pass'}]);assert(!mon(S,1).fainted);assert(!S.hiddenEntry[1]);assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].id,'odo');assert.equal(E.battlePublic(S,{S,evs},0).S.sides[1].team[S.sides[1].active].id,'odo');}
+S=E.newBattle([{id:'leaf',lv:100,moves:['凝神']}],[{id:'barren',lv:100,moves:['凝神'],boss:{puppet:1}}]);S.hiddenEntry=[false,true];evs=[];E.summonPuppet(S,evs);assert(mon(S,1).puppet);assert(!S.hiddenEntry[1]);assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].id,mon(S,1).id);
+// Selecting the current slot, a missing slot or a fainted slot never withdraws a living monster.
+for(const target of [0,-1,99,1]){S=battle();if(target===1)S.sides[1].team[1].fainted=true;const before=E.battleJSON(S,S);evs=[];E.doSwitch(S,evs,1,target,true,true);assert.equal(E.battleJSON(S,S),before);assert.equal(evs.length,0);}
 // Official PvP sends two different views, and reveals only after both actions are locked.
 let packets=[[],[]],m={id:'visibility',names:['甲','乙'],socks:packets.map(p=>({readyState:1,pv:2,send:x=>p.push(JSON.parse(x))})),users:['a','b']};
 try{assert(P.start(m,[[{sid:'leaf',lv:100,moves:['光合作用']},{sid:'glen',lv:100,moves:['扔石块']}],[{sid:'inkarm',lv:100,moves:['静谧水域']},{sid:'bali',lv:100,moves:['原力光线']}]],'spec',{mode:2}));
