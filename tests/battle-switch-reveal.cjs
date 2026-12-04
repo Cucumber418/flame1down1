@@ -5,15 +5,20 @@ const E=require('../server/tx').engine(),P=require('../server/pvp'),copy=x=>JSON
 function battle(){const S=E.newBattle([{id:'leaf',lv:100,moves:['飞叶刀','光合作用']},{id:'glen',lv:100,moves:['扔石块']}],[{id:'inkarm',lv:100,moves:['幽冥息','黑雾潮汐']},{id:'bali',lv:100,moves:['原力光线']}]);for(const sd of S.sides)for(const m of sd.team)m.hp=m.maxhp=5000;E.RNG=()=>.5;return S;}
 const mon=(S,i=0)=>E.act(S,i),hasUse=(evs,i)=>evs.some(e=>e.t==='use'&&e.side===i),unchanged=(S,f)=>{const before=E.battleJSON(S,S);f();assert.equal(E.battleJSON(S,S),before);};
 // A voluntary switch is hidden throughout the locked turn and the next selection phase.
-let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));
+let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));const withdrawal=evs.find(e=>e.t==='withdraw');assert(withdrawal);assert(!withdrawal.snap.sides[1].fainted);assert.equal(withdrawal.snap.sides[1].id,'inkarm');assert(!withdrawal.snap.sides[1].concealed);assert(evs.indexOf(withdrawal)<evs.findIndex(e=>e.t==='switch'));
 let mine,owner;unchanged(S,()=>{mine=E.battlePublic(S,{S,evs},0);owner=E.battlePublic(S,{S,evs},1);});
 assert.equal(mine.S.sides[1].active,0);assert(mine.S.sides[1].team.every(m=>m.id==='dummy'));assert.equal(owner.S.sides[1].active,1);assert.equal(owner.S.sides[1].team[1].id,'bali');
 assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'');assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
 assert(mine.evs.some(e=>e.snap&&e.snap.sides[1].concealed));assert(mine.evs.filter(e=>e.snap&&e.snap.sides[1].concealed).every(e=>e.snap.sides[1].stats.length===0));
 // Reveal happens before use, not while choosing. Entry abilities are not triggered again.
 S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!S.hiddenEntry[1]);assert(evs.findIndex(e=>e.t==='reveal')<evs.findIndex(e=>e.t==='use'));assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+// Ordinary move clicks with no switch cannot hide or withdraw a living target.
+S=battle();for(let t=0;t<4;t++){evs=E.resolveTurn(S,[{kind:'move',i:1},{kind:'move',i:0}]);assert(!evs.some(e=>e.t==='withdraw'||e.t==='switch'));assert(!S.hiddenEntry[1]);assert(evs.every(e=>!e.snap.sides[1].concealed));}
+// AI can voluntarily recall a threatened but living monster. This must be an explicit animation event.
+S=E.newBattle([{id:'leaf',lv:100,maxhp:5000,moves:['飞叶刀']}],[{id:'gorgon',lv:100,maxhp:5000,moves:['水枪']},{id:'firemouse',lv:100,maxhp:5000,moves:['火焰车']}]);mon(S,1).hp=10;S.ai={randomP:0,noise:0,switchP:1,tactical:true};E.RNG=()=>.5;
+const choice=E.aiChoose(S);assert.equal(choice.kind,'switch');evs=E.resolveTurn(S,[{kind:'move',i:0},choice]);assert.equal(evs.find(e=>e.t==='withdraw').snap.sides[1].hp,10);assert(evs.find(e=>e.t==='withdraw').snap.sides[1].id==='gorgon');
 // Both replacement directions and simultaneous replacements keep each owner informed.
-S=battle();for(const i of [0,1]){mon(S,i).hp=0;mon(S,i).fainted=true;}S.pvp={mode:2};S.need=[true,true];evs=E.pvpReplace(S,[1,1]);assert(S.hiddenEntry.every(Boolean));
+S=battle();for(const i of [0,1]){mon(S,i).hp=0;mon(S,i).fainted=true;}S.pvp={mode:2};S.need=[true,true];evs=E.pvpReplace(S,[1,1]);assert(S.hiddenEntry.every(Boolean));assert(!evs.some(e=>e.t==='withdraw'));
 for(const viewer of [0,1]){const v=E.battlePublic(S,{S,evs},viewer);assert.equal(v.S.sides[viewer].team[1].id,viewer?'bali':'glen');assert(v.S.sides[1-viewer].team.every(m=>m.id==='dummy'));assert(!E.battleSnapshotView(E.snap(S),viewer).sides[viewer].concealed);}
 // AI does not choose based on a concealed replacement's type, moves, ability or speed.
 S=battle();mon(S).hp=0;mon(S).fainted=true;E.playerReplace(S,1);assert(S.hiddenEntry[0]);const a=copy(S),b=copy(S);b.sides[0].team[1]=E.mkFrom({id:'clementi',lv:100,moves:['耀目之曲','灼灼之音']});

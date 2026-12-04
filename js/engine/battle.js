@@ -1078,7 +1078,10 @@ function doSwitch(S, evs, i, to, midTurn, conceal) {
   var side = S.sides[i], out = act(S, i);
   if (to === side.active || !side.team[to] || side.team[to].fainted) return;
   if (i === 0 && midTurn && !out.fainted) CS(S).sw++;
-  if (!out.fainted) { clearVolatile(out); log(S, evs, side.name + '收回了' + nm(out)); }
+  if (!out.fainted) {
+    if (conceal) E(S, evs, 'withdraw', { side: i });
+    clearVolatile(out); log(S, evs, side.name + '收回了' + nm(out));
+  }
   side.active = to;
   var inn = act(S, i); inn.seen = true;
   // 回合内入场也可能是BOSS自动换形态或召唤，隐藏只由主动换人与倒下替补显式启用。

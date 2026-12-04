@@ -988,6 +988,7 @@
       if (sd.concealed) {
         pl.textContent = ''; pl.dataset.ready = ''; shownIds[i] = null;
         fieldStatuses($('field-status' + i), []);
+        figure.classList.remove('withdrawing');
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
         return;
       }
@@ -1016,7 +1017,7 @@
       mon.style.setProperty('--battle-form-scale', formScale);
       mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
-        shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
+        shownIds[i] = sd.id + '|' + (sd.img || ''); mon.classList.remove('withdrawing'); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
         mon.classList.remove('fainted'); if (!instant) restartAnim(mon, 'enter');
       }
       if (sd.fainted) mon.classList.add('fainted'); else mon.classList.remove('fainted');
@@ -1100,7 +1101,13 @@
         case 'bossfx': renderSnap(e.snap); if (window.HSEV) window.HSEV('bossfx', { k: e.k }); await wait(120); break;   // BOSS特性第一次发动：揭晓
         case 'miss': renderSnap(e.snap); fxMiss(e); castFx({ a: 'miss', i: V(e.side) }); floatNum(V(e.side), '未命中', 'miss'); await wait(380); break;
         case 'heal': renderSnap(e.snap); fxHeal(e); castFx({ a: 'heal', i: V(e.side), n: e.amount }); restartAnim($('mon' + V(e.side)), 'heal'); floatNum(V(e.side), '+' + e.amount, 'heal'); await wait(380); break;
-        case 'switch': renderSnap(e.snap); if (app.S && app.S.bgmAt && e.side === 1 && e.snap) { var swi = e.snap.sides[1].team.findIndex(function (x) { return x.active; }); if (app.S.bgmAt[swi]) bgm(app.S.bgmAt[swi]); } await wait(520); break;
+        case 'withdraw':
+          renderSnap(e.snap);
+          var recalled = $('mon' + V(e.side)), recallText = V(e.side) ? '对手收回精灵' : '收回精灵';
+          recalled.classList.remove('enter', 'ram0', 'ram1', 'lunge0', 'lunge1', 'hit', 'heal', 'withdrawing');
+          recalled.style.setProperty('--withdraw-duration', app.fast ? '140ms' : '400ms'); void recalled.offsetWidth; recalled.classList.add('withdrawing');
+          banner(recallText, '普通'); castFx({ a: 'banner', i: V(e.side), m: recallText, ty: '普通' }); await wait(440); break;
+        case 'switch': $('mon' + V(e.side)).classList.remove('withdrawing'); renderSnap(e.snap); if (app.S && app.S.bgmAt && e.side === 1 && e.snap) { var swi = e.snap.sides[1].team.findIndex(function (x) { return x.active; }); if (app.S.bgmAt[swi]) bgm(app.S.bgmAt[swi]); } await wait(520); break;
         case 'throw': renderSnap(e.snap); castFx({ a: 'throw', i: 1 }); restartAnim($('mon1'), 'throw'); await wait(900); break;
         case 'faint': renderSnap(e.snap); await wait(650); break;
         case 'scene': renderSnap(e.snap); if (e.fx && window.HSEV) window.HSEV('bossfx', { k: e.fx }); await showScene(e.lines, e.brief); if (e.fx === 'past') bgm('tigerFinal'); else if (e.fx === 'rebirth') bgm('beforeEnd'); break;

@@ -372,6 +372,8 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .battle-entry-empty { visibility: hidden !important; pointer-events: none !important; }
 .mon img { position: relative; max-height: 100%; max-width: 100%; object-fit: contain; transform-origin: 50% 90%; filter: drop-shadow(0 6px 0 var(--shade)); }
 .mon.fainted img { animation: faint .6s forwards; }
+.mon.withdrawing img { animation: mon-withdraw var(--withdraw-duration, 400ms) ease-in forwards; }
+@keyframes mon-withdraw { to { transform: scale(.15); opacity: 0; } }
 /* 玫瑰星云：霸屏，占满对战画面的大半边，盖在背景上、在我方精灵后面；放技能、挨打时都一动不动（2026-11-01） */
 .mon.p1.giant { right: -52%; width: 138%; height: 225%; bottom: -64%; z-index: 0; pointer-events: none; }   /* 2026-11-01：再大 1.5 倍、往右挪，像从右边铺开 */
 .mon.p1.giant .ground { display: none; }
