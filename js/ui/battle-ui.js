@@ -102,7 +102,7 @@
       var R = app.rank, ladder = RANKS.map(function (n, i) { return '<li class="' + (i < R.r ? 'done' : i === R.r ? 'cur' : '') + '" style="--rc:' + RANK_COLOR[i] + '" title="' + n + '">' + n + '</li>'; }).join('');
       rc.innerHTML = '<div class="rc-main">' + '<span class="chip">S2</span>' + rankBadge(R.r, R.dv) + starsHTML(R.stars, R.r) +
         '<div class="rc-txt"><b>当前段位：' + rankFull(R.r, R.dv) + '</b><span>对手特点：' + esc(rankDesc(R.r, R.stars, R.dv)) + '</span>' +
-        '<span class="rc-rule">每局胜利获得 1 星，集满 3 星晋级；每局失败扣除 1 星，0 星时失败将降级。铂金到宗师每个段位分为 V、IV、III、II、I 五个小段，从 V 开始往上升，每个小段 3 星，小段越高电脑越强。' + (R.r === RANKS.length - 1 ? '王者段位不封顶，星数越高，电脑越强、越会玩，对手阵容也会比你稍强（最多算到 ' + KING_CAP + ' 星）。' : '双方阵容的综合实力相当。') + '对手精灵在出场后才会揭晓。每局最多 ' + MAX_TURNS + ' 回合，届时剩余精灵多的一方获胜，数量相同则为平局，星数不变。</span></div>' +
+        '<span class="rc-rule">每局胜利获得 1 星，集满 3 星晋级；每局失败扣除 1 星，0 星时失败将降级。铂金到宗师每个段位分为 V、IV、III、II、I 五个小段，从 V 开始往上升，每个小段 3 星，小段越高电脑越强。' + (R.r === RANKS.length - 1 ? '王者段位不封顶，星数越高，电脑越强、越会玩，对手阵容也会比你稍强（最多算到 ' + KING_CAP + ' 星）。' : '双方阵容的综合实力相当。') + '开战时可查看对方携带的精灵，局内可通过「对方精灵」再次查看。每局最多 ' + MAX_TURNS + ' 回合，届时剩余精灵多的一方获胜，数量相同则为平局，星数不变。</span></div>' +
         '<div class="rc-rec"><span>战绩：' + R.w + ' 胜 ' + R.l + ' 负</span><span>最高段位：' + rankFull(R.best || 0, R.bestDv) + ((R.best || 0) === RANKS.length - 1 ? ' ' + Math.max(R.kingBest || 0, R.r === RANKS.length - 1 ? R.stars : 0) + ' 星' : '') + '</span></div></div>' +
         '<button type="button" class="btn ghost" data-arena-rank-stats>每周精灵榜</button><button type="button" class="btn ghost" data-arena-rules>赛季规则与奖励</button><button type="button" class="btn ghost" data-arena-token>代币商店</button>';
     }
@@ -350,6 +350,40 @@
     }).join('');
   }
   function rankOn() { return !!(app.S && app.S.mode === 'rank'); }
+  var rankRosterDialog = null;
+  function closeRankRoster(focus) {
+    if (!rankRosterDialog) return;
+    var d = rankRosterDialog; rankRosterDialog = null; d.remove();
+    if (focus && !$('btn-foe-team').hidden) $('btn-foe-team').focus({ preventScroll: true });
+  }
+  function openRankRoster() {
+    if (!rankOn() || rankRosterDialog) return;
+    var roster = app.S.rankRoster || [];
+    if (!roster.length) return;
+    var d = document.createElement('div'); d.id = 'rank-roster-dialog'; d.className = 'rank-roster-dialog';
+    d.innerHTML = '<section class="rank-roster-box" role="dialog" aria-modal="true" aria-labelledby="rank-roster-title"><header><div><small>平衡排位</small><h2 id="rank-roster-title">对方携带的精灵</h2></div><button type="button" class="btn ghost" data-roster-close aria-label="关闭对方精灵面板">×</button></header><ol class="rank-roster-grid">' + roster.map(function (m) {
+      return '<li><img src="' + esc(m.img || SPRITES[m.id] || '') + '" alt=""><b>' + esc(m.name) + '</b><span>' + m.types.map(tchip).join('') + '</span></li>';
+    }).join('') + '</ol><footer><span class="hint">局内可点击「对方精灵」再次查看</span><button type="button" class="btn primary" data-roster-close>继续对战</button></footer></section>';
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-roster-close]')) closeRankRoster(true); });
+    rankRosterDialog = d; document.body.appendChild(d); d.querySelector('[data-roster-close]').focus({ preventScroll: true });
+  }
+  function initRankRoster() {
+    closeRankRoster(false); $('btn-foe-team').hidden = !rankOn();
+    if (rankOn()) { if (!app.S.rankRoster) app.S.rankRoster = battleTeamRoster(app.S, 1); openRankRoster(); }
+  }
+  $('btn-foe-team').addEventListener('click', openRankRoster);
+  document.addEventListener('keydown', function (e) {
+    if (!rankRosterDialog) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeRankRoster(true); }
+    else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.key === 'Tab') {
+      var buttons = rankRosterDialog.querySelectorAll('button'), first = buttons[0], last = buttons[buttons.length - 1];
+      if (!rankRosterDialog.contains(document.activeElement) || e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
   function statTip(sd, hidden) {
     if (sd.id === 'rosette') return '<span class="chip sc lvc" tabindex="0">LV' + (sd.lv || 80) + '<span class="tip" role="tooltip"><b>' + esc(sd.name) + ' · 能力值</b>？？？</span></span>';   // 玫瑰星云（2026-10-31）：能力值不公开
     if (hidden) return '<span class="chip sc lvc" tabindex="0">LV ??<span class="tip" role="tooltip"><b>' + esc(sd.name) + ' · 能力值未知</b>平衡排位中不公开对手的具体能力值。<span class="tipx">' + rankFull(app.S.rankAt, app.S.rankDv) + '段位的对手能力值 ×' + (app.S.ai && app.S.ai.mult || rankAI(app.S.rankAt, 0, app.S.rankDv).mult) + '</span></span></span>';
@@ -507,13 +541,13 @@
     return S.mode === 'rank' ? '竞技对战 · 平衡排位 · ' + rankFull(S.rankAt, S.rankDv) : '竞技对战 · 沙盒';
   }
   function castFoe() { var S = app.S; return pvp ? pvp.foe : S.training ? '训练木桩' : S.wild ? '野生精灵' : S.story ? S.story.foe : '电脑'; }
-  // 发出去的快照：去掉能力值明细（太长，观众用不到）；平衡排位里对手还没派出的精灵不公开
+  // 发出去的快照去掉能力值明细；排位阵容公开，换场期间仍保留当前出战信息的遮罩。
   function castSnap(sn) {
     var hide = rankOn();
     return { turn: sn.turn, sides: sn.sides.map(function (sd, i) {
       return { previous: sd.previous ? Object.assign({}, sd.previous, { lv: hide && i === 1 ? null : sd.previous.lv, stats: [] }) : null, concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
         chips: sd.chips.map(function (c) { return { k: c.k, t: c.t, h: c.h, d: c.d }; }),
-        team: sd.team.map(function (t) { var u = sd.concealed || hide && i === 1 && !t.seen; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
+        team: sd.team.map(function (t) { var u = sd.concealed; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
     }) };
   }
   function castBegin() {
@@ -605,7 +639,7 @@
       $('builder').hidden = true; $('battle').hidden = false; $('endcard').hidden = true;
       shownIds = [null, null]; castBegin();
       addLog('对手派出了【' + SPMAP[a[0].id].name + '】，你派出了【' + SPMAP[S.sides[0].team[0].id].name + '】！', '');
-      if (rank) addLog('平衡排位 · ' + rankFull(app.rank.r, app.rank.dv) + '段位 · 对手其余 4 只精灵尚未公开', 'turn');
+      if (rank) addLog('平衡排位 · ' + rankFull(app.rank.r, app.rank.dv) + '段位 · 可通过「对方精灵」查看阵容', 'turn');
       else { addLog('对手背包：' + a.map(function (x) { return SPMAP[x.id].name; }).join('、'), 'dmg'); a.forEach(function (x) { addLog('　' + SPMAP[x.id].name + '：' + x.moves.map(function (m) { return M[m.n].name; }).join('、'), 'dmg'); }); }
       renderSnap(snap(app.S), true);
       showTab('moves'); refreshCmd();
@@ -624,12 +658,12 @@
     var a = rank ? buildAITeam(app.rank.r, B(), app.rank.stars, app.rank.dv) : (function () { var ids = shuffle(WIKI_SP.map(function (s) { return s.id; })).slice(0, 5); return ids.map(function (id) { return { id: id, lv: ownSandbox() ? Math.round(ownTeam().reduce(function (n, m) { return n + m.lv; }, 0) / ownTeam().length) : undefined, moves: smartLoadout(id, 6, ids) }; }); })();
     app.lastP = p;
     app.S = newBattle(p, a);
-    if (rank) { app.S.mode = 'rank'; app.S.rankAt = app.rank.r; app.S.rankDv = app.rank.dv; app.S.ai = rankAI(app.rank.r, app.rank.stars, app.rank.dv); app.draft.used = true; saveDraft(); }
+    if (rank) { app.S.mode = 'rank'; app.S.rankRoster = battleTeamRoster(app.S, 1); app.S.rankAt = app.rank.r; app.S.rankDv = app.rank.dv; app.S.ai = rankAI(app.rank.r, app.rank.stars, app.rank.dv); app.draft.used = true; saveDraft(); }
     app.screen = 'battle'; app.logHTML = ''; $('log').innerHTML = '';
     $('builder').hidden = true; $('battle').hidden = false; $('endcard').hidden = true;
     shownIds = [null, null]; castBegin();
     addLog('对手派出了【' + SPMAP[a[0].id].name + '】，你派出了【' + SPMAP[p[0].id].name + '】！', '');
-    if (rank) addLog('平衡排位 · ' + rankFull(app.rank.r, app.rank.dv) + '段位 · 对手其余 4 只精灵尚未公开', 'turn');
+    if (rank) addLog('平衡排位 · ' + rankFull(app.rank.r, app.rank.dv) + '段位 · 可通过「对方精灵」查看阵容', 'turn');
     else { addLog('对手背包：' + a.map(function (x) { return SPMAP[x.id].name; }).join('、'), 'dmg'); a.forEach(function (x) { addLog('　' + SPMAP[x.id].name + '：' + x.moves.map(function (n) { return M[n].name; }).join('、'), 'dmg'); }); }
     renderSnap(snap(app.S), true);
     showTab('moves'); refreshCmd();
@@ -980,6 +1014,7 @@
     old.slice(chips.length).forEach(function (node) { node.remove(); });
   }
   function renderSnap(sn, instant) {
+    if (instant) initRankRoster();
     sn = flipSnap(battleSnapshotView(sn, PV));
     if (CAST.on) { CAST.snap = castSnap(sn); castQueue(); }
     var trn = app.S && app.S.training, world = app.S && app.S.worldBoss, limit = world ? world.limit : MAX_TURNS, nol = !world && (trn || (app.S && app.S.noLimit));
@@ -996,7 +1031,7 @@
           '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">点击战场顶部的特性图标，查看当前是否生效</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
         '<div class="' + mbCls(sd) + '"><i class="' + hpClass(sd.hp, sd.maxhp) + mbFill(sd) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
         '<div class="hprow"><span>' + hpTxt(sd) + '</span><span class="pips">' +
-        sd.team.map(function (t) { if (sd.entryPending) return '<span class="' + (t.fainted ? 'dead' : '') + '" title="' + (t.fainted ? '已倒下' : '尚可出战') + '"></span>'; var hide = i === 1 && (sd.concealed || rankOn() && !t.seen); return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
+        sd.team.map(function (t) { if (sd.entryPending) return '<span class="' + (t.fainted ? 'dead' : '') + '" title="' + (t.fainted ? '已倒下' : '尚可出战') + '"></span>'; var hide = i === 1 && sd.concealed; return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
     }
     sn.sides.forEach(function (sd, i) {
       var pl = $('plate' + i), figure = $('mon' + i);
@@ -1223,7 +1258,7 @@
   }
 
   async function doTurn(pAct) {
-    var S = app.S; if (busy || S.over) return;
+    var S = app.S; if (busy || S.over || rankRosterDialog) return;
     if (pvp) { if (pvp.waiting) return; pvp.waiting = true; refreshCmd(); pvp.onAct(pAct); return; }
     if (remote) return rApply({ op: 'act', a: pAct });
     busy = true; refreshCmd();
@@ -1405,6 +1440,7 @@
   });
   $('btn-again').addEventListener('click', function () { if (rankOn()) { $('btn-back').click(); return; } $('log').innerHTML = ''; startBattle(); });
   $('btn-back').addEventListener('click', function () {
+    closeRankRoster(false); $('btn-foe-team').hidden = true;
     bgmStop(400); castEnd('对战结束', '');
     if (pvp) {
       var done = pvp.onEnd; clearInterval(pvp.clock); pvp = null; PV = 0;

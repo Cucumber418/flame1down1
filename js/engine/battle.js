@@ -441,7 +441,7 @@ function snap(S) {
 // 换场身份在双方锁定下一次行动后揭晓；权威战况与每位玩家看到的战况分开。
 function hiddenBattleMon() {
   return { id: 'dummy', nick: '对方', concealed: true, breakable: true, lv: 1,
-    img: null, dummySpec: { id: 'dummy', name: '对方', types: ['无'], base: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, ability: { n: '未知', d: '双方锁定行动后揭晓' } },
+    img: null, dummySpec: { id: 'dummy', name: '对方', types: ['无'], base: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, ability: { n: '未知', d: '双方行动确认后更新出战信息' } },
     hp: 400, maxhp: 400, stats: { atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, moves: [], stages: blankStages(), st: {}, tm: {}, fx: {}, flags: {}, perm: {}, fainted: false };
 }
 function concealedTeam(team) {
@@ -454,7 +454,7 @@ function battleSnapshotView(sn, viewer) {
     if (i === viewer) return sd.concealed ? Object.assign({}, sd, { concealed: false }) : sd;
     if (!sd.concealed) return sd;
     return { previous: sd.previous || null, concealed: true, id: 'dummy', name: '', img: null, types: [], lv: null, lvq: false, dummy: false,
-      ability: { n: '未知', d: '双方锁定行动后揭晓', extra: '' }, stats: [], hp: 1, maxhp: 1, bars: null, fainted: false, chips: [], team: concealedTeam(sd.team) };
+      ability: { n: '未知', d: '双方行动确认后更新出战信息', extra: '' }, stats: [], hp: 1, maxhp: 1, bars: null, fainted: false, chips: [], team: concealedTeam(sd.team) };
   }); return out;
 }
 function battleEventView(ev, viewer) {
@@ -472,8 +472,12 @@ function battleEventView(ev, viewer) {
   }
   out.snap = battleSnapshotView(ev.snap, viewer); return out;
 }
+function battleTeamRoster(S, side) {
+  return S.sides[side].team.map(function (m) { return { id: m.id, name: m.nick || sp(m).name, img: liveImg(m), types: sp(m).types.slice() }; });
+}
 function battlePublic(S, obj, viewer) {
   var out = JSON.parse(battleJSON(S, obj));
+  if (out.S && S.mode === 'rank') out.S.rankRoster = JSON.parse(JSON.stringify(S.rankRoster || battleTeamRoster(S, 1)));
   if (out.S && !out.S.over && out.S.hiddenEntry && out.S.hiddenEntry[1 - viewer]) {
     var sd = out.S.sides[1 - viewer], dead = sd.team.filter(function (m) { return m.fainted; }).length;
     sd.team = sd.team.map(function (m, k) { var h = hiddenBattleMon(); h.fainted = k >= sd.team.length - dead; return h; }); sd.active = 0;
@@ -483,7 +487,7 @@ function battlePublic(S, obj, viewer) {
 }
 function revealEntries(S, evs) {
   var hidden = S.hiddenEntry || []; S.hiddenEntry = [false, false]; S.hiddenPrevious = [null, null];
-  hidden.forEach(function (yes, i) { if (yes) { E(S, evs, 'reveal', { side: i }); log(S, evs, S.sides[i].name + '的出战精灵揭晓：' + nm(act(S, i)) + '！', 'turn'); } });
+  hidden.forEach(function (yes, i) { if (yes) { E(S, evs, 'reveal', { side: i }); log(S, evs, S.sides[i].name + (S.mode === 'rank' ? '派出了' : '的出战精灵揭晓：') + nm(act(S, i)) + '！', 'turn'); } });
 }
 // 2026-10-24：BOSS特性第一次发动前显示「？？？」。RV(m, 键名)：这一项第一次真正生效时调用，记进 m.boss.seen，
 // 并在下一个事件前插一个 bossfx 事件（界面据此记进 acc.seenFx，以后BOSS页和对战里都直接显示）

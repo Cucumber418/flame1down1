@@ -161,6 +161,7 @@ function startMode(E, res, name, kind, u, acc, args, ui) {
   S.story = { foe: o.foe, back: o.back || null, diff: o.diff || null }; S.noLimit = true; S.remote = true;
   if (st.noStory) delete S.story;   // 竞技对战：不是剧情类对战
   if (st.S) Object.keys(st.S).forEach(function (k) { if (st.S[k] != null) S[k] = st.S[k]; });   // env、wild、ai、ordered 等
+  if (S.mode === 'rank') S.rankRoster = E.battleTeamRoster(S, 1);
   var seenFx = acc.seenFx || {};   // 2026-11-01：这个账号触发过的BOSS特效，对战里一开始就直接显示（不再是「？？？」）
   S.sides[1].team.forEach(function (m) { if (!m.boss) return; m.boss.seen = m.boss.seen || {}; Object.keys(seenFx).forEach(function (k) { if (m.boss[k]) m.boss.seen[k] = 1; }); });
   if (E.PVE.MODES[kind].post) E.PVE.MODES[kind].post(S, st.ctx || {}, acc);   // 2026-11-02：模式自己的开场处理（无尽作战：刻印、装备、剩余体力）

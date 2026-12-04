@@ -12,6 +12,11 @@ assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mi
 assert(mine.evs.some(e=>e.snap&&e.snap.sides[1].concealed));assert(mine.evs.filter(e=>e.snap&&e.snap.sides[1].concealed).every(e=>e.snap.sides[1].stats.length===0));
 // Reveal happens before use, not while choosing. Entry abilities are not triggered again.
 S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!S.hiddenEntry[1]);assert(evs.findIndex(e=>e.t==='reveal')<evs.findIndex(e=>e.t==='use'));assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+// Ranked rosters expose species/art/types only and remain available while the active replacement is masked.
+S=battle();S.mode='rank';S.rankRoster=E.battleTeamRoster(S,1);const rankedRoster=copy(S.rankRoster);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);let rankedView;unchanged(S,()=>{rankedView=E.battlePublic(S,{S,evs},0);});assert.deepEqual(copy(rankedView.S.rankRoster),rankedRoster);assert(rankedView.S.sides[1].team.every(m=>m.id==='dummy'));assert.deepEqual(Object.keys(rankedView.S.rankRoster[0]).sort(),['id','img','name','types']);rankedView.S.rankRoster[0].name='changed';assert.deepEqual(copy(S.rankRoster),rankedRoster);
+evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(evs.some(e=>e.t==='reveal'));assert(!JSON.stringify(E.battlePublic(S,{S,evs},0)).includes('揭晓'));assert(evs.some(e=>e.t==='text'&&/派出了/.test(e.text)));
+// Old in-progress ranked sessions also get the complete roster on resume without changing authoritative state.
+S=battle();S.mode='rank';E.doSwitch(S,[],1,1,false,true);unchanged(S,()=>{rankedView=E.battlePublic(S,{S},0);});assert.deepEqual(copy(rankedView.S.rankRoster.map(m=>m.id)),['inkarm','bali']);
 // Ordinary move clicks with no switch cannot hide or withdraw a living target.
 S=battle();for(let t=0;t<4;t++){evs=E.resolveTurn(S,[{kind:'move',i:1},{kind:'move',i:0}]);assert(!evs.some(e=>e.t==='withdraw'||e.t==='switch'));assert(!S.hiddenEntry[1]);assert(evs.every(e=>!e.snap.sides[1].concealed));}
 // AI can voluntarily recall a threatened but living monster. This must be an explicit animation event.

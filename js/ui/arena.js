@@ -165,7 +165,7 @@
   function notice() {
     if (!window.HSACC || !HSACC.ready() || HSACC.acc().rankSeasonSeen === RANK_SEASON.id || noticeBusy || presented[noticeKey()] || HSACC.inBattle() || HSACC.resumePending() || document.visibilityState !== 'visible' || document.querySelector('.soc-dlg, #vn:not([hidden])')) return;
     noticeBusy = true; presented[noticeKey()] = true;
-    modal('平衡排位 S2 赛季开启', '<p>全体玩家的段位与赛季战绩已重置为黑铁，S2 赛季现已开启</p><p>本赛季可使用目前全部' + RANK_ROSTER.length + '只有上色立绘的精灵</p><p>首次达到星耀段位可获得1张S2精灵兑换券，兑换精灵之后揭晓</p><p>小月亮与凶骨暂时绝版，已获得的精灵和旧赛季称号保留</p><button type="button" class="btn primary" data-season-ack>知道了</button><p class="hint" data-season-error></p>');
+    modal('平衡排位 S2 赛季开启', '<p>全体玩家的段位与赛季战绩已重置为黑铁，S2 赛季现已开启</p><p>本赛季可使用目前全部' + RANK_ROSTER.length + '只有上色立绘的精灵</p><p>首次达到星耀段位可获得1张S2精灵兑换券</p><p>小月亮与凶骨暂时绝版，已获得的精灵和旧赛季称号保留</p><button type="button" class="btn primary" data-season-ack>知道了</button><p class="hint" data-season-error></p>');
     var d = document.getElementById('arena-details'), ack = d.querySelector('[data-season-ack]');
     ack.addEventListener('click', function () { ack.disabled = true; HSACC.seasonNoticeAck(function () { d.querySelector('[data-arena-close]').click(); noticeBusy = false; }, function (err) { ack.disabled = false; d.querySelector('[data-season-error]').textContent = err || '请重试'; }); });
     new MutationObserver(function (rs, ob) { if (!d.isConnected) { noticeBusy = false; ob.disconnect(); } }).observe(document.body, { childList:true });

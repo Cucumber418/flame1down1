@@ -335,3 +335,30 @@ body:not(.battle-desktop) .skill-bubble { display: none; }
 body.battle-active #battle #mgrid .mv :is(.eff2,.eff0) { display:inline-flex; align-items:center; white-space:nowrap; font-weight:700; line-height:1.3; }
 
 body.battle-active #battle .mon.colossus { width: 54%; }
+
+/* 排位阵容：开场与局内复用同一面板。 */
+.rank-roster-dialog { position: fixed; inset: 0; z-index: 1600; display: grid; place-items: center; padding: 12px; background: #23222b88; }
+.rank-roster-box { width: min(720px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 18px; border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); box-shadow: 5px 5px 0 #23222b33; }
+.rank-roster-box header, .rank-roster-box footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rank-roster-box header small { color: var(--blue); font-size: 12px; }
+.rank-roster-box h2 { margin: 3px 0 0; font-size: 23px; }
+.rank-roster-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 18px 0; padding: 0; list-style: none; }
+.rank-roster-grid li { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 6px; border: 1.5px solid var(--ink); border-radius: 11px; background: var(--paper-2); text-align: center; }
+.rank-roster-grid img { width: 100%; height: 110px; object-fit: contain; }
+.rank-roster-grid b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.rank-roster-grid li > span { display: flex; justify-content: center; flex-wrap: wrap; gap: 3px; }
+.rank-roster-grid .tchip { padding: 2px 5px; font-size: 10px; }
+.rank-roster-box footer .hint { margin: 0; font-size: 12px; }
+@media (max-width: 580px) and (orientation: portrait) {
+  .rank-roster-box { padding: 12px; }
+  .rank-roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .rank-roster-grid img { height: 85px; }
+  .rank-roster-box footer { align-items: flex-start; }
+}
+@media (max-height: 460px) {
+  .rank-roster-box { padding: 10px 12px; }
+  .rank-roster-box h2 { font-size: 19px; }
+  .rank-roster-grid { margin: 10px 0; }
+  .rank-roster-grid img { height: 75px; }
+  .rank-roster-grid li { gap: 5px; padding: 7px 4px; }
+}

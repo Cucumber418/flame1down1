@@ -6,7 +6,7 @@
   var stats = document.getElementById('statsbox'), info = document.getElementById('battle-info-panel');
   var panels = { log: document.getElementById('battle-logbox'), stats: stats, info: info };
   var current = null, frame = 0, panelTrigger = null;
-  var controls = [document.getElementById('btn-speed'), document.getElementById('battle-stats-toggle'), document.querySelector('#battle .emote-wrap'), document.getElementById('btn-invite'), document.getElementById('cmd-hint')].map(function (el) {
+  var controls = [document.getElementById('btn-speed'), document.getElementById('btn-foe-team'), document.getElementById('battle-stats-toggle'), document.querySelector('#battle .emote-wrap'), document.getElementById('btn-invite'), document.getElementById('cmd-hint')].map(function (el) {
     var home = document.createComment('battle control position'); el.before(home);
     return { el: el, home: home };
   });
