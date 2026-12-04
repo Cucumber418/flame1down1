@@ -6659,12 +6659,12 @@
     leiming: [{ text: '明明教官的试炼：明明代币抽奖第10、30、50、70……个奖池获得精元，在精灵保育仓孵化（10%是异色）', go: 'mmgacha' }],
     moon: [{ text: 'S1赛季限定奖励，目前暂时绝版' }],
     bone: [{ text: 'S1赛季限定奖励，目前暂时绝版' }],
-    aegis: [{ text: '支线「明明教官的礼物」（荆楚号 · 襄阳 · 古城防卫部），获得LV10董之盾', go: 'quest|mingming' }, { text: 'S2平衡排位中可以直接使用至高之盾', go: 'arena' }],
+    aegis: [{ text: '支线「明明教官的礼物」（荆楚号 · 襄阳 · 古城防卫部），获得LV10董之盾', go: 'quest|mingming' }],
     wild: [{ text: '世界任务「冰封深处的小精灵？」（白之星，读完第一章后开放），获得LV15亚哆', go: 'quest|iceYado' }, { text: '完成任务后，在永冻冰原化开封着亚哆的冰块并捕捉（LV20～25，每小时一次，配队需同时有草、火、水系精灵）', go: 'ice|wh_snow' }],
     firemouse: [{ text: '炙热核心里瑟瑟发抖的火月鼠：带3只火系精灵去和它说话，获得LV18火月鼠（每个账号一次）', go: 'fmgift|pp_city|pp_core' }],
     tiago: [{ text: '第一届做题大王争霸赛参赛奖励：在储存箱使用「神秘精灵兑换券」，兑换LV10尖盔虫', go: 'items|ctTicket' }, { text: '参赛选手使用「S1争霸赛精灵分享券」赠送好友LV10尖盔虫', go: 'items|ctShare' }],
-    dragon: [{ text: '星际探索中暂时无法获得' }, { text: '竞技对战（平衡排位、模拟对战）中可以直接使用', go: 'arena' }],
-    inkarm: [{ text: '12月6日起，圣晶石召唤：当期UP邪恶水臂的精元（每抽5%，第50抽必出），保育仓孵化8小时', go: 'up|inkarm' }, { text: 'S2平衡排位、模拟对战中可以直接使用', go: 'arena' }]
+    dragon: [{ text: '星际探索中暂时无法获得' }],
+    inkarm: [{ text: '12月6日起，圣晶石召唤：当期UP邪恶水臂的精元（每抽5%，第50抽必出），保育仓孵化8小时', go: 'up|inkarm' }]
   };
   function wikiNo(s) { var n = (s.evo || []).map(function (e) { return e.no; }).filter(Boolean); return n.length ? +n[0] : 9999; }
   function wikiGet(sid) {
