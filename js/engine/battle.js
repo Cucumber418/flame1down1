@@ -1617,6 +1617,17 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (mv.status && (!mv.status.first || firstMover) && statusRoll(me, mv.status.chance)) addStatus(S, evs, j, mv.status.k, rint(mv.status.min, mv.status.max), i, false, mv.status.refresh);
     if (mv.clearTgtUp && RNG() < (mv.clearTgtChance || 1)) clearUps(S, evs, j);
     switch (mv.custom) {
+      case 'shieldBlast':
+        if (!stageBlocked(S, evs)) {
+          var defBefore = { def: Math.max(0, me.stages.def), spd: Math.max(0, me.stages.spd) }, consume = {}, weaken = {};
+          ['def', 'spd'].forEach(function (k) { if (defBefore[k]) consume[k] = -defBefore[k]; });
+          if (Object.keys(consume).length) {
+            changeStages(S, evs, i, consume);
+            ['def', 'spd'].forEach(function (k) { var removed = defBefore[k] - Math.max(0, me.stages[k]); if (removed > 0) weaken[k] = -removed; });
+            if (Object.keys(weaken).length) { log(S, evs, '爆破盾牌将自身双防强化转变为对方的双防弱化', 'fxl'); changeStages(S, evs, j, weaken, i); }
+          }
+        }
+        break;
       case 'brand':
         // 叠满 2 层必定麻痹 2 回合；之后对方进入烙印冷却（麻痹期间 + 解除后 1 回合），这段时间叠不上烙印
         if (foe.tm.brandCd > 0) { log(S, evs, nm(foe) + '处于烙印冷却中，闪电烙印没能叠上'); break; }
@@ -1949,7 +1960,7 @@ function bombTick(S, evs) {
 var HIDDEN_MIN_LV = 40;   // 隐藏技能最低 LV40 才能领悟（条件满足但等级不够时不会领悟）
 function hqGet(S, evs, m, name) {
   if (!m || m.u == null || !LEARN[name]) return;
-  if (typeof window !== 'undefined' && window.HL_GATED && window.HL_GATED[m.id]) return;   // 这些种族改成只能用道具解锁（见 game.js 的 HL_GATED）
+  if (typeof ACC !== 'undefined' && ACC.HL_GATED[m.id]) return;   // 道具解锁规则在服务器与浏览器中一致。
   if ((m.lv || LV) < HIDDEN_MIN_LV) return;
   var s = SPMAP[m.id]; if (!s || s.hidden.indexOf(name) < 0) return;
   if (m.hl && m.hl.indexOf(name) >= 0) return;

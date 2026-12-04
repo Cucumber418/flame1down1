@@ -51,6 +51,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
     if (mv.custom === 'icePierce' && foe.stages.spd > 0 && !locked) s += 14;
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
+    if (mv.custom === 'shieldBlast' && !locked && !me.tm.highland && !me.tm.mist && !foe.tm.highland && !foe.tm.mist) s += 7 * (Math.max(0, me.stages.def) + Math.max(0, me.stages.spd));
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
     if (mv.custom === 'barlowPurify' && !locked && !(foe.tm.highland > 0)) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
     if (mv.tgtStage && !locked) s += 4;

@@ -131,11 +131,12 @@ var SP = [
     lore: '以骨为刃，以骨为躯。',
     moves: ['影刃', '悲鸣', '狂乱斩击', '魔影裂', '碎心刺', '夜影封魂', '碎骨裂髓', '骨切', '不灭之躯'],
     hidden: ['骨斩肉断', '寂灭幽映'], def: ['骨切', '碎骨裂髓', '骨斩肉断', '不灭之躯'] },
-  { id: 'aegis', name: '至高之盾', types: ['机械', '远古'], base: { hp: 120, atk: 102, def: 115, spa: 60, spd: 108, spe: 60 },
-    evo: [{ n: '董之马', lv: 1 }, { n: '董之盾', lv: 25 }, { lv: 50 }], evoLvSure: false,
+  { id: 'aegis', name: '至高之盾', types: ['机械'], shipDeveloped: true, base: { hp: 120, atk: 102, def: 115, spa: 60, spd: 108, spe: 60 },
+    evo: [{ n: '董之盾', lv: 1, no: '090', d: '荆楚号研发的盾形精灵，为了纪念地球上一直研究的董博士。' }, { lv: 50, no: '091', d: '进阶之后，防御能力特化的机械精灵，偶尔会发出电锯般的长鸣。' }], evoLvSure: false,
+    lore: '进阶之后，防御能力特化的机械精灵，偶尔会发出电锯般的长鸣。',
     ability: { n: '盾甲', d: '登场首回合受到的伤害减免40%' },
     moves: ['铁拳', '盾墙', '董马攻击', '董马防御', '董之盾炸碉堡', '坚不可摧', '勇猛盾击', '至高剑锋', '磁暴反冲'],
-    hidden: ['戳刺'], def: ['至高剑锋', '勇猛盾击', '坚不可摧', '磁暴反冲'] },
+    hidden: ['戳刺', '爆破盾牌'], def: ['至高剑锋', '勇猛盾击', '坚不可摧', '磁暴反冲'] },
   { id: 'leafcat', name: '叶子喵', types: ['草', '光'], base: { hp: 116, atk: 62, def: 72, spa: 115, spd: 100, spe: 80 },
     evo: [{ n: '叶子小小喵', lv: 1, no: '016', d: '十分懒惰的猫，又名寿司猫咪。' }, { lv: 30, no: '017', d: '手中的魔杖能够发射附有光能的飞叶，短暂地屈折周围的光线。' }], evoLvSure: false,
     ability: { n: '旅行', d: '每次被替换上场时，自带提升1级速度' },
@@ -249,7 +250,7 @@ var ARENA_ROSTER = ['dragon', 'leaf', 'gorgon', 'squid', 'wind', 'pluto', 'pede'
   'wild', 'hephaestus', 'leigong', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'shroom', 'phantom'];   // S1 第二期：叶子喵移出，方头蘑菇（涅槃蘑菇）加入
 (function () { var all = SP.concat(EXTRA_SP), keep = []; EXTRA_SP = []; all.forEach(function (s) { (ARENA_ROSTER.indexOf(s.id) >= 0 ? keep : EXTRA_SP).push(s); }); SP = keep; })();   // 名单里的进 SP（竞技对战），其余进 EXTRA_SP
 // S2：仅已完成上色的最终形态；Wiki / 沙盒仍保留全部精灵
-var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm'];
+var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm','aegis'];
 var RANK_ROSTER = SP.concat(EXTRA_SP).filter(function (s) { return S2_ROSTER.indexOf(s.id) >= 0; });
 var SPMAP = {};
 EXTRA_SP.concat(SP).forEach(function (s) { if (!s.types) s.types = [s.type]; s.type = s.types[0]; SPMAP[s.id] = s; });

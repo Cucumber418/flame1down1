@@ -350,16 +350,17 @@ var M = {
   骨斩肉断: { type: '暗影', cat: '变化', hidden: true, selfStage: { atk: 2 }, custom: 'sureHitNext', pp: 10, d: '提升2级物攻，下回合必定命中' },
   寂灭幽映: { type: '暗影', cat: '变化', hidden: true, custom: 'retal', pp: 10, d: '3回合内受到攻击时降低对方1级物攻、特攻、命中' },
 
-  // —— 至高之盾（机械/远古）
+  // —— 至高之盾（机械）
   铁拳: { type: '机械', cat: '物攻', power: 50, d: '威力50' },
   盾墙: { type: '机械', cat: '变化', custom: 'halfPhys3', pp: 10, d: '3回合内受到物理伤害减半' },
-  董马攻击: { type: '远古', cat: '物攻', power: 70, d: '威力70' },
-  董马防御: { type: '远古', cat: '变化', selfStage: { def: 1, spd: 1 }, d: '提升1级物防、特防' },
-  董之盾炸碉堡: { type: '远古', cat: '变化', pri: 2, custom: 'bunker', pp: 5, d: '牺牲自己，消除对方能力提升效果，先制+2' },
+  董马攻击: { type: '机械', cat: '物攻', power: 70, d: '威力70' },
+  董马防御: { type: '机械', cat: '变化', selfStage: { def: 1, spd: 1 }, d: '提升1级物防、特防' },
+  董之盾炸碉堡: { type: '机械', cat: '变化', pri: 2, custom: 'bunker', pp: 5, d: '牺牲自己，消除对方能力提升效果，先制+2' },
   坚不可摧: { type: '机械', cat: '变化', custom: 'block100', pp: 10, d: '3回合内每回合抵挡100伤害' },
   勇猛盾击: { type: '机械', cat: '物攻', power: 70, selfStageOne: [{ def: 1 }, { spd: 1 }], d: '威力70，随机提升1级物防或特防' },
   至高剑锋: { type: '机械', cat: '物攻', power: 85, clearSelfDownAtk: true, d: '威力85，解除自身能力下降状态' },
   磁暴反冲: { type: '机械', cat: '变化', custom: 'recoilQ', pp: 10, d: '4回合内受到攻击时，对对方造成75点固定伤害' },
+  爆破盾牌: { type: '机械', cat: '物攻', power: 90, hidden: true, custom: 'shieldBlast', pp: 10, d: '威力90，将自身的物防、特防强化转变为对方对应的能力弱化' },
   戳刺: { type: '普通', cat: '物攻', power: 30, hidden: true, tgtStage: { def: -2 }, d: '威力30，降低对方2级物防' },
 
   // —— 幻境叶果（草/超能）

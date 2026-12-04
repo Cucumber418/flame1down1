@@ -13,7 +13,7 @@ var ACC = (function () {
   var TEAM_SIZE = 5, MAX_LV = 100, BASE_CAP = 70;
   var STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'], NAT_KEYS = Object.keys(NATURES);
   // 隐藏技能只能用道具解锁的种族（2026-10-18）
-  var HL_GATED = { inkarm: 1, cooper: 1, glen: 1, bali: 1, barlow: 1, clementi: 1, mush: 1, wind: 1, kaleo: 1, pede: 1, gorgon: 1, hephaestus: 1, firemouse: 1, leigong: 1, faraday: 1, frost: 1, tagore: 1, barren: 1, pluto: 1, leaf: 1, squid: 1, shroom: 1, moon: 1, bone: 1, siren: 1, leiming: 1, odo: 1, leafcat: 1, turkey: 1, hauris: 1, phantom: 1, leibniz: 1, tiago: 1 };
+  var HL_GATED = { aegis: 1, inkarm: 1, cooper: 1, glen: 1, bali: 1, barlow: 1, clementi: 1, mush: 1, wind: 1, kaleo: 1, pede: 1, gorgon: 1, hephaestus: 1, firemouse: 1, leigong: 1, faraday: 1, frost: 1, tagore: 1, barren: 1, pluto: 1, leaf: 1, squid: 1, shroom: 1, moon: 1, bone: 1, siren: 1, leiming: 1, odo: 1, leafcat: 1, turkey: 1, hauris: 1, phantom: 1, leibniz: 1, tiago: 1 };
   function envOf(env) { return { now: env && env.now != null ? env.now : Date.now(), rand: env && env.rand ? env.rand : Math.random }; }
 
   /* ---------- 精灵实例 ---------- */
@@ -22,7 +22,7 @@ var ACC = (function () {
   function team(a) { var t = (a.teams[a.active | 0] || []).map(function (u) { return mon(a, u); }).filter(Boolean); if (!t.length) t = a.mons.slice(0, 1); return t.slice(0, TEAM_SIZE); }
   function stageOf(s, lv) { for (var i = evoLast(s); i > 0; i--) if (lv >= s.evo[i].lv) return i; return 0; }
   function shinyV(v) { return v === 2 ? 2 : !!v; }
-  function shownStage(m) { var s = SPMAP[m.sid], nat = stageOf(s, m.lv); return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat; }
+  function shownStage(m) { if (m.sid === 'aegis') { if (m.fs === 1) m.fs = 0; if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0]; } var s = SPMAP[m.sid], nat = stageOf(s, m.lv); return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat; }
   function form(m) {
     var s = SPMAP[m.sid], st = shownStage(m), n = formRawName(s, st), unsure = false;
     if (n && n.slice(-1) === '?') { n = n.slice(0, -1); unsure = true; }

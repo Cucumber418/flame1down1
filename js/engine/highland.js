@@ -7,12 +7,12 @@ var HIGHLAND = (function () {
     rewards: [{ energy: 500, exp: 3000, xmasCandy: 5 }, { energy: 800, exp: 5000, xmasCandy: 8 }, { energy: 1200, exp: 8000, xmasCandy: 12 }] };
   function snowDay(a, now) { var d = read(a).snowRewards, date = ACC.dayStr(now); return d && d.date === date ? d : { date: date, used: 0 }; }
   // 部分旧立绘虽然是PNG/WebP，内容仍是线稿；逐形态排除，不能只按扩展名判断。
-  var SNOW_UNCOLORED = { dragon: [0,1,2], pluto: [0,1,2], frost: [0,1,2], bone: [0,1,2], aegis: [0,1,2], barren: [0], leafcat: [2] };
+  var SNOW_UNCOLORED = { dragon: [0,1,2], pluto: [0,1,2], frost: [0,1,2], bone: [0,1,2], barren: [0], leafcat: [2] };
   function snowPool() {
     var pool = [];
     SP.concat(EXTRA_SP).forEach(function (s) { if (s.id === 'cooper' || s.artPending) return;
       s.evo.forEach(function (e, st) { if ((SNOW_UNCOLORED[s.id] || []).indexOf(st) >= 0) return; var img = formImg(s, st), name = formRawName(s, st);
-        if (name && name.indexOf('?') < 0 && (/\.(png|webp|jpe?g)(?:\?|$)/i.test(img || '') || s.id === 'glen' && st === 0)) pool.push({ sid: s.id, stage: st, name: name, img: img });
+        if (name && name.indexOf('?') < 0 && (/\.(png|webp|jpe?g)(?:\?|$)/i.test(img || '') || s.id === 'glen' && st === 0 || s.id === 'aegis')) pool.push({ sid: s.id, stage: st, name: name, img: img });
       });
     }); return pool;
   }

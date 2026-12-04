@@ -264,7 +264,8 @@ var PVE = (function () {
   ];
   var EWK = {
     types: [{ t: '草', item: 'floraJade' }, { t: '水', item: 'kbDrop' }, { t: '火', item: 'ppAsh' }, { t: '冰', item: 'whFrost' }, { t: '电', item: 'ltOrb' },
-      { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 }],   // 地球三主宠轮流上场，保留每只原有的体力基准与额外掉落。
+      { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 },
+      { t: '飞船', item: 'shipToken', label: '飞船精灵挑战', developed: true }],   // 地球三主宠轮流上场，保留每只原有的体力基准与额外掉落。
     lv: [
       { diff: '简单', lv: 40, hp: 1600, boss: { stRes: .2, pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },   // 2026-11-01：三档都削弱（体力 −20%，减伤降一档）
       { diff: '普通', lv: 60, hp: 4000, boss: { dr: 0.1, stRes: .4, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
@@ -281,6 +282,7 @@ var PVE = (function () {
   function weeklyOpen(a) { return WEEKLIES.some(function (W) { return wkOpen(a, W); }); }
   function wkNum(t) { return Math.floor((ACC.dayNum(t) + 3) / 7); }   // 按北京时间的周一分周
   function ewkPool(t) {
+    if (t === '飞船') return SP.concat(EXTRA_SP).filter(function (s) { return s.shipDeveloped && s.types.indexOf('机械') >= 0; }).map(function (s) { return s.id; }).sort();
     var o = []; for (var k in WILD_POOLS) (WILD_POOLS[k] || []).forEach(function (w) { var S = SPMAP[w.sid]; if (S && S.types.indexOf(t) >= 0 && o.indexOf(w.sid) < 0) o.push(w.sid); });
     return o.sort();
   }
@@ -397,7 +399,7 @@ var PVE = (function () {
       var foes = ewkFoes(T, L, env.now, env.rand);
       foes.forEach(function (f) { ACC.seeMon(a, f.id, L.lv); }); bossRec(a, 'ewk_' + t, d).tries++;
       return { p: Tm.p, a: foes,
-        ctx: { t: t, d: d, sid: sid, team: Tm.us, slots: Tm.slots }, dirty: true, opt: { foe: 'BOSS', diff: (T.team ? '地球挑战' : t + '系每周挑战') + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team }, S: { ordered: !!T.team } };
+        ctx: { t: t, d: d, sid: sid, team: Tm.us, slots: Tm.slots }, dirty: true, opt: { foe: 'BOSS', diff: (T.label || (T.team ? '地球挑战' : t + '系每周挑战')) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team }, S: { ordered: !!T.team } };
     },
     end: function (a, c, B, env) {
       var T = ewkType(c.t), L = EWK.lv[c.d], rec = bossRec(a, 'ewk_' + c.t, c.d), rep = { t: c.t, d: c.d, sid: c.sid, res: B.res };
