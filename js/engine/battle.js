@@ -1665,7 +1665,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     }
   }
   switch (mv.custom) {
-    case 'moonBlade': if (total < 180) changeStages(S, evs, i, { atk: 1 }); break;
+    case 'moonBlade': if (total < 120) changeStages(S, evs, i, { atk: 1 }); break;
     case 'suppressArc': if (!foe.fainted && foe.stages.atk > 0 && !stageBlocked(S, evs)) { foe.stages.atk = 0; foe.tm.noStat = 2; E(S, evs, 'stage', { side: j }); log(S, evs, '压制弧光清空了' + nm(foe) + '的物攻强化，下回合它不能使用变化类技能！', 'fxl'); } break;
     case 'boneCut': if (total > 200) { changeStages(S, evs, i, { spe: 1 }); hqGet(S, evs, me, '骨斩肉断'); } break;
     case 'vortex': if (!extra) { me.tm.vortex = 3; E(S, evs, 'stage', { side: i }); log(S, evs, '闪电漩涡缠住了战场（3回合）', 'fxl'); } break;
@@ -2002,7 +2002,7 @@ function hqDot(S, evs, t, why) {
 function hqAfterStatus(S, evs, me, foe, mv) {
   if (me.u == null) return;
   var q = hqR(me);
-  if (mv.name === '逆流' && !foe.fainted && foe.stages.spe <= -6 && foe.stages.acc <= -6) hqGet(S, evs, me, '混沌海流');
+  if (mv.name === '逆流' && !foe.fainted && foe.stages.spe <= -6) hqGet(S, evs, me, '混沌海流');
   if ((q.n['雷暴'] || 0) >= 4) hqGet(S, evs, me, '介电崩坏');
   if (mv.custom === 'selfDestruct' && !foe.fainted && foe.st['疲惫'] > 0 && foe.stages.def < 0 && foe.stages.spd < 0) hqGet(S, evs, me, '舍身爆破');
 }
