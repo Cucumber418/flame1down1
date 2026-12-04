@@ -207,6 +207,11 @@ var AI_DEFAULT = { randomP: 0.12, noise: 0.3, switchP: 0.3, dumbRepl: false };
 // 2026-10-19：所有电脑都笨一点——至少 12% 的回合随便放招，估分噪声至少 ±30%（不会每回合都选最优技能）
 var AI_DUMB = { randomP: 0.12, noise: 0.3 };
 function aiChoose(S) {
+  if (S.hiddenEntry && S.hiddenEntry[0] && !S.aiBlindView) {
+    var view = Object.assign({}, S, { aiBlindView: true }); view.sides = S.sides.slice();
+    view.sides[0] = Object.assign({}, S.sides[0], { active: 0, team: [hiddenBattleMon()] });
+    return aiChoose(view);
+  }
   var me = act(S, 1), foe = act(S, 0), P0 = S.ai || AI_DEFAULT, P = {};
   for (var pk in P0) P[pk] = P0[pk];
   if (!P.tactical) { P.randomP = Math.max(P.randomP || 0, AI_DUMB.randomP); P.noise = Math.max(P.noise || 0, AI_DUMB.noise); }
@@ -258,7 +263,7 @@ function aiChoose(S) {
 }
 function aiPickReplacement(S) {
   if (S.ordered || S.sides[1].team.some(function (t) { return t.boss && t.boss.orderRepl; })) return aliveIdx(S, 1)[0];   // 按顺序上场（奥多亚克困难：歼灭 → 护阵 → 虹霓暴走）
-  var foe = act(S, 0), bestK = aliveIdx(S, 1)[0], bestV = -1e9;
+  var foe = S.hiddenEntry && S.hiddenEntry[0] ? hiddenBattleMon() : act(S, 0), bestK = aliveIdx(S, 1)[0], bestV = -1e9;
   if (S.ai && S.ai.dumbRepl && RNG() < S.ai.dumbRepl) { var al = aliveIdx(S, 1); return al[Math.floor(RNG() * al.length)]; }
   aliveIdx(S, 1).forEach(function (k) {
     var c = S.sides[1].team[k];

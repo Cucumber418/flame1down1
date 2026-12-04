@@ -317,6 +317,8 @@
   function mult(x) { return '×' + (Math.round(x * 100) / 100); }
   // 战斗中属性标签的悬停提示：进攻克制、防守弱点/抗性、对当前对手的倍率
   function typeTips(sd, opp) {
+    if (sd.concealed) return '<span class="tag">身份未揭晓</span>';
+    if (opp.concealed) return sd.types.map(tchip).join('');
     var all = Object.keys(TYPE_COLOR);
     var weak = [], resist = [];
     all.forEach(function (a) { var e = effT(a, sd.types); if (e > 1) weak.push([a, e]); else if (e < 1) resist.push([a, e]); });
@@ -502,9 +504,9 @@
   function castSnap(sn) {
     var hide = rankOn();
     return { turn: sn.turn, sides: sn.sides.map(function (sd, i) {
-      return { id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
+      return { concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
         chips: sd.chips.map(function (c) { return { k: c.k, t: c.t, h: c.h, d: c.d }; }),
-        team: sd.team.map(function (t) { var u = hide && i === 1 && !t.seen; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
+        team: sd.team.map(function (t) { var u = sd.concealed || hide && i === 1 && !t.seen; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
     }) };
   }
   function castBegin() {
@@ -967,7 +969,7 @@
     old.slice(chips.length).forEach(function (node) { node.remove(); });
   }
   function renderSnap(sn, instant) {
-    sn = flipSnap(sn);
+    sn = flipSnap(battleSnapshotView(sn, PV));
     if (CAST.on) { CAST.snap = castSnap(sn); castQueue(); }
     var trn = app.S && app.S.training, world = app.S && app.S.worldBoss, limit = world ? world.limit : MAX_TURNS, nol = !world && (trn || (app.S && app.S.noLimit));
     $('turnNo').textContent = nol ? sn.turn : Math.min(sn.turn, limit);
@@ -975,16 +977,16 @@
     // 多管体力（第十九段的玫瑰星云）：每管颜色不同，血条底色是下一管的颜色
     function mbCls(sd) { var b = sd.bars; return 'hpbar' + (b ? ' mb mb' + b[0] + (b[0] < b[1] - 1 ? ' mbn' : '') : ''); }
     function mbFill(sd) { return sd.bars ? ' nb' + sd.bars[0] : ''; }
-    function hpTxt(sd) { return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
+    function hpTxt(sd) { if (sd.concealed) return '体力未知'; return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
     sn.sides.forEach(function (sd, i) {
       var pl = $('plate' + i);
       var html = '<span class="tape ' + (i ? 'r' : 'l') + '"></span>' +
-        '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, sn.sides[1 - i]) + statTip(sd, i === 1 && rankOn()) +
+        '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, sn.sides[1 - i]) + statTip(sd, i === 1 && (rankOn() || sd.concealed)) +
           (sd.id === 'rosette' && sd.ability.n === '星云' ? '<span class="abil" tabindex="0" aria-label="特性 未知">特性 · ？？？<span class="tip" role="tooltip"><b>特性 · ？？？</b>？？？</span></span>' : '<span class="abil" tabindex="0" aria-label="特性 ' + esc(sd.ability.n) + '：' + esc(sd.ability.d) + '">特性 · ' + esc(sd.ability.n) +
           '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">点击战场顶部的特性图标，查看当前是否生效</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
         '<div class="' + mbCls(sd) + '"><i class="' + hpClass(sd.hp, sd.maxhp) + mbFill(sd) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
         '<div class="hprow"><span>' + hpTxt(sd) + '</span><span class="pips">' +
-        sd.team.map(function (t) { var hide = i === 1 && rankOn() && !t.seen; return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
+        sd.team.map(function (t) { var hide = i === 1 && (sd.concealed || rankOn() && !t.seen); return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
       // 只更新内容，保留血条动画：首次整块写入，之后逐项更新
       var pkey = sd.id + '|' + sd.types.join(',') + '|' + sn.sides[1 - i].id + '|' + sn.sides[1 - i].types.join(',');
       if (!pl.dataset.ready || pl.dataset.id !== pkey) { pl.innerHTML = html; pl.dataset.ready = '1'; pl.dataset.id = pkey; }
@@ -1002,6 +1004,7 @@
       var formScale = HSUI.battleFormScale(sd);
       mon.style.setProperty('--battle-form-scale', formScale);
       mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
+      mon.classList.toggle('unrevealed', !!sd.concealed);
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
         shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
         mon.classList.remove('fainted'); if (!instant) restartAnim(mon, 'enter');
@@ -1066,7 +1069,7 @@
 
   async function play(evs) {
     for (var k = 0; k < evs.length; k++) {
-      var e = evs[k];
+      var e = battleEventView(evs[k], PV);
       try {   // 2026-10-26：某个事件播放出错时跳过它继续播，免得整场对战卡住
       switch (e.t) {
         case 'text': addLog(e.text, e.cls); renderSnap(e.snap); flashAbility(e.text, flipSnap(e.snap)); await wait(e.cls === 'turn' ? 120 : 300); break;
@@ -1130,6 +1133,7 @@
   }
   document.addEventListener('battlelayoutchange', refreshControls);
   function moveMatchupHTML(me, m, foe) {
+    if (foe.concealed) return '<span class="eff0 mv-match">克制未知</span>';
     var type = mvType(me,m);
     if (hitBlocked(foe,type) && (m.cat !== '变化' || targetsFoe(m))) return '<span class="eff0">无法命中</span>';
     if (m.cat === '变化') return '';
@@ -1144,7 +1148,7 @@
   }
   function refreshCmd() {
     var S = app.S; if (!S) return;
-    var me = act(S, PV), foe = act(S, 1 - PV), needMe = pvp ? !!(S.need && S.need[PV]) : S.needSwitch;
+    var me = act(S, PV), foe = S.hiddenEntry && S.hiddenEntry[1 - PV] && !S.over ? hiddenBattleMon() : act(S, 1 - PV), needMe = pvp ? !!(S.need && S.need[PV]) : S.needSwitch;
     var peerPick = pvp && S.need && S.need[1 - PV] && !needMe;   // 对方在选替补，我这边没事可做
     var lock = busy || !!S.over || !!(pvp && (pvp.waiting || peerPick));
     var usable = me.moves.some(function (m) { return m.pp > 0 && !moveBlocked(me, m); });

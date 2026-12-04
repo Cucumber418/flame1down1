@@ -369,6 +369,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .mon .ground { position: absolute; bottom: -2%; left: 15%; right: 15%; height: 12%; border-radius: 50%; border: 1.5px solid var(--pencil); opacity: .5; }
 .mon .face { position: relative; width: calc(100% * var(--battle-form-scale, 1)); height: calc(100% * var(--battle-form-scale, 1)); display: flex; align-items: flex-end; justify-content: center; }
 .mon.p1 .face { transform: scaleX(-1); } /* 立绘统一朝右，对手镜像成朝左 */
+.mon.p1.unrevealed .face { transform: none; } /* 未揭晓占位图的问号保持正向 */
 .mon img { position: relative; max-height: 100%; max-width: 100%; object-fit: contain; transform-origin: 50% 90%; filter: drop-shadow(0 6px 0 var(--shade)); }
 .mon.fainted img { animation: faint .6s forwards; }
 /* 玫瑰星云：霸屏，占满对战画面的大半边，盖在背景上、在我方精灵后面；放技能、挨打时都一动不动（2026-11-01） */

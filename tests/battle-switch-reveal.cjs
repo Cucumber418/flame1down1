@@ -1,0 +1,38 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('fs'),os=require('os'),path=require('path');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flame-switch-'));process.env.DATA_DIR=dir;
+const E=require('../server/tx').engine(),P=require('../server/pvp'),copy=x=>JSON.parse(JSON.stringify(x));
+function battle(){const S=E.newBattle([{id:'leaf',lv:100,moves:['飞叶刀','光合作用']},{id:'glen',lv:100,moves:['扔石块']}],[{id:'inkarm',lv:100,moves:['幽冥息','黑雾潮汐']},{id:'bali',lv:100,moves:['原力光线']}]);for(const sd of S.sides)for(const m of sd.team)m.hp=m.maxhp=5000;E.RNG=()=>.5;return S;}
+const mon=(S,i=0)=>E.act(S,i),hasUse=(evs,i)=>evs.some(e=>e.t==='use'&&e.side===i),unchanged=(S,f)=>{const before=E.battleJSON(S,S);f();assert.equal(E.battleJSON(S,S),before);};
+// A voluntary switch is hidden throughout the locked turn and the next selection phase.
+let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));
+let mine,owner;unchanged(S,()=>{mine=E.battlePublic(S,{S,evs},0);owner=E.battlePublic(S,{S,evs},1);});
+assert.equal(mine.S.sides[1].active,0);assert(mine.S.sides[1].team.every(m=>m.id==='dummy'));assert.equal(owner.S.sides[1].active,1);assert.equal(owner.S.sides[1].team[1].id,'bali');
+assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'未揭晓的精灵');assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
+assert(mine.evs.some(e=>e.snap&&e.snap.sides[1].concealed));assert(mine.evs.filter(e=>e.snap&&e.snap.sides[1].concealed).every(e=>e.snap.sides[1].stats.length===0));
+// Reveal happens before use, not while choosing. Entry abilities are not triggered again.
+S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!S.hiddenEntry[1]);assert(evs.findIndex(e=>e.t==='reveal')<evs.findIndex(e=>e.t==='use'));assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+// Both replacement directions and simultaneous replacements keep each owner informed.
+S=battle();for(const i of [0,1]){mon(S,i).hp=0;mon(S,i).fainted=true;}S.pvp={mode:2};S.need=[true,true];evs=E.pvpReplace(S,[1,1]);assert(S.hiddenEntry.every(Boolean));
+for(const viewer of [0,1]){const v=E.battlePublic(S,{S,evs},viewer);assert.equal(v.S.sides[viewer].team[1].id,viewer?'bali':'glen');assert(v.S.sides[1-viewer].team.every(m=>m.id==='dummy'));assert(!E.battleSnapshotView(E.snap(S),viewer).sides[viewer].concealed);}
+// AI does not choose based on a concealed replacement's type, moves, ability or speed.
+S=battle();mon(S).hp=0;mon(S).fainted=true;E.playerReplace(S,1);assert(S.hiddenEntry[0]);const a=copy(S),b=copy(S);b.sides[0].team[1]=E.mkFrom({id:'clementi',lv:100,moves:['耀目之曲','灼灼之音']});
+let n=0;E.RNG=()=>[.2,.6,.8,.4][n++%4];const actA=copy(E.aiChoose(a));n=0;E.RNG=()=>[.2,.6,.8,.4][n++%4];assert.deepEqual(copy(E.aiChoose(b)),actA);
+// Faster opponents can die to recoil/reflection/self-sacrifice. The unused action has no side effects.
+for(const side of [0,1])for(const selected of [0,1])for(const attack of ['自爆','汹涌雪流','扔石块']){
+ S=battle();const fast=mon(S,1-side),slow=mon(S,side);fast.moves=[{n:attack,pp:5,max:5}];if(attack!=='自爆')fast.hp=1;if(attack==='扔石块')slow.tm.counter=5;fast.stats.spe=1000;slow.stats.spe=1;slow.hp=slow.maxhp=100000;slow.id='glen';slow.fx.prismAttacks=3;slow.fx.charge=2;slow.perm.moonFull=true;slow.moves[selected].pp=7;slow.moves[selected].max=10;
+ const before=copy(slow),acts=[{kind:'move',i:0},{kind:'move',i:0}];acts[side].i=selected;evs=E.resolveTurn(S,acts);
+ assert(fast.fainted);assert(!hasUse(evs,side));assert.equal(slow.moves[selected].pp,before.moves[selected].pp);assert.equal(slow.fx.prismAttacks,3);assert(!(slow.fx.glenHits&&slow.fx.glenHits.self));assert(!slow.fx.atkT);const lost=evs.filter(e=>e.t==='hit'&&e.side===side).reduce((n,e)=>n+(e.amount||0),0);assert.equal(slow.hp,before.hp-lost); // No chosen healing or Moon recovery.
+}
+// Direct callers also cannot spend PP, run status effects or emit use against a corpse.
+S=battle();mon(S,1).fainted=true;mon(S,1).hp=0;let pp=mon(S).moves[1].pp;evs=[];E.useMove(S,evs,0,E.M['光合作用'],1);assert.equal(mon(S).moves[1].pp,pp);assert(!hasUse(evs,0));
+// Defeating the final opponent still reveals the final result normally.
+S=battle();S.hiddenEntry=[false,true];S.over='win';assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].id,'inkarm');assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+// Official PvP sends two different views, and reveals only after both actions are locked.
+let packets=[[],[]],m={id:'visibility',names:['甲','乙'],socks:packets.map(p=>({readyState:1,pv:2,send:x=>p.push(JSON.parse(x))})),users:['a','b']};
+try{assert(P.start(m,[[{sid:'leaf',lv:100,moves:['光合作用']},{sid:'glen',lv:100,moves:['扔石块']}],[{sid:'inkarm',lv:100,moves:['静谧水域']},{sid:'bali',lv:100,moves:['原力光线']}]],'spec',{mode:2}));
+ P.onMsg(m,0,{k:'act',a:{kind:'move',i:0}});P.onMsg(m,1,{k:'act',a:{kind:'switch',to:1}});
+ assert(packets[0].at(-1).data.S.sides[1].team.every(x=>x.id==='dummy'));assert.equal(packets[1].at(-1).data.S.sides[1].team[1].id,'bali');
+ const count=packets[0].length;P.onMsg(m,0,{k:'act',a:{kind:'move',i:0}});assert.equal(packets[0].length,count);P.onMsg(m,1,{k:'act',a:{kind:'move',i:0}});assert.equal(packets[0].at(-1).data.S.sides[1].team[1].id,'bali');
+}finally{P.stop(m);fs.rmSync(dir,{recursive:true,force:true});}
+console.log('PASS concealed voluntary/forced/double swaps, per-view snapshots/logs/payloads, next-commit reveal, unbiased AI, no corpse action or PP/passive consumption, final results and official PvP peer-specific messages');

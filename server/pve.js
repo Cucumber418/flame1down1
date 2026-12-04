@@ -173,7 +173,7 @@ function startMode(E, res, name, kind, u, acc, args, ui) {
   if (st.keys) { out.keys = {}; st.keys.forEach(function (k) { out.keys[k] = u.save.data[k]; }); }   // 服务器改过的其他存档项（段位、本局阵容）
   sessions[name] = { kind: kind, statsTeam: st.p.map(function (m) { return m.id; }), S: S, ctx: st.ctx || {}, items0: items0, used: {}, t: now, seq: 0, last: null, done: false, opt: o, ui: ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
   out.bid = sessions[name].bid; persistPve();
-  return A.reply(res, 200, JSON.parse(E.battleJSON(S, out)));
+  return A.reply(res, 200, E.battlePublic(S, out, 0));
 }
 
 A.use(function (req, res, url) {
@@ -199,7 +199,7 @@ A.use(function (req, res, url) {
         if (!pveLive(pending)) return A.reply(res, 200, { ok: true, pending: false });
         if (op === 'status') return A.reply(res, 200, { ok: true, pending: true, kind: pending.kind, turn: pending.S.turn, opt: pending.opt || {}, bid: pending.bid });
         pending.t = Date.now(); persistPve();
-        return A.reply(res, 200, JSON.parse(E.battleJSON(pending.S, { ok: true, pending: true, resume: true, S: pending.S, seq: pending.seq, bid: pending.bid, kind: pending.kind, ui: pending.ui, opt: pending.opt || {} })));
+        return A.reply(res, 200, E.battlePublic(pending.S, { ok: true, pending: true, resume: true, S: pending.S, seq: pending.seq, bid: pending.bid, kind: pending.kind, ui: pending.ui, opt: pending.opt || {} }, 0));
       }
       if (op === 'start') {
         var kind = String(body.kind || '');
@@ -209,7 +209,7 @@ A.use(function (req, res, url) {
         var old = sessions[name], sk = body.args && typeof body.args === 'object' ? String(body.args.key || '') : '';
         if (kind === 'story' && pveLive(old) && old.ctx && String(old.ctx.key) === sk && sk) {   // 剧情对战断点续打
           old.t = Date.now();
-          return A.reply(res, 200, JSON.parse(E.battleJSON(old.S, { ok: true, S: old.S, opt: old.opt || {}, resume: true, seq: old.seq, bid: old.bid })));
+          return A.reply(res, 200, E.battlePublic(old.S, { ok: true, S: old.S, opt: old.opt || {}, resume: true, seq: old.seq, bid: old.bid }, 0));
         }
         if (pveLive(old)) return A.reply(res, 409, { error: '还有一场未结束的对战，请先选择继续或放弃', pending: true });
         if (kind !== 'tower' || body.args) return startMode(E, res, name, kind, u, acc, body.args && typeof body.args === 'object' ? body.args : {}, body.ui && typeof body.ui === 'object' ? body.ui : null);   // 新页面的先驱之塔带 args，走通用框架
@@ -221,7 +221,7 @@ A.use(function (req, res, url) {
         S.items = JSON.parse(JSON.stringify(items0));
         sessions[name] = { kind: 'tower', legacy: true, S: S, team: st.team, f: st.f, F: st.F, items0: items0, used: {}, t: Date.now(), seq: 0, last: null, done: false, opt: st.opt, ui: body.ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
         persistPve();
-        return A.reply(res, 200, JSON.parse(E.battleJSON(S, { ok: true, S: S, opt: st.opt, bid: sessions[name].bid })));
+        return A.reply(res, 200, E.battlePublic(S, { ok: true, S: S, opt: st.opt, bid: sessions[name].bid }, 0));
       }
       var sess = sessions[name];
       if (!sess) return A.reply(res, 410, { error: '这场对战已经失效了（服务器可能刚更新过）' });
@@ -251,7 +251,7 @@ A.use(function (req, res, url) {
         else { if (!ac.items || !(ac.items.g_core > 0)) return A.reply(res, 400, { error: '圣晶石不够了' }); ac.items.g_core--; S2.coreFree = 0; }
         evs = E.coreRevive(S2, [], freeC);
         var outC = { ok: true, evs: evs, S: S2, rev: saveAcc(uc, ac), acc: uc.save.data['hs-account-v1'] };
-        outC.bid = sess.bid; outC = JSON.parse(E.battleJSON(S2, outC)); sess.seq = seq || sess.seq + 1; sess.last = outC;
+        outC.bid = sess.bid; outC = E.battlePublic(S2, outC, 0); sess.seq = seq || sess.seq + 1; sess.last = outC;
         persistPve();
         return A.reply(res, 200, outC);
       } else if (op === 'quit') {
@@ -260,7 +260,7 @@ A.use(function (req, res, url) {
       } else return A.reply(res, 400, { error: '不支持的操作' });
       var out = { ok: true, evs: evs, S: S2, bid: sess.bid };
       if (S2.over) out.end = finish(name, sess);
-      out = JSON.parse(E.battleJSON(S2, out));
+      out = E.battlePublic(S2, out, 0);
       sess.seq = seq || sess.seq + 1; sess.last = out;
       persistPve();
       return A.reply(res, 200, out);

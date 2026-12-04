@@ -31,8 +31,7 @@ function mode(m) {
 }
 
 function send(m, data) {
-  if (m.S) data = JSON.parse(X().battleJSON(m.S, data));   // 精灵之间的相互引用去掉，免得转 JSON 时循环引用
-  m.socks.forEach(function (w) { out(w, { type: 'mm', id: m.id, data: data }); });
+  m.socks.forEach(function (w, side) { out(w, { type: 'mm', id: m.id, data: m.S ? X().battlePublic(m.S, data, side) : data }); });
 }
 
 /* ---------- 开打：kind = 'spec' 常规 / 争霸赛，'balSpec' 平衡模式，'brawlSpec' 大乱斗 ---------- */

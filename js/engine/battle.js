@@ -432,10 +432,57 @@ function snap(S) {
     sides: S.sides.map(function (sd) {
       var m = sd.team[sd.active];
       var ab = abilObj(m) || { n: '无', d: '图鉴里还没写特性' };
-      return { id: m.id, name: m.nick || sp(m).name, img: liveImg(m), types: typesOf(m), lv: m.lv || LV, lvq: !!m.lvq, dummy: m.id === 'dummy' && !m.breakable, ability: { n: ab.n, d: ab.d, extra: ab.extra || '' }, stats: statSheet(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active]), hp: m.hp, maxhp: m.maxhp, bars: m.boss && m.boss.bars ? [m.boss.bar || 0, m.boss.bars.length] : null, fainted: m.fainted, chips: chipsOf(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active], S),
+      return { concealed: !!(!S.over && S.hiddenEntry && S.hiddenEntry[S.sides.indexOf(sd)]), id: m.id, name: m.nick || sp(m).name, img: liveImg(m), types: typesOf(m), lv: m.lv || LV, lvq: !!m.lvq, dummy: m.id === 'dummy' && !m.breakable, ability: { n: ab.n, d: ab.d, extra: ab.extra || '' }, stats: statSheet(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active]), hp: m.hp, maxhp: m.maxhp, bars: m.boss && m.boss.bars ? [m.boss.bar || 0, m.boss.bars.length] : null, fainted: m.fainted, chips: chipsOf(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active], S),
         team: sd.team.map(function (x, k) { return { id: x.id, nick: x.nick || null, fainted: x.fainted, active: k === sd.active, hp: x.hp, maxhp: x.maxhp, seen: !!x.seen }; }) };
     })
   };
+}
+// 换场身份在双方锁定下一次行动后揭晓；权威战况与每位玩家看到的战况分开。
+function hiddenBattleMon() {
+  return { id: 'dummy', nick: '未揭晓的精灵', concealed: true, breakable: true, lv: 1,
+    img: 'images/sprites/unrevealed.svg', dummySpec: { id: 'dummy', name: '未揭晓的精灵', types: ['无'], base: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, ability: { n: '未知', d: '双方锁定行动后揭晓' } },
+    hp: 400, maxhp: 400, stats: { atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, moves: [], stages: blankStages(), st: {}, tm: {}, fx: {}, flags: {}, perm: {}, fainted: false };
+}
+function concealedTeam(team) {
+  var dead = team.filter(function (m) { return m.fainted; }).length;
+  return team.map(function (m, k) { return { id: 'dummy', nick: '身份未揭晓', seen: false, active: false, fainted: k >= team.length - dead }; });
+}
+function battleSnapshotView(sn, viewer) {
+  if (!sn) return sn;
+  var out = Object.assign({}, sn); out.sides = sn.sides.map(function (sd, i) {
+    if (i === viewer) return sd.concealed ? Object.assign({}, sd, { concealed: false }) : sd;
+    if (!sd.concealed) return sd;
+    return { concealed: true, id: 'dummy', name: '未揭晓的精灵', img: 'images/sprites/unrevealed.svg', types: [], lv: null, lvq: false, dummy: false,
+      ability: { n: '未知', d: '双方锁定行动后揭晓', extra: '' }, stats: [], hp: 1, maxhp: 1, bars: null, fainted: false, chips: [], team: concealedTeam(sd.team) };
+  }); return out;
+}
+function battleEventView(ev, viewer) {
+  var out = Object.assign({}, ev), hidden = ev.snap && ev.snap.sides[1 - viewer];
+  if (hidden && hidden.concealed) {
+    if (out.t === 'bossfx') { out.t = 'stage'; delete out.k; }
+    if (out.t === 'text') {
+      var names = [hidden.name, SPMAP[hidden.id] && SPMAP[hidden.id].name].filter(Boolean);
+      if (names.some(function (n) { return out.text.indexOf(n) >= 0; })) out.text = '对方换上的精灵身份暂未揭晓。';
+    }
+    if (out.side === 1 - viewer) {
+      if (out.t === 'use') { out.move = '未知技能'; out.type = '无'; }
+      if (out.eff != null) delete out.eff;
+    }
+  }
+  out.snap = battleSnapshotView(ev.snap, viewer); return out;
+}
+function battlePublic(S, obj, viewer) {
+  var out = JSON.parse(battleJSON(S, obj));
+  if (out.S && !out.S.over && out.S.hiddenEntry && out.S.hiddenEntry[1 - viewer]) {
+    var sd = out.S.sides[1 - viewer], dead = sd.team.filter(function (m) { return m.fainted; }).length;
+    sd.team = sd.team.map(function (m, k) { var h = hiddenBattleMon(); h.fainted = k >= sd.team.length - dead; return h; }); sd.active = 0;
+  }
+  ['evs', 'pre'].forEach(function (k) { if (out[k]) out[k] = out[k].map(function (e) { return battleEventView(e, viewer); }); });
+  return out;
+}
+function revealEntries(S, evs) {
+  var hidden = S.hiddenEntry || []; S.hiddenEntry = [false, false];
+  hidden.forEach(function (yes, i) { if (yes) { E(S, evs, 'reveal', { side: i }); log(S, evs, S.sides[i].name + '的出战精灵揭晓：' + nm(act(S, i)) + '！', 'turn'); } });
 }
 // 2026-10-24：BOSS特性第一次发动前显示「？？？」。RV(m, 键名)：这一项第一次真正生效时调用，记进 m.boss.seen，
 // 并在下一个事件前插一个 bossfx 事件（界面据此记进 acc.seenFx，以后BOSS页和对战里都直接显示）
@@ -828,6 +875,7 @@ function resolveTurn(S, acts) {
   var evs = [];
   S.turnActed = [false, false]; S.silenced = [false, false]; S.order = [];
   S.sides.forEach(function (sd) { sd.team.forEach(function (m) { if (m.fx) m.fx.lateNow = 0; }); });   // 歼灭速率：「这回合被抢先出手」只算当回合
+  revealEntries(S, evs);
   log(S, evs, '第 ' + S.turn + ' 回合', 'turn');
   clementiTune(S, evs);
   barlowStart(S, evs);
@@ -856,6 +904,7 @@ function resolveTurn(S, acts) {
   [0, 1].forEach(function (i) { if (acts[i].kind === 'switch') S.turnActed[i] = true; });
   for (var q = 0; q < info.length; q++) {
     if (S.over) break;
+    if (act(S, info[q].i).fainted || act(S, 1 - info[q].i).fainted) { S.turnActed[info[q].i] = true; continue; }
     if (S.en && info[q].i === 0) enPreMove(S, info[q].mv);
     useMove(S, evs, info[q].i, info[q].mv, info[q].slot);
     S.turnActed[info[q].i] = true;
@@ -875,7 +924,7 @@ function resolveTurn(S, acts) {
   if (!S.over) {
     if (S.pvp) { S.need = [act(S, 0).fainted, act(S, 1).fainted]; S.needSwitch = false; }   // 联网切磋：双方各自选替补
     else {
-      if (act(S, 1).fainted) { var k = aiPickReplacement(S); doSwitch(S, evs, 1, k, false); }
+      if (act(S, 1).fainted) { var k = aiPickReplacement(S); doSwitch(S, evs, 1, k, false, true); }
       S.needSwitch = act(S, 0).fainted && !S.needCore;
     }
   }
@@ -1025,12 +1074,13 @@ function onEnter(S, evs, i, midTurn) {
   if (ability(inn) === '踏浪') { inn.tm.prio = midTurn ? 2 : 1; log(S, evs, nm(inn) + '踏浪而来，下回合先制+1', 'fxl'); }
   if (ability(inn) === '旅行') { log(S, evs, nm(inn) + '的「旅行」发动了', 'fxl'); changeStages(S, evs, i, { spe: 1 }); }
 }
-function doSwitch(S, evs, i, to, midTurn) {
+function doSwitch(S, evs, i, to, midTurn, conceal) {
   var side = S.sides[i], out = act(S, i);
   if (i === 0 && midTurn && !out.fainted) CS(S).sw++;
   if (!out.fainted) { clearVolatile(out); log(S, evs, side.name + '收回了' + nm(out)); }
   side.active = to;
   var inn = act(S, i); inn.seen = true;
+  if (midTurn || conceal) { if (!S.hiddenEntry) S.hiddenEntry = [false, false]; S.hiddenEntry[i] = true; }
   if (side.soulMark) { inn.tm.soul = 1; side.soulMark = false; }
   var odoA = side.odoAlly; side.odoAlly = false;
   E(S, evs, 'switch', { side: i });
@@ -1040,12 +1090,12 @@ function doSwitch(S, evs, i, to, midTurn) {
   onEnter(S, evs, i, midTurn);
 }
 function playerReplace(S, idx) {
-  var evs = []; doSwitch(S, evs, 0, idx, false); S.needSwitch = false; return evs;
+  var evs = []; doSwitch(S, evs, 0, idx, false, true); S.needSwitch = false; return evs;
 }
 // 联网切磋：精灵倒下后双方选好的替补，按 0 号位、1 号位的顺序上场（picks[i] 为 null 表示这一方不用换）
 function pvpReplace(S, picks) {
   var evs = [];
-  [0, 1].forEach(function (i) { if (picks[i] != null && S.need && S.need[i]) doSwitch(S, evs, i, picks[i], false); });
+  [0, 1].forEach(function (i) { if (picks[i] != null && S.need && S.need[i]) doSwitch(S, evs, i, picks[i], false, true); });
   S.need = [false, false];
   return evs;
 }
@@ -1327,10 +1377,10 @@ function useMoveAction(S, evs, i, mv, slotIdx, extra) {
   if (token.armed && !S.over && !me.fainted && !act(S, 1 - i).fainted) useMoveCore(S, evs, i, half, -1, true);
 }
 function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
-  if (!extra) RV(act(S, i), 'mute');
   var me = act(S, i), j = 1 - i, foe = act(S, j);
   mv = liveMove(me, mv);
-  if (me.fainted || (me.boss && me.boss.broken)) return;
+  if (me.fainted || (me.boss && me.boss.broken) || (!extra && foe.fainted)) return;
+  if (!extra) RV(me, 'mute');
   if (!extra && cantAct(S, evs, me)) return;
   if (!extra && !mv.struggle && slotIdx >= 0 && me.moves[slotIdx] && me.moves[slotIdx].pp <= 0 && !(me.boss && ((me.boss.immortal && !me.boss.ppLim) || me.boss.ppInf))) {
     log(S, evs, nm(me) + '的「' + mv.name + '」PP已耗尽，无法使用', 'bad'); return;
