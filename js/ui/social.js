@@ -1360,6 +1360,13 @@
   // 战斗记录是被观战的玩家视角写的（「你派出了……」），观众看到的换成他的名字
   function you(t) { var W = st.watch; return W ? String(t).replace(/你们/g, '大家').replace(/你/g, W.name) : String(t); }
   function hpCls(h, m) { var r = h / m; return r > 0.5 ? '' : r > 0.2 ? 'mid' : 'low'; }
+  function wtPlateHTML(sd, who, i) {
+    return '<span class="tape ' + (i ? 'r' : 'l') + '"></span><div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + tchips(sd.types || []) +
+        '<span class="chip sc lvc">' + (sd.lv ? 'LV' + sd.lv : 'LV ??') + '</span><span class="abil" tabindex="0">特性 · ' + esc(sd.ability ? sd.ability.n : '') + '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability ? sd.ability.n : '') + '</b>' + esc(sd.ability ? sd.ability.d : '') + '</span></span><span class="who">' + esc(who) + '</span></div>' +
+        '<div class="hpbar"><i class="' + hpCls(sd.hp, sd.maxhp) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
+        '<div class="hprow"><span>' + (sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp) + '</span><span class="pips">' + (sd.team || []).map(function (t) { if (sd.entryPending) return '<span class="' + (t.fainted ? 'dead' : '') + '" title="' + (t.fainted ? '已倒下' : '尚可出战') + '"></span>'; return '<span class="' + (!t.id ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(!t.id ? '还没派出' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '">' + (!t.id ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
+        '<div class="chips">' + (sd.chips || []).map(function (c) { return '<span class="chip sc ' + esc(c.k || '') + '" tabindex="0">' + esc(c.t) + (c.d ? '<span class="tip" role="tooltip"><b>' + esc(c.h || c.t) + '</b>' + esc(c.d) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+  }
   function wtSnap(sn) {
     var W = st.watch; if (!W || !sn || !sn.sides) return;
     $('wt-turn').textContent = sn.turn;
@@ -1368,15 +1375,12 @@
       pl.classList.remove('battle-entry-empty'); pl.inert = false; pl.removeAttribute('aria-hidden');
       figure.classList.toggle('battle-entry-empty', !!sd.concealed); figure.inert = !!sd.concealed; figure.setAttribute('aria-hidden', String(!!sd.concealed));
       if (sd.concealed) {
-        pl.innerHTML = HSUI.entryCountHTML(sd.team || [], true); W.shown[i] = null;
+        var previous = sd.previous && Object.assign({}, sd.previous, { team: sd.team || [], entryPending: true });
+        pl.innerHTML = previous ? wtPlateHTML(previous, who, i) : HSUI.entryCountHTML(sd.team || [], true); W.shown[i] = null;
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
         return;
       }
-      pl.innerHTML = '<span class="tape ' + (i ? 'r' : 'l') + '"></span><div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + tchips(sd.types || []) +
-        '<span class="chip sc lvc">' + (sd.lv ? 'LV' + sd.lv : 'LV ??') + '</span><span class="abil" tabindex="0">特性 · ' + esc(sd.ability ? sd.ability.n : '') + '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability ? sd.ability.n : '') + '</b>' + esc(sd.ability ? sd.ability.d : '') + '</span></span><span class="who">' + esc(who) + '</span></div>' +
-        '<div class="hpbar"><i class="' + hpCls(sd.hp, sd.maxhp) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
-        '<div class="hprow"><span>' + (sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp) + '</span><span class="pips">' + (sd.team || []).map(function (t) { return '<span class="' + (!t.id ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(!t.id ? '还没派出' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '">' + (!t.id ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
-        '<div class="chips">' + (sd.chips || []).map(function (c) { return '<span class="chip sc ' + esc(c.k || '') + '" tabindex="0">' + esc(c.t) + (c.d ? '<span class="tip" role="tooltip"><b>' + esc(c.h || c.t) + '</b>' + esc(c.d) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+      pl.innerHTML = wtPlateHTML(sd, who, i);
       var mon = $('wt-m' + i), img = mon.querySelector('img'), key = sd.id + '|' + (sd.img || '');
       var formScale = HSUI.battleFormScale(sd);
       mon.style.setProperty('--battle-form-scale', formScale);

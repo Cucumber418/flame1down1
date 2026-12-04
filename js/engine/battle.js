@@ -432,7 +432,7 @@ function snap(S) {
     sides: S.sides.map(function (sd) {
       var m = sd.team[sd.active];
       var ab = abilObj(m) || { n: '无', d: '图鉴里还没写特性' };
-      return { concealed: !!(!S.over && S.hiddenEntry && S.hiddenEntry[S.sides.indexOf(sd)]), id: m.id, name: m.nick || sp(m).name, img: liveImg(m), types: typesOf(m), lv: m.lv || LV, lvq: !!m.lvq, dummy: m.id === 'dummy' && !m.breakable, ability: { n: ab.n, d: ab.d, extra: ab.extra || '' }, stats: statSheet(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active]), hp: m.hp, maxhp: m.maxhp, bars: m.boss && m.boss.bars ? [m.boss.bar || 0, m.boss.bars.length] : null, fainted: m.fainted, chips: chipsOf(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active], S),
+      return { previous: !S.over && S.hiddenEntry && S.hiddenEntry[S.sides.indexOf(sd)] && S.hiddenPrevious ? S.hiddenPrevious[S.sides.indexOf(sd)] : null, concealed: !!(!S.over && S.hiddenEntry && S.hiddenEntry[S.sides.indexOf(sd)]), id: m.id, name: m.nick || sp(m).name, img: liveImg(m), types: typesOf(m), lv: m.lv || LV, lvq: !!m.lvq, dummy: m.id === 'dummy' && !m.breakable, ability: { n: ab.n, d: ab.d, extra: ab.extra || '' }, stats: statSheet(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active]), hp: m.hp, maxhp: m.maxhp, bars: m.boss && m.boss.bars ? [m.boss.bar || 0, m.boss.bars.length] : null, fainted: m.fainted, chips: chipsOf(m, S.sides[1 - S.sides.indexOf(sd)].team[S.sides[1 - S.sides.indexOf(sd)].active], S),
         team: sd.team.map(function (x, k) { return { id: x.id, nick: x.nick || null, fainted: x.fainted, active: k === sd.active, hp: x.hp, maxhp: x.maxhp, seen: !!x.seen }; }) };
     })
   };
@@ -452,7 +452,7 @@ function battleSnapshotView(sn, viewer) {
   var out = Object.assign({}, sn); out.sides = sn.sides.map(function (sd, i) {
     if (i === viewer) return sd.concealed ? Object.assign({}, sd, { concealed: false }) : sd;
     if (!sd.concealed) return sd;
-    return { concealed: true, id: 'dummy', name: '', img: null, types: [], lv: null, lvq: false, dummy: false,
+    return { previous: sd.previous || null, concealed: true, id: 'dummy', name: '', img: null, types: [], lv: null, lvq: false, dummy: false,
       ability: { n: '未知', d: '双方锁定行动后揭晓', extra: '' }, stats: [], hp: 1, maxhp: 1, bars: null, fainted: false, chips: [], team: concealedTeam(sd.team) };
   }); return out;
 }
@@ -481,7 +481,7 @@ function battlePublic(S, obj, viewer) {
   return out;
 }
 function revealEntries(S, evs) {
-  var hidden = S.hiddenEntry || []; S.hiddenEntry = [false, false];
+  var hidden = S.hiddenEntry || []; S.hiddenEntry = [false, false]; S.hiddenPrevious = [null, null];
   hidden.forEach(function (yes, i) { if (yes) { E(S, evs, 'reveal', { side: i }); log(S, evs, S.sides[i].name + '的出战精灵揭晓：' + nm(act(S, i)) + '！', 'turn'); } });
 }
 // 2026-10-24：BOSS特性第一次发动前显示「？？？」。RV(m, 键名)：这一项第一次真正生效时调用，记进 m.boss.seen，
@@ -1077,6 +1077,15 @@ function onEnter(S, evs, i, midTurn) {
 function doSwitch(S, evs, i, to, midTurn, conceal) {
   var side = S.sides[i], out = act(S, i);
   if (to === side.active || !side.team[to] || side.team[to].fainted) return;
+  var previous = null;
+  if (conceal && out.fainted) {
+    if (S.hiddenEntry && S.hiddenEntry[i]) previous = S.hiddenPrevious && S.hiddenPrevious[i] || null;
+    else {
+      previous = snap(S).sides[i]; previous.hp = 0; previous.fainted = true;
+      delete previous.previous; delete previous.team; delete previous.concealed;
+    }
+  }
+  if (!S.hiddenPrevious) S.hiddenPrevious = [null, null]; S.hiddenPrevious[i] = previous;
   if (i === 0 && midTurn && !out.fainted) CS(S).sw++;
   if (!out.fainted) {
     if (conceal) E(S, evs, 'withdraw', { side: i });

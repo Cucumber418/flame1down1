@@ -511,7 +511,7 @@
   function castSnap(sn) {
     var hide = rankOn();
     return { turn: sn.turn, sides: sn.sides.map(function (sd, i) {
-      return { concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
+      return { previous: sd.previous ? Object.assign({}, sd.previous, { lv: hide && i === 1 ? null : sd.previous.lv, stats: [] }) : null, concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
         chips: sd.chips.map(function (c) { return { k: c.k, t: c.t, h: c.h, d: c.d }; }),
         team: sd.team.map(function (t) { var u = sd.concealed || hide && i === 1 && !t.seen; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
     }) };
@@ -989,24 +989,28 @@
     function mbCls(sd) { var b = sd.bars; return 'hpbar' + (b ? ' mb mb' + b[0] + (b[0] < b[1] - 1 ? ' mbn' : '') : ''); }
     function mbFill(sd) { return sd.bars ? ' nb' + sd.bars[0] : ''; }
     function hpTxt(sd) { if (sd.concealed) return ''; return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
+    function plateHTML(sd, opp, i) {
+      return '<span class="tape ' + (i ? 'r' : 'l') + '"></span>' +
+        '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, opp) + statTip(sd, i === 1 && (rankOn() || sd.concealed)) +
+          (sd.id === 'rosette' && sd.ability.n === '星云' ? '<span class="abil" tabindex="0" aria-label="特性 未知">特性 · ？？？<span class="tip" role="tooltip"><b>特性 · ？？？</b>？？？</span></span>' : '<span class="abil" tabindex="0" aria-label="特性 ' + esc(sd.ability.n) + '：' + esc(sd.ability.d) + '">特性 · ' + esc(sd.ability.n) +
+          '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">点击战场顶部的特性图标，查看当前是否生效</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
+        '<div class="' + mbCls(sd) + '"><i class="' + hpClass(sd.hp, sd.maxhp) + mbFill(sd) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
+        '<div class="hprow"><span>' + hpTxt(sd) + '</span><span class="pips">' +
+        sd.team.map(function (t) { if (sd.entryPending) return '<span class="' + (t.fainted ? 'dead' : '') + '" title="' + (t.fainted ? '已倒下' : '尚可出战') + '"></span>'; var hide = i === 1 && (sd.concealed || rankOn() && !t.seen); return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
+    }
     sn.sides.forEach(function (sd, i) {
       var pl = $('plate' + i), figure = $('mon' + i);
       pl.classList.remove('battle-entry-empty'); pl.inert = false; pl.removeAttribute('aria-hidden');
       figure.classList.toggle('battle-entry-empty', !!sd.concealed); figure.inert = !!sd.concealed; figure.setAttribute('aria-hidden', String(!!sd.concealed));
       if (sd.concealed) {
-        pl.innerHTML = entryCountHTML(sd.team, false); pl.dataset.ready = ''; shownIds[i] = null;
+        var previous = sd.previous && Object.assign({}, sd.previous, { team: sd.team, entryPending: true, concealed: false });
+        pl.innerHTML = previous ? plateHTML(previous, sn.sides[1 - i], i) : entryCountHTML(sd.team, false); pl.dataset.ready = ''; shownIds[i] = null;
         fieldStatuses($('field-status' + i), []);
         figure.classList.remove('withdrawing');
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
         return;
       }
-      var html = '<span class="tape ' + (i ? 'r' : 'l') + '"></span>' +
-        '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, sn.sides[1 - i]) + statTip(sd, i === 1 && (rankOn() || sd.concealed)) +
-          (sd.id === 'rosette' && sd.ability.n === '星云' ? '<span class="abil" tabindex="0" aria-label="特性 未知">特性 · ？？？<span class="tip" role="tooltip"><b>特性 · ？？？</b>？？？</span></span>' : '<span class="abil" tabindex="0" aria-label="特性 ' + esc(sd.ability.n) + '：' + esc(sd.ability.d) + '">特性 · ' + esc(sd.ability.n) +
-          '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability.n) + '</b>' + esc(sd.ability.d) + (sd.ability.extra ? '<span class="tipx">' + esc(sd.ability.extra) + '</span>' : '') + '<span class="tipx">点击战场顶部的特性图标，查看当前是否生效</span></span></span>') + '<span class="who">' + esc(sd.dummy ? '训练木桩' : i ? (pvp ? pvp.foe : app.S && app.S.story ? app.S.story.foe + (app.S.story.diff ? ' · ' + app.S.story.diff : '') : '对手') : '你') + '</span></div>' +
-        '<div class="' + mbCls(sd) + '"><i class="' + hpClass(sd.hp, sd.maxhp) + mbFill(sd) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
-        '<div class="hprow"><span>' + hpTxt(sd) + '</span><span class="pips">' +
-        sd.team.map(function (t) { var hide = i === 1 && (sd.concealed || rankOn() && !t.seen); return '<span class="' + (hide ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(hide ? '还没派出' : t.nick || SPMAP[t.id].name) + '">' + (hide ? '?' : '') + '</span>'; }).join('') + '</span></div>';
+      var html = plateHTML(sd, sn.sides[1 - i], i);
       // 只更新内容，保留血条动画：首次整块写入，之后逐项更新
       var pkey = sd.id + '|' + sd.types.join(',') + '|' + sn.sides[1 - i].id + '|' + sn.sides[1 - i].types.join(',');
       if (!pl.dataset.ready || pl.dataset.id !== pkey) { pl.innerHTML = html; pl.dataset.ready = '1'; pl.dataset.id = pkey; }
