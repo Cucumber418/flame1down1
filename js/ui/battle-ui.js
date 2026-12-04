@@ -303,7 +303,14 @@
     }
     return 1;
   }
-  window.HSUI = { sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
+  function entryCountHTML(team, watching) {
+    var alive = team.filter(function (m) { return !m.fainted; }).length;
+    return '<div class="row1" aria-hidden="true"><span class="pn">&nbsp;</span></div><div class="hpbar" aria-hidden="true" style="visibility:hidden"></div>' +
+      '<div class="hprow"><span></span><span class="pips" role="img" aria-label="精灵总数' + team.length + '，存活' + alive + '">' + team.map(function (m) {
+        return '<span' + (m.fainted ? ' class="dead"' : '') + ' title="' + (m.fainted ? '已倒下' : '尚可出战') + '"></span>';
+      }).join('') + '</span></div>' + (watching ? '<div class="chips"></div>' : '');
+  }
+  window.HSUI = { entryCountHTML: entryCountHTML, sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
   // 技能属性标签：显示这个属性打别人时克制谁、被谁抵抗
   function atkTip(t) {
     var all = Object.keys(TYPE_COLOR), up = [], dn = [];
@@ -984,9 +991,10 @@
     function hpTxt(sd) { if (sd.concealed) return ''; return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
     sn.sides.forEach(function (sd, i) {
       var pl = $('plate' + i), figure = $('mon' + i);
-      [pl, figure].forEach(function (el) { el.classList.toggle('battle-entry-empty', !!sd.concealed); el.inert = !!sd.concealed; el.setAttribute('aria-hidden', String(!!sd.concealed)); });
+      pl.classList.remove('battle-entry-empty'); pl.inert = false; pl.removeAttribute('aria-hidden');
+      figure.classList.toggle('battle-entry-empty', !!sd.concealed); figure.inert = !!sd.concealed; figure.setAttribute('aria-hidden', String(!!sd.concealed));
       if (sd.concealed) {
-        pl.textContent = ''; pl.dataset.ready = ''; shownIds[i] = null;
+        pl.innerHTML = entryCountHTML(sd.team, false); pl.dataset.ready = ''; shownIds[i] = null;
         fieldStatuses($('field-status' + i), []);
         figure.classList.remove('withdrawing');
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';

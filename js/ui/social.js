@@ -1365,9 +1365,10 @@
     $('wt-turn').textContent = sn.turn;
     sn.sides.forEach(function (sd, i) {
       var pl = $('wt-p' + i), who = i ? (W.head && W.head.foe) || '对手' : W.name, figure = $('wt-m' + i);
-      [pl, figure].forEach(function (el) { el.classList.toggle('battle-entry-empty', !!sd.concealed); el.inert = !!sd.concealed; el.setAttribute('aria-hidden', String(!!sd.concealed)); });
+      pl.classList.remove('battle-entry-empty'); pl.inert = false; pl.removeAttribute('aria-hidden');
+      figure.classList.toggle('battle-entry-empty', !!sd.concealed); figure.inert = !!sd.concealed; figure.setAttribute('aria-hidden', String(!!sd.concealed));
       if (sd.concealed) {
-        pl.textContent = ''; W.shown[i] = null;
+        pl.innerHTML = HSUI.entryCountHTML(sd.team || [], true); W.shown[i] = null;
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
         return;
       }
