@@ -8897,8 +8897,7 @@
       '<div class="vn-choices" id="vn-choices" hidden></div>' +
       '<div class="vn-pick" id="vn-pick" hidden></div>' +
       '<div class="vn-log" id="vn-log" hidden></div>' +
-      '<div class="vn-end" id="vn-end" hidden></div><div class="vn-restore" aria-hidden="true">点击任意处恢复界面</div></div>' +
-      (intro ? '' : '<p class="hint vn-tip">点击画面、按空格或回车继续；人物立绘目前为占位。</p>');
+      '<div class="vn-end" id="vn-end" hidden></div><div class="vn-restore" aria-hidden="true">点击任意处恢复界面</div></div>';
     var cgPic = $('vn-cg-pic'), cgWrap = $('vn-cg');
     cgPic.addEventListener('animationend', function (e) {
       if (e.animationName === 'vncgScroll') { cgWrap.classList.remove('play'); cgWrap.classList.add('shake'); }

@@ -646,7 +646,6 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .vn-endbox .vn-endactions { flex: 0 0 auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 10px 16px; border-top: 1px dashed var(--rule); background: var(--paper); }
 .vn-endactions .btn { flex: 1 1 120px; min-width: 0; min-height: 40px; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .vn-endbox .vn-reward span { max-width: 100%; padding: 5px 8px; font-size: 13px; overflow-wrap: anywhere; }
-.vn-tip { margin-top: 8px; }
 @media (max-width: 640px) {
   .vn { aspect-ratio: 3 / 4; }
   .vn-chars { height: 64%; bottom: 22%; }
@@ -905,7 +904,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 @media (max-width: 700px) { .mainnav { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .mainnav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; } .hg-forms { grid-template-columns: minmax(0, 1fr); } .dex-prog { grid-template-columns: auto minmax(0, 1fr); } .dex-prog .hint { grid-column: 1 / -1; } }
 
-.vn-box, .vn-top, .vn-choices, .vn-pick, .vn-tag, .vn-mon figcaption, .vn-tip { transition: transform .45s cubic-bezier(.5,0,.3,1), opacity .35s; }
+.vn-box, .vn-top, .vn-choices, .vn-pick, .vn-tag, .vn-mon figcaption { transition: transform .45s cubic-bezier(.5,0,.3,1), opacity .35s; }
 .vn.ui-off { cursor: zoom-out; }
 .vn.ui-off .vn-box { transform: translateY(140%); opacity: 0; }
 .vn.ui-off .vn-top { transform: translateY(-110%); opacity: 0; }
