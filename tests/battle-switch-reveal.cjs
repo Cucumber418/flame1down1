@@ -25,19 +25,24 @@ for(const switching of [0,1])for(const selected of [0,1]){
  if(selected===0){assert(incoming.hp<hp);assert(evs.some(e=>e.t==='hit'&&e.side===switching&&e.amount>0));}else{assert(m.hp>3000);assert.equal(incoming.hp,hp);}
  assert(S.hiddenEntry[switching]); // Taking the redirected attack does not reveal the replacement.
 }
+// Recalls precede even round-start coda and high-priority skills; all later effects hit the substitute.
+for(const switching of [0,1]){
+ S=battle();const side=1-switching,m=mon(S,side),old=mon(S,switching),incoming=S.sides[switching].team[1];m.id='clementi';m.abil={n:'终律',d:''};m.tm.rhythmLight=3;m.tm.rhythmBurn=3;m.moves=[{n:'极速射线',pp:7,max:10}];m.stats.spe=10000;m.tm.prio=5;old.hp=20;old.stats.spe=1;E.RNG=()=>.1;
+ const acts=[null,null];acts[switching]={kind:'switch',to:1};acts[side]={kind:'move',i:0};evs=E.resolveTurn(S,acts);
+ assert.equal(old.hp,20);assert(!old.fainted);assert.equal(S.sides[switching].active,1);assert(incoming.hp<5000);assert(incoming.st['失明']>0);assert.equal(old.st['失明'],undefined);assert.equal(m.moves[0].pp,6);assert(hasUse(evs,side));assert(evs.findIndex(e=>e.t==='switch')<evs.findIndex(e=>e.t==='text'&&/响起了/.test(e.text)));assert(evs.findIndex(e=>e.t==='switch')<evs.findIndex(e=>e.t==='use'));
+}
 // Start-of-turn coda KOs cancel both selected moves, without PP/animations/passive consumption.
-// A switch selected by the creature that just fainted must wait for the replacement phase.
-for(const fallen of [0,1])for(const kind of ['move','switch'])for(const selected of [0,1]){
+for(const fallen of [0,1])for(const selected of [0,1]){
  S=battle();S.pvp={mode:2};const side=1-fallen,m=mon(S,side),victim=mon(S,fallen),incoming=S.sides[fallen].team[1];m.id='clementi';m.abil={n:'终律',d:''};m.tm.rhythmLight=3;m.tm.rhythmBurn=3;m.moves=[{n:'扔石块',pp:7,max:10},{n:'光合作用',pp:7,max:10}];m.fx.prismAttacks=3;victim.hp=20;victim.boss={ambush:100,neb:1};E.RNG=()=>.1;
- const acts=[null,null];acts[side]={kind:'move',i:selected};acts[fallen]=kind==='switch'?{kind:'switch',to:1}:{kind:'move',i:0};evs=E.resolveTurn(S,acts);
+ const acts=[null,null];acts[side]={kind:'move',i:selected};acts[fallen]={kind:'move',i:0};evs=E.resolveTurn(S,acts);
  assert(victim.fainted);assert.equal(S.sides[fallen].active,0);assert(S.need[fallen]);assert(!hasUse(evs,0)&&!hasUse(evs,1));assert(!evs.some(e=>e.t==='switch'||e.t==='withdraw'));assert.equal(m.moves[selected].pp,7);assert.equal(m.fx.prismAttacks,3);assert.equal(incoming.hp,5000);assert.equal(S.turn,2);
  const picks=[null,null];picks[fallen]=1;E.pvpReplace(S,picks);assert.equal(S.sides[fallen].active,1);assert(S.hiddenEntry[fallen]);assert.equal(E.battleSnapshotView(E.snap(S),side).sides[fallen].previous.hp,0);
  E.RNG=()=>.9;evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(hasUse(evs,side));assert.equal(m.moves[0].pp,6);
 }
 // Opening ambush KOs follow the same cancellation rule, even when the victim selected a switch.
 for(const kind of ['move','switch']){
- S=battle();S.pvp={mode:2};mon(S).hp=1;mon(S,1).boss={ambush:100};const pp=mon(S).moves[0].pp,foePP=mon(S,1).moves[0].pp;
- evs=E.resolveTurn(S,[kind==='move'?{kind:'move',i:0}:{kind:'switch',to:1},{kind:'move',i:0}]);assert(mon(S).fainted);assert.equal(S.sides[0].active,0);assert(S.need[0]);assert.equal(mon(S).moves[0].pp,pp);assert.equal(mon(S,1).moves[0].pp,foePP);assert(!evs.some(e=>e.t==='switch'));assert(evs.filter(e=>e.t==='use').every(e=>e.move==='突然袭击'));
+ S=battle();S.pvp={mode:2};const index=kind==='switch'?1:0;S.sides[0].team[index].hp=1;mon(S,1).boss={ambush:100};const pp=S.sides[0].team[index].moves[0].pp,foePP=mon(S,1).moves[0].pp;
+ evs=E.resolveTurn(S,[kind==='move'?{kind:'move',i:0}:{kind:'switch',to:1},{kind:'move',i:0}]);assert(mon(S).fainted);assert.equal(S.sides[0].active,index);assert(S.need[0]);assert.equal(mon(S).moves[0].pp,pp);assert.equal(mon(S,1).moves[0].pp,foePP);if(kind==='switch')assert(evs.findIndex(e=>e.t==='switch')<evs.findIndex(e=>e.t==='use'));assert(evs.filter(e=>e.t==='use').every(e=>e.move==='突然袭击'));
 }
 // Invalid/current/fainted replacement choices do not cancel the opponent's selected move.
 for(const to of [0,-1,99,1]){
