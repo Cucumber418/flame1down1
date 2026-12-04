@@ -8,7 +8,7 @@ const mon=(S,i=0)=>E.act(S,i),hasUse=(evs,i)=>evs.some(e=>e.t==='use'&&e.side===
 let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));
 let mine,owner;unchanged(S,()=>{mine=E.battlePublic(S,{S,evs},0);owner=E.battlePublic(S,{S,evs},1);});
 assert.equal(mine.S.sides[1].active,0);assert(mine.S.sides[1].team.every(m=>m.id==='dummy'));assert.equal(owner.S.sides[1].active,1);assert.equal(owner.S.sides[1].team[1].id,'bali');
-assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'未揭晓的精灵');assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
+assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'');assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
 assert(mine.evs.some(e=>e.snap&&e.snap.sides[1].concealed));assert(mine.evs.filter(e=>e.snap&&e.snap.sides[1].concealed).every(e=>e.snap.sides[1].stats.length===0));
 // Reveal happens before use, not while choosing. Entry abilities are not triggered again.
 S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!S.hiddenEntry[1]);assert(evs.findIndex(e=>e.t==='reveal')<evs.findIndex(e=>e.t==='use'));assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');

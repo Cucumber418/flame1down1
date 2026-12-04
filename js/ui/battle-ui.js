@@ -317,7 +317,7 @@
   function mult(x) { return '×' + (Math.round(x * 100) / 100); }
   // 战斗中属性标签的悬停提示：进攻克制、防守弱点/抗性、对当前对手的倍率
   function typeTips(sd, opp) {
-    if (sd.concealed) return '<span class="tag">身份未揭晓</span>';
+    if (sd.concealed) return '';
     if (opp.concealed) return sd.types.map(tchip).join('');
     var all = Object.keys(TYPE_COLOR);
     var weak = [], resist = [];
@@ -653,8 +653,10 @@
     shownIds = [null, null]; castBegin();
     var nn = function (x) { return x.nick || SPMAP[x.id].name; };
     if (remote) { opt.p = app.S.sides[0].team; opt.a = app.S.sides[1].team; }
-    if (opt.wild) { addLog('野生的【' + nn(opt.a[0]) + '】（LV' + opt.a[0].lv + '）出现了！你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.wild.where + ' · 野外对战', 'turn'); }
-    else { addLog(opt.foe + '派出了【' + nn(opt.a[0]) + '】，你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.diff ? 'BOSS战 · ' + opt.diff : '剧情对战 · ' + opt.foe, 'turn'); }
+    if (!opt.resume && !(app.S.hiddenEntry && app.S.hiddenEntry[1])) {
+      if (opt.wild) { addLog('野生的【' + nn(opt.a[0]) + '】（LV' + opt.a[0].lv + '）出现了！你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.wild.where + ' · 野外对战', 'turn'); }
+      else { addLog(opt.foe + '派出了【' + nn(opt.a[0]) + '】，你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.diff ? 'BOSS战 · ' + opt.diff : '剧情对战 · ' + opt.foe, 'turn'); }
+    }
     if (opt.env === 'miasma') addLog('这里弥漫着瘴气：每回合结束时，场上的精灵各获得 1 层瘴气（每层物攻、特攻 +5%，物防、特防 −5%）', 'bad');
     renderSnap(snap(app.S), true);
     showTab('moves'); refreshCmd();
@@ -779,8 +781,10 @@
     castBegin(); $('btn-emote').hidden = false; $('btn-invite').hidden = false; $('btn-invite').disabled = false; $('btn-invite').textContent = '邀请全服观战';
     var me = app.S.sides[PV], foe = app.S.sides[1 - PV], nn = function (x) { return x.nick || SPMAP[x.id].name; };
     addLog(opt.brawl ? '与 ' + opt.foe + ' 的精灵大乱斗开始！' : '与 ' + opt.foe + ' 的 ' + (opt.label || opt.mode + 'v' + opt.mode) + (/争霸赛/.test(opt.label || '') ? ' 开始！' : ' 切磋开始！'), 'turn');
-    addLog(foe.name + '派出了【' + nn(foe.team[0]) + '】，你派出了【' + nn(me.team[0]) + '】！', '');
-    addLog('对手阵容：' + foe.team.map(function (x) { return nn(x) + ' LV' + x.lv; }).join('、'), 'dmg');
+    if (!(app.S.hiddenEntry && app.S.hiddenEntry[1 - PV])) {
+      addLog(foe.name + '派出了【' + nn(foe.team[0]) + '】，你派出了【' + nn(me.team[0]) + '】！', '');
+      addLog('对手阵容：' + foe.team.map(function (x) { return nn(x) + ' LV' + x.lv; }).join('、'), 'dmg');
+    }
     (opt.notes || []).forEach(function (t) { addLog(t, 'dmg'); });
     renderSnap(snap(app.S), true);
     showTab('moves'); refreshCmd();
@@ -977,9 +981,16 @@
     // 多管体力（第十九段的玫瑰星云）：每管颜色不同，血条底色是下一管的颜色
     function mbCls(sd) { var b = sd.bars; return 'hpbar' + (b ? ' mb mb' + b[0] + (b[0] < b[1] - 1 ? ' mbn' : '') : ''); }
     function mbFill(sd) { return sd.bars ? ' nb' + sd.bars[0] : ''; }
-    function hpTxt(sd) { if (sd.concealed) return '体力未知'; return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
+    function hpTxt(sd) { if (sd.concealed) return ''; return sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp + (sd.bars ? ' · 第 ' + (sd.bars[0] + 1) + '/' + sd.bars[1] + ' 管' : ''); }
     sn.sides.forEach(function (sd, i) {
-      var pl = $('plate' + i);
+      var pl = $('plate' + i), figure = $('mon' + i);
+      [pl, figure].forEach(function (el) { el.classList.toggle('battle-entry-empty', !!sd.concealed); el.inert = !!sd.concealed; el.setAttribute('aria-hidden', String(!!sd.concealed)); });
+      if (sd.concealed) {
+        pl.textContent = ''; pl.dataset.ready = ''; shownIds[i] = null;
+        fieldStatuses($('field-status' + i), []);
+        var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
+        return;
+      }
       var html = '<span class="tape ' + (i ? 'r' : 'l') + '"></span>' +
         '<div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + typeTips(sd, sn.sides[1 - i]) + statTip(sd, i === 1 && (rankOn() || sd.concealed)) +
           (sd.id === 'rosette' && sd.ability.n === '星云' ? '<span class="abil" tabindex="0" aria-label="特性 未知">特性 · ？？？<span class="tip" role="tooltip"><b>特性 · ？？？</b>？？？</span></span>' : '<span class="abil" tabindex="0" aria-label="特性 ' + esc(sd.ability.n) + '：' + esc(sd.ability.d) + '">特性 · ' + esc(sd.ability.n) +
@@ -1004,7 +1015,6 @@
       var formScale = HSUI.battleFormScale(sd);
       mon.style.setProperty('--battle-form-scale', formScale);
       mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
-      mon.classList.toggle('unrevealed', !!sd.concealed);
       if (shownIds[i] !== sd.id + '|' + (sd.img || '')) {   // 换了图（比如BOSS中途换形态）也要重画
         shownIds[i] = sd.id + '|' + (sd.img || ''); img.src = sd.img || SPRITES[sd.id]; img.alt = sd.name;
         mon.classList.remove('fainted'); if (!instant) restartAnim(mon, 'enter');
@@ -1133,7 +1143,7 @@
   }
   document.addEventListener('battlelayoutchange', refreshControls);
   function moveMatchupHTML(me, m, foe) {
-    if (foe.concealed) return '<span class="eff0 mv-match">克制未知</span>';
+    if (foe.concealed) return '';
     var type = mvType(me,m);
     if (hitBlocked(foe,type) && (m.cat !== '变化' || targetsFoe(m))) return '<span class="eff0">无法命中</span>';
     if (m.cat === '变化') return '';

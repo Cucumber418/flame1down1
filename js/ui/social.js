@@ -1364,17 +1364,22 @@
     var W = st.watch; if (!W || !sn || !sn.sides) return;
     $('wt-turn').textContent = sn.turn;
     sn.sides.forEach(function (sd, i) {
-      var pl = $('wt-p' + i), who = i ? (W.head && W.head.foe) || '对手' : W.name;
+      var pl = $('wt-p' + i), who = i ? (W.head && W.head.foe) || '对手' : W.name, figure = $('wt-m' + i);
+      [pl, figure].forEach(function (el) { el.classList.toggle('battle-entry-empty', !!sd.concealed); el.inert = !!sd.concealed; el.setAttribute('aria-hidden', String(!!sd.concealed)); });
+      if (sd.concealed) {
+        pl.textContent = ''; W.shown[i] = null;
+        var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
+        return;
+      }
       pl.innerHTML = '<span class="tape ' + (i ? 'r' : 'l') + '"></span><div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + tchips(sd.types || []) +
         '<span class="chip sc lvc">' + (sd.lv ? 'LV' + sd.lv : 'LV ??') + '</span><span class="abil" tabindex="0">特性 · ' + esc(sd.ability ? sd.ability.n : '') + '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability ? sd.ability.n : '') + '</b>' + esc(sd.ability ? sd.ability.d : '') + '</span></span><span class="who">' + esc(who) + '</span></div>' +
         '<div class="hpbar"><i class="' + hpCls(sd.hp, sd.maxhp) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
-        '<div class="hprow"><span>' + (sd.concealed ? '体力未知' : sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp) + '</span><span class="pips">' + (sd.team || []).map(function (t) { return '<span class="' + (!t.id ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(!t.id ? '还没派出' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '">' + (!t.id ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
+        '<div class="hprow"><span>' + (sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp) + '</span><span class="pips">' + (sd.team || []).map(function (t) { return '<span class="' + (!t.id ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(!t.id ? '还没派出' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '">' + (!t.id ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
         '<div class="chips">' + (sd.chips || []).map(function (c) { return '<span class="chip sc ' + esc(c.k || '') + '" tabindex="0">' + esc(c.t) + (c.d ? '<span class="tip" role="tooltip"><b>' + esc(c.h || c.t) + '</b>' + esc(c.d) + '</span>' : '') + '</span>'; }).join('') + '</div>';
       var mon = $('wt-m' + i), img = mon.querySelector('img'), key = sd.id + '|' + (sd.img || '');
       var formScale = HSUI.battleFormScale(sd);
       mon.style.setProperty('--battle-form-scale', formScale);
       mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
-      mon.classList.toggle('unrevealed', !!sd.concealed);
       if (W.shown[i] !== key) { W.shown[i] = key; img.src = sd.img || SPRITES[sd.id] || ''; img.alt = sd.name; mon.classList.remove('fainted'); wtAnim(mon, 'enter'); }
       mon.classList.toggle('fainted', !!sd.fainted);
       mon.classList.toggle('miasma', (sd.chips || []).some(function (c) { return String(c.t).indexOf('瘴气') === 0; }));

@@ -439,20 +439,20 @@ function snap(S) {
 }
 // 换场身份在双方锁定下一次行动后揭晓；权威战况与每位玩家看到的战况分开。
 function hiddenBattleMon() {
-  return { id: 'dummy', nick: '未揭晓的精灵', concealed: true, breakable: true, lv: 1,
-    img: 'images/sprites/unrevealed.svg', dummySpec: { id: 'dummy', name: '未揭晓的精灵', types: ['无'], base: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, ability: { n: '未知', d: '双方锁定行动后揭晓' } },
+  return { id: 'dummy', nick: '对方', concealed: true, breakable: true, lv: 1,
+    img: null, dummySpec: { id: 'dummy', name: '对方', types: ['无'], base: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, ability: { n: '未知', d: '双方锁定行动后揭晓' } },
     hp: 400, maxhp: 400, stats: { atk: 100, def: 100, spa: 100, spd: 100, spe: 100 }, moves: [], stages: blankStages(), st: {}, tm: {}, fx: {}, flags: {}, perm: {}, fainted: false };
 }
 function concealedTeam(team) {
   var dead = team.filter(function (m) { return m.fainted; }).length;
-  return team.map(function (m, k) { return { id: 'dummy', nick: '身份未揭晓', seen: false, active: false, fainted: k >= team.length - dead }; });
+  return team.map(function (m, k) { return { id: 'dummy', nick: '', seen: false, active: false, fainted: k >= team.length - dead }; });
 }
 function battleSnapshotView(sn, viewer) {
   if (!sn) return sn;
   var out = Object.assign({}, sn); out.sides = sn.sides.map(function (sd, i) {
     if (i === viewer) return sd.concealed ? Object.assign({}, sd, { concealed: false }) : sd;
     if (!sd.concealed) return sd;
-    return { concealed: true, id: 'dummy', name: '未揭晓的精灵', img: 'images/sprites/unrevealed.svg', types: [], lv: null, lvq: false, dummy: false,
+    return { concealed: true, id: 'dummy', name: '', img: null, types: [], lv: null, lvq: false, dummy: false,
       ability: { n: '未知', d: '双方锁定行动后揭晓', extra: '' }, stats: [], hp: 1, maxhp: 1, bars: null, fainted: false, chips: [], team: concealedTeam(sd.team) };
   }); return out;
 }
@@ -462,7 +462,7 @@ function battleEventView(ev, viewer) {
     if (out.t === 'bossfx') { out.t = 'stage'; delete out.k; }
     if (out.t === 'text') {
       var names = [hidden.name, SPMAP[hidden.id] && SPMAP[hidden.id].name].filter(Boolean);
-      if (names.some(function (n) { return out.text.indexOf(n) >= 0; })) out.text = '对方换上的精灵身份暂未揭晓。';
+      if (names.some(function (n) { return out.text.indexOf(n) >= 0; })) out.text = '对方更换了出战精灵。';
     }
     if (out.side === 1 - viewer) {
       if (out.t === 'use') { out.move = '未知技能'; out.type = '无'; }
