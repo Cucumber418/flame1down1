@@ -2045,6 +2045,7 @@
   Object.assign(BG_NAME, { hl_castle: '圣诞城堡', hl_cabin: '秘密小屋', hl_shop: '杂货铺', hl_wonderland: '圣诞仙境', hl_highland: '格伦高地' });
   Object.keys(BG_NAME).forEach(function (k) { if (BG[k + '_mia']) BG_NAME[k + '_mia'] = BG_NAME[k]; });
   // 角色（立绘为占位）
+  // 玩家性格平和友善，习惯观察、询问和推理；对白避免责问、催促或嘲讽。
   var CAST = {
     p: { name: function () { return acc.name; }, color: '#c42f3a', tall: 0.92, get img() { return playerArt(); } },   // 主角立绘按性别：pm 男主 / pf 女主（差分见 CHARS 的 pm_xxx）
     v: { name: function () { return 'Vanber'; }, color: '#2a4ca0', tall: 0.8, img: 'vanber' },   // 差分：sweat 无语、shock 惊讶、smile 笑、shy 慌张
@@ -6510,7 +6511,7 @@
       } });
   }
   /* ---------- 剧情回顾（2026-10-20）：星际探索第一排的入口，集中重温剧情 ----------
-   * 主线（按章节，可以一口气连播）、支线（含世界任务）、画廊（所有 CG）、音乐鉴赏（只列出听过的曲子）、角色立绘（只显示见过的角色，资料按剧情进度揭示） */
+   * 主线（按章节卡片进入）、支线（含世界任务）、画廊（所有 CG）、音乐鉴赏（只列出听过的曲子）、角色立绘（只显示见过的角色，资料按剧情进度揭示） */
   var ARC_TABS = [['main', '主线任务'], ['side', '支线任务'], ['world', '世界任务'], ['event', '活动任务'], ['cg', '画廊'], ['music', '音乐鉴赏'], ['chars', '角色立绘']];
   // 2026-11-03：曲名统一从 audio.js 的 NAMES 取（HSTRACK），这里只写在哪里播放
   var MUSIC = [
@@ -6573,23 +6574,26 @@
     return '<li class="arc-it' + (done ? '' : ' unread') + '"><img src="' + BG[S.bg] + '" alt="" class="arc-th"><div><span class="sc-tag">' + esc(S.chapter) + '</span><b>' + esc(S.name) + '</b><small>' + esc(P ? P.name : '') + (done ? '' : ' · 还没读') + '</small>' + (done ? '<p class="hint">' + esc(S.d) + '</p>' : '') + '</div>' +
       (done ? '<button type="button" class="btn" data-arcplay="' + id + '">重温</button>' : '<button type="button" class="btn ghost" data-arcgo="' + id + '">去阅读</button>') + '</li>';
   }
+  function arcChapter(id) { return CHAPTERS.filter(function (C) { return C.id === id; })[0] || null; }
+  function arcChapterOpen(C) { return C && C.sites.some(function (id) { return prog(id).done || unlocked(id); }); }
   function arcMain() {
-    var used = {}, h = '';
-    var doneAll = Object.keys(SITES).filter(function (id) { return !SITES[id].side && prog(id).done; });
-    h += '<div class="arc-bar2"><p class="hint">已读完主线 ' + doneAll.length + ' 段。重温不会再发奖励。</p>' + (doneAll.length ? '<button type="button" class="btn primary" data-arcall="1">▶ 从头连播主线</button>' : '') + '</div>';
-    CHAPTERS.forEach(function (C) {
-      C.sites.forEach(function (id) { used[id] = 1; });
-      var rows = C.sites.filter(function (id) { return SITES[id]; }).map(function (id) { return arcRow(id, 'main'); });
-      var shown = [], hid = false; rows.forEach(function (r) { if (r.indexOf('arc-it locked') >= 0) { if (!hid) shown.push(r); hid = true; } else shown.push(r); });
-      if (!C.sites.some(function (id) { return prog(id).done || unlocked(id); })) return;
-      h += '<section class="arc-sec"><h3>' + esc(C.n) + (C.wip ? ' <small>（未完待续）</small>' : '') + '</h3><p class="hint">' + esc(C.d) + '</p><ol class="arc-list">' + shown.join('') + '</ol></section>';
-    });
-    var rest = Object.keys(SITES).filter(function (id) { return !SITES[id].side && !used[id] && (prog(id).done || unlocked(id)); });
-    if (rest.length) h += '<section class="arc-sec"><h3>其他</h3><ol class="arc-list">' + rest.map(function (id) { return arcRow(id, 'main'); }).join('') + '</ol></section>';
-    return h;
+    var cards = CHAPTERS.map(function (C) {
+      var parts = C.n.split(' · '), count = C.sites.filter(function (id) { return prog(id).done; }).length, open = arcChapterOpen(C);
+      var art = C.id === 'ch1' ? CARDS.flora.img : C.id === 'ch2' ? CARDS.kb.img : C.id === 'ch3' ? CARDS.pompeii.img : BG[SITES.school.bg];
+      return '<button type="button" class="arc-chapter-card' + (open ? '' : ' locked') + '" data-arcchapter="' + esc(C.id) + '"' + (open ? '' : ' disabled') + '><img src="' + art + '" alt=""><div><small>' + esc(parts[0]) + '</small><h3>' + esc(parts.slice(1).join(' · ') || '从地球出发') + '</h3><p>' + esc(C.d) + '</p><span>' + (open ? '已读 ' + count + ' / ' + C.sites.length + ' 段' + (C.wip ? ' · 未完待续' : '') : '继续推进主线后开放') + '</span></div><b aria-hidden="true">›</b></button>';
+    }).join('');
+    var icons = { side: '📜', world: '🌍', event: '🎄', cg: '🖼️', music: '🎵', chars: '👥' };
+    var extras = ARC_TABS.filter(function (t) { return t[0] !== 'main'; }).map(function (t) { return '<button type="button" class="arc-category-card" data-arctab="' + t[0] + '"><span aria-hidden="true">' + icons[t[0]] + '</span><b>' + esc(t[1]) + '</b><i aria-hidden="true">›</i></button>'; }).join('');
+    return '<div class="arc-chapter-grid" aria-label="主线章节">' + cards + '</div><h3 class="arc-other-title">其他回顾</h3><div class="arc-category-grid">' + extras + '</div>';
+  }
+  function arcChapterBody(C) {
+    var hidden = false, rows = [];
+    C.sites.forEach(function (id) { var row = arcRow(id, 'main'); if (row.indexOf('arc-it locked') >= 0) { if (hidden) return; hidden = true; } rows.push(row); });
+    return '<section class="arc-sec"><header class="arc-chapter-heading"><h2>' + esc(C.n) + '</h2><p>' + esc(C.d) + '</p><small>选择一段剧情重温，不会重复发放奖励。' + (C.wip ? ' 本章未完待续。' : '') + '</small></header><ol class="arc-list">' + rows.join('') + '</ol></section>';
   }
   function arcSide(kind) {   // 2026-10-24：支线 / 世界任务 / 活动任务分成三个并列的分页
     var ids = Object.keys(SITES).filter(function (id) {
+      if (id === 'helenaArrival') return kind === 'event';
       var S = SITES[id]; if (!S.side) return false;
       var k = S.event ? 'event' : S.chapter.indexOf('世界任务') === 0 ? 'world' : 'side';
       return k === kind;
@@ -6631,11 +6635,10 @@
     ex.arcPlay = k; renderArchive();
   }
   function renderArchive() {
-    var tab = ex.arcTab || 'main';
-    var body = tab === 'side' ? arcSide('side') : tab === 'world' ? arcSide('world') : tab === 'event' ? arcSide('event') : tab === 'cg' ? cgGallery(Object.keys(SITES)) : tab === 'music' ? arcMusic() : tab === 'chars' ? arcChars() : arcMain();
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="arc-back">‹ 返回星际探索</button><b>剧情回顾</b></div>' +
-      '<div class="fparts arc-tabs" role="tablist">' + ARC_TABS.map(function (t) { return '<button type="button" role="tab" class="tab' + (t[0] === tab ? ' on' : '') + '" aria-selected="' + (t[0] === tab) + '" data-arctab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="arc-body">' + body + '</div>';
+    var tab = ex.arcTab || 'main', chapter = tab === 'main' && arcChapter(ex.arcChapter), inside = tab !== 'main' || !!chapter;
+    var content = tab === 'side' ? arcSide('side') : tab === 'world' ? arcSide('world') : tab === 'event' ? arcSide('event') : tab === 'cg' ? cgGallery(Object.keys(SITES)) : tab === 'music' ? arcMusic() : tab === 'chars' ? arcChars() : chapter ? arcChapterBody(chapter) : arcMain();
+    var name = chapter ? chapter.n : (ARC_TABS.filter(function (t) { return t[0] === tab; })[0] || ['', '剧情回顾'])[1];
+    $('pg-explore').innerHTML = '<section class="archive-page"><header class="crumb archive-head">' + (inside ? '<button type="button" class="btn ghost" data-archive-home>‹ 返回回顾首页</button><b>' + esc(name) + '</b>' : '<button type="button" class="btn ghost" id="arc-back">‹ 返回星际探索</button><b>剧情回顾</b>') + '</header><div class="archive-scroll arc-body" tabindex="0" aria-label="' + esc(inside ? name : '剧情回顾') + '">' + content + '</div></section>';
   }
   function arcMapEntryHTML() {
     var main = Object.keys(SITES).filter(function (id) { return !SITES[id].side; }), side = Object.keys(SITES).filter(function (id) { return SITES[id].side; });
@@ -8711,14 +8714,15 @@
     if (b.dataset.weekly) { ex.wk = (+b.dataset.weekly || 1) - 1; ex.view = 'weekly'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.wkd) { ex.wk = +b.dataset.wkd; renderExplore(); return; }   // 每周挑战里切换难度
     if (b.dataset.weeklygo) { startBoss(curWk().boss, curWk().d, true); return; }
-    if (b.dataset.archive) { ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.arctab) { ex.arcTab = b.dataset.arctab; renderArchive(); return; }
+    if (b.dataset.archive) { ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (b.hasAttribute('data-archive-home')) { ex.arcTab = 'main'; ex.arcChapter = null; renderArchive(); return; }
+    if (b.dataset.arcchapter) { var chapter = arcChapter(b.dataset.arcchapter); if (!arcChapterOpen(chapter)) return; ex.arcTab = 'main'; ex.arcChapter = chapter.id; renderArchive(); return; }
+    if (b.dataset.arctab) { ex.arcTab = b.dataset.arctab; ex.arcChapter = null; renderArchive(); return; }
     if (b.id === 'arc-back') { arcStop(); ex.view = 'planets'; renderExplore(); return; }
     if (b.dataset.arcmus) { arcMus(b.dataset.arcmus); return; }
     if (b.dataset.arcface) { var af = b.dataset.arcface.split('|'); if (!ex.arcFace) ex.arcFace = {}; ex.arcFace[af[0]] = +af[1]; renderArchive(); return; }
     if (b.dataset.arcplay) { arcStop(); ex.arcQ = []; ex.arc = true; startVN(b.dataset.arcplay, 'replay', $('pg-explore'), true); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.arcall) { arcStop(); var aq = Object.keys(SITES).filter(function (id) { return !SITES[id].side && prog(id).done; }); ex.arc = true; ex.arcQ = aq.slice(1); startVN(aq[0], 'replay', $('pg-explore'), true); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.arcgo) { var AS = SITES[b.dataset.arcgo]; ex.arc = false; ex.planet = AS.planet; if (AS.dept) { ex.view = 'area'; ex.area = AS.dept; } else { ex.view = 'sites'; if (AS.planet === 'flora') { ex.fpart = 'story'; ex.flSt = AS.side ? 'side' : 'main'; } } renderExplore(); return; }
+    if (b.dataset.arcgo) { var AS = SITES[b.dataset.arcgo]; if (!AS || !unlocked(b.dataset.arcgo)) return; ex.arc = false; ex.planet = AS.planet; if (AS.dept) { ex.view = 'area'; ex.area = AS.dept; } else { ex.view = 'sites'; ex.fpart = 'story'; } renderExplore(); if (planetOf(AS.planet).wild) { PM.story = b.dataset.arcgo; renderField(); } return; }
     if (b.dataset.mmarena) { ex.view = 'mmArena'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.mmgo) { mmStart(b.dataset.mmgo, +b.dataset.d || 0); return; }
     if (b.dataset.goarena) { if (!arenaOpen()) { toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感'); return; } go('arena'); return; }   // 太空竞技场 → 竞技对战
@@ -9029,7 +9033,7 @@
     if (ex.auto) ex.timer = setTimeout(next, 1200 + Array.from(ex.full).length * 45);
   }
   // 全屏标题演出（2026-10-31，剧本行写 card）：背景 + 标题图，标题图上扫过一道光；点击继续
-  var CARDS = { pompeii: { bg: 'pp_lake', img: 'images/cg/pp_title.webp', label: 'NO.3 熔山焚尽恶巢 · 庞贝 Pompeius · 火焰醒觉之刻' }, kb: { bg: 'kb_isle', img: 'images/cg/kb_title.webp' }, nebula: { bg: 'black', img: 'images/cg/nebula_reveal.webp' }, kbclear: { bg: 'black', img: 'images/cg/kb_clear.webp' } };   // kbclear：第二章通关「雾海突破」   // nebula：星云显现（第二章后面用）
+  var CARDS = { flora: { bg: 'fl_salt', img: 'images/cg/fl_title.webp', label: 'NO.1 盐碱瘴气星球 · 芙罗拉（Flora） · 深度的腐朽' }, pompeii: { bg: 'pp_lake', img: 'images/cg/pp_title.webp', label: 'NO.3 熔山焚尽恶巢 · 庞贝 Pompeius · 火焰醒觉之刻' }, kb: { bg: 'kb_isle', img: 'images/cg/kb_title.webp' }, nebula: { bg: 'black', img: 'images/cg/nebula_reveal.webp' }, kbclear: { bg: 'black', img: 'images/cg/kb_clear.webp' } };   // kbclear：第二章通关「雾海突破」   // nebula：星云显现（第二章后面用）
   function showCard(k) {
     var C = CARDS[k], v = $('vn'); if (!C || !v) return false;
     if ($('vn-card')) $('vn-card').remove();

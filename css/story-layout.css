@@ -27,3 +27,56 @@ body.story-short .vn-pay-rice p { font-size:11.5px; }
   body.story-active .vn-text { font-size:15px; }
   body.story-short .vn-text { font-size:13px; }
 }
+
+/* 回顾首页按章节进入；分类入口采用卡片，列表在内容区内滚动。 */
+body.archive-active { overflow:hidden; }
+body.archive-active .sheet { height:var(--archive-full-height,var(--game-view-height,100dvh)); min-height:0; padding-block:8px; overflow:hidden; }
+.archive-page { height:var(--archive-view-height,calc(100dvh - 110px)); min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+.archive-head { flex:0 0 auto; margin:0; gap:10px; }
+.archive-head .btn { font-size:12px; padding:5px 10px; }
+.archive-scroll { flex:1 1 0; min-height:0; min-width:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; touch-action:pan-y; padding:3px 6px 6px 2px; }
+.arc-chapter-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.arc-chapter-card { position:relative; display:grid; grid-template-columns:36% minmax(0,1fr) 12px; align-items:center; gap:14px; min-height:156px; padding:14px; border:1.5px solid var(--ink); border-radius:13px; background:var(--paper-2); text-align:left; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
+.arc-chapter-card:hover:not(:disabled) { background:var(--paper); border-color:var(--red); }
+.arc-chapter-card > img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; border:1px solid var(--rule); border-radius:8px; }
+.arc-chapter-card > div { min-width:0; }
+.arc-chapter-card small { font-size:13px; font-weight:700; color:var(--red); }
+.arc-chapter-card h3 { margin:3px 0 6px; font-size:21px; line-height:1.3; }
+.arc-chapter-card p { margin:0 0 9px; color:var(--pencil); font-size:12px; line-height:1.55; }
+.arc-chapter-card div > span { font-size:11px; color:var(--pencil); }
+.arc-chapter-card > b { font-size:25px; color:var(--red); }
+.arc-chapter-card.locked { opacity:.55; cursor:default; box-shadow:none; }
+.arc-chapter-card.locked > img { filter:grayscale(1); }
+.arc-other-title { margin:20px 0 10px; font-size:15px; }
+.arc-category-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.arc-category-card { display:flex; align-items:center; gap:10px; padding:13px 15px; border:1px solid var(--ink); border-radius:10px; background:var(--paper-2); text-align:left; cursor:pointer; }
+.arc-category-card > span { font-size:23px; }
+.arc-category-card > b { font-size:14px; font-weight:600; }
+.arc-category-card > i { margin-left:auto; font-style:normal; color:var(--pencil); }
+.arc-category-card:hover { background:var(--paper); border-color:var(--red); }
+.arc-chapter-heading { margin:0 0 15px; padding:3px 0 13px; border-bottom:1px dashed var(--rule); }
+.arc-chapter-heading h2 { margin:0 0 6px; font-size:22px; }
+.arc-chapter-heading p { margin:0 0 7px; color:var(--pencil); }
+.arc-chapter-heading small { font-size:12px; color:var(--pencil); }
+.archive-page .arc-sec { margin-bottom:0; }
+@media (max-width:760px) {
+  .arc-chapter-card { gap:9px; padding:10px; min-height:140px; grid-template-columns:30% minmax(0,1fr) 9px; }
+  .arc-chapter-card h3 { font-size:18px; }
+  .arc-chapter-card p { font-size:11px; }
+  .arc-category-card { gap:6px; padding:10px; }
+  .arc-category-card > b { font-size:12px; }
+}
+@media (max-width:500px) { .arc-chapter-grid { grid-template-columns:1fr; }.arc-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-height:520px) {
+  .archive-page { gap:5px; }
+  .arc-chapter-grid { gap:9px; }
+  .arc-chapter-card { min-height:125px; padding:10px; gap:10px; }
+  .arc-chapter-card h3 { font-size:18px; margin:2px 0 4px; }
+  .arc-chapter-card p { font-size:11px; margin-bottom:5px; }
+  .arc-category-card { padding:8px 12px; }
+  .arc-other-title { margin:14px 0 8px; }
+  .archive-page .arc-it { gap:8px; padding:7px; }
+  .archive-page .arc-it .arc-th { width:80px; height:52px; }
+  .archive-page .arc-it { grid-template-columns:80px minmax(0,1fr) auto; }
+  .archive-page .arc-it .btn { font-size:11px; padding:5px 8px; }
+}
