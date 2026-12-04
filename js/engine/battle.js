@@ -891,6 +891,11 @@ function resolveTurn(S, acts) {
   if (S.en) enTurnStart(S, evs, acts);
   if (acts[0].kind === 'item') { useItem(S, evs, 0, acts[0].key); S.turnActed[0] = true; if (S.over) { S.turn++; return evs; } }
   [0, 1].forEach(function (i) { if (acts[i].kind === 'switch') doSwitch(S, evs, i, acts[i].to, true, true); });
+  // 对方成功收回精灵后，本回合已锁定的技能取消；不进入出招、PP、特性或动画流程。
+  acts = acts.map(function (a, i) {
+    if (a.kind === 'move' && S.hiddenEntry && S.hiddenEntry[1 - i]) { S.turnActed[i] = true; return { kind: 'pass' }; }
+    return a;
+  });
   // BOSS「瘴毒傀儡」：占用BOSS这一回合，下场并召唤傀儡
   if (!S.pvp && acts[1].kind === 'move' && puppetRoll(S)) { summonPuppet(S, evs); acts = [acts[0], { kind: 'pass' }]; S.turnActed[1] = true; }
   var info = [0, 1].filter(function (i) { return acts[i].kind === 'move'; }).map(function (i) {
