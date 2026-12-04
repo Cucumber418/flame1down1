@@ -23,7 +23,7 @@ var PVP = (function () {
     return { name: n, img: img };
   }
   function ownMoves(s) { return s.moves.concat(s.hidden); }
-  function pickMoves(raw, s) { var own = ownMoves(s); return (Array.isArray(raw.moves) ? raw.moves : []).filter(function (n, i, a) { return typeof n === 'string' && M[n] && own.indexOf(n) >= 0 && a.indexOf(n) === i; }).slice(0, 4); }
+  function pickMoves(raw, s) { var own = ownMoves(s); return (Array.isArray(raw.moves) ? raw.moves : []).filter(function (n) { return typeof n === 'string'; }).map(moveName).filter(function (n, i, a) { return M[n] && own.indexOf(n) >= 0 && a.indexOf(n) === i; }).slice(0, 4); }
   // 没带技能时的默认配招：默认配招里这个等级已经学会的普通技能，不够再补
   function fallback(s, lv) {
     var learned = s.moves.filter(function (n, i) { return lv >= (i === 0 ? 1 : i * 5); });

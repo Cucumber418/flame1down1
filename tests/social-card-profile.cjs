@@ -21,5 +21,6 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  assert.deepEqual(season.badges({}),[]);assert.deepEqual((await api('/api/card?user=viewer',owner.token)).badges,undefined);
  // The badge projection never mutates the season archive.
  const before=JSON.stringify(u.save.data);season.shownBadges(u.save.data,[]);assert.equal(JSON.stringify(u.save.data),before);
+ u=A.loadUser('owner');edited=JSON.parse(u.save.data['hs-account-v1']);const shield=E.ACC.newMon(edited,'aegis',60,{now:Date.now(),rand:()=>.5});shield.moves=[Object.keys(E.MOVE_RENAME).find(k=>E.MOVE_RENAME[k]==='脉冲爆炸')];edited.card.show=[shield.u];u.save.data['hs-account-v1']=JSON.stringify(edited);A.saveUser(u);c=await api('/api/card?user=owner',viewer.token);assert.deepEqual(c.show[0].moves,['脉冲爆炸']);
  console.log('PASS card badges: archived highest division/stars and W/L, selection/forgery protection, displayed-monster-only public training/inscription data, auth and privacy');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});
