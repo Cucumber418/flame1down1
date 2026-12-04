@@ -46,6 +46,7 @@ var STY = (function () {
     core: { after: 'board' }, spa: { after: 'flora1' }, plant: { after: 'flora1' }, travelcat: { after: 'flora2' }, xiaogan: { after: 'board' },
     kb1: { after: 'flora7' }, kb2: { after: 'kb1' }, kb3: { after: 'kb2' }, kb4: { after: 'kb3' }, kb5: { after: 'kb4' }, kb6: { after: 'kb5' },
     kb8: { after: 'kb7' },
+    pp1: { after: 'kb8' }, pp2: { after: 'pp1' }, pp3: { after: 'pp2' },
     barrenMys: { after: 'kb8' },
     iceYado: { after: 'flora7' },   // 2026-11-01：世界任务「冰封深处的小精灵？」（读完第一章后开放）   // 2026-11-01：世界任务「荒芜的谜团？」   // 2026-11-01：第十九段 · 玫瑰之战（必须在码头击败玫瑰星云）
     kb7: { after: 'kb6', need: function (a) { return (a.kbwK | 0) >= PVE.KBW.need || !!(a.story && a.story.kb7 && a.story.kb7.at > 0); } }   // 坎伯兰星保卫战：本账号累计击破 5 只奥多亚克   // 2026-10-31：第二章 · 坎伯兰星
@@ -59,9 +60,11 @@ var STY = (function () {
   // 剧本里要交东西的地方（pay：{ id, items }，例如第十四段交 10 份药草）：读完之前要先交过（服务器扣道具、记在 paid）
   var PAY_OF = {};
   if (typeof STORY_SCRIPT !== 'undefined') Object.keys(STORY_SCRIPT).forEach(function (site) { (STORY_SCRIPT[site] || []).forEach(function (st) { if (st && st.pay && st.pay.id) (PAY_OF[site] || (PAY_OF[site] = {}))[st.pay.id] = st.pay; }); });
+  var CHECK_OF = {};
+  if (typeof STORY_SCRIPT !== 'undefined') Object.keys(STORY_SCRIPT).forEach(function (site) { (STORY_SCRIPT[site] || []).forEach(function (st) { if (st && st.check && st.needAnyType) (CHECK_OF[site] || (CHECK_OF[site] = {}))[st.check] = st.needAnyType; }); });
   var SITE_OF = {}; Object.keys(FIGHT_OF).forEach(function (s) { FIGHT_OF[s].forEach(function (k) { if (!SITE_OF[k]) SITE_OF[k] = s; }); });
 
-  var MAIN = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'];
+  var MAIN = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8', 'pp1', 'pp2', 'pp3'];
   var CHAPTERS = [{ id: 'prologue', sites: ['school', 'river', 'jiuquan', 'board'] }, { id: 'ch1', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] }, { id: 'ch2', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] }];
   function chapterPay(a, now) {   // 读完一整章、还没领过章节大奖的：发
     var out = [];
@@ -118,9 +121,22 @@ var STY = (function () {
       if (FIGHT_OF[site] && FIGHT_OF[site].some(function (k) { return PVE.FIGHTS[k] && PVE.FIGHTS[k].mustWin; }) && pr.bt !== 'win') return no('还没有打赢这段剧情里的对战');   // mustWin：必须打赢（第十九段的玫瑰星云）
       if (site === 'school' && !a.starter) return no('还没有选初始精灵');
       if (PAY_OF[site] && Object.keys(PAY_OF[site]).some(function (id) { return !(pr.paid && pr.paid[id]); })) return no('这段剧情里要交的东西还没有交');
+      if (CHECK_OF[site] && Object.keys(CHECK_OF[site]).some(function (id) { return !(pr.checked && pr.checked[id]); })) return no('还没有让水系或冰系精灵帮大家降温');
       pr.done = true; pr.at = 0;
       var R = grant(a, site), ch = chapterPay(a, env.now);
       return { ok: true, first: true, reward: R, chapters: ch };
+    }
+    if (args.a === 'checkType') {
+      var check = String(args.id || ''), types = CHECK_OF[site] && CHECK_OF[site][check];
+      if (!Array.isArray(types)) return no('没有这项剧情条件');
+      if (!unlocked(a, site, env)) return no('这段剧情还没有开放');
+      var pc = prog(a, site);
+      if (pc.checked && pc.checked[check]) return { ok: true, again: true };
+      var team = (a.teams[a.active | 0] || []).map(function (u) { return ACC.mon(a, u); }).filter(Boolean).slice(0, ACC.TEAM_SIZE);
+      if (!team.some(function (m) { var s = SPMAP[m.sid]; return s && s.types.some(function (t) { return types.indexOf(t) >= 0; }); })) return no('请在当前出战背包里放入一只水系或冰系精灵');
+      if (!pc.checked) pc.checked = {};
+      pc.checked[check] = true;
+      return { ok: true, checked: check };
     }
     if (args.a === 'give') {   // 剧本里写的 give（每个存档只给一次）
       var g = RW.SGIVE[site + ':' + String(args.id || '')];

@@ -1958,7 +1958,7 @@
     { id: 'tower', name: '先驱之塔', d: '空间站里的一座高塔，共 60 层。每一层都守着一批强大的精灵，塔顶住着死神。', sites: [], tower: true, after: 'flora1', inStation: true },
     { id: 'flora', name: '芙罗拉星', d: '草系星球。丛林、草甸和盐碱地里栖息着许多野生精灵。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'travelcat', 'barrenMys'], wild: true, ptype: '草系星球', color: ['#9fd08a', '#3f7d4a'], get img() { return floraFallen() ? 'images/planets/flora_corrupt.webp?v=3' : 'images/planets/flora.webp?v=3'; }, after: 'board' },
     { id: 'kamble', name: '坎伯兰星', d: '水系星球。整颗星球都被海洋覆盖，从水面一直往下，是浅水区和深不见底的深海区。', sites: ['kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], storyIds: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], storyEmpty: '第二章 · 坎伯兰星：读完第十一段「盐碱地之下」后，到荆楚号 · 随州 · 编钟通讯站开始。', wild: true, ptype: '水系星球', color: ['#8cc6ea', '#2a6fb0'], get img() { return 'images/planets/kamble_' + kbStage() + '.webp?v=2'; }, after: 'flora1' },
-    { id: 'pompeii', name: '庞贝星', d: '火系星球。火山终年喷发，地面被熔岩烤得发烫。', sites: [], wild: true, ptype: '火系星球', color: ['#f2a46b', '#b3401f'], img: 'images/planets/pompeii.webp', after: 'flora1' },
+    { id: 'pompeii', name: '庞贝星', d: '火系星球。火山终年喷发，地面被熔岩烤得发烫。', sites: ['pp1', 'pp2', 'pp3'], storyIds: ['pp1', 'pp2', 'pp3'], storyEmpty: '读完第十九段「玫瑰之战」后开放庞贝星主线，从荆楚号继续。', wild: true, ptype: '火系星球', color: ['#f2a46b', '#b3401f'], img: 'images/planets/pompeii.webp', after: 'flora1' },
     { id: 'laiting', name: '莱汀陨石带', d: '电系区域。无数陨石在雷暴中漂浮。', sites: [], wild: true, ptype: '电系陨石带', color: ['#f1dd73', '#7a6a1a'], belt: true, img: 'images/planets/laiting.webp', after: 'flora1' },
     { id: 'white', name: '白之星', d: '冰系星球。离太阳最远，整颗星球都裹在冰雪里。', sites: ['iceYado'], storyIds: ['iceYado'], storyEmpty: '读完第一章 · 芙罗拉星后开放世界任务「冰封深处的小精灵？」。', wild: true, ptype: '冰系星球', color: ['#e4f2fa', '#6aa6c8'], img: 'images/planets/white.webp', after: 'flora1' },
     { id: 'kongyan', name: '空岩星', d: '地面系和飞行系的星球。', sites: [], wild: true, ptype: '地面 · 飞行星球', color: ['#e2cfa8', '#8a6a45'], soon: true },
@@ -2004,6 +2004,9 @@
     kb3: { name: '浅水区', planet: 'kamble', chapter: '第十四段 · 墨水结晶', bg: 'kb_lookup', d: '为了找到辰爷、拿到解药，你和 Bttp 潜进了坎伯兰星的海里。', after: 'kb2', fpart: 'story' },
     kb4: { name: '墨迹的尽头', planet: 'kamble', chapter: '第十五段 · 墨迹追踪', bg: 'kb_shore', d: '海面上还残留着一道淡淡的墨迹。只要跟着它，就能找到辰爷和 Threego。', after: 'kb3', fpart: 'story' },
     kb5: { name: '幽深地', planet: 'kamble', chapter: '第十六段 · 深海同行', bg: 'kb_floor', d: '被巨浪拍进深海之后，睁开眼睛，身边的人是……辰爷？', after: 'kb4', fpart: 'story' },
+    pp1: { name: '编钟通讯站', planet: 'jingchu', dept: '随州', chapter: '第二十段 · 跑掉的人', bg: 'bridge_p', d: '回到荆楚号，大家才想起少了一个人。辰爷到底跑去了哪里？', after: 'kb8', pos: [64, 65] },
+    pp2: { name: '熔岩原', planet: 'pompeii', chapter: '第二十一段 · 太烫了', bg: 'pp_lake', d: '刚下飞船就热得受不了。带一只水系或冰系精灵给大家降温，再去问问岩浆里的赫菲斯。', after: 'pp1', fpart: 'story' },
+    pp3: { name: '饮火城外', planet: 'pompeii', chapter: '第二十二段 · 火鸡冲锋', bg: 'pp_fort', d: '进城许可会让手机爆炸，城墙又坚不可摧。岸边那几只饿肚子的火鸡，倒是冲得挺猛……', after: 'pp2', fpart: 'story', endText: '饮火城的墙上撞出了一个洞。庞贝星（上）到此结束，后续剧情未完待续。' },
     kb8: { name: '水星码头', planet: 'kamble', chapter: '第十九段 · 玫瑰之战', bg: 'kb_dock', d: '想让坎伯兰星活下去，就只能打败那团星云。这一次，Cumber 也站在了码头上。', after: 'kb7', fpart: 'story' },   // 2026-11-01：第二章最后一段
     kb7: { name: '水星码头', planet: 'kamble', chapter: '第十八段 · 星云显现', bg: 'kb_dock', d: '奥多亚克被击退了。回到码头的时候，一行人以为一切都尘埃落定了……', after: 'kb6', fpart: 'story',
       need: function () { return (acc.kbwK | 0) >= KBW.need || prog('kb7').at > 0; }, get needText() { return '在「坎伯兰星保卫战」里累计击破 ' + KBW.need + ' 只奥多亚克（' + Math.min(KBW.need, acc.kbwK | 0) + ' / ' + KBW.need + '）'; } },
@@ -2057,6 +2060,8 @@
     kr: { name: function () { return '卡罗'; }, color: '#4f9159', tall: 0.55, spr: 'wind', sprLv: 3 },     // 戴上精灵翻译器之后能听懂的卡罗
     kl: { name: function () { return '卡莱'; }, color: '#3f6d3a', tall: 0.7, spr: 'kaleo', sprLv: 15 },
     lc: { name: function () { return '叶子喵'; }, color: '#5f9a3e', tall: 0.8, spr: 'leafcat', sprLv: 30 },   // 世界任务「旅行猫」里的叶子喵（戴着翻译器能听懂）
+    hf: { name: function () { return '赫菲斯'; }, color: '#b04d2a', tall: 0.7, spr: 'hephaestus', sprLv: 25 },
+    tk: { name: function () { return '米饭火鸡'; }, color: '#a76b2c', tall: 0.55, spr: 'turkey', sprLv: 1 },
     cy: { name: function () { return '辰爷'; }, color: '#3a4a66', tall: 1.0, img: 'cy' },
     hw: { name: function () { return '荒芜'; }, color: '#5a3d6e', tall: 0.95, spr: 'barren', sprLv: 30 },
     r: { name: function () { return '日透骨消'; }, color: '#5a6a8a', tall: 1.0, img: 'rtg' },   // 三峡能源核心主人
@@ -2104,7 +2109,8 @@
   var CHAPTERS = [
     { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'] },
     { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] },
-    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] }   // 2026-11-01：第十九段完结；章节大奖和第一章一样，另加 10 个圣晶石   // 2026-10-31：未完待续   // 2026-10-17：茶室音乐「芙罗拉星」移除，章节大奖改为经验和能量
+    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] },
+    { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷来到饮火城外，火鸡比进城许可更管用。', sites: ['pp1', 'pp2', 'pp3'], wip: true }   // 2026-11-01：第十九段完结；章节大奖和第一章一样，另加 10 个圣晶石   // 2026-10-31：未完待续   // 2026-10-17：茶室音乐「芙罗拉星」移除，章节大奖改为经验和能量
   ];
   CHAPTERS.forEach(function (x) { x.reward = RW.CHAPTER[x.id] || x.reward || {}; });   // 奖励数额在 js/engine/rewards.js（服务器按它核对）
   function chapterOf(site) { return CHAPTERS.filter(function (C) { return C.sites.indexOf(site) >= 0; })[0] || null; }
@@ -5435,6 +5441,7 @@
   setInterval(function () { if (document.visibilityState === 'visible') { storyNewsCheck(); newsCheck(); } }, 20000);
   /* 新剧情上线通知（2026-10-31）：每推出一批新剧情，在 STORY_NEWS 最前面加一条；每个存档只弹一次（记在 storyNews） */
   var STORY_NEWS = [
+    { id: 'pp-1', title: '第三章 · 庞贝星（上）', sub: '第二十段 ～ 第二十二段', card: 'pompeii', site: 'pp1', d: '辰爷骑着邪恶水臂跑了。跟着Bttp留下的信号，去那颗全是岩浆的星球找人。记得带一只水系或冰系精灵。' },
     { id: 'kb-4', title: '第二章 · 完结', sub: '第十九段 · 玫瑰之战', card: 'nebula', site: 'kb8', d: '想让坎伯兰星活下去，就只能打败那团星云。这一次，Cumber 和她的老朋友们也会站在你身边。' },
     { id: 'kb-3', title: '坎伯兰星保卫战', sub: '第十八段 · 星云显现', card: 'nebula', site: 'kb7', d: '一鸟唤醒了海里所有休眠的奥多亚克。和全服船员一起守住深海基站吧——然后，迎接从深海升起的东西。' },
     { id: 'kb-2', title: '第二章 · 坎伯兰星（续）', sub: '第十五段 ～ 第十七段', card: 'kb', site: 'kb4', d: '顺着墨迹追上辰爷，被巨浪拍进深海，在海底遇见一位十九世纪的调查队员。' },
@@ -8435,7 +8442,7 @@
   $('pg-explore').addEventListener('keydown', function (e) { if (e.target.id === 'home-name') { if (e.key === 'Enter') { e.preventDefault(); saveHomeName(); } else if (e.key === 'Escape') { ex.homeEdit = false; renderHome(); } } });
 
   /* ---------- 任务：主线 / 支线 / 世界 ---------- */
-  var MAIN_Q = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], EVENT_Q = ['mmTrial'], SIDE_Q = ['academy', 'xiaogan', 'brawl', 'draft', 'storage', 'tiger', 'tiger2', 'tea', 'rare', 'mingming', 'medal', 'spa', 'fl_chal', 'hiddenSk'];
+  var MAIN_Q = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8', 'pp1', 'pp2', 'pp3'], EVENT_Q = ['mmTrial'], SIDE_Q = ['academy', 'xiaogan', 'brawl', 'draft', 'storage', 'tiger', 'tiger2', 'tea', 'rare', 'mingming', 'medal', 'spa', 'fl_chal', 'hiddenSk'];
   // 世界任务（奖励暂定）
   var WQ = [
     { id: 'w_first', n: '初到芙罗拉', d: '荆楚号已经抵达芙罗拉星。去丛林或草甸，和那里的野生精灵过过招吧。', where: '芙罗拉星 · 丛林 / 草甸', steps: [{ t: '在芙罗拉星击败 1 只野生精灵', k: 'wins', n: 1 }], after: 'flora1', go: 'flora' },
@@ -8561,7 +8568,9 @@
       ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || 'catch'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
     }
     if (id === 'mmTrial' && prog(id).done && mmOpen()) { ex.planet = 'station'; ex.view = 'mmArena'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }   // 读完活动任务后直接去全息作战场地
-    var S = SITES[id]; ex.planet = S.planet; go('explore');
+    var S = SITES[id]; ex.planet = S.planet;
+    if (S.fpart === 'story' && planetOf(S.planet).wild) { ex.view = 'sites'; ex.fpart = 'story'; go('explore'); PM.story = id; renderField(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    go('explore');
     if (id === 'fl_chal' && prog('fl_chal').done) { if (chalStars('fl2') > 0 && !helperSet()) { go('social'); toast('在「我的名片」里选一只助战精灵，保存名片即可。'); return; } ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'challenge'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (S.dept) { teleport(S.dept); return; }
     ex.view = 'sites'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
@@ -8837,6 +8846,8 @@
       arr.forEach(function (st, i) {
         if (st.bg && BG[st.bg]) out.push(BG[st.bg]);
         if (st.card && CARDS[st.card]) { out.push(BG[CARDS[st.card].bg]); out.push(CARDS[st.card].img); }
+        if (st.tableau === 'tracker') ['flora', 'kamble', 'pompeii', 'laiting', 'white'].forEach(function (id) { out.push(planetOf(id).img); });
+        if (st.tableau === 'turkeyRush') out.push(form({ sid: 'turkey', lv: 1 }).img);
         if (st.cg && CG[st.cg]) { out.push(CG[st.cg][gender()] || CG[st.cg].m); if (CG[st.cg].land) out.push(CG[st.cg].land[gender()] || CG[st.cg].land.m); }
         if (st.on !== undefined) on = st.on || [];
         try { if (st.mons) grab(monsHTML(st.mons)); } catch (e1) {}
@@ -8946,6 +8957,7 @@
   }
   function monsHTML(mode) {
     var img = function (sid, cls, label) { return '<figure class="vn-mon ' + cls + '"><img src="' + form({ sid: sid, lv: START_LV }).img + '" alt=""><figcaption>' + esc(label) + '</figcaption></figure>'; };
+    if (mode === 'cooling') { var cool = (acc.teams[acc.active] || []).map(mon).filter(Boolean).filter(function (m) { return SPMAP[m.sid].types.some(function (t) { return t === '水' || t === '冰'; }); })[0]; return cool ? '<figure class="vn-mon tw plain"><img src="' + form(cool).img + '" alt=""><figcaption>' + esc(form(cool).name) + '</figcaption></figure>' : ''; }
     if (mode === 'all') return STARTERS.map(function (sid, i) { return img(sid, ['a1', 'a2', 'a3'][i], monName(sid)); }).join('');
     if (mode && mode.indexOf('tw:') === 0) { var tsid = mode.slice(3); return '<figure class="vn-mon tw"><img src="' + form({ sid: tsid, lv: 3 }).img + '" alt=""><figcaption>被污染的' + esc(form({ sid: tsid, lv: 3 }).name) + '</figcaption></figure>'; }
     if (mode && mode.indexOf('item:') === 0) { var ip = mode.split(':'); return ITEM_IMG[ip[1]] ? '<figure class="vn-mon tw plain item"><img src="' + ITEM_IMG[ip[1]] + '" alt=""><figcaption>' + esc(ip[2] || '') + '</figcaption></figure>' : ''; }   // item:道具图:标签（剧情里出现的道具）
@@ -8975,14 +8987,16 @@
     seeStep(st, st.mons !== undefined ? st.mons : mons);
     if (st.give) storyGive(ex.site, st.give);
     var monsH = monsHTML(mons); if ($('vn-mons').dataset.k !== mons + acc.starter) { $('vn-mons').innerHTML = monsH; $('vn-mons').dataset.k = mons + acc.starter; }
+    var tableau = $('vn-tableau'); if (tableau) tableau.remove();
+    if (st.tableau) { $('vn').insertAdjacentHTML('beforeend', vnTableauHTML(st.tableau)); ex.tableauAt = Date.now(); }
     $('vn-chars').innerHTML = on.map(function (o) {
       var k = o[0], pos = o[1], speak = st.s === k;
       return '<div class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + '</span></div>';
     }).join('');
     // Bttp 不在现场、通过无线电说话时：在画面右上方显示他的全息投影（荆楚号上的剧情是当面说话，不显示）
-    if (st.s === 'b' && !on.some(function (o) { return o[0] === 'b'; }) && SITES[ex.site].planet !== 'jingchu') {
-      var hk = 'holo:' + ex.site, hold = $('vn-chars').dataset.holo === hk;
-      $('vn-chars').insertAdjacentHTML('beforeend', '<div class="vn-fig holo art' + (hold ? ' still' : '') + '" style="--cc:' + CAST.b.color + '">' + standee('b', st.f && st.f.b) + '<span class="vn-tag">' + esc(CAST.b.name()) + ' · 全息通讯</span><i class="holo-base" aria-hidden="true"></i></div>');
+    if ((st.s === 'b' && SITES[ex.site].planet !== 'jingchu' || st.remote && st.s === 't') && !on.some(function (o) { return o[0] === st.s; })) {
+      var hk = 'holo:' + ex.site + ':' + st.s, hold = $('vn-chars').dataset.holo === hk, hc = CAST[st.s];
+      $('vn-chars').insertAdjacentHTML('beforeend', '<div class="vn-fig holo art' + (hold ? ' still' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s]) + '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span><i class="holo-base" aria-hidden="true"></i></div>');
       $('vn-chars').dataset.holo = hk;
     } else $('vn-chars').dataset.holo = '';
     $('vn-choices').hidden = true; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait');
@@ -8992,7 +9006,7 @@
       $('vn-choices').innerHTML = st.choice.map(function (c) { return '<button type="button" class="vn-opt" data-ch="' + c.k + '">' + esc(fill(c.t)) + '</button>'; }).join('');
       ex.skip = false; syncBtns(); return;
     }
-    if (st.pick || st.battle || (st.pay && !paidOk(st.pay))) { ex.skip = false; ex.auto = false; syncBtns(); }
+    if (st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needAnyType && !typeCheckOk(st))) { ex.skip = false; ex.auto = false; syncBtns(); }
     var nar = st.s === 'n', name = nar ? '' : CAST[st.s].name();
     $('vn-name').textContent = name; $('vn-name').hidden = nar; $('vn-name').style.setProperty('--cc', nar ? '' : CAST[st.s].color);
     $('vn-box').classList.toggle('narr', nar);
@@ -9010,31 +9024,42 @@
     if (st && st.pick) { openPick(); return; }
     if (st && st.battle) { openFight(st.battle); return; }
     if (st && st.needType && !teamHasType(st.needType)) { openNeedType(st.needType); return; }
+    if (st && st.needAnyType && !typeCheckOk(st)) { openNeedAnyType(st); return; }
     if (st && st.pay && !paidOk(st.pay)) { openPay(st.pay); return; }
     $('vn-next').hidden = false;
     if (ex.auto) ex.timer = setTimeout(next, 1200 + Array.from(ex.full).length * 45);
   }
   // 全屏标题演出（2026-10-31，剧本行写 card）：背景 + 标题图，标题图上扫过一道光；点击继续
-  var CARDS = { kb: { bg: 'kb_isle', img: 'images/cg/kb_title.webp' }, nebula: { bg: 'black', img: 'images/cg/nebula_reveal.webp' }, kbclear: { bg: 'black', img: 'images/cg/kb_clear.webp' } };   // kbclear：第二章通关「雾海突破」   // nebula：星云显现（第二章后面用）
+  var CARDS = { pompeii: { bg: 'pp_lake', img: 'images/cg/pp_title.webp', label: 'NO.3 熔山焚尽恶巢 · 庞贝 Pompeius · 火焰醒觉之刻' }, kb: { bg: 'kb_isle', img: 'images/cg/kb_title.webp' }, nebula: { bg: 'black', img: 'images/cg/nebula_reveal.webp' }, kbclear: { bg: 'black', img: 'images/cg/kb_clear.webp' } };   // kbclear：第二章通关「雾海突破」   // nebula：星云显现（第二章后面用）
   function showCard(k) {
     var C = CARDS[k], v = $('vn'); if (!C || !v) return false;
     if ($('vn-card')) $('vn-card').remove();
     var el = document.createElement('div'); el.className = 'vn-card'; el.id = 'vn-card';
-    el.innerHTML = '<img class="vc-bg" src="' + BG[C.bg] + '" alt=""><img class="vc-art" src="' + C.img + '" alt=""><i class="vc-shine" aria-hidden="true" style="-webkit-mask-image:url(' + C.img + ');mask-image:url(' + C.img + ')"></i><span class="vc-tip">点击继续</span>';
+    el.innerHTML = '<img class="vc-bg" src="' + BG[C.bg] + '" alt=""><img class="vc-art" src="' + C.img + '" alt="' + esc(C.label || '') + '"><i class="vc-shine" aria-hidden="true" style="-webkit-mask-image:url(' + C.img + ');mask-image:url(' + C.img + ')"></i><span class="vc-tip">点击继续</span>';
     v.appendChild(el); ex.cardAt = Date.now();
     return true;
+  }
+  function vnTableauHTML(kind) {
+    if (kind === 'tracker') return '<section id="vn-tableau" class="vn-tracker" aria-label="马亚尔星系全息图"><header><small>荆楚号 · 信号追踪</small><b>马亚尔星系</b><span>辰爷的定位装置 · 已连接</span></header><div class="vt-orbits">' + ['flora', 'kamble', 'pompeii', 'laiting', 'white'].map(function (id, i) { var p = planetOf(id); return '<figure class="vt-planet' + (id === 'pompeii' ? ' target' : '') + '" style="--i:' + i + '"><img src="' + p.img + '" alt=""><figcaption>' + esc(p.name) + '</figcaption>' + (id === 'pompeii' ? '<span class="vt-pin">辰爷 · 信号定位</span>' : '') + '</figure>'; }).join('') + '</div><footer>目的地：庞贝星　/　地表持续高温</footer></section>';
+    if (kind === 'turkeyRush') return '<section id="vn-tableau" class="vn-turkey-rush" aria-label="一群米饭火鸡冲向饮火城墙"><div class="vtr-ground"></div><div class="vtr-wall"><i></i><b>饮火城</b></div>' + Array.from({ length: 12 }, function (_, i) { return '<img class="vtr-turkey" src="' + form({ sid: 'turkey', lv: 1 }).img + '" alt="米饭火鸡" style="--lane:' + (i % 3) + ';--delay:' + (i * .13) + 's;--size:' + (1 - (i % 3) * .12) + '">'; }).join('') + '<div class="vtr-dust" aria-hidden="true">✦　✧　✦</div><span class="vtr-caption">火鸡冲锋！</span></section>';
+    return '';
   }
   // 剧本里要交东西（pay：{ id, items }）：交过才能往下读（交易 story · pay，服务器扣道具）
   function paidOk(P) { var pr = prog(ex.site); return !!(pr.paid && pr.paid[P.id]); }
   function openPay(P) {
     var el = $('vn-pick'), ok = Object.keys(P.items).every(function (k) { return (acc.items[k] || 0) >= P.items[k]; });
     el.hidden = false; $('vn-box').classList.add('wait');
-    el.innerHTML = '<div class="vn-fight vn-pay"><b>交出道具</b><div class="vp-items">' + Object.keys(P.items).map(function (k) {
+    el.innerHTML = '<div class="vn-fight vn-pay' + (P.source === 'flora' ? ' vn-pay-rice' : '') + '"><b>' + esc(P.title || '交出道具') + '</b><div class="vp-items">' + Object.keys(P.items).map(function (k) {
       var have = acc.items[k] || 0;
       return '<span class="vp-it' + (have >= P.items[k] ? '' : ' short') + '"><span class="vp-ic">' + H.itemIcon(k) + '</span><b>' + esc(itemName(k)) + ' ×' + P.items[k] + '</b><small>持有 ' + fmt(have) + '</small></span>';
     }).join('') + '</div>' +
       (ok ? '' : '<p class="hint">数量不够。' + esc(P.hint || '药草可以在荆楚号 · 恩施 · 生态舱的「太空种植园」种出来。可以先点右上角「退出」，准备好以后回来，会从这里接着读。') + '</p>') +
-      '<button type="button" class="btn primary" data-vn="pay"' + (ok ? '' : ' disabled') + '>交出</button></div>';
+      '<div class="row">' + (!ok && P.source === 'flora' ? '<button type="button" class="btn" data-vn="riceSource">前往芙罗拉星找稻种 →</button>' : '') + '<button type="button" class="btn primary" data-vn="pay"' + (ok ? '' : ' disabled') + '>' + esc(P.button || '交出') + '</button></div></div>';
+  }
+  function typeCheckOk(st) { var pr = prog(ex.site); return !!(pr.checked && pr.checked[st.check]); }
+  function openNeedAnyType(st) {
+    var have = st.needAnyType.some(teamHasType), el = $('vn-pick'); el.hidden = false; $('vn-box').classList.add('wait');
+    el.innerHTML = '<div class="vn-fight vn-cooling"><b>先给大家降降温</b><p>当前出战背包里需要一只水系或冰系精灵。</p><p class="hint">' + (have ? '伙伴已经准备好了，可以帮大家降温。' : '去精灵一览调整配队，回来会从这里继续。') + '</p><div class="row"><button type="button" class="btn" data-vn="coolingTeam">调整出战背包</button><button type="button" class="btn primary" data-vn="checkType"' + (have ? '' : ' disabled') + '>让精灵帮忙降温</button></div></div>';
   }
   // 剧本里要求配队里有某种属性的精灵（needType）：没有就停在这里，调整配队后点「重新检查」继续
   function teamHasType(t) { if (Array.isArray(t)) return t.every(teamHasType); return (acc.teams[acc.active] || []).map(mon).filter(Boolean).some(function (m) { return SPMAP[m.sid] && SPMAP[m.sid].types.indexOf(t) >= 0; }); }   // t 可以是数组：每种属性都要有
@@ -9069,8 +9094,9 @@
   function next() {
     if (!$('vn')) return;
     if (ex.typing) { doneTyping(); return; }
-    var st = SCRIPT[ex.site][ex.i]; if (st && (st.choice || st.pick || st.battle || (st.pay && !paidOk(st.pay)))) return;
+    var st = SCRIPT[ex.site][ex.i]; if (st && (st.choice || st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needAnyType && !typeCheckOk(st)))) return;
     if (st && st.card && $('vn-card') && Date.now() - (ex.cardAt || 0) < 2600) return;   // 标题演出至少放完入场动画
+    if (st && st.tableau === 'turkeyRush' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Date.now() - ex.tableauAt < 3600) { if (ex.skip || ex.auto) ex.timer = setTimeout(next, 3600 - (Date.now() - ex.tableauAt)); return; }
     ex.i++; show();
   }
   // 第一次读完第十段后弹出：芙罗拉星已经被腐化
@@ -9174,6 +9200,14 @@
       if (a === 'next' && ex.arc && ex.arcQ && ex.arcQ[0] === b.dataset.nx) ex.arcQ.shift();
       if (a === 'next') { startVN(b.dataset.nx, 'replay', ex.host, prog(b.dataset.nx).done || !prog(b.dataset.nx).at); return; }
       if (a === 'needok') { var nst = SCRIPT[ex.site][ex.i]; if (nst && nst.needType && !teamHasType(nst.needType)) { toast('出战配队里还没有' + [].concat(nst.needType).filter(function (x) { return !teamHasType(x); }).join('系、') + '系精灵。'); return; } $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); return; }
+      if (a === 'coolingTeam') { stopTimers(); go('bag'); return; }
+      if (a === 'riceSource') { var rs = SCRIPT[ex.site][ex.i]; if (!rs || !rs.pay || rs.pay.source !== 'flora') return; stopTimers(); ex.mode = null; ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'catch'; go('explore'); return; }
+      if (a === 'checkType') {
+        var cs = SCRIPT[ex.site][ex.i], checkSite = ex.site; if (!cs || !cs.needAnyType || !cs.check) return;
+        b.disabled = true;
+        txRun('story', { a: 'checkType', site: checkSite, id: cs.check }, function () { if (ex.site !== checkSite || !$('vn-pick') || ex.mode !== 'replay') return; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); }, function (err) { b.disabled = false; toast(err || '没能确认配队，请重试。'); });
+        return;
+      }
       if (a === 'pay') {
         var pst = SCRIPT[ex.site][ex.i]; if (!pst || !pst.pay) return;
         if (paidOk(pst.pay)) { $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); return; }

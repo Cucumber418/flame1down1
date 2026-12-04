@@ -54,7 +54,7 @@
     flora: 'Flora', floraGrass: 'Flora 1 Grassland', floraForest: 'Flora 2 Jungle', floraFallen: 'Flora 3 The Great Cover', floraLab: 'Flora Lab',
     grassTalk: 'Grass Talk', memory: 'Memory', saver: 'Saver', disCommunication: 'Dis Communication', disComScene: 'Dis Communication', beforeEnd: 'Before The End',
     spa: 'Spa', kb: 'Cumberland', kbSurface: 'Cumberland 1 Surface', kbShallow: 'Cumberland 2 Shallow', kbDeep: 'Cumberland 3 Deeps', kbDeep2: 'Cumberland 4 Deeps II', kbDeep3: 'Cumberland 5 Deeps III',
-    temple: 'Temple', vitalVoyage: 'Vital Voyage', finalStar: 'Final Star', decision: 'Decision', pompeii: 'Pompeii', pompeiiField: 'Pompeii 1 Field', pompeiiCity: 'Pompeii 2 City', warriorsCity: 'Warriors City',
+    temple: 'Temple', vitalVoyage: 'Vital Voyage', finalStar: 'Final Star', decision: 'Decision', pompeii: 'Pompeii', pompeiiField: 'Pompeii 1 Field', pompeiiCity: 'Pompeii 2 City', warriorsCity: "Warriors' City",
     mingTheme: 'Ming Theme', mingBattle1: 'Ming Battle 1', mingBattle2: 'Ming Battle 2', mingFinal1: 'Ming Final Battle 1', mingFinal2: 'Ming Final Battle 2' };
   function trackName(k) { return NAMES[k] || k; }
   window.HSTRACK = trackName;
