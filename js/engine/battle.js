@@ -1114,8 +1114,8 @@ function doSwitch(S, evs, i, to, midTurn, conceal) {
   }
   side.active = to;
   var inn = act(S, i); inn.seen = true;
-  // 回合内入场也可能是BOSS自动换形态或召唤，隐藏只由主动换人与倒下替补显式启用。
-  if (!S.hiddenEntry) S.hiddenEntry = [false, false]; S.hiddenEntry[i] = !!conceal;
+  // 主动收回后当回合直接显示替补；仅倒下后的替补延迟显示。
+  if (!S.hiddenEntry) S.hiddenEntry = [false, false]; S.hiddenEntry[i] = !!(conceal && out.fainted);
   if (side.soulMark) { inn.tm.soul = 1; side.soulMark = false; }
   var odoA = side.odoAlly; side.odoAlly = false;
   E(S, evs, 'switch', { side: i });

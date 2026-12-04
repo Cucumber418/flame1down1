@@ -4,19 +4,17 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flame-switch-'));process.env.DAT
 const E=require('../server/tx').engine(),P=require('../server/pvp'),copy=x=>JSON.parse(JSON.stringify(x));
 function battle(){const S=E.newBattle([{id:'leaf',lv:100,moves:['飞叶刀','光合作用']},{id:'glen',lv:100,moves:['扔石块']}],[{id:'inkarm',lv:100,moves:['幽冥息','黑雾潮汐']},{id:'bali',lv:100,moves:['原力光线']}]);for(const sd of S.sides)for(const m of sd.team)m.hp=m.maxhp=5000;E.RNG=()=>.5;return S;}
 const mon=(S,i=0)=>E.act(S,i),hasUse=(evs,i)=>evs.some(e=>e.t==='use'&&e.side===i),unchanged=(S,f)=>{const before=E.battleJSON(S,S);f();assert.equal(E.battleJSON(S,S),before);};
-// A voluntary switch is hidden throughout the locked turn and the next selection phase.
-let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(S.hiddenEntry[1]);assert(hasUse(evs,0));const withdrawal=evs.find(e=>e.t==='withdraw');assert(withdrawal);assert(!withdrawal.snap.sides[1].fainted);assert.equal(withdrawal.snap.sides[1].id,'inkarm');assert(!withdrawal.snap.sides[1].concealed);assert(evs.indexOf(withdrawal)<evs.findIndex(e=>e.t==='switch'));
+// A voluntary switch visibly enters before the locked attack, without a hidden phase or next-turn reveal.
+let S=battle(),evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);assert.equal(S.sides[1].active,1);assert(!S.hiddenEntry[1]);assert(hasUse(evs,0));const withdrawal=evs.find(e=>e.t==='withdraw');assert(withdrawal);assert(!withdrawal.snap.sides[1].fainted);assert.equal(withdrawal.snap.sides[1].id,'inkarm');assert(!withdrawal.snap.sides[1].concealed);const entry=evs.find(e=>e.t==='switch');assert.equal(entry.snap.sides[1].id,'bali');assert(!entry.snap.sides[1].concealed);assert(evs.indexOf(withdrawal)<evs.indexOf(entry));assert(evs.indexOf(entry)<evs.findIndex(e=>e.t==='use'));assert.equal(evs.find(e=>e.t==='use').snap.sides[1].id,'bali');
 let mine,owner;unchanged(S,()=>{mine=E.battlePublic(S,{S,evs},0);owner=E.battlePublic(S,{S,evs},1);});
-assert.equal(mine.S.sides[1].active,0);assert(mine.S.sides[1].team.every(m=>m.id==='dummy'));assert.equal(owner.S.sides[1].active,1);assert.equal(owner.S.sides[1].team[1].id,'bali');
-assert(!JSON.stringify(mine).includes('巴利海雅'));assert(!JSON.stringify(mine).includes('原力光线'));assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'');assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].previous,null);assert.equal(E.battleSnapshotView(E.snap(S),1).sides[1].concealed,false);
-assert(mine.evs.some(e=>e.snap&&e.snap.sides[1].concealed));assert(mine.evs.filter(e=>e.snap&&e.snap.sides[1].concealed).every(e=>e.snap.sides[1].stats.length===0));
-// Reveal happens before use, not while choosing. Entry abilities are not triggered again.
-S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!S.hiddenEntry[1]);assert(evs.findIndex(e=>e.t==='reveal')<evs.findIndex(e=>e.t==='use'));assert.equal(E.battlePublic(S,{S},0).S.sides[1].team[1].id,'bali');
+for(const v of [mine,owner]){assert.equal(v.S.sides[1].active,1);assert.equal(v.S.sides[1].team[1].id,'bali');assert(v.evs.every(e=>!e.snap.sides[1].concealed));assert(v.evs.some(e=>e.t==='text'&&e.text.includes('派出了【巴利海雅】')));}
+assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].name,'巴利海雅');assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].previous,null);
+S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(!evs.some(e=>e.t==='reveal'));
 // Ranked rosters expose species/art/types only and remain available while the active replacement is masked.
-S=battle();S.mode='rank';S.rankRoster=E.battleTeamRoster(S,1);const rankedRoster=copy(S.rankRoster);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'switch',to:1}]);let rankedView;unchanged(S,()=>{rankedView=E.battlePublic(S,{S,evs},0);});assert.deepEqual(copy(rankedView.S.rankRoster),rankedRoster);assert(rankedView.S.sides[1].team.every(m=>m.id==='dummy'));assert.deepEqual(Object.keys(rankedView.S.rankRoster[0]).sort(),['id','img','name','types']);rankedView.S.rankRoster[0].name='changed';assert.deepEqual(copy(S.rankRoster),rankedRoster);
+S=battle();S.mode='rank';S.rankRoster=E.battleTeamRoster(S,1);const rankedRoster=copy(S.rankRoster);mon(S,1).hp=0;mon(S,1).fainted=true;evs=[];E.doSwitch(S,evs,1,1,false,true);let rankedView;unchanged(S,()=>{rankedView=E.battlePublic(S,{S,evs},0);});assert.deepEqual(copy(rankedView.S.rankRoster),rankedRoster);assert(rankedView.S.sides[1].team.every(m=>m.id==='dummy'));assert.deepEqual(Object.keys(rankedView.S.rankRoster[0]).sort(),['id','img','name','types']);rankedView.S.rankRoster[0].name='changed';assert.deepEqual(copy(S.rankRoster),rankedRoster);
 evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(evs.some(e=>e.t==='reveal'));assert(!JSON.stringify(E.battlePublic(S,{S,evs},0)).includes('揭晓'));assert(evs.some(e=>e.t==='text'&&/派出了/.test(e.text)));
 // Old in-progress ranked sessions also get the complete roster on resume without changing authoritative state.
-S=battle();S.mode='rank';E.doSwitch(S,[],1,1,false,true);unchanged(S,()=>{rankedView=E.battlePublic(S,{S},0);});assert.deepEqual(copy(rankedView.S.rankRoster.map(m=>m.id)),['inkarm','bali']);
+S=battle();S.mode='rank';mon(S,1).hp=0;mon(S,1).fainted=true;E.doSwitch(S,[],1,1,false,true);unchanged(S,()=>{rankedView=E.battlePublic(S,{S},0);});assert.deepEqual(copy(rankedView.S.rankRoster.map(m=>m.id)),['inkarm','bali']);
 // Ordinary move clicks with no switch cannot hide or withdraw a living target.
 S=battle();for(let t=0;t<4;t++){evs=E.resolveTurn(S,[{kind:'move',i:1},{kind:'move',i:0}]);assert(!evs.some(e=>e.t==='withdraw'||e.t==='switch'));assert(!S.hiddenEntry[1]);assert(evs.every(e=>!e.snap.sides[1].concealed));}
 // AI can voluntarily recall a threatened but living monster. This must be an explicit animation event.
@@ -28,7 +26,7 @@ for(const switching of [0,1])for(const selected of [0,1]){
  const acts=[null,null];acts[switching]={kind:'switch',to:1};acts[side]={kind:'move',i:selected};evs=E.resolveTurn(S,acts);
  assert(evs.some(e=>e.t==='withdraw'&&e.side===switching));assert(hasUse(evs,side));assert.equal(m.moves[selected].pp,6);assert.equal(old.hp,oldHp);assert(evs.findIndex(e=>e.t==='switch')<evs.findIndex(e=>e.t==='use'));
  if(selected===0){assert(incoming.hp<hp);assert(evs.some(e=>e.t==='hit'&&e.side===switching&&e.amount>0));}else{assert(m.hp>3000);assert.equal(incoming.hp,hp);}
- assert(S.hiddenEntry[switching]); // Taking the redirected attack does not reveal the replacement.
+ assert(!S.hiddenEntry[switching]);assert.equal(E.battleSnapshotView(E.snap(S),side).sides[switching].id,incoming.id);assert(!E.battleSnapshotView(E.snap(S),side).sides[switching].concealed);
 }
 // Recalls precede even round-start coda and high-priority skills; all later effects hit the substitute.
 for(const switching of [0,1]){
@@ -65,6 +63,8 @@ S=copy(S);evs=E.resolveTurn(S,[{kind:'move',i:0},{kind:'move',i:0}]);assert(S.hi
 // A second concealed replacement cannot expose an opponent that was never revealed.
 S=battle();S.sides[1].team.push(E.mkFrom({id:'firemouse',lv:100,moves:['火焰车']}));mon(S,1).hp=0;mon(S,1).fainted=true;E.doSwitch(S,[],1,1,true,true);mon(S,1).hp=0;mon(S,1).fainted=true;E.doSwitch(S,[],1,2,true,true);
 assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].previous.id,'inkarm');assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].team.filter(t=>t.fainted).length,2);
+// Before actions are locked, AI cannot inspect which reserve the player is about to send in.
+{const pending=battle(),other=copy(pending);other.sides[0].team[1]=E.mkFrom({id:'clementi',lv:100,moves:['耀目之曲','灼灼之音']});for(const tactical of [false,true]){pending.ai=other.ai={tactical,randomP:0,noise:0,switchP:1};E.RNG=()=>.5;const pick=copy(E.aiChoose(pending));E.RNG=()=>.5;assert.deepEqual(copy(E.aiChoose(other)),pick);}}
 // AI does not choose based on a concealed replacement's type, moves, ability or speed.
 S=battle();mon(S).hp=0;mon(S).fainted=true;E.playerReplace(S,1);assert(S.hiddenEntry[0]);const a=copy(S),b=copy(S);b.sides[0].team[1]=E.mkFrom({id:'clementi',lv:100,moves:['耀目之曲','灼灼之音']});
 let n=0;E.RNG=()=>[.2,.6,.8,.4][n++%4];const actA=copy(E.aiChoose(a));n=0;E.RNG=()=>[.2,.6,.8,.4][n++%4];assert.deepEqual(copy(E.aiChoose(b)),actA);
@@ -90,11 +90,11 @@ for(let turn=2;turn<=4;turn++){evs=E.resolveTurn(S,[{kind:'pass'},{kind:'pass'}]
 S=E.newBattle([{id:'leaf',lv:100,moves:['凝神']}],[{id:'barren',lv:100,moves:['凝神'],boss:{puppet:1}}]);S.hiddenEntry=[false,true];evs=[];E.summonPuppet(S,evs);assert(mon(S,1).puppet);assert(!S.hiddenEntry[1]);assert.equal(E.battleSnapshotView(E.snap(S),0).sides[1].id,mon(S,1).id);
 // Selecting the current slot, a missing slot or a fainted slot never withdraws a living monster.
 for(const target of [0,-1,99,1]){S=battle();if(target===1)S.sides[1].team[1].fainted=true;const before=E.battleJSON(S,S);evs=[];E.doSwitch(S,evs,1,target,true,true);assert.equal(E.battleJSON(S,S),before);assert.equal(evs.length,0);}
-// Official PvP sends two different views, and reveals only after both actions are locked.
+// Official PvP shows voluntary replacements to both peers before the selected attack.
 let packets=[[],[]],m={id:'visibility',names:['甲','乙'],socks:packets.map(p=>({readyState:1,pv:2,send:x=>p.push(JSON.parse(x))})),users:['a','b']};
 try{assert(P.start(m,[[{sid:'leaf',lv:100,moves:['光合作用']},{sid:'glen',lv:100,moves:['扔石块']}],[{sid:'inkarm',lv:100,moves:['静谧水域']},{sid:'bali',lv:100,moves:['原力光线']}]],'spec',{mode:2}));
  P.onMsg(m,0,{k:'act',a:{kind:'move',i:0}});P.onMsg(m,1,{k:'act',a:{kind:'switch',to:1}});
- assert(packets[0].at(-1).data.S.sides[1].team.every(x=>x.id==='dummy'));assert.equal(packets[1].at(-1).data.S.sides[1].team[1].id,'bali');
+ assert.equal(packets[0].at(-1).data.S.sides[1].team[1].id,'bali');assert(!packets[0].at(-1).data.S.hiddenEntry[1]);assert(packets[0].at(-1).data.evs.filter(e=>e.t==='switch'||e.t==='use').every(e=>e.snap.sides[1].id==='bali'&&!e.snap.sides[1].concealed));assert.equal(packets[1].at(-1).data.S.sides[1].team[1].id,'bali');
  const count=packets[0].length;P.onMsg(m,0,{k:'act',a:{kind:'move',i:0}});assert.equal(packets[0].length,count);P.onMsg(m,1,{k:'act',a:{kind:'move',i:0}});assert.equal(packets[0].at(-1).data.S.sides[1].team[1].id,'bali');
 }finally{P.stop(m);fs.rmSync(dir,{recursive:true,force:true});}
-console.log('PASS concealed voluntary/forced/double swaps, per-view snapshots/logs/payloads, next-commit reveal, unbiased AI, no corpse action or PP/passive consumption, final results and official PvP peer-specific messages');
+console.log('PASS immediate visible voluntary entries before attacks, concealed forced/double replacements, per-view snapshots/logs/payloads, next-commit forced reveal, unbiased AI, no corpse action or PP/passive consumption, final results and official PvP peer-specific messages');
