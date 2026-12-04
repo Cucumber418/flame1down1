@@ -38,7 +38,7 @@ var HSHELENA = (function () {
   }
   function exchangeHTML(a, unlocked) {
     var I = a.items || {};
-    return [{ id: 'essence', k: 'e_cooper', n: '雪精怪的精元', count: 1, note: '孵化8小时获得LV1雪精怪' }, { id: 'stone', k: 'cooperStone', n: '库珀石', count: 500, note: '100个领悟一个隐藏技能；500个用于一次等级上限突破' }].map(function (s) {
+    return [{ id: 'essence', k: 'e_cooper', n: '雪精怪的精元', count: 1, note: '孵化8小时获得LV1雪精怪' }, { id: 'stone', k: 'cooperStone', n: '库珀石', count: 100, note: '100个领悟一个隐藏技能；等级上限突破使用永久冻土' }].map(function (s) {
       return '<article class="xmas-good snow-exchange"><div class="xmas-good-title">' + HSUI.itemIcon(s.k) + '<b>' + s.n + ' ×' + s.count + '</b></div><small>' + s.note + '</small><span class="xmas-price">' + HSUI.itemIcon('snowCrystal') + '1 / 份　持有 ' + (I[s.k] || 0) + '</span><div class="xmas-buy"><input type="number" min="1" max="999" step="1" value="1" aria-label="' + s.n + '兑换份数"><button class="btn primary" data-snow-buy="' + s.id + '"' + (!unlocked || !(I.snowCrystal > 0) ? ' disabled' : '') + '>兑换</button></div></article>';
     }).join('');
   }

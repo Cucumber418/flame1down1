@@ -37,7 +37,7 @@ var HIGHLAND = (function () {
     if (args.a === 'snowBuy') {
       var n = args.n, I = a.items || {}, id = args.id == null ? 'essence' : args.id;
       if (id !== 'essence' && id !== 'stone') return { ok: false, err: '没有这个雪晶石兑换项目' };
-      var k = id === 'stone' ? 'cooperStone' : 'e_cooper', count = id === 'stone' ? 500 : 1;
+      var k = id === 'stone' ? 'cooperStone' : 'e_cooper', count = id === 'stone' ? 100 : 1;
       if (!Number.isInteger(n) || n < 1 || n > 999) return { ok: false, err: '兑换数量应为1–999的整数' };
       if ((I.snowCrystal || 0) < n * SNOW.essenceCost) return { ok: false, err: '雪晶石不足' };
       I.snowCrystal -= n * SNOW.essenceCost; I[k] = (I[k] || 0) + n * count; a.items = I;
