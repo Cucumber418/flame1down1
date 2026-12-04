@@ -72,6 +72,7 @@ function blankStages() { var o = {}; STG.forEach(function (k) { o[k] = 0; }); re
 function sp(m) { return m.id === 'dummy' ? (m.dummySpec || DUMMY) : SPMAP[m.id]; }
 function abilObj(m) { return m.abil || sp(m).ability; }   // 剧情里可以临时换特性（m.abil，如第十一段叶子喵的「脚伤」）
 function ability(m) { var a = abilObj(m); return a ? a.n : '无'; }
+function aegisGuardActive(m) { return ability(m) === '盾甲' && m.fx.aegisFirst > 0; }
 // 纹章：账号里获得过某类精灵的纹章后，带进战斗的这类精灵会带上 emblem（见 EMBLEMS）
 var EMBLEMS = {
   tagore: { m: '普通拳', n: '普通拳纹章', d: '每场战斗第一次使用普通拳时，不会降低自身命中，并解除自身的能力下降和异常状态' },
@@ -143,7 +144,7 @@ function newTraining(p, lv, defBase) {
   d.maxhp = d.hp = calcStat(100, 'hp', lv);     // 名义体力：按体力种族值 100 计算，用于百分比类效果；受伤后立刻回满
   S.sides[1].team = [d]; S.sides[1].name = '木桩';
   S.training = { lv: lv, def: defBase, log: [] };
-  [0].forEach(function (i) { var m = act(S, i); m.seen = true; if (ability(m) === '踏浪') m.tm.prio = 1; });
+  [0].forEach(function (i) { var m = act(S, i); m.seen = true; if (ability(m) === '踏浪') m.tm.prio = 1; if (ability(m) === '盾甲') m.fx.aegisFirst = 1; });
   return S;
 }
 function dotLabel(why) {
@@ -155,7 +156,7 @@ function recordDummy(S, amt, src) { if (S.training && amt > 0) S.training.log.pu
 function newBattle(pTeam, aTeam) {
   var S = newBattle0(pTeam, aTeam);
   FX_PEND.length = 0; S.sides[1].team.forEach(function (m) { if (m.boss && m.boss.solemn) { m.boss.seen = m.boss.seen || {}; m.boss.seen.solemn = 1; } });   // 「肃穆」开场就生效
-  [0, 1].forEach(function (i) { var m = act(S, i); m.seen = true; if (ability(m) === '踏浪') m.tm.prio = 1; });
+  [0, 1].forEach(function (i) { var m = act(S, i); m.seen = true; if (ability(m) === '踏浪') m.tm.prio = 1; if (ability(m) === '盾甲') m.fx.aegisFirst = 1; });
   return S;
 }
 
@@ -251,7 +252,7 @@ function abilityLive(m, foe) {
     case '追猎': if (!f) return '对手不在场，暂不生效';
       on = f.hp <= f.maxhp / 3; return on ? '生效中：对手体力已低于1/3，造成伤害 +25%' : '未生效：对手体力降到 ' + Math.floor(f.maxhp / 3) + ' 以下时，造成伤害 +25%';
     case '踏浪': return m.tm.prio > 0 && !(m.tm.prio > 1 && false) ? '生效中：本回合技能先制 +1' : '已结束：出场时的先制 +1 已用完';
-    case '盾甲': return '持续生效：受到伤害 -10%';
+    case '盾甲': return aegisGuardActive(m) ? '生效中：登场首回合受到的伤害减免40%' : '已结束：登场首回合的40%减伤已失效，再次登场时重新生效';
     case '熔岩': if (!f) return '对手不在场，暂不生效';
       on = f.st['烧伤'] > 0; return on ? '生效中：对手处于烧伤，造成伤害 +25%' : '未生效：对手烧伤时，造成伤害 +25%';
     case '爆燃': return m.fx.charge ? '生效中：已蓄力 ' + m.fx.charge + ' / 3 层，下一次攻击伤害 +' + m.fx.charge * 10 + '%' : '未生效：不进行主动攻击的回合结束时蓄力 1 层（每层下一次攻击伤害 +10%，最多 3 层）';
@@ -409,7 +410,7 @@ function statSheet(m, foe) {
   if (m.fx.concertoNext > 0) dmgOut *= 1 + m.fx.concertoNext;
   if (m.fx.boostNext) dmgOut *= 1.5;
   if (ab === '幻叶' && m.hp <= m.maxhp / 3) dmgIn *= 0.85;
-  if (ab === '盾甲') dmgIn *= 0.9;
+  if (aegisGuardActive(m)) dmgIn *= 0.6;
   if (ab === '水形' && STG.some(function (k) { return m.stages[k] > 0; })) dmgIn *= 0.9;
   if (m.tm.soul > 0) dmgIn *= 1.2;
   if (m.tm.vuln > 0) dmgIn *= 1.3;
@@ -563,6 +564,7 @@ function loseHp(S, evs, j, amt, why, exact, o) {
   amt = bossDamage(S, evs, j, amt, { direct: !!o.direct, percent: !!o.percent, cost: !!o.cost, status: isStatusDamage(why) });
   if (amt <= 0) return 0;
   if (t.tm.highland > 0 && !o.cost) amt *= .85;
+  if (aegisGuardActive(t) && !o.cost) amt *= .6;
   if (t.id === 'dummy' && !t.breakable) { amt = Math.floor(amt); recordDummy(S, amt, why ? (S.curMove && why.indexOf('混沌水域') < 0 && why.indexOf('额外吸取') < 0 ? S.curMove : dotLabel(why)) : null); E(S, evs, 'hit', { side: j, amount: amt }); if (why) log(S, evs, why + '（' + amt + '）'); return amt; }
   if (t.boss && t.boss.stRes && isStatusDamage(why)) { amt = Math.max(1, amt * (1 - t.boss.stRes)); RV(t, 'stRes'); }
   if (t.boss && t.boss.eSt && isStatusDamage(why)) { amt = Math.max(1, amt * (1 - t.boss.eSt)); RV(t, 'eSt'); }   // 无尽作战「异常抗性」
@@ -590,6 +592,7 @@ function applyDamage(S, evs, j, amount, src, o) {
   if (!o.indirect) amount = glenAttackDamage(S, evs, j, amount, src);
   if (!o.indirect && !o.cost && S.concertoAction && src === S.concertoAction.side && src !== j) amount *= 1 + S.concertoAction.boost;
   if (t.tm.highland > 0 && !o.cost) amount *= .85;
+  if (aegisGuardActive(t) && !o.cost) amount *= .6;
   if (t.cbl) amount = amount * (1 - 0.25 * t.cbl);   // Cumberland：受到的伤害减免 25%（增幅后 37.5%）
   if (t.insFx && t.insFx.ice && src != null && src !== j && amount > 0 && RNG() < 0.2) { amount = Math.max(0, amount - 20); log(S, evs, nm(t) + '的刻印「肃穆之冰」减免了 20 点伤害', 'fxl'); }   // 2026-11-01
   if (t.boss && t.boss.fixRes && o.eff === undefined && !o.crit && amount > 0) { amount *= 1 - t.boss.fixRes; RV(t, 'fixRes'); }   // 无尽作战「固伤减免」
@@ -796,7 +799,7 @@ function calcDamage(me, foe, mv, firstMover, est) {
   if (me.perm.moonFull) mod *= 1.15;
   if (fab === '枯萎') mod *= Math.max(0.7, 1 - 0.05 * (foe.fx.fieldT || 0));
   if (fab === '幻叶' && foe.hp <= foe.maxhp / 3) mod *= 0.85;
-  if (fab === '盾甲') mod *= 0.9;
+  if (est && aegisGuardActive(foe)) mod *= 0.6; // 实际减伤统一在扣血入口结算，预估也计入盾甲。
   if (me.tm.odoAtk > 0) mod *= 1.25;   // 全弹搭载
   if (foe.tm.odoDef > 0) mod *= 0.8;
   if (foe.boss && foe.boss.odoRate && foe.fx.lateNow) { mod *= 1.25; if (!est) RV(foe, 'odoRate'); }   // 强效外壳
@@ -932,6 +935,8 @@ function resolveTurn(S, acts) {
     log(S, evs, '高地之王的' + S.worldBoss.limit + '回合试炼结束，共造成' + S.worldBoss.damage + '点伤害', 'turn'); E(S, evs, 'over', { result: 'win' });
   }
   if (!S.over && !S.training && !S.noLimit && S.turn >= MAX_TURNS) timeUp(S, evs);   // noLimit：PVE 不限回合（2026-10-24），竞技对战仍是 60 回合
+  // 所有回合末伤害结算后才结束盾甲；随后登场的替补保留至下一回合结束。
+  [0, 1].forEach(function (i) { delete act(S, i).fx.aegisFirst; });
   if (!S.over) {
     if (S.pvp) { S.need = [act(S, 0).fainted, act(S, 1).fainted]; S.needSwitch = false; }   // 联网切磋：双方各自选替补
     else {
@@ -1081,6 +1086,7 @@ function checkOver(S, evs) {
 
 function onEnter(S, evs, i, midTurn) {
   var inn = act(S, i);
+  if (ability(inn) === '盾甲') inn.fx.aegisFirst = 1;
   if (ability(inn) === '纯净') cleanBenchMarks(S, evs, i);
   if (ability(inn) === '踏浪') { inn.tm.prio = midTurn ? 2 : 1; log(S, evs, nm(inn) + '踏浪而来，下回合先制+1', 'fxl'); }
   if (ability(inn) === '旅行') { log(S, evs, nm(inn) + '的「旅行」发动了', 'fxl'); changeStages(S, evs, i, { spe: 1 }); }
