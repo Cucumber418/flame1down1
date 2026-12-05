@@ -2,7 +2,7 @@
 var HOTPOT = (function () {
   'use strict';
   var RATE = 20, FEE = 24, DRINK = 3, MAX_DINERS = 6, ROUND = 180000, WAIT = 10000, DELIVERY = 15000, WAITER_BREAK = 20000;
-  var DRINK_POINTS = 20, WASTE_POINTS = 5;
+  var ORDER_TIME = 20000, DRINK_POINTS = 20, WASTE_POINTS = 5;
   var TYPES = [['single', '单锅', 1], ['double', '鸳鸯锅', 2], ['triple', '奔驰锅', 3]];
   var DRINKS = [['cola','可乐','🥤',2800], ['apple','苹果汁','🧃',2300], ['milkTea','奶茶','🧋',4000],
     ['scottish','苏格兰汽水','🥤',3200], ['orange','橙汁','🍊',2500]];
@@ -25,7 +25,7 @@ var HOTPOT = (function () {
     ]],
     ['海鲜类', [
       ['clam','蛏子',8,'🐚','🦪'], ['crab','螃蟹',18,'🦀'], ['scallop','扇贝',10,'🐚','🦪'], ['prawn','大虾',9,'🦐','🍤'],
-      ['mussel','青口',11,'🐚','🦪'], ['squid','鱿鱼',7,'🦑'], ['fishSlice','鱼片',6,'🐟'], ['cuttlefish','墨鱼仔',8,'🦑']
+      ['mussel','青口',11,'🐚','🦪'], ['squid','水臂乌贼',7,'🦑'], ['fishSlice','鱼片',6,'🐟'], ['cuttlefish','墨鱼仔',8,'🦑']
     ]],
     ['丸滑类', [
       ['shrimpPaste','虾滑',12,'🟠','🍤'], ['bambooFish','竹鱼烧',11,'🍢'], ['tofuFish','豆腐鱼',10,'🍢'],
@@ -52,9 +52,9 @@ var HOTPOT = (function () {
     return room.players.find(function (p) { return !p.left && p.eating && p.eating.kind === 'food' && p.eating.id === id; });
   }
   function fee(p) { return FEE + (p.drink ? DRINK : 0); }
-  function table(id, host, name, multiplayer, now, clams, squid) {
+  function table(id, host, name, multiplayer, now, clams) {
     return { id: id, host: host, multiplayer: multiplayer, phase: 'lobby', expires: now + 600000, version: 1,
-      players: [{ user: host, name: name, drink: '', ice: false }], invites: [], noClams: !clams, squid: squid,
+      players: [{ user: host, name: name, drink: '', ice: false, drinkChosen: false }], invites: [], noClams: !clams,
       pot: '', broths: [], draft: {}, stock: {}, boiling: [], ready: [], served: [], waiter: null, seq: 0 };
   }
   function next(room) { room.version++; }
@@ -77,13 +77,29 @@ var HOTPOT = (function () {
       reward:Math.ceil(points / (100 * players.length)), players:players, shared:room.multiplayer };
     next(room);
   }
+  function startCooking(room, now, player) {
+    room.lastOrder = { at:now, name:player && player.name, dishes:Object.assign({}, room.draft) };
+    room.stock = room.draft; room.draft = {}; room.phase = 'cooking';
+    room.ready = room.broths.map(function (b) { return now + BROTH[b][2] * 1000; });
+    room.deadline = now + ROUND;
+    delete room.orderDeadline;
+  }
   function advance(room, now) {
     if (room.phase === 'done' || room.phase === 'cancelled') return false;
+    var changed = false;
+    if (room.phase === 'order') {
+      if (!room.orderDeadline && now < room.expires) {
+        room.orderDeadline = now + ORDER_TIME; next(room); return true;
+      }
+      if (room.orderDeadline && now >= room.orderDeadline) {
+        startCooking(room, room.orderDeadline); changed = true;
+      }
+    }
     if (room.phase !== 'cooking') {
       if (now >= room.expires) { cancel(room, now); return true; }
       return false;
     }
-    var changed = false, cutoff = Math.min(now, room.deadline);
+    var cutoff = Math.min(now, room.deadline);
     diners(room).forEach(function (p) {
       var job = p.eating;
       if (!job || job.until > cutoff) return;
@@ -143,7 +159,7 @@ var HOTPOT = (function () {
     }
     if (phase === 'lobby') {
       if (a.action === 'drink' && !paid(p.user) && (a.drink === '' || BEVERAGE[a.drink]) && typeof a.ice === 'boolean') {
-        p.drink = a.drink; p.ice = !!a.drink && a.ice;
+        p.drink = a.drink; p.ice = !!a.drink && a.ice; p.drinkChosen = true;
       }
       else if (a.action === 'start' && user === room.host) {
         var list = diners(room);
@@ -164,17 +180,13 @@ var HOTPOT = (function () {
       else return '锅底已经选满';
     } else if (phase === 'broth' && a.action === 'brothDone') {
       if (room.broths.length !== TYPE[room.pot][2]) return '请选满锅底再点菜';
-      room.phase = 'order';
-    } else if (phase === 'order' && a.action === 'back') {
-      room.phase = 'broth';
+      room.phase = 'order'; room.orderDeadline = now + ORDER_TIME;
     } else if (phase === 'order' && a.action === 'portion') {
       var err = changeOrder(room.draft, a, room);
       if (err) return err;
     } else if (phase === 'order' && a.action === 'serveOrder') {
       if (!Object.keys(room.draft).length) return '先点一道菜吧';
-      room.stock = room.draft; room.draft = {}; room.phase = 'cooking';
-      room.ready = room.broths.map(function (b) { return now + BROTH[b][2] * 1000; });
-      room.deadline = now + ROUND;
+      startCooking(room, now, p);
     } else if (phase === 'cooking') {
       var w = room.waiter;
       if (a.action === 'eat') {
@@ -194,6 +206,7 @@ var HOTPOT = (function () {
         if (problem) return problem;
       } else if (a.action === 'addOrder' && w && now >= w.arrives && !w.deliver) {
         if (!Object.keys(w.draft).length) return '先选要加的菜';
+        room.lastOrder = { at:now, name:p.name, dishes:Object.assign({}, w.draft) };
         w.deliver = now + DELIVERY;
       } else if (a.action === 'drop' || a.action === 'cold') {
         if (!FOOD[k] || !(stock[k] > 0)) return '这道菜没有剩余份数';

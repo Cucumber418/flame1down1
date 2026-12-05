@@ -16,6 +16,7 @@ fs.mkdirSync(DIR, { recursive:true });
 fs.readdirSync(DIR).filter(function (name) { return /^[0-9a-f]{24}\.json$/.test(name); }).forEach(function (name) {
   try {
     var room = JSON.parse(fs.readFileSync(path.join(DIR, name), 'utf8'));
+    room.players.forEach(function (p) { if (p.drinkChosen == null) p.drinkChosen = !!p.drink; });
     if (room.id + '.json' === name) rooms.set(room.id, room);
   } catch (e) { console.error('火锅桌读取失败', name, e.message); }
 });
@@ -82,12 +83,13 @@ function view(room, user, now) {
   delete out.commands;
   var funding = paidSeats(room), a = acc(A.loadUser(user)), t = a && a.hotpotTicket;
   out.players = H.diners(room).map(function (p) {
-    return Object.assign({}, p, { paid:!!funding[p.user], sponsor:funding[p.user] !== p.user ? funding[p.user] : undefined });
+    var gender = p.gender || ((acc(A.loadUser(p.user)) || {}).gender === 'f' ? 'f' : 'm');
+    return Object.assign({}, p, { gender:gender, paid:!!funding[p.user], sponsor:funding[p.user] !== p.user ? funding[p.user] : undefined });
   });
   out.invites = room.invites.filter(function (i) { return now < i.until; }).map(function (i) { return i.user; });
   out.mine = !!(t && t.id === room.id) || giftDue(room, user, a);
   out.left = !H.member(room, user);
-  if (out.left) delete out.chat;
+  if (out.left) { delete out.chat; delete out.lastOrder; }
   return { ok:true, now:now, room:out, invitations:invitations };
 }
 function playerName(u) { return String(acc(u).name || u.name).slice(0, 20); }
@@ -120,12 +122,13 @@ function enter(u, a, now) {
     if (a.action === 'accept' && H.diners(room).length >= H.MAX_DINERS) return { error:'这桌已经坐满了' };
     room = JSON.parse(JSON.stringify(room));
     room.invites = room.invites.filter(function (i) { return i.user !== u.name; });
-    if (a.action === 'accept') room.players.push({ user:u.name, name:playerName(u), drink:'', ice:false });
+    if (a.action === 'accept') room.players.push({ user:u.name, name:playerName(u), gender:acc(u).gender === 'f' ? 'f' : 'm', drink:'', ice:false, drinkChosen:false });
     H.next(room); store(room); notify(room);
     return view(a.action === 'accept' ? room : null, u.name, now);
   }
   if (typeof a.multi !== 'boolean') return { error:'请选择单人或联机' };
-  room = H.table(crypto.randomBytes(12).toString('hex'), u.name, playerName(u), a.multi, now, clams(now), Math.random() < 0.2);
+  room = H.table(crypto.randomBytes(12).toString('hex'), u.name, playerName(u), a.multi, now, clams(now));
+  room.players[0].gender = acc(u).gender === 'f' ? 'f' : 'm';
   store(room);
   return view(room, u.name, now);
 }
@@ -190,6 +193,7 @@ T.hook('hotpot', function (u, a) {
     var payer = paidSeats(room)[guest.user], cost = H.fee(guest);
     if (payer && a.a === 'treat' && payer !== u.name) return { err:'这位玩家已经付款' };
     if (payer) return { alreadyPaid:true, cost:cost };
+    if (!guest.drinkChosen) return { err:a.a === 'treat' ? '对方还没有选好饮料' : '请选择饮料或勾选不喝饮料' };
     if (a.a === 'treat' && a.quote !== cost) return { err:'对方的饮料选项已变更，请确认费用后再请客' };
     return { cost:cost, seat:room.players.indexOf(guest) };
   }
