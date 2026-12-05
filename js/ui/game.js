@@ -2708,10 +2708,13 @@
       { scene: 'rome_forum', x: 61.63, y: 64.48, left: true }, { scene: 'rome_colosseum', x: 69.86, y: 70.53 }
     ] } },
     edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, music: 'scotlandTheBrave', scenes: [
-      ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇']
-    ], miniMap: { image: 'edinburgh_city_map', pins: [
-      { scene: 'edinburgh_princes_street', x: 41.36, y: 81.88, left: true }, { scene: 'edinburgh_waverley', x: 44.66, y: 82.14 },
-      { scene: 'edinburgh_docks', x: 51.04, y: 21.17, label: 'Leith 港口', left: true }, { scene: 'edinburgh_coastal_town', x: 56.37, y: 35.55, label: '海滨小镇' }
+      ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇'],
+      ['edinburgh_the_mont', '牛尉之家'], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅']
+    ], miniMap: { image: 'edinburgh_city_map', backdrop: 'edinburgh_palace_backdrop', pins: [
+      { scene: 'edinburgh_princes_street', x: 48.79, y: 67.59, left: true }, { scene: 'edinburgh_waverley', x: 51.52, y: 67.81 },
+      { scene: 'edinburgh_docks', x: 56.78, y: 17.47, label: 'Leith 港口', left: true }, { scene: 'edinburgh_coastal_town', x: 61.18, y: 29.35 },
+      { scene: 'edinburgh_the_mont', x: 50.84, y: 89.3 }, { scene: 'edinburgh_meadows', x: 49.72, y: 85.14, left: true },
+      { scene: 'edinburgh_hotpot', x: 35.48, y: 80.63, side: 'offset-left' }
     ] } }
   };
   function starMapTools() { return '<nav class="mayar-tools" aria-label="剧情回顾入口">' + arcMapEntryHTML() + '</nav>'; }
