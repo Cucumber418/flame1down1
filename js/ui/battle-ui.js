@@ -319,9 +319,9 @@
     return '<span class="tt" tabindex="0">' + tchip(t) + '<span class="tip tip-type" role="tooltip"><b>' + t + '系技能</b>' +
       '<span class="trow"><span class="tl">克制（伤害翻倍）</span><span class="tv">' + list(up) + '</span></span>' +
       '<span class="trow"><span class="tl">被抵抗或无效</span><span class="tv">' + list(dn) + '</span></span>' +
-      '<span class="tsep">打双属性精灵时，两个倍率取平均（如火打草/超能为×1.5）</span></span></span>';
+      '<span class="tsep">双属性：一项非中性时折中，两项均非中性时相乘。含免疫且另一项不免疫时，免疫项按×0.25相乘；单属性或两项均免疫仍为×0。</span></span></span>';
   }
-  function mult(x) { return '×' + (Math.round(x * 100) / 100); }
+  function mult(x) { return '×' + (Math.round(x * 1000) / 1000); }
   // 战斗中属性标签的悬停提示：进攻克制、防守弱点/抗性、对当前对手的倍率
   function typeTips(sd, opp) {
     if (sd.concealed) return '';

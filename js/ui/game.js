@@ -6854,16 +6854,45 @@
     return html;
   }
   function wikiTypes() {
-    var all = Object.keys(TYPE_COLOR), type = all.indexOf(WK.type) >= 0 ? WK.type : all[0], defending = WK.typeSide === 'defend';
+    var all = Object.keys(TYPE_COLOR), type = all.indexOf(WK.type) >= 0 ? WK.type : '火', defending = WK.typeSide === 'defend';
     WK.type = type;
-    function group(strong) {
-      var rows = all.map(function (t) { return { t:t, n:defending ? eff(t,type) : eff(type,t) }; }).filter(function (x) { return strong ? x.n > 1 : x.n < 1; });
-      return '<section class="wk-type-result ' + (strong?'strong':'resist') + '"><h3>' + (defending ? strong?'被这些属性克制':'抵抗这些属性' : strong?'克制这些属性':'被这些属性抵抗') + '</h3><div class="wk-type-matches">' + (rows.length ? rows.map(function (x) { return '<span class="wk-type-match">' + H.tchip(x.t) + '<b>×' + x.n + '</b></span>'; }).join('') : '<span class="hint">暂无</span>') + '</div></section>';
+    function column(side) {
+      var selected = (side === 'defend') === defending;
+      return '<div class="wk-type-column" role="group" aria-label="' + (side === 'attack' ? '攻击方属性' : '受击方属性') + '"><h3>' + (side === 'attack' ? '攻击方' : '受击方') + '</h3>' + all.map(function (t) {
+        var n = selected ? 1 : defending ? eff(t,type) : eff(type,t), on = selected && type === t;
+        return '<button type="button" class="wk-type-button' + (on ? ' on' : '') + (!selected && n !== 1 ? n > 1 ? ' strong' : ' resist' : '') + '" data-wktype="' + t + '" data-wktype-side="' + side + '" aria-pressed="' + on + '" aria-label="' + (side === 'attack' ? '攻击方' : '受击方') + '：' + t + '系' + (!selected && n !== 1 ? '，伤害' + n + '倍' : '') + '" style="--type-color:' + TYPE_COLOR[t] + '"><span><i aria-hidden="true"></i>' + t + '</span><small>' + (!selected && n !== 1 ? '×' + n : '') + '</small></button>';
+      }).join('') + '</div>';
     }
-    return '<p class="wk-type-intro">选择属性，查看进攻或防守时的克制关系</p><div class="wk-type-picker" role="group" aria-label="选择属性">' + all.map(function (t) { return '<button type="button" class="wk-type-button' + (type===t?' on':'') + '" data-wktype="' + esc(t) + '" aria-pressed="' + (type===t) + '" style="--type-color:' + TYPE_COLOR[t] + '">' + esc(t) + '</button>'; }).join('') + '</div><div class="wk-type-view" role="group" aria-label="克制查询视角"><button type="button" class="btn' + (!defending?' primary':' ghost') + '" data-wktype-side="attack" aria-pressed="' + !defending + '">攻击方</button><button type="button" class="btn' + (defending?' primary':' ghost') + '" data-wktype-side="defend" aria-pressed="' + defending + '">防守方</button><span>' + H.tchip(type) + (defending?'作为防守方':'作为攻击方') + '</span></div><div class="wk-type-results" aria-live="polite">' + group(true) + group(false) + '</div><p class="wk-type-note">未列出的属性为正常伤害；攻击双属性时取两项倍率的平均值，例如火打草/超能为（2＋1）÷2＝1.5倍</p>';
+    var relations = all.map(function (t) { var n = defending ? eff(t,type) : eff(type,t); return n === 1 ? '' : t + '系×' + n; }).filter(Boolean).join('、');
+    return '<div class="wk-type-heading"><p class="wk-type-intro">点选左侧查进攻，点选右侧查防守；箭头始终由攻击方指向受击方。</p><div class="wk-type-legend"><span class="strong">→ 克制 ×2</span><span class="resist">→ 抵抗 ×0.5</span><span class="immune">⇢ 免疫 ×0</span><span>无连线：正常 ×1</span></div></div>' +
+      '<p class="wk-type-selection" role="status" aria-live="polite"><b>' + type + '系 · ' + (defending ? '受击方' : '攻击方') + '</b><span>' + (defending ? '查看指向它的攻击' : '查看它对各属性的攻击') + '</span><span class="sr-only">' + (relations || '对所有属性均为正常伤害') + '</span></p>' +
+      '<div class="wk-type-diagram">' + column('attack') + '<div class="wk-type-gap" aria-hidden="true"></div>' + column('defend') + '<svg class="wk-type-lines" aria-hidden="true" focusable="false"></svg></div>' +
+      '<section class="wk-type-rules"><h3>双属性倍率怎么算？</h3><p>先分别查询攻击属性对两项受击属性的倍率。只有一项不是×1时，取平均；两项都不是×1时，相乘。</p><div class="wk-type-rule-grid">' +
+      [['克制＋正常','(2＋1)÷2＝1.5'],['克制＋克制','2×2＝4'],['抵抗＋正常','(0.5＋1)÷2＝0.75'],['抵抗＋抵抗','0.5×0.5＝0.25'],['克制＋抵抗','2×0.5＝1'],['正常＋正常','1×1＝1']].map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '倍</b></div>'; }).join('') +
+      '</div><h4>如果包含免疫</h4><p>只有一项免疫时，将该项视为×0.25，直接与另一项相乘，不再取平均。</p><div class="wk-type-rule-grid immunity">' +
+      [['免疫＋克制','0.25×2＝0.5'],['免疫＋正常','0.25×1＝0.25'],['免疫＋抵抗','0.25×0.5＝0.125']].map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '倍</b></div>'; }).join('') +
+      '</div><p class="wk-type-note">单属性免疫、双属性两项都免疫，仍为0倍。例：火打草／超能为1.5倍；电打水／机械为4倍；电打水／地面为0.5倍。</p></section>';
+  }
+  function wikiTypeLines(d) {
+    var graph = d.querySelector('.wk-type-diagram'), svg = d.querySelector('.wk-type-lines');
+    if (!graph || !svg || !graph.getClientRects().length) return;
+    var box = graph.getBoundingClientRect(), defending = WK.typeSide === 'defend', type = WK.type;
+    svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
+    var defs = '<defs><marker id="wk-arrow-strong" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker><marker id="wk-arrow-resist" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>';
+    var lines = [], labels = [];
+    Object.keys(TYPE_COLOR).forEach(function (t) {
+      var attack = defending ? t : type, defend = defending ? type : t, n = eff(attack,defend);
+      if (n === 1) return;
+      var left = graph.querySelector('[data-wktype-side="attack"][data-wktype="' + attack + '"]').getBoundingClientRect(), right = graph.querySelector('[data-wktype-side="defend"][data-wktype="' + defend + '"]').getBoundingClientRect();
+      var x1 = left.right - box.left + 2, y1 = left.top + left.height/2 - box.top, x2 = right.left - box.left - 4, y2 = right.top + right.height/2 - box.top, gap = x2-x1, cls = n > 1 ? 'strong' : 'resist', labelX = defending ? x1 + 27 : x2 - 27, labelY = defending ? y1 : y2;
+      lines.push('<path class="wk-type-line ' + cls + (n === 0 ? ' immune' : '') + '" data-attack="' + attack + '" data-defend="' + defend + '" data-multiplier="' + n + '" d="M ' + x1 + ' ' + y1 + ' C ' + (x1+gap*.45) + ' ' + y1 + ', ' + (x2-gap*.45) + ' ' + y2 + ', ' + x2 + ' ' + y2 + '" marker-end="url(#wk-arrow-' + cls + ')"><title>' + attack + ' → ' + defend + '：' + n + '倍</title></path>');
+      labels.push('<g class="wk-type-line-label ' + cls + '" transform="translate(' + labelX + ' ' + labelY + ')"><rect x="-19" y="-9" width="38" height="18" rx="8"/><text text-anchor="middle" dominant-baseline="central">×' + n + '</text></g>');
+    });
+    svg.innerHTML = defs + lines.join('') + labels.join('');
+    svg.querySelector('#wk-arrow-strong').style.color = 'var(--red)'; svg.querySelector('#wk-arrow-resist').style.color = 'var(--blue)';
   }
   function openWiki() {
-    var old = $('wiki-dlg'); if (old) old.remove();
+    var old = $('wiki-dlg'); if (old) { if (old.wikiClose) old.wikiClose(); else old.remove(); }
     var list = SP.concat(EXTRA_SP).filter(function (s) { return s && s.id && s.id !== 'dummy' && !s.placeholder && SPRITES[s.id]; }).sort(function (a, b) { var x = wikiNo(a), y = wikiNo(b); return (x === 9999) - (y === 9999) || y - x; });
     var types = []; list.forEach(function (s) { s.types.forEach(function (t) { if (types.indexOf(t) < 0) types.push(t); }); });
     if (!WK.sel || !SPMAP[WK.sel]) WK.sel = list[0] && list[0].id;
@@ -6872,13 +6901,17 @@
       [['mon', '精灵资料'], ['st', '异常状态'], ['mark', '印记'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
       '<div class="wk-st" hidden></div><div class="wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-filter"></div><div class="build wk-build"><div><p class="hint" id="wk-cnt"></p><div class="dex-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail"></article></div></div></div>';
     document.body.appendChild(d);
-    var content = d.querySelector('.wk-content'), scrolls = {};
+    var content = d.querySelector('.wk-content'), scrolls = {}, typeFrame = 0;
+    function scheduleTypeLines() { cancelAnimationFrame(typeFrame); typeFrame = requestAnimationFrame(function () { if (d.isConnected) wikiTypeLines(d); }); }
+    var typeObserver = new ResizeObserver(scheduleTypeLines); typeObserver.observe(d.querySelector('.wk-types'));
+    function closeWiki() { typeObserver.disconnect(); cancelAnimationFrame(typeFrame); d.remove(); }
+    d.wikiClose = closeWiki;
     var draw = function (scroll) {
       var st = WK.part === 'st', typing = WK.part === 'type', marking = WK.part === 'mark';
       d.querySelectorAll('[data-wkpart]').forEach(function (b) { var on = (WK.part || 'mon') === b.dataset.wkpart; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
       d.querySelector('.wk-st').hidden = !st; d.querySelector('.wk-marks').hidden = !marking; d.querySelector('.wk-types').hidden = !typing; d.querySelector('.wk-filter').hidden = st || typing || marking; d.querySelector('.wk-build').hidden = st || typing || marking;
       if (marking) { d.querySelector('.wk-marks').innerHTML = wikiMarks(); return; }
-      if (typing) { d.querySelector('.wk-types').innerHTML = wikiTypes(); return; }
+      if (typing) { d.querySelector('.wk-types').innerHTML = wikiTypes(); scheduleTypeLines(); return; }
       if (st) { d.querySelector('.wk-st').innerHTML = wikiStatus(); return; }
       var L = WK.t ? list.filter(function (s) { return s.types.indexOf(WK.t) >= 0; }) : list;
       d.querySelector('.wk-filter').innerHTML = '<button type="button" class="chip' + (WK.t ? '' : ' on') + '" data-wkt="">全部</button>' + types.map(function (t) { return '<button type="button" class="chip' + (WK.t === t ? ' on' : '') + '" data-wkt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
@@ -6890,7 +6923,7 @@
     };
     var selectPart = function (part) {
       scrolls[WK.part || 'mon'] = content.scrollTop;
-      WK.part = part; if (part === 'type') WK.typeSide = 'attack';
+      WK.part = part;
       draw(false); content.scrollTop = scrolls[part] || 0;
     };
     draw(false);
@@ -6905,16 +6938,19 @@
       e.preventDefault(); selectPart(tabs[i].dataset.wkpart); tabs[i].focus();
     });
     d.addEventListener('click', function (e) {
-      if (e.target === d || e.target.closest('[data-wkx]')) { d.remove(); return; }
+      if (e.target === d || e.target.closest('[data-wkx]')) { closeWiki(); return; }
       var source = e.target.closest('[data-wkgo]');
       if (source) {
         var path = source.dataset.wkgo.split('|'), rows = path[0] === 'mon' ? wikiGet(path[1]) : wikiItemGet(path[1]), row = rows[+path[2]];
         if (!row || !wikiRouteOpen(row.go)) { draw(false); return; }
-        d.remove(); wikiSourceGo(row.go); return;
+        closeWiki(); wikiSourceGo(row.go); return;
       }
       var pt = e.target.closest('[data-wkpart]'); if (pt) { selectPart(pt.dataset.wkpart); return; }
-      var type = e.target.closest('[data-wktype]'); if (type) { WK.type = type.dataset.wktype; WK.typeSide = 'attack'; draw(false); return; }
-      var side = e.target.closest('[data-wktype-side]'); if (side) { WK.typeSide = side.dataset.wktypeSide === 'defend' ? 'defend' : 'attack'; draw(false); return; }
+      var type = e.target.closest('[data-wktype]'); if (type) {
+        WK.type = type.dataset.wktype; WK.typeSide = type.dataset.wktypeSide;
+        var top = content.scrollTop; draw(false); content.scrollTop = top;
+        d.querySelector('[data-wktype-side="' + WK.typeSide + '"][data-wktype="' + WK.type + '"]').focus({ preventScroll:true }); return;
+      }
       var b = e.target.closest('[data-wkt]'); if (b) { WK.t = b.dataset.wkt || ''; draw(false); return; }
       var c = e.target.closest('[data-wks]'); if (c) { WK.sel = c.dataset.wks; WK.v = null; WK.of = ''; draw(true); return; }
       var of = e.target.closest('[data-wkof]'); if (of) { WK.of = of.dataset.wkof || ''; draw(false); return; }

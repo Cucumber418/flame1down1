@@ -27,5 +27,16 @@ var CHART = {
   地面: { 火: 2, 电: 2, 机械: 2, 草: 0.5, 飞行: 0 }
 };
 function eff(a, d) { var v = CHART[a] && CHART[a][d]; return v == null ? 1 : v; }
-// 双属性分别查询单属性倍率后取平均；单属性与空属性列表保持原有默认值。
-function effT(a, ds) { if (!ds.length) return 1; var r = 0; for (var k = 0; k < ds.length; k++) r += eff(a, ds[k]); return r / ds.length; }
+// 单属性沿用克制表。双属性仅一项非中性时折中，两项均非中性时相乘。
+// 免疫单独处理：并非全部免疫时，将免疫项视为0.25后相乘。
+function effT(a, ds) {
+  if (!ds.length) return 1;
+  if (ds.length === 1) return eff(a, ds[0]);
+  var values = ds.map(function (d) { return eff(a, d); }), zeros = 0, changed = 0, sum = 0, product = 1;
+  values.forEach(function (v) { if (v === 0) zeros++; if (v !== 1) changed++; sum += v; product *= v; });
+  if (zeros) {
+    if (zeros === values.length) return 0;
+    return values.reduce(function (n, v) { return n * (v === 0 ? 0.25 : v); }, 1);
+  }
+  return changed === 1 ? sum / values.length : product;
+}
