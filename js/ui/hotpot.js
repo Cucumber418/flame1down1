@@ -60,6 +60,7 @@ var HSHOTPot = (function () {
   }
   function close() {
     if (!dialog || eating()) return;
+    if (window.HSAUDIO && HSAUDIO.hotpot) HSAUDIO.hotpot(0);
     clearTimeout(deliveryNoticeTimer);
     cleanDrag(); dialog.remove(); dialog = null; panel = '';
     document.removeEventListener('keydown', keys, true);
@@ -352,6 +353,7 @@ var HSHOTPot = (function () {
     return false;
   }
   function tick() {
+    if (window.HSAUDIO && HSAUDIO.hotpot) HSAUDIO.hotpot(cooking() ? room.deadline - clockOffset : 0);
     if (!cooking()) return;
     var t = now(), clockEl = dialog.querySelector('[data-hp-clock]'), waiter = dialog.querySelector('[data-hp="waiter"]'), w = room.waiter;
     var job = meal(), mealTime = dialog.querySelector('[data-hp-meal-time]'), wait = room.waiterAgain > t;

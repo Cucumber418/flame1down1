@@ -255,7 +255,7 @@ var HOTPOT = (function () {
     if (sponsored) acc.hotpotGiftSettledAt = proof.giftAt;
     return { ok:true, reward:proof.reward || 0, refund:refund };
   }
-  return { RATE:RATE, FEE:FEE, DRINK:DRINK, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
+  return { RATE:RATE, FEE:FEE, DRINK:DRINK, ROUND:ROUND, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
     BROTHS:BROTHS, BROTH:BROTH, member:member, diners:diners, fee:fee, table:table, next:next, cancel:cancel,
     advance:advance, action:action, outcome:outcome, score:score, onPlate:onPlate, eatingDish:eatingDish,
     eatTime:eatTime, drinkTime:drinkTime, transaction:transaction };

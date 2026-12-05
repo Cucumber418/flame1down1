@@ -36,6 +36,7 @@
     christmasDay: 'audio/bgm_christmas_day.mp3', christmasEve: 'audio/bgm_christmas_eve.mp3',
     ui: 'audio/bgm_ui_hms.mp3', arena: 'audio/bgm_arena.mp3', earth: 'audio/bgm_earth.mp3',
     scotlandTheBrave: 'audio/bgm_scotland_the_brave.mp3', cityOfRome: 'audio/bgm_city_of_rome.mp3', sanctify: 'audio/bgm_sanctify.mp3',
+    hotpotBeijing: 'audio/bgm_beijing.mp3', hotpotKing: 'audio/bgm_hotpot_king.mp3',
     flora: 'audio/bgm_flora.mp3', floraGrass: 'audio/bgm_flora_grass.mp3', floraForest: 'audio/bgm_flora_forest.mp3', floraFallen: 'audio/bgm_flora_fallen.mp3',
     ngc2237: 'audio/bgm_ngc2237.mp3',
     base: 'audio/bgm_base.mp3', summon: 'audio/bgm_summon.mp3',   // summon：召唤（2026-11-01）   // 2026-11-01：基地的默认音乐   // 2026-11-01：玫瑰星云的战斗曲
@@ -52,6 +53,7 @@
   // 曲名（2026-11-03 统一）：所有地方显示的曲名都从这里取（音乐鉴赏、基地音乐、温泉音乐、设置），统一格式：英文单词首字母大写、用空格分开，数字单独一节，不用连字符和下划线
   var NAMES = { christmasDay: 'Christmas Day', christmasEve: 'Christmas Eve', ui: 'HMS JC', uiOld: 'Lobby', base: 'Base', summon: 'Summon', arena: 'Arena', earth: 'Earth', faceEnemy: 'Face The Enemy', faceEnemyScene: 'Face The Enemy',
     scotlandTheBrave: 'Scotland the Brave', cityOfRome: 'City of Rome', sanctify: 'Sanctify',
+    hotpotBeijing: 'Beijing', hotpotKing: 'Hotpot King',
     normal: 'Normal', stage: 'Stage', pvp: 'PVP', boss: 'Boss 1', boss2: 'Boss 2', boss3: 'Boss 3', tigerFinal: 'Northeast Past', ngc2237: 'NGC 2237',
     flora: 'Flora', floraGrass: 'Flora 1 Grassland', floraForest: 'Flora 2 Jungle', floraFallen: 'Flora 3 The Great Cover', floraLab: 'Flora Lab',
     grassTalk: 'Grass Talk', memory: 'Memory', saver: 'Saver', disCommunication: 'Dis Communication', disComScene: 'Dis Communication', beforeEnd: 'Before The End',
@@ -64,7 +66,9 @@
   var SCENES = { christmasDay: 1, christmasEve: 1, base: 1, summon: 1, finalStar: 1, decision: 1, vitalVoyage: 1, kbDeep: 1, kbDeep2: 1, kbDeep3: 1, floraLab: 1, pompeiiCity: 1, pompeii: 1, pompeiiField: 1, warriorsCity: 1, mingTheme: 1, kb: 1, kbShallow: 1, kbSurface: 1, temple: 1, spa: 1, ui: 1, arena: 1, earth: 1, flora: 1, floraGrass: 1, floraForest: 1, floraFallen: 1, grassTalk: 1, memory: 1, saver: 1, disComScene: 1, faceEnemyScene: 1, silence: 1 };
   var ONESHOT = { faceEnemy: 1 };
   SCENES.scotlandTheBrave = SCENES.cityOfRome = SCENES.sanctify = 1;
+  SCENES.hotpotBeijing = SCENES.hotpotKing = 1;
   var FRESH = { disComScene: 1 };   // 每次开始放都从头放，不记上次停下的位置（剧情里的 dis-communication）   // 不循环；播完触发 chainNext 指定的下一首
+  FRESH.hotpotBeijing = FRESH.hotpotKing = 1;
   var KEY = 'hs-sound-v1';
   var cfg = { music: true, ui: true, vol: 60, uiOld: false, uiTrack: 'christmas' };   // uiOld：主界面换回旧版音乐（2026-10-19 主界面默认换成 HMS_JC）
   var UI_NEW = 'audio/bgm_ui_hms.mp3', UI_OLD = 'audio/bgm_ui.mp3';
@@ -78,13 +82,18 @@
   var el = new Audio(); el.loop = true; el.preload = 'none';
   var ctx = null, gain = null, level = 0, fadeT = null, unlocked = false;
   var battle = null, scene = null, cur = null, pos = {}, switching;   // switching：正在淡出、准备换成的曲目（undefined 表示没有在换）
+  var hotpotDeadline = 0, HOTPOT_FINAL = 30000, BEIJING_FADE = 2000;
   var chainNext = null;   // 当前是不循环的一次性曲目时，播完了要自动接上的下一首
   el.addEventListener('ended', function () {
     if (ONESHOT[cur] && chainNext) { var nx = chainNext; chainNext = null; play(nx); }
   });
   // 用 Web Audio 的增益来调音量（iPhone 上直接改 audio.volume 没有效果）
   // 有 Web Audio 时音量只由增益控制，播放器自身的音量固定为 1（否则页面刚打开时设的 0 会一直留着，导致完全没声音）
-  function setLevel(v) { level = v; if (gain) { gain.gain.value = v; if (el.volume !== 1) el.volume = 1; } else el.volume = Math.max(0, Math.min(1, v)); }
+  function setLevel(v) {
+    level = v;
+    if (cur === 'hotpotBeijing' && hotpotDeadline) v *= beijingFade(hotpotDeadline);
+    if (gain) { gain.gain.value = v; if (el.volume !== 1) el.volume = 1; } else el.volume = Math.max(0, Math.min(1, v));
+  }
   function allowed(k) { return !!k && (SCENES[k] ? cfg.ui : cfg.music); }
   var held = false;   // 音乐鉴赏试听时暂停背景音乐
   function target() { return !held && allowed(cur) ? cfg.vol / 100 : 0; }
@@ -99,17 +108,30 @@
       if (k >= 1) { clearInterval(fadeT); if (done) done(); }
     }, 40);
   }
-  function want() { var k = battle || scene; return k !== 'silence' && allowed(k) ? k : null; }
+  function beijingFade(deadline) { return Math.max(0, Math.min(1, (deadline - Date.now() - HOTPOT_FINAL) / BEIJING_FADE)); }
+  function hotpotTrack() {
+    var left = hotpotDeadline - Date.now();
+    return left > HOTPOT_FINAL ? 'hotpotBeijing' : left > 0 ? 'hotpotKing' : null;
+  }
+  function seekHotpot(k) {
+    if (!hotpotDeadline || k !== 'hotpotBeijing' && k !== 'hotpotKing' || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    var length = k === 'hotpotBeijing' ? HOTPOT.ROUND : HOTPOT_FINAL;
+    var offset = Math.max(0, (length - (hotpotDeadline - Date.now())) / 1000);
+    try { el.currentTime = k === 'hotpotBeijing' ? offset % el.duration : Math.min(offset, el.duration); } catch (e) {}
+  }
+  el.addEventListener('loadedmetadata', function () { seekHotpot(cur); });
+  function want() { var k = battle || hotpotTrack() || scene; return k !== 'silence' && allowed(k) ? k : null; }
   function startTrack(k, fromStart) {
     cur = k;
     try { if (window.HSHEARD) window.HSHEARD(k === 'ui' ? (cfg.uiTrack === 'christmas' ? 'christmasDay' : cfg.uiTrack === 'old' ? 'uiOld' : 'ui') : k); } catch (e) {}   // 剧情回顾 · 音乐鉴赏：记下听过的曲子
-    el.loop = !ONESHOT[k];
+    el.loop = !ONESHOT[k] && k !== 'hotpotKing';
     if (el.dataset.k !== k) { el.src = TRACKS[k] + V; el.dataset.k = k; }
-    try { el.currentTime = fromStart ? 0 : (pos[k] || 0); } catch (e) {}
+    if (k === 'hotpotBeijing' || k === 'hotpotKing') seekHotpot(k);
+    else { try { el.currentTime = fromStart ? 0 : (pos[k] || 0); } catch (e) {} }
     setLevel(0);
     if (!unlocked || document.visibilityState === 'hidden') return;
     var p = el.play(); if (p) p.catch(function () {});
-    fadeTo(target(), fromStart ? 900 : 1200);
+    fadeTo(target(), k === 'hotpotKing' ? 200 : fromStart ? 900 : 1200);
   }
   // 让正在放的曲子和「应该放的」一致：不一样就先淡出再换
   // 换的是同一首曲子（只是键名不同，比如剧情里的 disComScene 和战斗里的 disCommunication）：不重新开始，接着往下放
@@ -164,9 +186,22 @@
   }
   function stop(ms) { battle = null; sync(false, ms == null ? 1200 : ms); }
   function setScene(k) { if (!SCENES[k]) k = 'ui'; if (scene === k) return; scene = k; if (!battle) sync(); }
+  function setHotpot(deadline) {
+    var previous = hotpotDeadline, t = Date.now();
+    if (!previous && !deadline) return;
+    hotpotDeadline = deadline > t ? deadline : 0;
+    if (!hotpotDeadline && previous && cur === 'hotpotBeijing') level *= beijingFade(previous);
+    var k = want();
+    if (k !== cur) {
+      var boundary = cur === 'hotpotBeijing' && k === 'hotpotKing' ||
+        previous && !hotpotDeadline && (deadline || previous) <= t;
+      sync(false, boundary ? 0 : undefined);
+    } else if (cur === 'hotpotBeijing') setLevel(level);
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { if (!el.paused) { if (cur && SCENES[cur]) pos[cur] = el.currentTime; el.pause(); } }
-    else if (cur && unlocked && allowed(cur)) { var p = el.play(); if (p) p.catch(function () {}); fadeTo(target(), 600); }
+    else if (hotpotDeadline && want() !== cur) sync(false, 0);
+    else if (cur && unlocked && allowed(cur)) { seekHotpot(cur); var p = el.play(); if (p) p.catch(function () {}); fadeTo(target(), 600); }
   });
 
   /* ---------- 顶栏的「设置」（2026-10-25：原来的「声音」按钮改为设置，里面有声音和技能特效开关） ---------- */
@@ -237,5 +272,5 @@
     });
   }
 
-  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hold: hold, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
+  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
 })();

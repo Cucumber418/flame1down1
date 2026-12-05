@@ -6690,6 +6690,7 @@
   var MUSIC = [
     ['ui', '主界面'], ['uiOld', '主界面（旧版）'], ['christmasDay', '圣诞活动 · 主界面'], ['christmasEve', '海伦娜星 · 圣诞场景'], ['base', '基地'], ['summon', '荆楚号 · 召唤'], ['arena', '竞技对战'], ['earth', '地球的剧情'],
     ['scotlandTheBrave', '地球 · 爱丁堡'], ['cityOfRome', '地球 · 罗马'], ['sanctify', '地球 · 梵蒂冈 · 审判庭'],
+    ['hotpotBeijing', '香巴辣火锅 · 开场'], ['hotpotKing', '香巴辣火锅 · 最后 30 秒'],
     ['faceEnemy', '剧情对战开场'], ['normal', '野外与剧情对战'], ['stage', '星球挑战'], ['pvp', '竞技对战与切磋'],
     ['boss', '简单难度BOSS战'], ['boss2', '普通难度BOSS战'], ['boss3', '困难难度BOSS战与每周挑战'], ['tigerFinal', '？'],
     ['flora', '芙罗拉星'], ['floraGrass', '芙罗拉星 · 草甸'], ['floraForest', '芙罗拉星 · 丛林'], ['floraFallen', '瘴气化之后的芙罗拉星'], ['floraLab', '盐碱地 · 地下实验室'],
