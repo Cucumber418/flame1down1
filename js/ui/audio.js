@@ -35,6 +35,7 @@
     stage: 'audio/bgm_stage.mp3', pvp: 'audio/bgm_pvp.mp3', faceEnemy: 'audio/bgm_face_enemy.mp3', disCommunication: 'audio/bgm_dis_communication.mp3',
     christmasDay: 'audio/bgm_christmas_day.mp3', christmasEve: 'audio/bgm_christmas_eve.mp3',
     ui: 'audio/bgm_ui_hms.mp3', arena: 'audio/bgm_arena.mp3', earth: 'audio/bgm_earth.mp3',
+    scotlandTheBrave: 'audio/bgm_scotland_the_brave.mp3', cityOfRome: 'audio/bgm_city_of_rome.mp3', sanctify: 'audio/bgm_sanctify.mp3',
     flora: 'audio/bgm_flora.mp3', floraGrass: 'audio/bgm_flora_grass.mp3', floraForest: 'audio/bgm_flora_forest.mp3', floraFallen: 'audio/bgm_flora_fallen.mp3',
     ngc2237: 'audio/bgm_ngc2237.mp3',
     base: 'audio/bgm_base.mp3', summon: 'audio/bgm_summon.mp3',   // summon：召唤（2026-11-01）   // 2026-11-01：基地的默认音乐   // 2026-11-01：玫瑰星云的战斗曲
@@ -50,6 +51,7 @@
   };
   // 曲名（2026-11-03 统一）：所有地方显示的曲名都从这里取（音乐鉴赏、基地音乐、温泉音乐、设置），统一格式：英文单词首字母大写、用空格分开，数字单独一节，不用连字符和下划线
   var NAMES = { christmasDay: 'Christmas Day', christmasEve: 'Christmas Eve', ui: 'HMS JC', uiOld: 'Lobby', base: 'Base', summon: 'Summon', arena: 'Arena', earth: 'Earth', faceEnemy: 'Face The Enemy', faceEnemyScene: 'Face The Enemy',
+    scotlandTheBrave: 'Scotland the Brave', cityOfRome: 'City of Rome', sanctify: 'Sanctify',
     normal: 'Normal', stage: 'Stage', pvp: 'PVP', boss: 'Boss 1', boss2: 'Boss 2', boss3: 'Boss 3', tigerFinal: 'Northeast Past', ngc2237: 'NGC 2237',
     flora: 'Flora', floraGrass: 'Flora 1 Grassland', floraForest: 'Flora 2 Jungle', floraFallen: 'Flora 3 The Great Cover', floraLab: 'Flora Lab',
     grassTalk: 'Grass Talk', memory: 'Memory', saver: 'Saver', disCommunication: 'Dis Communication', disComScene: 'Dis Communication', beforeEnd: 'Before The End',
@@ -61,6 +63,7 @@
   // silence：剧情里「音乐突然停止」，没有曲子
   var SCENES = { christmasDay: 1, christmasEve: 1, base: 1, summon: 1, finalStar: 1, decision: 1, vitalVoyage: 1, kbDeep: 1, kbDeep2: 1, kbDeep3: 1, floraLab: 1, pompeiiCity: 1, pompeii: 1, pompeiiField: 1, warriorsCity: 1, mingTheme: 1, kb: 1, kbShallow: 1, kbSurface: 1, temple: 1, spa: 1, ui: 1, arena: 1, earth: 1, flora: 1, floraGrass: 1, floraForest: 1, floraFallen: 1, grassTalk: 1, memory: 1, saver: 1, disComScene: 1, faceEnemyScene: 1, silence: 1 };
   var ONESHOT = { faceEnemy: 1 };
+  SCENES.scotlandTheBrave = SCENES.cityOfRome = SCENES.sanctify = 1;
   var FRESH = { disComScene: 1 };   // 每次开始放都从头放，不记上次停下的位置（剧情里的 dis-communication）   // 不循环；播完触发 chainNext 指定的下一首
   var KEY = 'hs-sound-v1';
   var cfg = { music: true, ui: true, vol: 60, uiOld: false, uiTrack: 'christmas' };   // uiOld：主界面换回旧版音乐（2026-10-19 主界面默认换成 HMS_JC）

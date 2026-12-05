@@ -2690,10 +2690,19 @@
   var EARTH_PLACES = {
     wuchang: { name: '武昌', lon: 114.31, lat: 30.55, stories: ['school', 'river'], scenes: [['gate', '省实验中学'], ['flag', '校园升旗台'], ['qiyi', '起义门'], ['street', '彭刘杨路'], ['bridge', '武汉长江大桥']] },
     jiuquan: { name: '酒泉', lon: 100.29, lat: 40.96, labelLeft: true, stories: ['jiuquan'], scenes: [['jslc', '酒泉卫星发射中心'], ['tower', '发射塔']] },
-    rome: { name: '罗马', lon: 12.5, lat: 41.9, scenes: [['rome_colosseum', '斗兽场'], ['rome_court', '审判庭']] },
-    edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, scenes: [
+    rome: { name: '罗马', lon: 12.5, lat: 41.9, music: 'cityOfRome', scenes: [
+      ['rome_colosseum', '斗兽场'], ['rome_forum', '古罗马遗址'], ['rome_court', '审判庭', 'sanctify'], ['rome_vittorio_bridge', 'Ponte Vittorio Emanuele II']
+    ], miniMap: { image: 'rome_city_map', backdrop: 'rome_city_overlook', pins: [
+      { scene: 'rome_court', x: 24.42, y: 39.01, label: '梵蒂冈 · 审判庭', side: 'top' },
+      { scene: 'rome_vittorio_bridge', x: 36.82, y: 41.67, label: '维托里奥二世桥' },
+      { scene: 'rome_forum', x: 61.63, y: 64.48, left: true }, { scene: 'rome_colosseum', x: 69.86, y: 70.53 }
+    ] } },
+    edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, music: 'scotlandTheBrave', scenes: [
       ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇']
-    ] }
+    ], miniMap: { image: 'edinburgh_city_map', pins: [
+      { scene: 'edinburgh_princes_street', x: 41.36, y: 81.88, left: true }, { scene: 'edinburgh_waverley', x: 44.66, y: 82.14 },
+      { scene: 'edinburgh_docks', x: 51.04, y: 21.17, label: 'Leith 港口', left: true }, { scene: 'edinburgh_coastal_town', x: 56.37, y: 35.55, label: '海滨小镇' }
+    ] } }
   };
   function starMapTools() { return '<nav class="mayar-tools" aria-label="剧情回顾入口">' + arcMapEntryHTML() + '</nav>'; }
   function starMapTabs() {
@@ -2714,22 +2723,42 @@
     }).join('');
     return '<div class="mayar-map earth-map"><div class="earth-atlas-fit"><div class="earth-atlas"><img src="' + BG.earth_world + '" alt="世界地图">' + pins + '</div></div>' + starMapTools() + '</div>';
   }
+  function earthCityMapHTML(place) {
+    var map = place.miniMap, current = place.scenes[ex.earthScene][0];
+    var pins = map.pins.map(function (pin) {
+      var scene = place.scenes.find(function (s) { return s[0] === pin.scene; });
+      var label = pin.label || scene[1];
+      return '<button type="button" class="earth-city-pin' + (pin.side ? ' label-' + pin.side : pin.left ? ' label-left' : '') + '" data-earth-jump="' + pin.scene + '" title="' + esc(scene[1]) + '" aria-label="传送到' + esc(label) + '"' + (pin.scene === current ? ' aria-current="location"' : '') + ' style="--pin-x:' + pin.x + '%;--pin-y:' + pin.y + '%"><i aria-hidden="true"></i><b>' + esc(label) + '</b></button>';
+    }).join('');
+    var backdrop = map.backdrop ? '<img class="earth-city-overlook" src="' + BG[map.backdrop] + '" alt="">' : '';
+    return starMapFrame('<section class="earth-place earth-city-map" aria-label="' + place.name + '小地图">' + backdrop +
+      '<header class="earth-city-head"><h2>' + place.name + ' · 小地图</h2><button type="button" class="btn ghost" data-earth-mini-close>返回场景</button></header>' +
+      '<div class="earth-city-fit"><div class="earth-city-atlas"><img class="earth-city-plan" src="' + BG[map.image] + '" alt="' + place.name + '街道平面图">' + pins + '</div></div>' +
+      '<footer class="earth-city-foot"><small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · OpenFreeMap · © OpenMapTiles</small></footer></section>');
+  }
   function earthPlaceHTML() {
     var place = EARTH_PLACES[ex.earthPlace], n = place.scenes.length, scene = place.scenes[ex.earthScene];
+    if (place.miniMap && ex.earthMiniMap) return earthCityMapHTML(place);
     var src = BG[scene[0]], pending = (place.stories || []).find(function (id) { return unlocked(id) && !prog(id).done; });
     var nav = '<button type="button" class="wf-arrow l" data-earth-step="-1" aria-label="上一个场景">‹</button><button type="button" class="wf-arrow r" data-earth-step="1" aria-label="下一个场景">›</button>';
     var dots = '<span class="wf-dots" aria-label="场景 ' + (ex.earthScene + 1) + ' / ' + n + '">' + place.scenes.map(function (_, i) {
       return '<i class="' + (i === ex.earthScene ? 'on' : '') + '"></i>';
     }).join('') + '</span>';
     var teacher = scene[0] === 'gate' ? '<button type="button" class="npc-stand earth-teacher" data-earth-teacher aria-haspopup="dialog" aria-label="和张卫国对话"><img src="' + CHARS.zwg + '" alt=""><span>张卫国</span></button>' : '';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
+    var mini = place.miniMap ? '<button type="button" class="scene-go earth-mini-toggle" data-earth-mini-open><span aria-hidden="true">🗺</span><b>小地图</b></button>' : '';
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher + mini +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div></header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
   function openEarthPlace(id, sceneIndex) {
     ex.planet = 'earth'; ex.starMap = 'earth'; ex.view = 'earthPlace';
-    ex.earthPlace = id; ex.earthScene = sceneIndex;
+    ex.earthPlace = id; ex.earthScene = sceneIndex; ex.earthMiniMap = false;
     renderExplore();
+  }
+  function setEarthMiniMap(open) {
+    ex.earthMiniMap = open;
+    renderExplore();
+    $('pg-explore').querySelector(open ? '[data-earth-mini-close]' : '[data-earth-mini-open]').focus({ preventScroll: true });
   }
   function openEarthStoryPlace(site) {
     openEarthPlace(site === 'jiuquan' ? 'jiuquan' : 'wuchang', site === 'river' ? 2 : 0);
@@ -6643,6 +6672,7 @@
   // 2026-11-03：曲名统一从 audio.js 的 NAMES 取（HSTRACK），这里只写在哪里播放
   var MUSIC = [
     ['ui', '主界面'], ['uiOld', '主界面（旧版）'], ['christmasDay', '圣诞活动 · 主界面'], ['christmasEve', '海伦娜星 · 圣诞场景'], ['base', '基地'], ['summon', '荆楚号 · 召唤'], ['arena', '竞技对战'], ['earth', '地球的剧情'],
+    ['scotlandTheBrave', '地球 · 爱丁堡'], ['cityOfRome', '地球 · 罗马'], ['sanctify', '地球 · 梵蒂冈 · 审判庭'],
     ['faceEnemy', '剧情对战开场'], ['normal', '野外与剧情对战'], ['stage', '星球挑战'], ['pvp', '竞技对战与切磋'],
     ['boss', '简单难度BOSS战'], ['boss2', '普通难度BOSS战'], ['boss3', '困难难度BOSS战与每周挑战'], ['tigerFinal', '？'],
     ['flora', '芙罗拉星'], ['floraGrass', '芙罗拉星 · 草甸'], ['floraForest', '芙罗拉星 · 丛林'], ['floraFallen', '瘴气化之后的芙罗拉星'], ['floraLab', '盐碱地 · 地下实验室'],
@@ -8996,6 +9026,15 @@
       $('pg-explore').querySelector('[aria-pressed="true"][data-star-map]').focus({ preventScroll: true }); return;
     }
     if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
+    if (ex.view === 'earthPlace' && EARTH_PLACES[ex.earthPlace].miniMap) {
+      if (b.hasAttribute('data-earth-mini-open')) { setEarthMiniMap(true); return; }
+      if (b.hasAttribute('data-earth-mini-close')) { setEarthMiniMap(false); return; }
+      if (b.dataset.earthJump && ex.earthMiniMap) {
+        var index = EARTH_PLACES[ex.earthPlace].scenes.findIndex(function (s) { return s[0] === b.dataset.earthJump; });
+        if (index >= 0) { ex.earthScene = index; setEarthMiniMap(false); }
+        return;
+      }
+    }
     if (b.hasAttribute('data-earth-teacher') && ex.view === 'earthPlace') { earthTeacherTalk(b); return; }
     if (b.dataset.earthBack && ex.view === 'earthPlace') {
       ex.view = 'planets'; renderExplore();
@@ -9011,7 +9050,11 @@
     if (b.dataset.go && unlocked(b.dataset.go)) { PM.panel = null; ex.arc = false; startVN(b.dataset.go, 'replay', $('pg-explore'), b.dataset.from === '0'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); }
   });
 
-  $('pg-explore').addEventListener('keydown', function (e) { var g = e.target.closest && e.target.closest('.dept.open'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+  $('pg-explore').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && ex.view === 'earthPlace' && ex.earthMiniMap) { e.preventDefault(); e.stopPropagation(); setEarthMiniMap(false); return; }
+    var g = e.target.closest && e.target.closest('.dept.open');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
   /* ----- 对话舞台 ----- */
   // 剧情开始时在后台静默预加载这一段要用到的 CG 和背景图，免得播到时才开始下载（2026-10-17）
   var PRELOAD = {};
@@ -9622,7 +9665,11 @@
   function sceneNowRaw() {
     var vnSite = ex.site && SITES[ex.site] && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')) ? SITES[ex.site].planet : null;
     if (vnSite === 'helena' || (page === 'explore' && ((ex.view === 'sites' && ex.planet === 'helena') || (ex.view === 'field' && regionById(ex.region) && regionById(ex.region).planet === 'helena')))) return 'christmasEve';
-    if (vnSite === 'earth' || (page === 'explore' && ex.view === 'earthPlace')) return 'earth';            // 地球上的剧情（含序章）
+    if (vnSite === 'earth') return 'earth';   // 地球上的剧情（含序章）
+    if (page === 'explore' && ex.view === 'earthPlace') {
+      var place = EARTH_PLACES[ex.earthPlace];
+      return place.scenes[ex.earthScene][2] || place.music || 'earth';
+    }
     if (!ready()) return 'ui';
     if (document.querySelector('.sum-anim')) return 'summon';   // 2026-11-01：召唤曲只在召唤动画里放，召唤页面用默认的曲子
     if (page === 'arena') return 'arena';              // 竞技大厅
