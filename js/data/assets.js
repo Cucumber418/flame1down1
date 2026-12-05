@@ -174,6 +174,7 @@ var BG = {
   "kb_abyss": "images/backgrounds/kb_abyss.jpg",
   "lt_field": "images/backgrounds/lt_field.jpg",   // 2026-10-26 莱汀陨石带
   "lt_jupiter": "images/backgrounds/lt_jupiter.jpg",
+  "earth_world": "images/backgrounds/earth_world.webp",
   "mayar": "images/backgrounds/mayar.jpg?v=2",
   "pp_slag": "images/backgrounds/pp_slag.jpg",
   "pp_fort": "images/backgrounds/pp_fort.jpg",

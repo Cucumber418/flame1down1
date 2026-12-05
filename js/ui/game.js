@@ -2171,7 +2171,7 @@
   function giveItems(o) { if (o) earn('misc', '', { items: o }); }   // 旧写法：新代码请直接用 earn，写明来源
   function rwList(R) { var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : '']; if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]); if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」'); if (R.mon) a.push(R.mon); (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); }); return a.filter(Boolean); }
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, last: {} };
-  var ex = { view: 'planets', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
+  var ex = { view: 'planets', starMap: 'mayar', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
   function prog(site) { var st = story(); if (!st[site]) st[site] = { at: 0, done: false, ch: null }; return st[site]; }
   function monName(sid) { return sid ? form({ sid: sid, lv: START_LV }).name : '精灵'; }
@@ -2275,6 +2275,8 @@
     stopTimers(); setTimeout(bgmScene, 0);
     var el = $('pg-explore');
     if (ex.view === 'vn') { renderVN(); return; }
+    if (ex.view === 'sites' && ex.planet === 'earth') { openEarthStoryPlace(ex.site); return; }
+    if (ex.view === 'earthPlace') { el.innerHTML = earthPlaceHTML(); return; }
     if (ex.view === 'sites' && planetOf(ex.planet) && planetOf(ex.planet).wild) {
       var wanted = ex.fpart; ex.fpart = null;
       planetMapEnter(ex.planet, null, null, ['story', 'challenge', 'task'].indexOf(wanted) >= 0 ? wanted : null); return;
@@ -2307,9 +2309,7 @@
     var Pp = ex.view === 'sites' && PLANETS.filter(function (p) { return p.id === ex.planet; })[0];
     var html = '';
     if (ex.view === 'planets') {
-      // 2026-10-31：空间站、太空竞技场、BOSS挑战、每周挑战移到飞船终端（舰体图右边）
-      html = '<div class="star-map-page">' + mayarMap() + (earthStoryDone() ? '' :
-        '<button type="button" class="star-earth-pending" data-planet="earth"><span aria-hidden="true">🌍</span><b>地球主线</b><small>继续未读完的剧情</small><span aria-hidden="true">›</span></button>') + '</div>';
+      html = starMapHTML();
     } else {
       var P = PLANETS.filter(function (p) { return p.id === ex.planet; })[0];
       if (P.ship) { el.innerHTML = shipMap(P); return; }
@@ -2674,17 +2674,56 @@
   function stationSvg() { return '<img class="station-ic" src="images/planets/station.webp" alt="">'; }   // 2026-10-27：空间站立绘（照片抠图 + 手绘风格）
 
   // 马亚尔星系：星系图，点星球进入
-  function earthStoryDone() { return INTRO_SITES.every(function (id) { return prog(id).done; }); }
   function mayarMap() {
     var pts = Object.keys(MAYAR).map(function (id) {
       var p = planetOf(id), m = MAYAR[id], open = planetOpen(p), lock = open ? '' : p.soon ? '敬请期待' : '读完「' + SITES[p.after].chapter.split(' · ')[1] + '」后解锁';
       return '<button type="button" class="mp' + (open ? '' : ' locked') + '" data-planet="' + id + '"' + (open ? '' : ' disabled') + ' style="--mp-x:' + m[0] + '%;--mp-y:' + m[1] + '%;width:' + m[2] + '%" title="' + esc(p.name + '：' + (open ? p.d : lock)) + '">' +
         '<span class="mp-ic">' + planetSvg(id) + '</span><span class="mp-lb"><b>' + p.name + '</b><small>' + (open ? p.ptype : p.soon ? p.ptype + ' · 敬请期待' : '未解锁') + '</small></span></button>';
     }).join('') + MAYAR_UNK.map(function (m) { return '<span class="mp unk" style="--mp-x:' + m[0] + '%;--mp-y:' + m[1] + '%" title="未知星球：更多星球敬请期待">?</span>'; }).join('');
-    return '<section class="mayar"><h3>马亚尔星系 <small>点击星球前往</small></h3><div class="mayar-map"><img class="mayar-bg" src="' + BG.mayar + '" alt="">' +
-      '<div class="mayar-planets">' + pts + '</div><nav class="mayar-tools" aria-label="剧情入口">' +
-      (earthStoryDone() ? '<button type="button" class="mayar-tool" data-planet="earth" title="重温地球主线剧情"><span aria-hidden="true">🌍</span><b>地球剧情</b></button>' : '') +
-      arcMapEntryHTML() + '</nav></div></section>';
+    return '<div class="mayar-map"><img class="mayar-bg" src="' + BG.mayar + '" alt=""><div class="mayar-planets">' + pts + '</div>' + starMapTools() + '</div>';
+  }
+  var STAR_MAPS = [['earth', '地球'], ['mayar', '马亚尔星系']];
+  var EARTH_PLACES = {
+    wuchang: { name: '武昌', lon: 114.31, lat: 30.55, stories: ['school', 'river'], scenes: [['gate', '省实验中学'], ['flag', '校园升旗台'], ['qiyi', '起义门'], ['street', '彭刘杨路'], ['bridge', '武汉长江大桥']] },
+    jiuquan: { name: '酒泉', lon: 100.29, lat: 40.96, stories: ['jiuquan'], scenes: [['jslc', '酒泉卫星发射中心'], ['tower', '发射塔']] }
+  };
+  function starMapTools() { return '<nav class="mayar-tools" aria-label="剧情回顾入口">' + arcMapEntryHTML() + '</nav>'; }
+  function starMapTabs() {
+    return '<nav class="star-map-tabs" aria-label="探索目的地">' + STAR_MAPS.map(function (map) {
+      var selected = map[0] === ex.starMap;
+      return '<button type="button" data-star-map="' + map[0] + '" aria-pressed="' + selected + '" aria-controls="star-map-content">' + map[1] + '</button>';
+    }).join('') + '</nav>';
+  }
+  function starMapFrame(content) {
+    return '<div class="star-map-page"><section class="mayar">' + starMapTabs() + '<div class="star-map-content" id="star-map-content">' + content + '</div></section></div>';
+  }
+  function starMapHTML() { return starMapFrame(ex.starMap === 'earth' ? earthMap() : mayarMap()); }
+  function earthMap() {
+    // 底图采用等距圆柱投影，中央经线 25°E。坐标对应城市或发射中心的位置。
+    var pins = Object.keys(EARTH_PLACES).map(function (id) {
+      var place = EARTH_PLACES[id], x = (place.lon - 25 + 180) * 100 / 360, y = (90 - place.lat) * 100 / 180;
+      return '<button type="button" class="earth-pin" data-earth-place="' + id + '" style="--pin-x:' + x.toFixed(2) + '%;--pin-y:' + y.toFixed(2) + '%"><i aria-hidden="true"></i><b>' + place.name + '</b></button>';
+    }).join('');
+    return '<div class="mayar-map earth-map"><div class="earth-atlas-fit"><div class="earth-atlas"><img src="' + BG.earth_world + '" alt="世界地图">' + pins + '</div></div>' + starMapTools() + '</div>';
+  }
+  function earthPlaceHTML() {
+    var place = EARTH_PLACES[ex.earthPlace], n = place.scenes.length, scene = place.scenes[ex.earthScene];
+    var src = BG[scene[0]], pending = place.stories.filter(function (id) { return unlocked(id) && !prog(id).done; })[0];
+    var nav = '<button type="button" class="wf-arrow l" data-earth-step="-1" aria-label="上一个场景">‹</button><button type="button" class="wf-arrow r" data-earth-step="1" aria-label="下一个场景">›</button>';
+    var dots = '<span class="wf-dots" aria-label="场景 ' + (ex.earthScene + 1) + ' / ' + n + '">' + place.scenes.map(function (_, i) {
+      return '<i class="' + (i === ex.earthScene ? 'on' : '') + '"></i>';
+    }).join('') + '</span>';
+    return starMapFrame('<div class="earth-place" style="--earth-scene:url(' + src + ')"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots +
+      '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div></header>' +
+      (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
+  }
+  function openEarthPlace(id, sceneIndex) {
+    ex.planet = 'earth'; ex.starMap = 'earth'; ex.view = 'earthPlace';
+    ex.earthPlace = id; ex.earthScene = sceneIndex;
+    renderExplore();
+  }
+  function openEarthStoryPlace(site) {
+    openEarthPlace(site === 'jiuquan' ? 'jiuquan' : 'wuchang', site === 'river' ? 2 : 0);
   }
   // 进入星球 / 场景时：这一页的图片还没下载完，就先盖上加载面板，全部到了再显示（2026-10-27）
   function loadGate(el, msg) {
@@ -3058,7 +3097,7 @@
     }
     var t = null, step = '', txt = '', btn = '';
     if (page !== 'explore') { t = coachVis('#mainnav [data-page="explore"]'); step = '第 1 步'; txt = '打开「星际探索」'; }
-    else if (ex.view === 'planets') { t = coachVis('#pg-explore [data-planet="flora"]'); step = '第 2 步'; txt = '选择芙罗拉星'; }
+    else if (ex.view === 'planets') { t = coachVis('#pg-explore [data-planet="flora"]'); if (ex.starMap === 'earth') { t = coachVis('#pg-explore [data-star-map="mayar"]'); step = '第 2 步'; txt = '切换到「马亚尔星系」'; } else { step = '第 2 步'; txt = '选择芙罗拉星'; } }
     else if (ex.view === 'sites' && ex.planet === 'flora' && (ex.fpart || 'catch') !== 'catch') { t = coachVis('#pg-explore .flora-hero [data-fpart="catch"]'); step = '第 3 步'; txt = '切换到「探索」'; }
     else if (ex.view === 'sites' && ex.planet === 'flora') { t = coachVis('#pg-explore [data-field]'); step = '第 4 步'; txt = '进入丛林（或草甸）'; }
     else if (ex.view === 'field') { step = '最后一步'; txt = '点场景里走动的精灵和它对战。对战时打开「道具」页，投出捕捉装置就能收服它（把它打虚弱更容易成功）。'; }
@@ -3071,7 +3110,7 @@
       b = document.createElement('div'); b.id = 'coach'; b.className = 'coach'; document.body.appendChild(b);
       b.addEventListener('click', function (e) {
         if (e.target.closest('[data-coachx]')) { coachEnd('捕捉指引已关闭。'); return; }
-        if (e.target.closest('[data-coachback]')) { ex.view = 'planets'; renderExplore(); coachTick(); }
+        if (e.target.closest('[data-coachback]')) { ex.starMap = 'mayar'; ex.view = 'planets'; renderExplore(); coachTick(); }
       });
     }
     var html = '<span class="co-step">捕捉指引 · ' + step + '</span><b>' + txt + '</b>' + btn + '<button type="button" class="co-x" data-coachx="1" aria-label="关闭指引">跳过</button>';
@@ -8652,6 +8691,11 @@
     go('explore');
     if (id === 'fl_chal' && prog('fl_chal').done) { if (chalStars('fl2') > 0 && !helperSet()) { go('social'); toast('在「我的名片」里选一只助战精灵，保存名片即可。'); return; } ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'challenge'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (S.dept) { teleport(S.dept); return; }
+    if (S.planet === 'earth') {
+      if (prog(id).done) { ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
+      else openEarthStoryPlace(id);
+      return;
+    }
     ex.view = 'sites'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
   }
   function claimQuest(id) {
@@ -8771,7 +8815,7 @@
     }
     if (b.dataset.mapHelper && PM.challenge === 'level') { PM.helpers = true; renderField(); return; }
     if (b.dataset.mapHelperClose) { PM.helpers = false; renderField(); return; }
-    if (b.dataset.mapExit) { PM.panel = null; PM.helpers = false; ex.view = 'planets'; renderExplore(); return; }
+    if (b.dataset.mapExit) { PM.panel = null; PM.helpers = false; ex.starMap = 'mayar'; ex.view = 'planets'; renderExplore(); return; }
     if (b.dataset.mapRid && !b.disabled) { var MR = regionById(b.dataset.mapRid); if (MR && MR.planet === ex.planet && planetMapCan(MR)) enterField(MR.id, +b.dataset.mapScene); return; }
     if (b.dataset.chhelp !== undefined && PM.helpers) PM.helpers = false;
     if (chalClick(b)) return;
@@ -8798,7 +8842,7 @@
     if (b.dataset.arcmus) { arcMus(b.dataset.arcmus); return; }
     if (b.dataset.arcface) { var af = b.dataset.arcface.split('|'); if (!ex.arcFace) ex.arcFace = {}; ex.arcFace[af[0]] = +af[1]; renderArchive(); return; }
     if (b.dataset.arcplay) { arcStop(); ex.arcQ = []; ex.arc = true; startVN(b.dataset.arcplay, 'replay', $('pg-explore'), true); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.arcgo) { var AS = SITES[b.dataset.arcgo]; if (!AS || !unlocked(b.dataset.arcgo)) return; ex.arc = false; ex.planet = AS.planet; if (AS.dept) { ex.view = 'area'; ex.area = AS.dept; } else { ex.view = 'sites'; ex.fpart = 'story'; } renderExplore(); if (planetOf(AS.planet).wild) { PM.story = b.dataset.arcgo; renderField(); } return; }
+    if (b.dataset.arcgo) { var AS = SITES[b.dataset.arcgo]; if (!AS || !unlocked(b.dataset.arcgo)) return; ex.arc = false; if (AS.planet === 'earth') { openEarthStoryPlace(b.dataset.arcgo); return; } ex.planet = AS.planet; if (AS.dept) { ex.view = 'area'; ex.area = AS.dept; } else { ex.view = 'sites'; ex.fpart = 'story'; } renderExplore(); if (planetOf(AS.planet).wild) { PM.story = b.dataset.arcgo; renderField(); } return; }
     if (b.dataset.mmarena) { ex.view = 'mmArena'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.mmgo) { mmStart(b.dataset.mmgo, +b.dataset.d || 0); return; }
     if (b.dataset.goarena) { if (!arenaOpen()) { toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感'); return; } go('arena'); return; }   // 太空竞技场 → 竞技对战
@@ -8899,6 +8943,20 @@
     if (b.dataset.goshop) { ex.planet = 'jingchu'; ex.area = '荆门'; ex.view = 'shop'; ex.tp = true; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.id === 'ex-area') { ex.view = 'area'; renderExplore(); return; }
     if (b.id === 'ex-ship') { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.dataset.starMap && STAR_MAPS.some(function (map) { return map[0] === b.dataset.starMap; })) {
+      ex.starMap = b.dataset.starMap; ex.view = 'planets'; renderExplore();
+      $('pg-explore').querySelector('[aria-pressed="true"][data-star-map]').focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
+    if (b.dataset.earthBack && ex.view === 'earthPlace') {
+      ex.view = 'planets'; renderExplore();
+      $('pg-explore').querySelector('[data-earth-place="' + ex.earthPlace + '"]').focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.earthStep && ex.view === 'earthPlace') {
+      var count = EARTH_PLACES[ex.earthPlace].scenes.length, step = +b.dataset.earthStep;
+      ex.earthScene = (ex.earthScene + step + count) % count; renderExplore();
+      $('pg-explore').querySelector('[data-earth-step="' + step + '"]').focus({ preventScroll: true }); return;
+    }
     if (b.dataset.planet && !b.disabled) { ex.planet = b.dataset.planet; ex.view = 'sites'; renderExplore(); loadGate($('pg-explore'), '正在前往' + planetOf(b.dataset.planet).name + '～'); mysteryRoll(planetOf(b.dataset.planet).name); return; }
     if (b.id === 'ex-back') { var P_ = ex.view === 'sites' && planetOf(ex.planet); if (P_ && P_.inStation) { ex.planet = 'station'; renderExplore(); return; } if (ex.view === 'bosshub' || (P_ && SHIP_SIDE[P_.id])) { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; } ex.view = 'planets'; renderExplore(); return; }
     if (b.dataset.go && unlocked(b.dataset.go)) { PM.panel = null; ex.arc = false; startVN(b.dataset.go, 'replay', $('pg-explore'), b.dataset.from === '0'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); }
@@ -9515,7 +9573,7 @@
   function sceneNowRaw() {
     var vnSite = ex.site && SITES[ex.site] && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')) ? SITES[ex.site].planet : null;
     if (vnSite === 'helena' || (page === 'explore' && ((ex.view === 'sites' && ex.planet === 'helena') || (ex.view === 'field' && regionById(ex.region) && regionById(ex.region).planet === 'helena')))) return 'christmasEve';
-    if (vnSite === 'earth') return 'earth';            // 地球上的剧情（含序章）
+    if (vnSite === 'earth' || (page === 'explore' && ex.view === 'earthPlace')) return 'earth';            // 地球上的剧情（含序章）
     if (!ready()) return 'ui';
     if (document.querySelector('.sum-anim')) return 'summon';   // 2026-11-01：召唤曲只在召唤动画里放，召唤页面用默认的曲子
     if (page === 'arena') return 'arena';              // 竞技大厅

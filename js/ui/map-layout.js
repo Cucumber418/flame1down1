@@ -51,7 +51,7 @@
       flag('ship-paired', height < 570);
     } else if (star && !visitingEstate) {
       var map = star.querySelector('.mayar-planets');
-      prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
+      if (map) prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
     } else {
       var stage = home.querySelector('.base-stage');
       var ratio = home.classList.contains('farm-page') ? 1192 / 697 : 1400 / 817;
