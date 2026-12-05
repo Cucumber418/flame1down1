@@ -3966,12 +3966,22 @@
   }
   // 服务器刷出来的野生精灵：每个场景一个队列，快用完时再要一批
   var WSQ = {}, WSQB = {};   // 注意：WQ 是世界任务，别重名
+  function clearWildQueue(rid) {
+    var prefix = rid + ':';
+    [WSQ, WSQB].forEach(function (cache) { Object.keys(cache).forEach(function (k) { if (k.indexOf(prefix) === 0) delete cache[k]; }); });
+  }
   function wqFill(R, si, bg) {
-    var k = R.id + ':' + si; if (WSQB[k]) return; WSQB[k] = 1;
-    CLOUD.api('POST', '/api/pve', { op: 'wild', rid: R.id, si: si, bg: bg || '', n: 6 }).then(function (r) { WSQB[k] = 0; if (r && r.ok) WSQ[k] = (WSQ[k] || []).concat(r.list); }).catch(function () { WSQB[k] = 0; });
+    var k = R.id + ':' + si; if (WSQB[k]) return;
+    var request = WSQB[k] = {}, fallen = regionFallen(R);
+    CLOUD.api('POST', '/api/pve', { op: 'wild', rid: R.id, si: si, bg: bg || '', n: 6 }).then(function (r) {
+      if (WSQB[k] !== request) return;   // 场景重建后，不接收旧请求晚到的刷怪结果。
+      delete WSQB[k];
+      if (r && r.ok && regionFallen(R) === fallen) WSQ[k] = (WSQ[k] || []).concat(r.list.filter(function (sp) { return !!sp.corrupt === fallen; }));
+    }).catch(function () { if (WSQB[k] === request) delete WSQB[k]; });
   }
   function wqTake(R, slot) {
-    var k = R.id + ':' + slot.si, q = WSQ[k], sp = q && q.length ? q.shift() : null;
+    var k = R.id + ':' + slot.si, q = WSQ[k], sp = null;
+    while (q && q.length && !sp) { var next = q.shift(); if (!!next.corrupt === regionFallen(R)) sp = next; }
     if (!q || q.length < 3) wqFill(R, slot.si, slot.bgKey);
     return sp;
   }
@@ -3988,13 +3998,14 @@
   }
   function fieldState(rid) {
     var R = regionById(rid); if (!R) return null;   // 没有野外表（R.pool）的区域（盐碱地）也能进，只是没有野生精灵
-    var previous = fields[rid], resized = R.id === 'salt' && previous && previous.scenes.length !== sceneCount(R);
-    if (resized) delete fields[rid];   // 同一次游戏里通关主线后，立即补上实验室场景。
+    var previous = fields[rid], fallen = regionFallen(R), changed = previous && previous.fallen !== fallen;
+    var resized = R.id === 'salt' && previous && previous.scenes.length !== sceneCount(R);
+    if (changed) clearWildQueue(rid);
+    if (changed || resized) delete fields[rid];   // 主线改变环境后同步重建地图、精灵；通关时补上实验室。
     if (!fields[rid]) {
       var bgs = fieldBgs(R), n = sceneCount(R), now = Date.now();
-      var fallen = regionFallen(R);
       if (fallen && !R.record) { bgs = bgs.map(floraBg); if (R.id === 'forest') bgs.push('fl_jungle_corrupt'); }   // 瘴气化之后：每个场景换成画了深紫色脉络的 *_mia 版本，丛林再多一张瘴气丛林
-      var F = fields[rid] = { seq: 0, scene: resized ? Math.min(previous.scene, n - 1) : Math.floor(Math.random() * n), scenes: [] };
+      var F = fields[rid] = { seq: previous ? previous.seq : 0, fallen: fallen, scene: previous ? Math.min(previous.scene, n - 1) : Math.floor(Math.random() * n), scenes: [] };
       for (var i = 0; i < n; i++) {
         var sc = { ice: R.id === 'wh_snow' && prog('iceYado').done && Math.random() < 0.01, bgKey: bgs.length ? bgs[i % bgs.length] : '', bg: bgs.length ? BG[bgs[i % bgs.length]] : '', flip: i >= bgs.length && i % 2 === 1, corrupt: fallen && !/_mia$|_corrupt$/.test(bgs[i % bgs.length] || ''), slots: FIELD_SLOTS.map(function (s) { return { hx: s.hx, hy: s.hy, r: s.r, mon: null, next: 0 }; }) };
         sc.slots.forEach(function (sl) { sl.si = i; sl.bgKey = sc.bgKey; if (PVE.sceneWild(R, sl.si, sl.bgKey)) fillSlot(R, F, sl, now, true); });
@@ -4270,7 +4281,7 @@
   function spareActive() { return prog('flora2').done && spareN() < SPARE_N; }
   // 第十段「瘴气之源」读完后：芙罗拉星整体瘴气化，野外精灵强制变成瘴气异变的最高阶段（见 spawnFieldMon），bgm 也随之切换
   function floraFallen() { return prog('flora6').done && !prog('flora7').done; }   // 2026-10-24：读完第十一段后芙罗拉星恢复
-  function regionFallen(R) { return !!R && R.planet === 'flora' && (R.record || floraFallen()); }   // 「瘴气污染的记录」一直是瘴气化的样子   // 2026-10-17 第八段拆成三段后，改为读完第十段才瘴气化
+  function regionFallen(R) { return !!(R && R.planet === 'flora' && (R.record || floraFallen())); }   // 「瘴气污染的记录」一直是瘴气化的样子   // 2026-10-17 第八段拆成三段后，改为读完第十段才瘴气化
   // 瘴气化之后，芙罗拉星的背景换成画了瘴气脉络的版本（有 *_mia 图的才换）
   function floraBg(k) { return k && floraFallen() && BG[k + '_mia'] ? k + '_mia' : k; }
   // 对战背景：传入背景键。F.bg 可以写成 'fl_salt' 这样的键，统一在这里换成图片地址
@@ -9226,7 +9237,7 @@
     if (!$('vn-end')) { if (R || chPaid) renderRes(); return; }   // 已经离开剧情画面了
     if (ex.site === 'flora6' && firstDone) setTimeout(floraFallenNotice, 600);
     if ((ex.site === 'kb6' || ex.site === 'kb7' || ex.site === 'kb8') && firstDone) { fields = {}; var kbTo = ex.site === 'kb8' ? 0 : ex.site === 'kb7' ? 4 : 2; setTimeout(function () { kbShiftNotice(kbTo); }, 600); }
-    if (ex.site === 'flora7' && firstDone) { fields = {}; if (mmLive()) setTimeout(mmEventPop, 900); }   // 芙罗拉星恢复：野外场景重建；弹出新活动   // 第一次读完第十段：芙罗拉星被腐化的提示
+    if (ex.site === 'flora7' && firstDone && mmLive()) setTimeout(mmEventPop, 900);   // 恢复后的场景由 fieldState 同步刷新。
     if (chPaid) renderRes();
     if (R && ready()) renderRes();
     var nxt = Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && !SITES[id].side; })[0] || Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && unlocked(id); })[0];
