@@ -72,14 +72,8 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-pin:hover b, .earth-pin:focus-visible b { border-color: #f4d073; background: #293951; }
 .earth-place { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 0; min-width: 0; min-height: 0; background: #131c2a; }
 .earth-place-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.earth-soft-focus .earth-place-art { filter: blur(.65px); transform: scale(1.006); }
-.earth-place[data-earth-scene="rome_court"] .earth-place-art { object-position: 50% var(--court-crop-y, 74%); }
-.earth-place[data-earth-scene="rome_court"]::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 29% 42% at 50% var(--court-glow-y, 74%), #ffe1a940, #f8c47814 55%, transparent 100%); }
-body.estate-earth .earth-place[data-earth-scene="rome_court"] { --court-crop-y: 81%; --court-glow-y: 56%; }
-@media (orientation: landscape) {
-  .earth-place[data-earth-scene="rome_court"] { --court-crop-y: 81%; --court-glow-y: 58%; }
-}
-.earth-place[data-earth-scene="edinburgh_docks"] .earth-place-art { object-position: 71% 54%; }
+.earth-place[data-earth-scene="rome_court"] .earth-place-art { object-position: center 76%; }
+.earth-place[data-earth-scene="edinburgh_docks"] .earth-place-art { object-position: 70% center; }
 .earth-place .earth-teacher { right: 16%; bottom: 10%; height: min(52%, 260px); aspect-ratio: 788 / 1000; }
 .earth-teacher > span { position: absolute; bottom: -8px; padding: 3px 8px; border: 1px solid #dae1eb; border-radius: 6px; background: #182237ed; color: #fff; font: 600 12px/1.3 var(--f-body, sans-serif); white-space: nowrap; }
 .earth-teacher:focus-visible { outline: 2px solid #f4d073; outline-offset: 3px; border-radius: 8px; }

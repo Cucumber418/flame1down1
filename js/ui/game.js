@@ -2690,8 +2690,8 @@
   var EARTH_PLACES = {
     wuchang: { name: '武昌', lon: 114.31, lat: 30.55, stories: ['school', 'river'], scenes: [['gate', '省实验中学'], ['flag', '校园升旗台'], ['qiyi', '起义门'], ['street', '彭刘杨路'], ['bridge', '武汉长江大桥']] },
     jiuquan: { name: '酒泉', lon: 100.29, lat: 40.96, labelLeft: true, stories: ['jiuquan'], scenes: [['jslc', '酒泉卫星发射中心'], ['tower', '发射塔']] },
-    rome: { name: '罗马', lon: 12.5, lat: 41.9, softFocus: true, scenes: [['rome_colosseum', '斗兽场'], ['rome_court', '审判庭']] },
-    edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, softFocus: true, scenes: [
+    rome: { name: '罗马', lon: 12.5, lat: 41.9, scenes: [['rome_colosseum', '斗兽场'], ['rome_court', '审判庭']] },
+    edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, scenes: [
       ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇']
     ] }
   };
@@ -2722,7 +2722,7 @@
       return '<i class="' + (i === ex.earthScene ? 'on' : '') + '"></i>';
     }).join('') + '</span>';
     var teacher = scene[0] === 'gate' ? '<button type="button" class="npc-stand earth-teacher" data-earth-teacher aria-haspopup="dialog" aria-label="和张卫国对话"><img src="' + CHARS.zwg + '" alt=""><span>张卫国</span></button>' : '';
-    return starMapFrame('<div class="earth-place' + (place.softFocus ? ' earth-soft-focus' : '') + '" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div></header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
