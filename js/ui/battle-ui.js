@@ -671,7 +671,11 @@
   }
 
   // 剧情对战（由星际探索调用）：opt = { p, a, foe, onEnd(result) }
-  function setFieldBg(src, corrupt) { var f = $('field'); f.classList.toggle('scene', !!src); f.classList.toggle('miasma-bg', !!corrupt); f.style.backgroundImage = src ? 'linear-gradient(rgba(251,250,243,.32), rgba(251,250,243,.18)), url(' + src + ')' : ''; }
+  function setFieldBg(src, corrupt) {
+    var f = $('field'), rank = !!src && src === BG.rankArena;
+    f.classList.toggle('scene', !!src); f.classList.toggle('rank-scene', rank); f.classList.toggle('miasma-bg', !!corrupt);
+    f.style.backgroundImage = src ? (rank ? '' : 'linear-gradient(rgba(251,250,243,.32), rgba(251,250,243,.18)), ') + 'url(' + src + ')' : '';
+  }
   function startStory(opt) {
     quitArmed = 0;
     setFieldBg(opt.bg || (opt.S && opt.S.mode === 'rank' ? BG.rankArena : null), opt.corrupt);

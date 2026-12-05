@@ -133,7 +133,7 @@ var PRE_SPRITES = {
 
 // 剧情、探索、对战背景  →  images/backgrounds/
 var BG = {
-  "rankArena": "images/backgrounds/rank_arena.jpeg",
+  "rankArena": "images/backgrounds/rank_arena_hd.webp",
   "hl_highland": "images/backgrounds/hl_highland.png",
   "hl_wonderland": "images/backgrounds/hl_wonderland.png",
   "hl_castle": "images/backgrounds/hl_castle_v2.png",
