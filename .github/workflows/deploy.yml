@@ -17,7 +17,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: 检查是否已配置服务器
         id: cfg
@@ -76,7 +76,8 @@ jobs:
         run: |
           for i in 1 2 3; do
             # 全部文件传完后再集中替换，避免大图上传期间新入口读到旧脚本
-            rsync -az --delay-updates --delete-delay --exclude '.git' --exclude '.github' \
+            rsync -az --checksum --delay-updates --delete-delay --partial-dir=.~tmp~ \
+              --timeout=180 --info=progress2,stats2,name0 --exclude '.git' --exclude '.github' \
               -e "ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15 -o ConnectTimeout=30" \
               --rsync-path="sudo rsync" ./ "ubuntu@$HOST:/opt/flame1down1/" && break
             echo "第 $i 次上传失败，10 秒后重试"; sleep 10
