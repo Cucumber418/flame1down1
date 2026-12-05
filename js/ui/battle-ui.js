@@ -625,7 +625,7 @@
       if (r.acc && window.HSACC && HSACC.adopt) HSACC.adopt(r.acc);
       if (r.keys) applyKeys(r.keys);
       L.set(0.72).text('正在布置战场～');
-      var imgs = []; r.S.sides.forEach(function (sd) { sd.team.forEach(function (t) { var sp = SPMAP[t.id]; if (sp) imgs.push(t.img || formImg(sp, ACC.stageOf(sp, t.lv || 100))); }); });
+      var imgs = rank ? [BG.rankArena] : []; r.S.sides.forEach(function (sd) { sd.team.forEach(function (t) { var sp = SPMAP[t.id]; if (sp) imgs.push(t.img || formImg(sp, ACC.stageOf(sp, t.lv || 100))); }); });
       LOADER.images(imgs, function (n, t) { L.set(0.72 + 0.27 * n / t); }, function () { L.done(function () { $('btn-start').disabled = false; go(r); }); });
     }, function () { $('btn-start').disabled = false; L.close(); });
     function go(r) {
@@ -648,7 +648,7 @@
   }
   function startBattle() {
     quitArmed = 0;
-    setFieldBg(null);
+    setFieldBg(app.mode === 'rank' ? BG.rankArena : null);
     if (training()) return startTraining();
     remote = null;
     if (srvOn()) return startBattleRemote();
@@ -674,7 +674,7 @@
   function setFieldBg(src, corrupt) { var f = $('field'); f.classList.toggle('scene', !!src); f.classList.toggle('miasma-bg', !!corrupt); f.style.backgroundImage = src ? 'linear-gradient(rgba(251,250,243,.32), rgba(251,250,243,.18)), url(' + src + ')' : ''; }
   function startStory(opt) {
     quitArmed = 0;
-    setFieldBg(opt.bg || null, opt.corrupt);
+    setFieldBg(opt.bg || (opt.S && opt.S.mode === 'rank' ? BG.rankArena : null), opt.corrupt);
     // 战斗里一律放战斗曲：默认「寻常」，剧情可以指定专属曲（如第八段的变异玛西露姆用 dis-communication）。
     // FaceTheEnemy（遇敌曲）只在剧情对话里遇敌前后用来渲染气氛（剧本行 bgm: 'faceEnemyScene'），进入战斗后不再放（2026-10-17）
     bgm(opt.bgm || 'normal');
@@ -1473,6 +1473,7 @@
         $('btn-speed').setAttribute('aria-pressed', String(app.fast));
         if (d.screen === 'battle' && d.S) {
           app.S = d.S; app.screen = 'battle'; app.lastP = d.lastP;
+          if (app.S.mode === 'rank') setFieldBg(BG.rankArena);
           $('builder').hidden = true; $('battle').hidden = false;
           $('log').innerHTML = d.logHTML || ''; app.logHTML = d.logHTML || '';
           renderSnap(snap(app.S), true); showTab(app.S.needSwitch ? 'team' : 'moves'); refreshCmd();
