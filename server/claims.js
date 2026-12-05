@@ -83,7 +83,7 @@ function clean(c) {
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
   'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 野外每日产出（js/engine/world.js，2026-10-25）
-  'daily', 'quests', 'stats.wildWins', 'teacherVisit', 'hotpotTicket', 'hotpotRank',   // 日常、世界任务、火锅消费和分数
+  'daily', 'quests', 'stats.wildWins', 'teacherVisit', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt',   // 日常、世界任务、火锅消费和分数
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
   'spa.run', 'spa.got', 'spa.ms', 'spa.extra', 'spa.bgmOwn', 'spa.juice', 'home.cap', 'mm.g', 'pveXp', 'emblems', 'fmNpc', 'riceBowl', 'stealD', 'farmStealD'];   // 其他由交易、对战结算改的记录

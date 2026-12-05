@@ -222,9 +222,10 @@ function handle(req, res) {
           // 新账号不会继承另一桌的消费凭证或由服务器发放的火锅道具。
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
-            if (imported && (imported.hotpotTicket || imported.hotpotRank || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
+            if (imported && (imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
               delete imported.hotpotTicket;
               delete imported.hotpotRank;
+              delete imported.hotpotGiftSettledAt;
               if (imported.items) { delete imported.items.hotpotPound; delete imported.items.hotpotApproval; }
               body.data['hs-account-v1'] = JSON.stringify(imported);
             }

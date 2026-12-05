@@ -7,6 +7,7 @@ var A = require('./accounts');
 var social = require('./social');
 var T = require('./tx');
 var H = require('../js/engine/hotpot');
+var CONTENT = require('../js/engine/content');
 
 var DIR = path.join(A.DATA_DIR, 'hotpot');
 var INVITE_MS = 60000;
@@ -29,8 +30,25 @@ function acc(u) {
   try { return JSON.parse(u && u.save && u.save.data['hs-account-v1'] || 'null'); } catch (e) { return null; }
 }
 function ticket(user) { var a = acc(A.loadUser(user)); return a && a.hotpotTicket; }
-function paid(room, user) { var t = ticket(user); return !!(t && t.id === room.id); }
 function alive(room) { return room.phase !== 'done' && room.phase !== 'cancelled'; }
+function paidSeats(room) {
+  var funded = Object.create(null);
+  H.diners(room).forEach(function (p) {
+    var t = ticket(p.user);
+    if (p.sponsor) funded[p.user] = p.sponsor;
+    if (!t || t.id !== room.id) return;
+    if (t.cost > 0) funded[p.user] = p.user;
+    (t.gifts || []).forEach(function (g) {
+      var guest = room.players[g.seat];
+      if (guest && !guest.left) funded[guest.user] = p.user;
+    });
+  });
+  return funded;
+}
+function giftDue(room, user, a) {
+  var p = H.member(room, user);
+  return !!(p && p.sponsor && room.phase === 'done' && room.ended > ((a || {}).hotpotGiftSettledAt || 0));
+}
 function notify(room) {
   room.players.forEach(function (p) { social.toUser(p.user, { type:'hotpot-change', id:room.id }); });
 }
@@ -40,14 +58,14 @@ function progress(room, now) {
   store(r); notify(r); return r;
 }
 function current(user, now) {
-  var t = ticket(user);
+  var a = acc(A.loadUser(user)), t = a && a.hotpotTicket;
   var reserved = t && rooms.get(t.id);
   if (reserved && reserved.players.some(function (p) { return p.user === user; })) return progress(reserved, now);
   var found;
   for (var room of rooms.values()) {
-    if (H.member(room, user) && alive(room)) {
+    if (H.member(room, user) && (alive(room) || giftDue(room, user, a))) {
       var live = progress(room, now);
-      if (alive(live)) { found = live; break; }
+      if (alive(live) || giftDue(live, user, a)) { found = live; break; }
     }
   }
   return found || null;
@@ -62,16 +80,33 @@ function view(room, user, now) {
   if (!room) return { ok:true, now:now, room:null, invitations:invitations };
   var out = Object.assign({}, room);
   delete out.commands;
-  out.players = H.diners(room).map(function (p) { return Object.assign({}, p, { paid:paid(room, p.user) }); });
+  var funding = paidSeats(room), a = acc(A.loadUser(user)), t = a && a.hotpotTicket;
+  out.players = H.diners(room).map(function (p) {
+    return Object.assign({}, p, { paid:!!funding[p.user], sponsor:funding[p.user] !== p.user ? funding[p.user] : undefined });
+  });
   out.invites = room.invites.filter(function (i) { return now < i.until; }).map(function (i) { return i.user; });
-  out.mine = paid(room, user);
+  out.mine = !!(t && t.id === room.id) || giftDue(room, user, a);
   out.left = !H.member(room, user);
+  if (out.left) delete out.chat;
   return { ok:true, now:now, room:out, invitations:invitations };
 }
 function playerName(u) { return String(acc(u).name || u.name).slice(0, 20); }
 function clams(now) {
   var day = new Date(now + 28800000).toISOString().slice(0, 10);
   return crypto.createHash('sha256').update('hotpot-clams:' + day).digest()[0] < 128;
+}
+function chat(room, p, text, now) {
+  if (!room.multiplayer || !alive(room)) return '同桌聊天只在联机用餐期间开放';
+  if (p.eating) return '正在用餐，吃完后才能发送消息';
+  text = typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
+  if (!text || text.length > 160) return '消息需要 1–160 个字符';
+  var err = CONTENT.error(text, '聊天内容');
+  if (err) return err;
+  var history = room.chat || [];
+  var latest = history.slice().reverse().find(function (m) { return m.user === p.user; });
+  if (latest && now - latest.at < 1000) return '消息发得太快，请稍等一下';
+  H.next(room);
+  room.chat = history.slice(-59).concat([{ id:room.version, user:p.user, name:p.name, text:text, at:now }]);
 }
 function enter(u, a, now) {
   var active = current(u.name, now);
@@ -124,10 +159,20 @@ function command(u, a, now) {
     var list = H.diners(room);
     if (!list.length) H.cancel(room, now);
     else { if (room.host === u.name) room.host = list[0].user; H.next(room); }
+  } else if (a.action === 'chat') {
+    err = chat(room, p, a.text, now);
+    if (err) return { error:err };
   } else {
     if (a.phase !== room.phase) return { error:'同桌已进入下一步，请看更新后的桌面' };
-    err = H.action(room, u.name, a, now, function (user) { return paid(room, user); });
+    var funded;
+    err = H.action(room, u.name, a, now, function (user) {
+      if (!funded) funded = paidSeats(room);
+      return !!funded[user];
+    });
     if (err) return { error:err };
+    if (a.action === 'start') H.diners(room).forEach(function (d) {
+      if (funded[d.user] !== d.user) d.sponsor = funded[d.user];
+    });
   }
   room.commands = (room.commands || []).slice(-119).concat([[u.name, a.command]]);
   store(room); notify(room);
@@ -139,12 +184,30 @@ T.hook('hotpot', function (u, a) {
   if (!room) return { err:'找不到这桌火锅' };
   room = progress(room, Date.now());
   var p = H.member(room, u.name);
-  if (a.a === 'pay' && room.phase === 'lobby' && p) return { cost:H.fee(p) };
+  if ((a.a === 'pay' || a.a === 'treat') && room.phase === 'lobby' && p) {
+    var guest = a.a === 'pay' ? p : room.multiplayer && typeof a.guest === 'string' && a.guest !== u.name && H.member(room, a.guest);
+    if (!guest) return { err:'只能请已入席的同桌玩家' };
+    var payer = paidSeats(room)[guest.user], cost = H.fee(guest);
+    if (payer && a.a === 'treat' && payer !== u.name) return { err:'这位玩家已经付款' };
+    if (payer) return { alreadyPaid:true, cost:cost };
+    if (a.a === 'treat' && a.quote !== cost) return { err:'对方的饮料选项已变更，请确认费用后再请客' };
+    return { cost:cost, seat:room.players.indexOf(guest) };
+  }
   if (a.a === 'settle' && room.players.some(function (d) { return d.user === u.name; })) {
-    if (room.phase === 'cancelled' || !p) return { refund:true };
+    var playerAcc = acc(u), t = playerAcc && playerAcc.hotpotTicket;
+    var refundAll = room.phase === 'cancelled' || !p, refund = 0;
+    if (t && t.id === room.id) {
+      refund = refundAll ? t.cost : 0;
+      (t.gifts || []).forEach(function (g) {
+        var recipient = room.players[g.seat];
+        if (refundAll || !recipient || recipient.sponsor !== u.name) refund += g.cost;
+      });
+    }
+    if (refundAll) return { refund:refund };
     if (room.phase === 'done') {
       var result = room.result.players && room.result.players.find(function (d) { return d.user === u.name; });
-      return result ? { reward:room.result.reward, score:result.points } : { reward:room.result.reward };
+      return { reward:room.result.reward, refund:refund, giftAt:giftDue(room, u.name, playerAcc) ? room.ended : undefined,
+        score:result && (room.result.shared || !room.multiplayer ? room.result.points : result.points) };
     }
   }
   return { err:'这桌还不能进行这笔结算' };
@@ -191,7 +254,10 @@ setInterval(function () {
   rooms.forEach(function (entry) {
     try {
       var room = progress(entry, now);
-      if (room.ended && now - room.ended > 86400000 && !room.players.some(function (p) { return paid(room, p.user); })) {
+      if (room.ended && now - room.ended > 86400000 && !room.players.some(function (p) {
+        var a = acc(A.loadUser(p.user)), t = a && a.hotpotTicket;
+        return t && t.id === room.id || giftDue(room, p.user, a);
+      })) {
         fs.unlinkSync(file(room.id)); rooms.delete(room.id);
       }
     } catch (e) { console.error('火锅桌结算失败', e.message); }
