@@ -142,14 +142,38 @@ T.hook('hotpot', function (u, a) {
   if (a.a === 'pay' && room.phase === 'lobby' && p) return { cost:H.fee(p) };
   if (a.a === 'settle' && room.players.some(function (d) { return d.user === u.name; })) {
     if (room.phase === 'cancelled' || !p) return { refund:true };
-    if (room.phase === 'done') return { reward:room.result.reward };
+    if (room.phase === 'done') {
+      var result = room.result.players && room.result.players.find(function (d) { return d.user === u.name; });
+      return result ? { reward:room.result.reward, score:result.points } : { reward:room.result.reward };
+    }
   }
   return { err:'这桌还不能进行这笔结算' };
 });
+function leaderboard(user, page) {
+  var rows = [];
+  A.allUsers().forEach(function (u) {
+    var a = acc(u), rank = a && a.hotpotRank;
+    if (a && a.introDone && rank && rank.best > 0) rows.push({
+      user:u.name, name:String(a.name || u.name).slice(0, 20), best:rank.best, total:rank.total, rounds:rank.rounds
+    });
+  });
+  rows.sort(function (a, b) { return b.best - a.best || b.total - a.total || a.user.localeCompare(b.user); });
+  rows.forEach(function (r, i) { r.rank = i + 1; });
+  var pages = Math.max(1, Math.ceil(rows.length / 10));
+  page = Math.min(page, pages - 1);
+  return { ok:true, page:page, pages:pages, rows:rows.slice(page * 10, (page + 1) * 10),
+    me:rows.find(function (r) { return r.user === user; }) || null };
+}
 A.use(function (req, res, url) {
-  if (url !== '/api/hotpot') return false;
+  if (url !== '/api/hotpot' && url !== '/api/hotpot/rank') return false;
   var who = A.whoIs(req), u = who && A.loadUser(who.user), player = acc(u);
   if (!player || !player.introDone) { A.reply(res, 401, { error:'请先登录并创建角色' }); return true; }
+  if (url === '/api/hotpot/rank') {
+    if (req.method !== 'GET') { A.reply(res, 405, { error:'不支持的操作' }); return true; }
+    var page = Number(new URL(req.url, 'http://localhost').searchParams.get('page') || 0);
+    if (!Number.isSafeInteger(page) || page < 0) { A.reply(res, 400, { error:'页码不正确' }); return true; }
+    A.reply(res, 200, leaderboard(u.name, page)); return true;
+  }
   if (req.method === 'GET') {
     var now = Date.now();
     A.reply(res, 200, view(current(u.name, now), u.name, now)); return true;
