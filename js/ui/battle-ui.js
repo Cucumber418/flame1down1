@@ -197,7 +197,12 @@
       '<path d="M33 34h16M33 41h10" stroke-linecap="round"/><path d="M44 50l12-12 4 4-12 12h-4z" fill="#c42f3a" stroke-width="2"/></g></svg>';
     // 刻印（2026-11-01）：常规刻印是银色 / 金色的徽章，限定刻印按属性着色
     if (typeof GROW !== 'undefined' && GROW.HATCH[k] && GROW.HATCH[k].sum && SPMAP[GROW.HATCH[k].sid]) return '<span class="it-ic it-ess' + (GROW.HATCH[k].sum === 'up' ? ' up' : '') + '"><img src="' + formImg(SPMAP[GROW.HATCH[k].sid], 0) + '" alt=""></span>';   // 召唤的精元：带光晕的一阶立绘
-    if (typeof SUMMON !== 'undefined' && SUMMON.INS[k]) { var Ik = SUMMON.INS[k], LC = { grass: '#4caf50', water: '#3b8fd9', fire: '#e8603c', elec: '#e8b830', ice: '#7fd3ef' }; return insBadge(Ik.lim ? LC[Ik.fx] : Ik.tier === 2 ? '#d9a62e' : '#9aa3ad', Ik.ch, !!Ik.lim); }
+    if (typeof SUMMON !== 'undefined' && SUMMON.INS[k]) {
+      var inscription = SUMMON.INS[k];
+      if (inscription.img) return '<img class="it-ic" src="' + inscription.img + '" alt="">';
+      var limitedColors = { grass: '#4caf50', water: '#3b8fd9', fire: '#e8603c', elec: '#e8b830', ice: '#7fd3ef' };
+      return insBadge(inscription.lim ? limitedColors[inscription.fx] : inscription.tier === 2 ? '#d9a62e' : '#9aa3ad', inscription.ch, !!inscription.lim);
+    }
     // 2026-10-19：储存箱整理，各类道具补上图标（同一类用同一种形状，按颜色区分）
     if (typeof ENDLESS !== 'undefined' && ENDLESS.IT[k]) { var EI = ENDLESS.IT[k].ic; return genIcon(EI[0], EI[1], EI[2]); }   // 无尽作战的道具（2026-11-02）
     if (k === 'enTok') return genIcon('coin', '#2f3d6b', '尽');

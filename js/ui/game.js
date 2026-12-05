@@ -988,7 +988,11 @@
   SUM_ESS.forEach(function (k) { var H0 = GROW.HATCH[k], sp0 = SPMAP[H0.sid], n0 = sp0.evo[0].n || sp0.name; MATS[k] = { name: n0 + '的精元', d: (H0.sum === 'up' ? '圣晶石召唤 · 限定精灵的精元。' : '圣晶石召唤获得的稀有精灵精元。') + '放进神农架 · 精灵保育仓，孵化 ' + (H0.min / 60) + ' 小时后会诞生一只' + n0 + '。', hatch: { sid: H0.sid, lv: H0.lv, min: H0.min } }; });
   // 刻印、刻印激活晶片、友情点、召唤代币（js/engine/summon.js）
   var INS_ITEMS = {}, INS_KEYS = Object.keys(SUMMON.INS);
-  INS_KEYS.forEach(function (k) { var I0 = SUMMON.INS[k]; INS_ITEMS[k] = { name: I0.name, d: SUMMON.insDesc(k) + '。' + (I0.lim ? '圣晶石召唤 · 限定刻印。' : '常规刻印。') + '在精灵资料的「刻印」里装备，装备后和那只精灵绑定，只在 PVE 对战中生效。' }; });
+  INS_KEYS.forEach(function (k) {
+    var seal = SUMMON.INS[k];
+    var source = seal.lim ? (seal.source || '圣晶石召唤') + ' · 限定刻印。' : '常规刻印。';
+    INS_ITEMS[k] = { name: seal.name, d: SUMMON.insDesc(k) + '。' + source + '在精灵资料的「刻印」里装备，装备后和那只精灵绑定，只在 PVE 对战中生效。' };
+  });
   INS_ITEMS.insChip = { name: '刻印激活晶片', d: '开启一只精灵的第 3 个刻印槽。在精灵资料的「刻印」里使用。圣晶石召唤有 2% 的概率获得。' };
   INS_ITEMS.fPt = { name: '友情点', d: '友情点召唤用的点数。社交里每天可以给每位好友各送一次经验（双方各 200 点，自己每天从送礼最多拿 2000 点）；借用好友的助战精灵，双方各 100 点（每天最多 1000 点）。' };
   INS_ITEMS.sumTok = { name: '召唤代币', d: '每次圣晶石召唤送 10 个，抽到当期 UP 再送 200 个。可以在召唤代币商店兑换圣晶石、UP 精灵的专属道具和限定刻印。' };
@@ -2726,10 +2730,39 @@
   function openEarthStoryPlace(site) {
     openEarthPlace(site === 'jiuquan' ? 'jiuquan' : 'wuchang', site === 'river' ? 2 : 0);
   }
+  var TEACHER_LINES = [
+    '哎，{name}？你怎么回来了？我刚才还当是看错了。跟我讲讲，你们在飞船上都见到些么斯？',
+    '回来啦？正好，刚才还有学生问我，从太空看长江是不是就一根线。我讲半天，还不如你跟他们说两句。',
+    '你来得巧，校门口那家还没收摊。飞船上有热干面没有？我先说好，拌不匀的可不算。',
+    '李比鱼，你们在飞船上写字，笔一松手就飘走了吧？我刚才改卷子还丢了支笔。你看，我在地上也一样。',
+    '上次送你们去酒泉，你在大巴上光顾着看江，一句话都没说。这次回来多待一会儿，我有空，慢慢讲。'
+  ];
+  var teacherLastLine = -1;
   function earthTeacherTalk(trigger) {
-    npcDlg({ name: '张卫国', sub: '省实验中学', img: CHARS.zwg, trigger: trigger,
-      lines: ['哎，' + esc(acc.name) + '？你怎么回来了？我刚才还当是看错了。走，进学校坐会儿，跟我讲讲你们在飞船上都见到些么斯。'],
-      btns: [['张老师好！']] });
+    function showVisit(result) {
+      var index = Math.floor(Math.random() * (TEACHER_LINES.length - (teacherLastLine < 0 ? 0 : 1)));
+      if (teacherLastLine >= 0 && index >= teacherLastLine) index++;
+      teacherLastLine = index;
+      var lines = [TEACHER_LINES[index].replace('{name}', function () { return esc(acc.name); })];
+      if (result.daily) lines.push('路上用得着，今天这 1,000 能量拿着。');
+      if (result.gift) {
+        lines.push('对了，圣诞快乐。好久没见，正好有份礼物给你。');
+        lines.push('<span class="teacher-gift">' + H.itemIcon('ins_reunion') + '<span>' + esc(rwList(result.gift).join('、')) + '<br>「好久不见」刻印 · 物攻 +20，特攻 +20</span></span>');
+      }
+      if (trigger.isConnected) npcDlg({ name: '张卫国', sub: '省实验中学', img: CHARS.zwg, trigger: trigger, lines: lines, btns: [['张老师好！']] });
+      else if (result.daily || result.gift) toast('收到张卫国的礼物：' + (result.daily ? '能量 ×1,000' : '') + (result.daily && result.gift ? '、' : '') + (result.gift ? rwList(result.gift).join('、') : ''));
+    }
+    var available = CHRISTMAS.teacherRewards(acc, Date.now());
+    if (!prog('school').done || (!available.daily && !available.gift)) { showVisit({}); return; }
+    trigger.disabled = true;
+    txRun('teacherVisit', {}, function (result) {
+      trigger.disabled = false;
+      renderRes();
+      showVisit(result);
+    }, function (err) {
+      trigger.disabled = false;
+      toast(err || '没能领取，请稍后再试。');
+    });
   }
   // 进入星球 / 场景时：这一页的图片还没下载完，就先盖上加载面板，全部到了再显示（2026-10-27）
   function loadGate(el, msg) {

@@ -37,6 +37,7 @@ var SUMMON = (function () {
   INS.ins_fire = { name: '不息之火', st: { hp: 25 }, fx: 'fire', lim: 1, ch: '火', fd: '连击时，连击数有 15% 几率 +1' };
   INS.ins_elec = { name: '迅疾之电', st: { hp: 25 }, fx: 'elec', lim: 1, ch: '电', fd: '每回合开始时有 20% 几率提升 1 级速度' };
   INS.ins_ice = { name: '肃穆之冰', st: { hp: 25 }, fx: 'ice', lim: 1, ch: '冰', fd: '每回合受到攻击时有 20% 几率减免 20 点伤害' };
+  INS.ins_reunion = { name: '好久不见', st: { atk: 20, spa: 20 }, lim: 1, img: 'images/items/ins_reunion.webp', source: '圣诞活动 · 张卫国的礼物' };
   var STAT_NAME = {}; STATS.forEach(function (s) { STAT_NAME[s[0]] = s[1]; });
   function insDesc(k) { var I = INS[k]; if (!I) return ''; var p = Object.keys(I.st).map(function (s) { return STAT_NAME[s] + ' +' + I.st[s]; }); if (I.fd) p.push(I.fd); return p.join('，'); }
   var INS_LV2 = 60;

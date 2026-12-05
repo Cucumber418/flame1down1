@@ -1,5 +1,9 @@
 .estate-toggle, #estate-exit { left: auto; bottom: auto; right: 8px; top: 8px; min-height: 30px; }
 #estate-exit { z-index: 75; }
+.star-map-tabs { position: relative; }
+.star-map-tabs > .estate-toggle { right: 7px; top: 50%; left: auto; bottom: auto; min-height: 28px; padding: 3px 8px; border-color: #8fd3ff; transform: translateY(-50%); }
+body.estate-earth .star-map-page { padding: 0; }
+body.estate-earth .star-map-page .mayar { border: 0; border-radius: 0; }
 body.estate-landscape { overflow: hidden; --game-view-width: var(--estate-width); --game-view-height: var(--estate-height); --dialog-top: 12px; --dialog-bottom: 12px; --dialog-height: calc(var(--estate-height) - 24px); }
 body.estate-landscape .sheet { position: fixed; top: 0; left: 0; width: var(--estate-width); max-width: none; height: var(--estate-height); min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 body.estate-rotated .sheet { left: var(--estate-physical-width); transform-origin: 0 0; transform: rotate(90deg); }

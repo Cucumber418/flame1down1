@@ -62,6 +62,29 @@ var CHRISTMAS = (function () {
     var n = KNIGHT_CANDY[slot]; ACC.addItems(a, { xmasCandy: n }); k.wins++; k.slots[slot] = nextTarget(k, slot, rand); return n;
   }
   function open(a) { return PVE.helenaOpen(a); }
+  var TEACHER_DAILY_ENERGY = 1000;
+  var TEACHER_GIFT = { exp: 100000, energy: 5000, items: { ins_reunion: 3 } };
+  function teacherRewards(a, now) {
+    var claims = a.teacherVisit || {};
+    return { daily: claims.day !== ACC.dayStr(now), gift: !claims.gift && RANK_EVENT.enabled && open(a) };
+  }
+  TX.add('teacherVisit', function (a, args, env) {
+    if (!(a.story && a.story.school && a.story.school.done)) return { ok: false, err: '先完成省实验中学的剧情' };
+    var available = teacherRewards(a, env.now);
+    var daily = available.daily ? TEACHER_DAILY_ENERGY : 0;
+    var gift = available.gift ? TEACHER_GIFT : null;
+    if (daily || gift) {
+      var claims = a.teacherVisit || (a.teacherVisit = {});
+      if (daily) claims.day = ACC.dayStr(env.now);
+      if (gift) {
+        claims.gift = true;
+        a.exp = (a.exp || 0) + gift.exp;
+        ACC.addItems(a, gift.items);
+      }
+      a.energy = (a.energy || 0) + daily + (gift ? gift.energy : 0);
+    }
+    return { ok: true, daily: daily, gift: gift };
+  });
   function story(a) { return a.christmasStory || {}; }
   function sceneOpen(a, si) { return open(a) && (si === 0 || si === 1 && !!story(a).cabinOpen || si === 2 && !!story(a).shopOpen); }
   function read(a, now) {
@@ -161,7 +184,7 @@ var CHRISTMAS = (function () {
       return rep;
     }
   };
-  return { TASKS: TASKS, SHOP: SHOP, ALL: ALL, RANK_EVENT: RANK_EVENT, rankCandy: rankCandy, read: read, claimable: claimable, hit: hit, story: story, sceneOpen: sceneOpen,
+  return { TASKS: TASKS, SHOP: SHOP, ALL: ALL, RANK_EVENT: RANK_EVENT, rankCandy: rankCandy, read: read, claimable: claimable, hit: hit, story: story, sceneOpen: sceneOpen, teacherRewards: teacherRewards,
     PIPES: PIPES, PIPE_START: PIPE_START, pipeMask: pipeMask, pipeReach: pipeReach, pipeSolved: pipeSolved,
     wonderOpen: wonderOpen, knightOpen: knightOpen, knightState: knightState, knightWin: knightWin, KNIGHT_CANDY: KNIGHT_CANDY };
 })();

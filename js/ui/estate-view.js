@@ -1,4 +1,4 @@
-/* 手机竖屏下可把基地/种植园单独铺满横向画面，不改变系统方向设置。 */
+/* 手机竖屏下可把基地、种植园和地球探索铺满横向画面。 */
 (function () {
   'use strict';
   var body = document.body, root = document.documentElement, sheet = document.querySelector('.sheet');
@@ -13,6 +13,8 @@
   function scene() {
     if (body.classList.contains('no-acc')) return null;
     var page = !explore.hidden ? explore : !social.hidden ? social : null; if (!page) return null;
+    var earth = page === explore && page.querySelector('.earth-map, .earth-place');
+    if (earth) return { frame: page.querySelector('.star-map-tabs'), page: page, earth: true };
     var stage = page.querySelector('.home-page > .base-stage');
     if (stage) return { frame: stage, page: page, visitHome: false };
     var room = page === social && page.querySelector('.home-room.base-room');
@@ -29,6 +31,7 @@
     if (active && !s && !pending) active = false;
     var v = viewport(), rotated = active && v.width < v.height;
     flag('estate-landscape', active); flag('estate-rotated', rotated); flag('estate-visit-home', active && !!s && s.visitHome);
+    flag('estate-earth', active && !!s && s.earth);
     if (exit.hidden !== !active) exit.hidden = !active;
     if (active) {
       var d = dimensions(); prop('--estate-width', d.width + 'px'); prop('--estate-height', d.height + 'px'); prop('--estate-physical-width', v.width + 'px');
@@ -39,7 +42,7 @@
       var b = s.frame.querySelector('.estate-toggle');
       if (!b) {
         b = document.createElement('button'); b.type = 'button'; b.className = 'scene-go estate-toggle';
-        b.innerHTML = '<span aria-hidden="true">↻</span><b>横屏</b>'; b.setAttribute('aria-label', '横屏显示整个基地或种植园'); b.setAttribute('aria-pressed', 'false');
+        b.innerHTML = '<span aria-hidden="true">↻</span><b>横屏</b>'; b.setAttribute('aria-label', s.earth ? '横屏显示地球' : '横屏显示整个基地或种植园'); b.setAttribute('aria-pressed', 'false');
         b.addEventListener('click', function () { oldY = HSVIEW.y(); oldPage = HSACC.page(); active = true; HSVIEW.to(0, 0); sync(); exit.focus(); });
         s.frame.appendChild(b);
       }
