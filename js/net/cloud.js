@@ -59,6 +59,13 @@
     if (!tok || tok === st.token || !/^[0-9a-f]{64}$/.test(tok)) return;
     try { fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: '{}', cache: 'no-store' }).catch(function () {}); } catch (e) {}
   }
+  function saveLogin(user, tok, remember, auto) {
+    var old = acctFind(user);
+    setToken(tok, remember && auto);
+    if (remember) { lsSet(LAST, user); acctPut(user, { tok: tok }); }
+    else { lsDel(LAST); acctPatch(user, { tok: null }); }
+    if (old && old.tok !== tok) revoke(old.tok);
+  }
   // 头像只认游戏自己生成的两种写法（js/ui/game.js 的 faceHTML），别的一律不显示
   function avOk(h) { return typeof h === 'string' && (/^<span class="av-face" style="[^"<>]*"><\/span>$/.test(h) || /^<img src="[^"<>]*" alt="">$/.test(h)) ? h : ''; }
   function avHTML(x) { var h = avOk(x.av); return '<span class="pav' + (h ? ' img' : '') + '">' + (h || esc(Array.from(x.name || x.user)[0] || '?')) + '</span>'; }
@@ -288,7 +295,7 @@
     var host = $('cloud-auth');
     if (!host) { host = document.createElement('div'); host.id = 'cloud-auth'; var top = document.querySelector('.topbar'); top.parentNode.insertBefore(host, top.nextSibling); }
     acctMigrate();
-    var mode = 'login', list0 = acctsGet();
+    var mode = 'login', list0 = acctsGet(), loginOpts = { remember: true, auto: false };
     var sel = list0.length ? list0[0].user : '';   // 选中的记住的账号（'' = 其他账号，自己输入）
     var pwMode = false;                              // 选中了记住密码的账号，但想改用密码登录
     function draw() {
@@ -314,8 +321,9 @@
         (quick ? '<div class="cl-saved"><span>🔑 已记住这个账号的密码，直接点「登录」就行。</span><button type="button" class="cl-link" id="cl-usepw">改用密码登录</button></div>'
           : '<label>密码<input id="cl-pass" name="password" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" placeholder="' + (reg ? '至少 6 位' : '') + '"></label>') +
         (reg ? '<label>再输一次密码<input id="cl-pass2" type="password" autocomplete="new-password"></label>' : '') +
-        '<div class="cl-chks"><label class="cl-chk"><input type="checkbox" id="cl-rem" checked> 记住密码</label><label class="cl-chk"><input type="checkbox" id="cl-auto"> 自动登录</label></div>' +
-        '<p class="hint cl-chk-tip">记住密码：账号会出现在列表中，下次点一下就能登录（这台设备最多记住 ' + MAX_ACCTS + ' 个）。自动登录：下次打开直接进游戏。在别人的电脑上请都不要勾。</p>' +
+        '<div class="cl-chks"><label class="cl-chk"><input type="checkbox" id="cl-rem" aria-describedby="cl-remember-note cl-login-options-tip"' + (loginOpts.remember ? ' checked' : '') + '> 记住密码</label><label class="cl-chk"><input type="checkbox" id="cl-auto" aria-describedby="cl-login-options-tip"' + (loginOpts.auto ? ' checked' : '') + '> 自动登录</label></div>' +
+        '<p id="cl-remember-note" class="cl-remember-note" role="status" aria-live="polite" hidden>小朋友，请不要在陌生或公用的电脑上勾选此项哦～</p>' +
+        '<p id="cl-login-options-tip" class="hint cl-chk-tip">记住密码：账号会出现在列表中，下次点一下就能登录（这台设备最多记住 ' + MAX_ACCTS + ' 个）。自动登录：下次打开直接进游戏。在别人的电脑上请都不要勾。</p>' +
         (full ? '<p class="hint cl-full">已经记住了 ' + MAX_ACCTS + ' 个账号，再记住新账号会替换掉最久没用的「' + esc(full.name || full.user) + '」。</p>' : '') +
         '<p class="cl-err" id="cl-err" role="alert"></p><p class="hint cl-warn">这个网站目前用的是 http 连接，请不要用和微信、银行等其他地方相同的密码。忘记密码可以找管理员重设。</p>' +
         '</div><div class="ob-foot"><p class="hint">' + (reg ? '账号名用来登录，和游戏里的做题家名字是分开的。' : '换设备时用同一个账号登录，进度就会跟过来。') + '</p><button class="btn primary" type="submit" id="cl-go">' + (reg ? '注册并开始' : '登录') + '</button></div>' +
@@ -330,8 +338,8 @@
         });
       });
       var rem = $('cl-rem'), auto = $('cl-auto');
-      function syncChk() { auto.disabled = !rem.checked; if (!rem.checked) auto.checked = false; }
-      rem.addEventListener('change', syncChk); syncChk();
+      function syncChk() { auto.disabled = !rem.checked; if (!rem.checked) auto.checked = false; $('cl-remember-note').hidden = !rem.checked; loginOpts.remember = rem.checked; loginOpts.auto = auto.checked; }
+      rem.addEventListener('change', syncChk); auto.addEventListener('change', syncChk); syncChk();
       if (quick) $('cl-usepw').addEventListener('click', function () { pwMode = true; draw(); });
       $('cl-form').addEventListener('submit', submit);
       if (quick) $('cl-go').focus({ preventScroll:true }); else ($('cl-user').value ? $('cl-pass') : $('cl-user')).focus({ preventScroll:true });
@@ -342,11 +350,11 @@
       adopt(user, save, proceed);
     }
     // 选了记住密码的账号：直接用记住的登录凭证
-    function quickLogin(e, auto) {
+    function quickLogin(e, rem, auto) {
       var err = $('cl-err'), tok = e.tok;
       err.textContent = ''; busy(true); st.token = tok;
       api('GET', '/api/me').then(function (r) {
-        if (r._code === 200) { setToken(tok, auto); lsSet(LAST, r.user); acctPut(r.user, { tok: tok }); finish(r.user, r.save); return; }
+        if (r._code === 200) { saveLogin(r.user, tok, rem, auto); finish(r.user, r.save); return; }
         st.token = null; busy(false);
         if (r._code === 401) {
           acctPatch(e.user, { tok: null }); pwMode = false;
@@ -361,7 +369,7 @@
       var reg = mode === 'register', err = $('cl-err');
       var rem = $('cl-rem').checked, auto = rem && $('cl-auto').checked;
       var e = !reg && sel ? acctFind(sel) : null;
-      if (e && e.tok && !pwMode) return quickLogin(e, auto);
+      if (e && e.tok && !pwMode) return quickLogin(e, rem, auto);
       var user = $('cl-user').value.trim(), pass = $('cl-pass').value;
       if (!USER_RE.test(user)) { err.textContent = '账号名要 2–16 个字，只能用汉字、字母、数字和下划线'; return; }
       if (pass.length < 6) { err.textContent = '密码至少 6 位'; return; }
@@ -371,9 +379,7 @@
       api('POST', reg ? '/api/register' : '/api/login', body).then(function (r) {
         busy(false);
         if (r._code !== 200) { err.textContent = r.error || '出错了'; return; }
-        setToken(r.token, auto);
-        if (rem) { lsSet(LAST, r.user); var old = acctFind(r.user); if (old && old.tok !== r.token) revoke(old.tok); acctPut(r.user, { tok: r.token }); }
-        else { lsDel(LAST); acctPatch(r.user, { tok: null }); }
+        saveLogin(r.user, r.token, rem, auto);
         rememberPassword(user, pass, rem);
         // 新账号从空白进度开始；未绑定的本机旧存档只留备份，不写入新账号。
         if (reg && legacySave()) backupLegacy();

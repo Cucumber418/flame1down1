@@ -29,6 +29,7 @@ body.cloud-auth .topbar { display:none; }
 #cloud-auth .cl-form .ob-foot .btn { flex:0 0 auto; white-space:nowrap; }
 #cloud-auth .cl-form label { flex:0 0 auto; }
 #cloud-auth .cl-chk-tip { margin:0; line-height:1.7; font-size:11px; }
+#cloud-auth .cl-remember-note { flex:0 0 auto; margin:0; padding:9px 11px; border:1px solid var(--red); border-radius:8px; background:var(--paper-2); color:var(--red); font-size:12px; line-height:1.7; }
 #cloud-auth .cl-full { margin:0; font-size:11px; }
 @media (max-width:640px) and (orientation:portrait) {
  body.cloud-auth .sheet { padding:12px; }
