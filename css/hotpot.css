@@ -3,6 +3,7 @@
 #hotpot-dlg { z-index: 450; background: #291a18aa; overflow: hidden; }
 #hotpot-dlg > .hp-dialog {
   --hp-paper: #fff3e0; --hp-ink: #3c231a; --hp-border: #b27859; --hp-accent: #a33524;
+  position: relative;
   width: 100%; max-width: 700px; max-height: min(690px, var(--dialog-height));
   display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
   color: var(--hp-ink); border-color: #582a21; background: var(--hp-paper); box-shadow: 5px 5px #55281e;
@@ -97,8 +98,23 @@
 .hp-on-plate { cursor: pointer; touch-action: manipulation; }
 .hp-help { font-size: 11px; text-align: center; }
 .hp-plate-food { display: grid; grid-template-columns: repeat(auto-fit,minmax(65px,1fr)); gap: 4px; }
-.hp-meal-status { flex: 1 0 100%; color: #fff0bc; font-size: 12px; }
-.hp-eating .hp-food { cursor: wait; }
+.hp-meal-overlay {
+  position: absolute; z-index: 4; inset: 0; display: grid; place-items: center;
+  padding: clamp(12px, 4cqi, 28px); background: #291711c9; cursor: wait;
+}
+.hp-meal-overlay[hidden] { display: none; }
+.hp-meal-overlay:focus { outline: none; }
+.hp-meal-panel {
+  width: min(100%, 520px); min-height: min(306px, 100%); max-height: 100%; overflow: auto;
+  display: grid; justify-items: center; align-content: center; gap: clamp(6px, 2cqi, 14px);
+  padding: clamp(12px, 4cqi, 24px); text-align: center;
+  border: 2px solid #9a5139; border-radius: 20px; background: var(--hp-paper); box-shadow: 0 10px 24px #25141075;
+}
+.hp-meal-panel h3 { margin: 0; font-size: clamp(22px, 5cqi, 36px); }
+.hp-meal-icon .hp-glyph { font-size: clamp(48px, 11cqi, 86px); }
+.hp-meal-icon .hp-food-img { width: clamp(55px, 13cqi, 104px); height: clamp(55px, 13cqi, 104px); }
+.hp-meal-time { min-height: 1.4em; color: var(--hp-accent); font-size: clamp(18px, 4cqi, 26px); font-variant-numeric: tabular-nums; }
+.hp-meal-panel progress { width: min(75%, 230px); height: 10px; accent-color: var(--hp-accent); }
 .hp-rank { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .hp-rank :is(th,td) { padding: 7px 5px; border-bottom: 1px solid #dec3a9; text-align: right; }
 .hp-rank th:nth-child(2) { text-align: left; overflow-wrap: anywhere; }

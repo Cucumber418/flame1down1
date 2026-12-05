@@ -33,7 +33,10 @@ var HSHOTPot = (function () {
       opener = source || document.activeElement;
       dialog = document.createElement('div'); dialog.id = 'hotpot-dlg'; dialog.className = 'soc-dlg';
       dialog.innerHTML = '<section class="soc-box hp-dialog" role="dialog" aria-modal="true" aria-labelledby="hp-title">' +
-        '<header class="hp-head"></header><div class="hp-message" role="status"></div><div class="hp-body"></div><footer class="hp-footer"></footer></section>';
+        '<header class="hp-head"></header><div class="hp-message" role="status"></div><div class="hp-body"></div><footer class="hp-footer"></footer>' +
+        '<div class="hp-meal-overlay" role="group" tabindex="-1" aria-labelledby="hp-meal-title" hidden><div class="hp-meal-panel">' +
+        '<div class="hp-meal-icon" aria-hidden="true"></div><h3 id="hp-meal-title" role="status"></h3>' +
+        '<b class="hp-meal-time" data-hp-meal-time aria-hidden="true"></b><progress aria-label="用餐进度"></progress></div></div></section>';
       document.body.appendChild(dialog);
       dialog.addEventListener('click', clicked);
       dialog.addEventListener('change', changedSelection);
@@ -43,7 +46,7 @@ var HSHOTPot = (function () {
     }
     panel = kind; selectedMenu = false; category = 0; zone = 0;
     draw();
-    dialog.querySelector('[data-hp="close"]').focus({ preventScroll:true });
+    if (!eating()) dialog.querySelector('[data-hp="close"]').focus({ preventScroll:true });
     if (kind === 'game') {
       refresh(true);
       if (room && room.phase === 'lobby' && room.multiplayer && host()) onlineList();
@@ -58,6 +61,7 @@ var HSHOTPot = (function () {
   function keys(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     if (e.key !== 'Tab' || !dialog) return;
+    if (eating()) { e.preventDefault(); return; }
     var list = Array.from(dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(function (x) { return x.getClientRects().length; });
     if (!list.length) return;
     var index = list.indexOf(document.activeElement);
@@ -253,18 +257,41 @@ var HSHOTPot = (function () {
       controls = button('closeOrder', '返回锅桌') + button('addOrder', '提交加菜', { primary:true, disabled:!Object.keys(room.waiter.draft).length });
     } else html = cookingTable();
     if (flow && host()) controls = button('cancel', '取消本桌') + controls;
-    var currentMeal = meal(), locked = eating();
-    var mealText = currentMeal ? currentMeal.kind === 'drink' ? '正在喝' + H.BEVERAGE[me().drink][1] : '正在吃' + foodName(currentMeal.food) : '准备开吃';
     body.innerHTML = html; body.dataset.hpScroll = 'body'; foot.innerHTML = controls; foot.hidden = !controls;
-    head.insertAdjacentHTML('beforeend', locked ? '<div class="hp-meal-status" role="status">' + mealText + ' <b data-hp-meal-time></b></div>' : '');
-    dialog.classList.toggle('hp-eating', locked);
-    if (locked) { cleanDrag(); dialog.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); }
     dialog.querySelectorAll('[data-hp-scroll]').forEach(function (el) { el.scrollTop = positions[el.dataset.hpScroll] || 0; });
-    if (focusKey) {
+    var leavingMeal = drawMealOverlay(head, body, foot);
+    if (leavingMeal) {
+      var target = dialog.querySelector('.hp-on-plate:not(:disabled), .hp-soup.hp-selected > .btn') ||
+        dialog.querySelector('[data-hp="close"]');
+      target.focus({ preventScroll:true });
+    } else if (focusKey && !eating()) {
       var again = Array.from(dialog.querySelectorAll('[data-hp]:not(:disabled)')).find(function (el) { return el.dataset.hp === focusKey[0] && el.dataset.value === focusKey[1]; });
       if (again) again.focus({ preventScroll:true });
     }
     tick();
+  }
+  function drawMealOverlay(head, body, foot) {
+    var overlay = dialog.querySelector('.hp-meal-overlay'), wasOpen = !overlay.hidden, locked = eating();
+    overlay.hidden = !locked;
+    head.inert = body.inert = foot.inert = locked;
+    if (!locked) return wasOpen;
+    cleanDrag();
+    dialog.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    var job = meal(), title = overlay.querySelector('h3'), visual = overlay.querySelector('.hp-meal-icon');
+    var drink = job && job.kind === 'drink' && H.BEVERAGE[me().drink];
+    var text = drink ? '正在喝' + drink[1] : job ? '正在吃' + foodName(job.food) : '准备中…';
+    if (title.textContent !== text) {
+      var dish = job && !drink && room.served.find(function (f) { return f.id === job.id && f.user === C.user(); });
+      visual.innerHTML = drink ? '<span class="hp-glyph">' + drink[2] + '</span>' : job ?
+        icon(job.food, dish && dish.age) : '<span class="hp-glyph">🍽️</span>';
+      title.textContent = text;
+    }
+    if (!job) {
+      overlay.querySelector('progress').removeAttribute('value');
+      overlay.querySelector('[data-hp-meal-time]').textContent = ' ';
+    }
+    if (!wasOpen) overlay.focus({ preventScroll:true });
+    return false;
   }
   function tick() {
     if (!cooking()) return;
@@ -272,7 +299,10 @@ var HSHOTPot = (function () {
     var job = meal(), mealTime = dialog.querySelector('[data-hp-meal-time]'), wait = room.waiterAgain > t;
     if (clockEl) clockEl.textContent = clock(room.deadline - t);
     if (job && mealTime) {
-      mealTime.textContent = Math.max(0, (job.until - t) / 1000).toFixed(1) + 's';
+      var remaining = Math.max(0, job.until - t);
+      var duration = job.kind === 'drink' ? H.drinkTime(me()) : H.eatTime(job.food);
+      mealTime.textContent = (remaining / 1000).toFixed(1) + ' 秒';
+      dialog.querySelector('.hp-meal-panel progress').value = Math.max(0, 1 - remaining / duration);
       if (t >= job.until || t >= room.deadline) refresh(true);
     }
     if (waiter) {
