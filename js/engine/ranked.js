@@ -115,7 +115,7 @@ function smartLoadout(id, tries, mates) {
   c.sort(function (a, b) { return b.v - a.v; });
   return c[Math.floor(RNG() * Math.max(1, Math.ceil(c.length / 2)))].mv;
 }
-// 已校准精灵沿用2026-11-29的1000场5v5拟合结果；新入列精灵暂取均值0。
+// 使用最新完整名单的5v5拟合结果；以后新入列但尚未校准的精灵暂取均值0。
 // P(A胜B)=sigmoid(ΣA−ΣB)；新增精灵的配招由候选方案评分生成。
 var STRENGTH = Object.assign({}, RANK_BALANCE.strength);
 RANK_ROSTER.forEach(function (s) { if (!Number.isFinite(STRENGTH[s.id])) STRENGTH[s.id] = 0; });

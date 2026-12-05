@@ -22,7 +22,7 @@ var TX = (function () {
     SHOP_MAX: 99, RENAME_PRICE: 1000, NAME_TAG_PRICE: 20000,
     // 竞技代币商店
     TOKEN_SHOP: [
-      { k: 'moonStone', price: 2 }, { k: 'boneDust', price: 2 },   // 2026-10-18：小月亮、骨刃的隐藏技能和等级上限道具
+      { k: 'moonStone', price: 2 }, { k: 'boneDust', price: 2 },   // 2026-10-18：小月亮、骨刃的隐藏技能道具
       { k: 'ivMoon', price: 100 }, { k: 'ivBone', price: 100 }, { k: 'evAny', price: 100 },
       { k: 'fruit1', price: 30 }, { k: 'fruit2', price: 60 },
       { k: 'evReset', price: 80 },
