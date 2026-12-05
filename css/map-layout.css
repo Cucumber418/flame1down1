@@ -74,7 +74,16 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-place-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .earth-place[data-earth-scene="rome_court"] .earth-place-art { object-position: center 76%; }
 .earth-place[data-earth-scene="edinburgh_docks"] .earth-place-art { object-position: 70% center; }
-.earth-place .earth-mini-toggle { top: 8px; right: 8px; bottom: auto; left: auto; padding: 5px 9px; }
+.earth-place .earth-map-tools {
+  position: static; transform: none; width: 112px; grid-template-columns: 1fr; margin: 8px auto 0;
+}
+.earth-place .earth-map-tools > button {
+  display: flex; justify-content: center; align-items: center; gap: 7px; height: 48px;
+  pointer-events: auto; border-color: #9daec0; background: #19283dee;
+}
+.earth-place .earth-map-tools > button:hover { background: #293951; }
+.earth-place .earth-map-tools > button > span { font-size: 22px; }
+.earth-place .earth-map-tools > button > b { font-size: 14px; }
 .earth-city-map { display: flex; flex-direction: column; padding: 8px 12px 5px; background: #101b2a; color: #eef4fa; }
 .earth-city-overlook { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .31; }
 .earth-city-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 5px; }

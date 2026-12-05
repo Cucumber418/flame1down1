@@ -175,6 +175,8 @@ var BG = {
   "lt_field": "images/backgrounds/lt_field.jpg",   // 2026-10-26 莱汀陨石带
   "lt_jupiter": "images/backgrounds/lt_jupiter.jpg",
   "earth_world": "images/backgrounds/earth_world.webp",
+  "wuchang_city_map": "images/backgrounds/wuchang_city_map.webp",
+  "jiuquan_city_map": "images/backgrounds/jiuquan_city_map.webp",
   "rome_colosseum": "images/backgrounds/rome_colosseum.webp",
   "rome_court": "images/backgrounds/rome_court.webp",
   "rome_forum": "images/backgrounds/rome_forum.webp",
