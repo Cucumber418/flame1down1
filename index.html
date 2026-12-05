@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/estate-view.css?v=20261116-1">
 <link rel="stylesheet" href="css/shop-ui.css?v=20261122-2">
 <link rel="stylesheet" href="css/arena.css?v=20261203-4">
+<link rel="stylesheet" href="css/settings.css?v=20261205-1">
 <link rel="stylesheet" href="css/personal-info.css?v=20261205-1">
 <link rel="stylesheet" href="css/account-auth.css?v=20261205-1">
 <link rel="stylesheet" href="css/challenges.css?v=20261205-1">
@@ -41,7 +42,7 @@
     <div class="acct" id="who">
       <button type="button" class="who-btn" id="who-btn" aria-haspopup="dialog" aria-controls="who-menu" aria-expanded="false"><span class="av" id="who-av">?</span><span><span class="lab" id="who-title">做题家</span><br><b id="who-name"></b></span></button>
       <button type="button" class="mail-btn" id="mail-btn" aria-label="邮箱" title="邮箱"><span aria-hidden="true">✉</span><b>邮箱</b><i class="q-badge" id="mail-badge" hidden></i></button>
-      <div class="snd-wrap"><button type="button" class="mail-btn snd-btn" id="snd-btn" aria-haspopup="true" aria-expanded="false" title="设置"><span aria-hidden="true">⚙</span><b>设置</b></button><div class="snd-menu" id="snd-menu" hidden></div></div>
+      <div class="snd-wrap"><button type="button" class="mail-btn snd-btn" id="snd-btn" aria-haspopup="dialog" aria-controls="snd-menu" aria-expanded="false" title="设置"><span aria-hidden="true">⚙</span><b>设置</b></button><div class="snd-menu" id="snd-menu" hidden></div></div>
       <button type="button" class="mail-btn" id="wiki-btn" aria-label="Wiki：精灵和技能资料" title="Wiki：精灵和技能资料"><span aria-hidden="true">📚</span><b>Wiki</b></button>
       <button type="button" class="mail-btn" id="board-btn" aria-label="讨论区" title="讨论区"><span aria-hidden="true">💬</span><b>讨论</b><i class="q-badge dot-badge" id="board-badge" hidden></i></button>
       <span class="res" id="res" hidden></span>
@@ -266,7 +267,7 @@ CLOUD.boot([
   'js/engine/award.js',
   'js/engine/summon.js',
   'js/engine/endless.js',
-  'js/ui/audio.js?v=20261123-1',
+  'js/ui/audio.js?v=20261205-1',
   'js/ui/battle-ui.js?v=20261205-1',
   'js/ui/scene-motion.js?v=20261122-2',
   'js/ui/christmas.js?v=20261203-1',
@@ -278,7 +279,7 @@ CLOUD.boot([
   'js/ui/daily-login.js?v=20261123-2',
   'js/ui/arena.js?v=20261203-4',
   'js/ui/broadcast.js?v=20261124-2',
-  'js/ui/social.js?v=20261205-1',
+  'js/ui/social.js?v=20261205-2',
   'js/ui/board.js',
   'js/ui/display.js',
   'js/ui/battle-layout.js?v=20261118-1',

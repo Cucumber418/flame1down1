@@ -44,6 +44,19 @@ assert(done(a, 'pp3').ok); before = copy(a); assert(done(a, 'pp3').again); asser
 assert.equal(a.exp, 9000); assert.equal(a.energy, 3600); assert.equal(a.items.g_core, 3);
 assert(!a.chapters || !a.chapters.ch3, 'unfinished upper half must not grant a full chapter reward');
 const script = E.STORY_SCRIPT;
+// Keep saved reading positions and mandatory gates stable while adding optional dialogue branches.
+for (const [site, length, choiceAt, responseAt] of [['pp1',31,7,8],['pp2',30,25,26],['pp3',37,21,22]]) {
+  const rows=script[site];assert.equal(rows.length,length);assert.deepEqual(Array.from(rows[choiceAt].choice,c=>c.k),['a','b']);
+  assert.equal(rows[responseAt].only,'b');
+  for(const branch of ['a','b']){
+    const path=rows.filter(st=>!st.only||st.only===branch);
+    assert.equal(path.includes(rows[responseAt]),branch==='b');
+    if(site==='pp1'){assert(path.some(st=>st.tableau==='tracker'));assert(path.some(st=>st.card==='pompeii'));}
+    if(site==='pp2')assert(path.some(st=>st.check==='cooling'));
+    if(site==='pp3'){assert(path.some(st=>st.pay&&st.pay.id==='turkeyRice'));assert(path.some(st=>st.tableau==='turkeyRush'));}
+  }
+}
+assert.equal(script.pp2[5].check,'cooling');assert.equal(script.pp3[25].pay.id,'turkeyRice');
 assert(script.pp1.some(st => st.card === 'pompeii' && st.bgm === 'warriorsCity'));
 assert(script.pp1.some(st => st.tableau === 'tracker'));
 assert(script.pp3.some(st => st.tableau === 'turkeyRush'));

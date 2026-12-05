@@ -172,27 +172,39 @@
   function drawBtn() { if (btn) { btn.setAttribute('aria-label', '设置。声音：战斗音乐' + (cfg.music ? '开' : '关') + '，界面音乐' + (cfg.ui ? '开' : '关') + '，音量 ' + cfg.vol); } }
   function drawMenu() {
     if (!menu) return;
-    var any = cfg.music || cfg.ui;
-    var fxOn = window.HSFX ? HSFX.on() : true;
-    menu.innerHTML = '<b>界面</b><label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label><b class="set-h">声音</b>' +
+    var any = cfg.music || cfg.ui, fxOn = window.HSFX ? HSFX.on() : true;
+    var focused = menu.contains(document.activeElement) ? document.activeElement.id : '', oldBody = menu.querySelector('.settings-body'), top = oldBody ? oldBody.scrollTop : 0;
+    menu.innerHTML = '<section class="soc-box settings-box" role="dialog" aria-modal="true" aria-labelledby="settings-heading"><header class="settings-header"><h2 id="settings-heading">设置</h2><button type="button" class="btn ghost" data-settings-close aria-label="关闭设置">×</button></header><div class="settings-body">' +
+      '<section class="settings-section settings-audio"><h3>声音</h3>' +
       '<label class="snd-row"><input type="checkbox" id="snd-music"' + (cfg.music ? ' checked' : '') + '> 战斗音乐</label>' +
       '<label class="snd-row"><input type="checkbox" id="snd-ui"' + (cfg.ui ? ' checked' : '') + '> 界面音乐</label>' +
       '<label class="snd-row snd-vol' + (any ? '' : ' off') + '">音量 <input type="range" id="snd-vol" min="0" max="100" step="5" value="' + cfg.vol + '"' + (any ? '' : ' disabled') + '><output id="snd-out">' + cfg.vol + '</output></label>' +
-      '<label class="snd-row">主界面 <select id="snd-uitrack"><option value="christmas"' + (cfg.uiTrack === 'christmas' ? ' selected' : '') + '>Christmas Day（圣诞活动）</option><option value="new"' + (cfg.uiTrack === 'new' ? ' selected' : '') + '>' + NAMES.ui + '</option><option value="old"' + (cfg.uiTrack === 'old' ? ' selected' : '') + '>' + NAMES.uiOld + '</option></select></label>' +
-      '<b class="set-h">对战</b><label class="snd-row"><input type="checkbox" id="set-fx"' + (fxOn ? ' checked' : '') + '> 技能特效</label>' +
-      '<label class="snd-row"><input type="checkbox" id="set-shake"' + (window.HSFX && !HSFX.shake() ? '' : ' checked') + '> 普通命中抖动</label>' +
-      '<b class="set-h">游戏</b>' +
-      (window.CLOUD && CLOUD.user && CLOUD.user() ? '<button type="button" class="btn" data-set-account="1">☁ 账号管理</button>' : '') +
-      '<button type="button" class="btn" data-set-about="1">ⓘ 关于</button>';
+      '<label class="snd-track">主界面音乐<select id="snd-uitrack"><option value="christmas"' + (cfg.uiTrack === 'christmas' ? ' selected' : '') + '>Christmas Day（圣诞活动）</option><option value="new"' + (cfg.uiTrack === 'new' ? ' selected' : '') + '>' + NAMES.ui + '</option><option value="old"' + (cfg.uiTrack === 'old' ? ' selected' : '') + '>' + NAMES.uiOld + '</option></select></label></section>' +
+      '<section class="settings-section"><h3>界面</h3><label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label></section>' +
+      '<section class="settings-section"><h3>对战</h3><label class="snd-row"><input type="checkbox" id="set-fx"' + (fxOn ? ' checked' : '') + '> 技能特效</label><label class="snd-row"><input type="checkbox" id="set-shake"' + (window.HSFX && !HSFX.shake() ? '' : ' checked') + '> 普通命中抖动</label></section>' +
+      '<section class="settings-section settings-game"><h3>游戏</h3>' + (window.CLOUD && CLOUD.user && CLOUD.user() ? '<p class="hint">当前账号：' + String(CLOUD.user()).replace(/[&<>"']/g,function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }) + '</p>' : '') + '<div class="settings-actions">' +
+      (window.CLOUD && CLOUD.user && CLOUD.user() ? '<button type="button" class="btn" data-set-account="1">账号管理</button>' : '') + '<button type="button" class="btn" data-set-about="1">关于游戏</button></div></section></div></section>';
+    menu.querySelector('.settings-body').scrollTop = top;
+    if (focused && document.getElementById(focused)) document.getElementById(focused).focus({ preventScroll:true });
+  }
+  function closeSettings(focus) {
+    menu.hidden = true; menu.classList.remove('soc-dlg'); btn.setAttribute('aria-expanded', 'false');
+    if (focus !== false) btn.focus({ preventScroll:true });
+  }
+  function openSettings() {
+    if (window.HSACC && HSACC.closePersonal) HSACC.closePersonal(false);
+    menu.classList.add('soc-dlg'); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); drawMenu();
+    menu.querySelector('[data-settings-close]').focus({ preventScroll:true });
   }
   if (btn && menu) {
     drawBtn();
-    btn.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) drawMenu(); });
+    btn.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openSettings(); else closeSettings(); });
     menu.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (e.target === menu || e.target.closest('[data-settings-close]')) { closeSettings(); return; }
       var account = e.target.closest('[data-set-account]'), about = e.target.closest('[data-set-about]');
       if (!account && !about) return;
-      menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true });
+      closeSettings();
       if (account && window.CLOUD && CLOUD.account) CLOUD.account();
       if (about && window.HSBOARD) HSBOARD.about();
     });
@@ -212,8 +224,15 @@
       cfg[e.target.id === 'snd-music' ? 'music' : 'ui'] = e.target.checked; saveCfg(); drawBtn(); drawMenu();
       sync(false, 300);
     });
-    document.addEventListener('click', function () { if (!menu.hidden) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+    menu.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); closeSettings(); return; }
+      if (e.key !== 'Tab') return;
+      var list = Array.from(menu.querySelectorAll('button,input,select')).filter(function (n) { return !n.disabled && n.getClientRects().length; }), first = list[0], last = list[list.length-1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
   }
 
-  window.HSAUDIO = { play: play, stop: stop, scene: setScene, hold: hold, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
+  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hold: hold, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
 })();

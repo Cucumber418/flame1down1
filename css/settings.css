@@ -1,0 +1,30 @@
+/* 设置使用统一面板；内容超高时在面板内滚动。 */
+#snd-menu.snd-menu { position:fixed; inset:0; z-index:180; width:auto; max-width:none; max-height:none; display:flex; align-items:center; justify-content:center; padding:var(--dialog-top) max(12px,env(safe-area-inset-right,0px)) var(--dialog-bottom) max(12px,env(safe-area-inset-left,0px)); margin:0; border:0; border-radius:0; box-shadow:none; background:rgba(20,22,25,.45); transform:none; overflow:hidden; }
+#snd-menu .settings-box { display:flex; flex-direction:column; gap:14px; width:min(700px,100%); max-width:700px; min-height:0; max-height:var(--dialog-height); margin:0; padding:18px; overflow:hidden; }
+.settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex:0 0 auto; }
+.settings-header h2 { margin:0; font-size:25px; line-height:1.2; }
+#snd-menu .settings-header .btn { font-size:16px; padding:5px 10px; }
+.settings-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:2px 4px 4px 1px; align-content:start; }
+.settings-section { display:flex; flex-direction:column; gap:12px; min-width:0; padding:13px; border:1px solid var(--rule); border-radius:10px; background:var(--paper); }
+.settings-section h3 { margin:0; font-size:15px; line-height:1.3; }
+.settings-audio { grid-row:span 2; }
+.settings-game { grid-column:1/-1; }
+#snd-menu .snd-row { font-size:13px; min-width:0; }
+#snd-menu .snd-row input[type=checkbox] { accent-color:var(--red); flex:0 0 auto; }
+.snd-track { display:flex; flex-direction:column; gap:8px; min-width:0; font-size:13px; }
+.snd-track select { font:inherit; min-width:0; max-width:100%; width:100%; padding:6px; border:1px solid var(--ink); border-radius:7px; background:var(--paper-2); color:var(--ink); }
+.settings-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#snd-menu .settings-actions .btn { font-size:13px; padding:6px 12px; }
+@media (max-width:560px) {
+ #snd-menu .settings-box { padding:13px; gap:10px; }
+ .settings-header h2 { font-size:22px; }
+ .settings-body { grid-template-columns:minmax(0,1fr); gap:9px; }
+ .settings-audio { grid-row:auto; }
+ .settings-section { padding:11px; gap:10px; }
+}
+@media (max-height:550px) and (orientation:landscape) {
+ #snd-menu .settings-box { padding:11px 14px; gap:8px; }
+ .settings-header h2 { font-size:21px; }
+ .settings-section { padding:10px; gap:9px; }
+ #snd-menu .snd-row, .snd-track { font-size:12px; }
+}
