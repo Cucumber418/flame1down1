@@ -2713,7 +2713,8 @@
     var dots = '<span class="wf-dots" aria-label="场景 ' + (ex.earthScene + 1) + ' / ' + n + '">' + place.scenes.map(function (_, i) {
       return '<i class="' + (i === ex.earthScene ? 'on' : '') + '"></i>';
     }).join('') + '</span>';
-    return starMapFrame('<div class="earth-place" style="--earth-scene:url(' + src + ')"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots +
+    var teacher = scene[0] === 'gate' ? '<button type="button" class="npc-stand earth-teacher" data-earth-teacher aria-haspopup="dialog" aria-label="和张卫国对话"><img src="' + CHARS.zwg + '" alt=""><span>张卫国</span></button>' : '';
+    return starMapFrame('<div class="earth-place"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div></header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
@@ -2724,6 +2725,11 @@
   }
   function openEarthStoryPlace(site) {
     openEarthPlace(site === 'jiuquan' ? 'jiuquan' : 'wuchang', site === 'river' ? 2 : 0);
+  }
+  function earthTeacherTalk(trigger) {
+    npcDlg({ name: '张卫国', sub: '省实验中学', img: CHARS.zwg, trigger: trigger,
+      lines: ['哎，' + esc(acc.name) + '？你怎么回来了？我刚才还当是看错了。走，进学校坐会儿，跟我讲讲你们在飞船上都见到些么斯。'],
+      btns: [['张老师好！']] });
   }
   // 进入星球 / 场景时：这一页的图片还没下载完，就先盖上加载面板，全部到了再显示（2026-10-27）
   function loadGate(el, msg) {
@@ -3881,7 +3887,17 @@
       '<img class="npc-face ' + (o.face === 'mon' ? 'travel-face fm-face' : 'lz-face') + '" src="' + o.img + '" alt="' + esc(o.name) + '"><div class="npc-say"><span class="step">' + esc(o.name) + (o.sub ? ' · ' + esc(o.sub) : '') + '</span>' + o.lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + x + '</p>'; }).join('') + '</div>' +
       '<div class="soc-foot">' + o.btns.map(function (b, i) { return '<button type="button" class="btn' + (i === o.btns.length - 1 ? ' primary' : ' ghost') + '" data-npb="' + i + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
     document.body.appendChild(d);
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-npb]'); if ((e.target === d && o.close !== false) || b) { d.remove(); var fn = b && o.btns[+b.dataset.npb][1]; if (fn) fn(); } });
+    function dismiss() {
+      d.remove();
+      if (o.trigger && o.trigger.isConnected) o.trigger.focus({ preventScroll: true });
+    }
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-npb]'); if ((e.target === d && o.close !== false) || b) { dismiss(); var fn = b && o.btns[+b.dataset.npb][1]; if (fn) fn(); } });
+    if (o.trigger) {
+      d.querySelector('[data-npb]').focus({ preventScroll: true });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && o.close !== false) { e.stopPropagation(); dismiss(); }
+      });
+    }
   }
   /* ---------- 深渊实验室的？？？（静默）：到达坎伯兰星 · 深海的「深渊潜底」时 5% 概率遇到，每天最多一次 ---------- */
   var CUMBER = PVE.CUMBER;
@@ -8948,6 +8964,7 @@
       $('pg-explore').querySelector('[aria-pressed="true"][data-star-map]').focus({ preventScroll: true }); return;
     }
     if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
+    if (b.hasAttribute('data-earth-teacher') && ex.view === 'earthPlace') { earthTeacherTalk(b); return; }
     if (b.dataset.earthBack && ex.view === 'earthPlace') {
       ex.view = 'planets'; renderExplore();
       $('pg-explore').querySelector('[data-earth-place="' + ex.earthPlace + '"]').focus({ preventScroll: true }); return;
