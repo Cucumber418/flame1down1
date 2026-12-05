@@ -5903,11 +5903,16 @@
   function ewkLeft() { var end = (wkNum(Date.now()) + 1) * 7 - 3, ms = end * 86400000 - 8 * 3600e3 - Date.now(), h = Math.max(0, Math.floor(ms / 3600000)); return h >= 24 ? Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小时' : h + ' 小时'; }
   function ewkLabel(T) { return T.label || (T.team ? '地球挑战' : T.t + '系每周挑战'); }
   function ewkName(T, sid) { return T.team ? T.team.map(function (x) { return SPMAP[x].name; }).join(' · ') : SPMAP[sid].name; }
-  function ewkCardHTML(pn) {
+  function challengeEntry(attrs, name, subtitle, sids, locked, lockText) {
+    return '<button type="button" class="challenge-entry' + (locked ? ' locked' : '') + '" ' + attrs + (locked ? ' disabled title="' + esc(lockText || '暂未开放') + '"' : '') + '><span class="challenge-entry-art' + (sids.length > 1 ? ' trio' : '') + '">' + sids.map(function (sid) { return '<img src="' + SPRITES[sid] + '" alt="">'; }).join('') + '</span><b>' + esc(name) + '</b><small>' + esc(locked ? '未解锁' : subtitle) + '</small></button>';
+  }
+  function weeklyPermitHTML(pn) {
+    return '<section class="challenge-permits" aria-label="挑战许可"><div class="challenge-permit-count"><span aria-hidden="true">🎫</span><b>挑战许可</b><strong>' + pn + '<small> / ' + PERMIT.max + '</small></strong></div><div class="challenge-permit-note"><span>' + permitNext() + '</span><small>获胜消耗1枚 · 每12小时恢复1枚</small></div></section>';
+  }
+  function ewkCardHTML() {
     return EWK.types.map(function (T) {
       var sid = ewkSid(T.t); if (!sid) return '';
-      return '<button type="button" class="weekly-card ewk-card" data-ewk="' + T.t + '"><span class="tape l"></span><img src="' + SPRITES[sid] + '" alt=""><span class="wk-txt"><span class="chip boss-diff d1">' + (T.label || (T.team ? '地球挑战 · 每周挑战' : T.t + '系 · 每周挑战')) + '</span><b>' + esc(ewkName(T, sid)) + '</b>' +
-        '<small>简单 / 普通 / 困难 · 获胜消耗 1 枚挑战许可 · 掉落' + itemName(T.item) + (T.team ? '（比属性挑战多 ' + Math.round((T.dropMul - 1) * 100) + '%）' : ' · 本周还剩 ' + ewkLeft()) + '</small></span><span class="wk-pm"><b>' + pn + '</b> / ' + PERMIT.max + '<small>挑战许可（共用）</small></span></button>';
+      return challengeEntry('data-ewk="' + T.t + '"', T.label || (T.team ? '地球挑战' : T.t + '系挑战'), T.team ? '初始精灵联战' : SPMAP[sid].name, T.team || [sid]);
     }).join('');
   }
   var PERMIT = PVE.PERMIT;   // 每 12 小时恢复 1 枚，最多 24 枚
@@ -5975,14 +5980,9 @@
   function renderBossHub() {
     var cards = Object.keys(BOSSES).map(function (k) {
       var B = BOSSES[k], open = bossOpen(k);
-      var lv = B.lv.map(function (L, i) { var op = levelOpen(k, i), won = bossWon(k, i); return '<span class="hb-lv' + (won ? ' won' : op ? ' op' : '') + '">' + L.diff + (won ? ' ✓' : op ? '' : ' 🔒') + '</span>'; }).join('');
-      return '<article class="boss-hub-it' + (open ? '' : ' locked') + '"><span class="tape r"></span><div class="hb-art"><img src="' + BG[floraBg(B.bg)] + '" alt="" class="boss-bg"><img src="' + SPRITES[B.sid] + '" alt="" class="boss-mon"></div>' +
-        '<div class="hb-txt"><h3>' + B.name + '</h3><p class="hint">' + esc(bossWhere(B)) + ' · ' + esc(B.d) + '</p><p class="hb-lvs">' + lv + '</p>' +
-        (open ? '<button type="button" class="btn primary" data-boss="' + k + '" data-from="hub">挑战</button>' : '<button type="button" class="btn" disabled>' + esc(B.lv[0].lockText) + '</button>') + '</div></article>';
+      return challengeEntry('data-boss="' + k + '" data-from="hub"', B.name, bossWhere(B), [B.sid], !open, B.lv[0].lockText);
     }).join('');
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ 返回飞船终端</button><b>BOSS挑战</b></div>' +
-      (weeklyOpen() ? '<p class="hint">每周挑战在星球列表上方单独入口，挑战许可 ' + permits() + ' / ' + PERMIT.max + '。</p>' : '') +
-      '<div class="boss-hub">' + cards + '</div>';
+    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ 返回飞船终端</button><b>BOSS挑战</b></div><div class="challenge-scroll"><div class="challenge-grid">' + cards + '</div></div></section>';
   }
   function renderBoss(weekly) {
     var WK = weekly ? curWk() : null, k = ex.boss, B = BOSSES[k], d = weekly ? WK.d : bossSel(k), L = B.lv[d], won = bossWon(k, d);
@@ -5997,15 +5997,15 @@
     var rules = fxRules(L).map(function (r) { return '<li><b>特殊</b>' + esc(r[0]) + '：' + esc(r[1]) + '</li>'; }).join('');
     var rw = weekly ? '每次击败获得累积经验 ×' + fmt(WK.exp) + '、' + rwList({ items: WK.item }).join('、') + (WK.cry ? '、' + itemName('m_mcry') + ' ×' + WK.cry[0] + '–' + WK.cry[1] : '') + '，并随机掉落 ' + WK.drops.map(dropName).join(' / ') + ' 之一'
       : (won ? '已领取（首次击败：' + rewardText(L.reward) + '）；再次击败只获得经验和学习力' : '首次击败：' + rewardText(L.reward) + '；另有经验和学习力');
-    var btn = weekly ? '<button type="button" class="btn primary" data-weeklygo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战（获胜时消耗 1 枚挑战许可）</button><p class="hint permit-line">挑战许可 <b>' + pn + '</b> / ' + PERMIT.max + ' · ' + permitNext() + '</p>'
+    var btn = weekly ? '<button type="button" class="btn primary" data-weeklygo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战</button>'
       : open ? '<button type="button" class="btn primary" data-bossgo="' + k + '" data-d="' + d + '">开始挑战</button>' : '<button type="button" class="btn" disabled>' + esc(L.lockText) + '</button>';
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b></div>' + tabs +
+    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b></div>' + (weekly ? weeklyPermitHTML(pn) : '') + tabs + '<div class="challenge-scroll">' +
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art"><img src="' + BG[floraBg(B.bg)] + '" alt="" class="boss-bg"><img src="' + SPRITES[B.sid] + '" alt="' + B.name + '" class="boss-mon"></div>' +
       '<div class="boss-txt"><span class="chip boss-diff d' + d + '">' + (weekly ? '每周挑战 · ' : '') + L.diff + '难度</span><h3>' + B.name + '</h3><p class="hint">' + esc(B.d) + '</p>' +
       '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (L.hpText || fmt(L.hp)) + '</li>' + rules +
       '<li><b>奖励</b>' + rw + '</li><li><b>战绩</b>' + (rec.wins || 0) + ' 胜 / ' + (rec.tries || 0) + ' 次挑战</li></ul>' +
       '<p class="hint">' + (weekly && srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') + (L.only ? '记得带上会' + L.only.join('、') + '系技能的精灵。' : '') + '对战中可以使用补药。</p>' +
-      btn + '</div></article>' + (weekly ? '' : '<section class="bsoc" id="bsoc"><p class="hint">读取攻略中……</p></section>');
+      btn + '</div></article>' + (weekly ? '' : '<section class="bsoc" id="bsoc"><p class="hint">读取攻略中……</p></section>') + '</div></section>';
     if (!weekly) bsocLoad(k, d);
   }
   /* ---------- BOSS攻略板（每个难度一块，服务器见 server/bossboard.js）----------
@@ -6433,21 +6433,18 @@
   }
 
   function weeklyCardsHTML() {
-    var pn = permits(), html = '';
-        // 2026-11-01：每个BOSS的三档难度合成一张卡（和属性挑战一样），进去再切难度
-        var seen = {};
-        WEEKLIES.forEach(function (W) {
-          if (seen[W.boss]) return; seen[W.boss] = 1;
-          var all = WEEKLIES.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].boss === W.boss; }), op = all.filter(function (p) { return wkOpen(p[0]); });
-          if (!op.length) return; var WB = BOSSES[W.boss], pick = op[op.length - 1];
-          html += '<button type="button" class="weekly-card" data-weekly="' + (pick[1] + 1) + '"><span class="tape l"></span><img src="' + SPRITES[WB.sid] + '" alt=""><span class="wk-txt"><span class="chip boss-diff d1">BOSS · 每周挑战</span><b>' + WB.name + '</b>' +
-            '<small>' + all.map(function (p) { return WB.lv[p[0].d].diff + (wkOpen(p[0]) ? '' : '🔒'); }).join(' / ') + ' · 获胜消耗 1 枚挑战许可 · 掉落' + rwList({ items: pick[0].item }).join('、').replace(/ ×\d+/, '') + '等</small></span><span class="wk-pm"><b>' + pn + '</b> / ' + PERMIT.max + '<small>挑战许可（共用）</small></span></button>';
-        });
-    return html + ewkCardHTML(pn);
+    var html = '', seen = {};
+    WEEKLIES.forEach(function (W) {
+      if (seen[W.boss]) return; seen[W.boss] = 1;
+      var op = WEEKLIES.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].boss === W.boss && wkOpen(p[0]); });
+      if (!op.length) return;
+      var WB = BOSSES[W.boss], pick = op[op.length - 1];
+      html += challengeEntry('data-weekly="' + (pick[1] + 1) + '"', WB.name, bossWhere(WB), [WB.sid]);
+    });
+    return html + ewkCardHTML();
   }
   function renderWkHub() {
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="wkhub-back">‹ 返回飞船终端</button><b>每周挑战</b></div>' +
-      '<p class="hint permit-line">挑战许可 <b>' + permits() + '</b> / ' + PERMIT.max + ' · ' + permitNext() + '</p><div class="boss-row">' + weeklyCardsHTML() + '</div>';
+    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="wkhub-back">‹ 返回飞船终端</button><b>每周挑战</b></div>' + weeklyPermitHTML(permits()) + '<div class="challenge-scroll"><div class="challenge-grid">' + weeklyCardsHTML() + '</div></div></section>';
   }
   function renderEwk() {
     var T = ewkType(ex.ewkT), sid = ewkSid(T.t), S = SPMAP[sid], d = ex.ewkD | 0, L = EWK.lv[d], pn = permits(), DR = PVE.ewkDrop(T, L), nm0 = ewkName(T, sid), lb = ewkLabel(T);
@@ -6455,13 +6452,13 @@
     var tabs = '<div class="fparts boss-tabs" role="tablist">' + EWK.lv.map(function (x, i) { return '<button type="button" role="tab" class="tab' + (i === d ? ' on' : '') + '" aria-selected="' + (i === d) + '" data-ewkd="' + i + '">' + x.diff + (bossWon('ewk_' + T.t, i) ? ' ✓' : '') + '</button>'; }).join('') + '</div>';
     var rules = fxRules(L).map(function (r) { return '<li><b>特殊</b>' + esc(r[0]) + '：' + esc(r[1]) + '</li>'; }).join('');
     var bg = ewkBg(sid);
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="ewk-back">‹ 返回每周挑战</button><b>每周挑战 · ' + (T.label ? T.label + ' · ' + esc(S.name) : T.team ? '地球挑战' : T.t + '系 · ' + esc(S.name)) + '</b></div>' + tabs +
+    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="ewk-back">‹ 返回每周挑战</button><b>每周挑战 · ' + (T.label ? T.label + ' · ' + esc(S.name) : T.team ? '地球挑战' : T.t + '系 · ' + esc(S.name)) + '</b></div>' + weeklyPermitHTML(pn) + tabs + '<div class="challenge-scroll">' +
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art">' + (bg ? '<img src="' + bg + '" alt="" class="boss-bg">' : '') + (T.team ? '<span class="ewk-trio">' + T.team.map(function (x) { return '<img src="' + SPRITES[x] + '" alt="' + esc(SPMAP[x].name) + '">'; }).join('') + '</span>' : '<img src="' + SPRITES[sid] + '" alt="' + esc(S.name) + '" class="boss-mon">') + '</div>' +
       '<div class="boss-txt"><span class="chip boss-diff d' + d + '">' + lb + ' · ' + L.diff + '难度</span><h3>' + esc(nm0) + '</h3><p class="hint">' + (T.team ? '三只轮流上场，打倒一只换下一只。' : (T.developed ? '每周从飞船研发的机械系精灵中随机选择一只，还剩 ' : '本周的' + T.t + '系BOSS，还剩 ') + ewkLeft() + ' 换下一只。') + '</p>' +
       '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (T.team ? '每只开战时确定（共 ' + T.team.length + ' 只）' : '开战时确定') + '</li>' + rules +
       '<li><b>奖励</b>每次击败获得' + itemName(T.item) + ' ×' + DR[0] + '–' + DR[1] + '、累积经验 ×' + fmt(L.exp) + '，另有经验和学习力</li><li><b>战绩</b>' + (rec.wins || 0) + ' 胜 / ' + (rec.tries || 0) + ' 次挑战</li></ul>' +
       '<p class="hint">' + (srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') + '对战中可以使用补药。</p>' +
-      '<button type="button" class="btn primary" data-ewkgo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战（获胜时消耗 1 枚挑战许可）</button><p class="hint permit-line">挑战许可 <b>' + pn + '</b> / ' + PERMIT.max + ' · ' + permitNext() + '</p></div></article>';
+      '<button type="button" class="btn primary" data-ewkgo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战</button></div></article></div></section>';
   }
   function startEwkRemote(t, d, tp) {
     var T = ewkType(t), sid = T && ewkSid(t), L = EWK.lv[d]; if (!sid || !L || !weeklyOpen()) return;
