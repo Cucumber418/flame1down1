@@ -571,6 +571,8 @@
 
   function onMsg(m) {
     switch (m.type) {
+      case 'hotpot-invite': if (window.HSHOTPot) HSHOTPot.invited(m); break;
+      case 'hotpot-change': if (window.HSHOTPot) HSHOTPot.changed(m.id); break;
       case 'global-announcement': if (window.HSBROADCAST) HSBROADCAST.push(m.event); break;
       case 'authed': st.wsOk = true; st.retry = 0; reportActivity(true); load(); render(); renderBrawl(); if (HB.castResync) HB.castResync(); dmLoadList(true); if (!hb.peeked) { hb.peeked = true; hbPeek(); farmPeek(); } break;
       case 'cast-viewers': if (HB.castViewers) HB.castViewers(m.n, m.names); break;

@@ -1,0 +1,430 @@
+/* 香巴辣火锅：场景入口、同桌菜单、桌面与结算。 */
+var HSHOTPot = (function () {
+  'use strict';
+  var H = HOTPOT, A = HSACC, C = CLOUD;
+  var dialog, opener, notice, room, invitations = [], online = [], panel = '', category = 0, zone = 0;
+  var clockOffset = 0, snapshotAt = 0, busy = false, reading = false, lastRead = 0, seq = 0, selectedMenu = false;
+  var drag, ignoreClick = 0;
+  var money = function () { return (A.acc().items || {}).hotpotPound || 0; };
+  var approval = function () { return (A.acc().items || {}).hotpotApproval || 0; };
+  var esc = function (s) { return HSUI.esc(String(s)); };
+  function now() { return Date.now() + clockOffset; }
+  function second(t) { return Math.max(0, Math.ceil(t / 1000)); }
+  function clock(t) { var s = second(t); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function me() { return room && room.players.find(function (p) { return p.user === C.user(); }); }
+  function host() { return room && C.user() === room.host; }
+  function cooking() { return !!(dialog && panel === 'game' && room && room.phase === 'cooking'); }
+  function button(action, label, opts) {
+    opts = opts || {};
+    return '<button type="button" class="btn' + (opts.primary ? ' primary' : '') + '" data-hp="' + action + '"' +
+      (opts.value == null ? '' : ' data-value="' + esc(opts.value) + '"') + (opts.disabled ? ' disabled' : '') +
+      (opts.pressed == null ? '' : ' aria-pressed="' + opts.pressed + '"') + (opts.desc ? ' aria-label="' + esc(opts.desc) + '"' : '') + '>' + label + '</button>';
+  }
+  function alert(msg) {
+    if (!dialog) { A.toast(msg); return; }
+    dialog.querySelector('.hp-message').textContent = msg;
+  }
+  function show(kind, source) {
+    if (!A.ready() || A.inBattle()) return;
+    if (!dialog) {
+      opener = source || document.activeElement;
+      dialog = document.createElement('div'); dialog.id = 'hotpot-dlg'; dialog.className = 'soc-dlg';
+      dialog.innerHTML = '<section class="soc-box hp-dialog" role="dialog" aria-modal="true" aria-labelledby="hp-title">' +
+        '<header class="hp-head"></header><div class="hp-message" role="status"></div><div class="hp-body"></div><footer class="hp-footer"></footer></section>';
+      document.body.appendChild(dialog);
+      dialog.addEventListener('click', clicked);
+      dialog.addEventListener('change', changedSelection);
+      dialog.addEventListener('input', exchangeInput);
+      dialog.addEventListener('pointerdown', startDrag);
+      document.addEventListener('keydown', keys, true);
+    }
+    panel = kind; selectedMenu = false; category = 0; zone = 0;
+    draw();
+    dialog.querySelector('[data-hp="close"]').focus({ preventScroll:true });
+    if (kind === 'game') {
+      refresh(true);
+      if (room && room.phase === 'lobby' && room.multiplayer && host()) onlineList();
+    }
+  }
+  function close() {
+    if (!dialog) return;
+    cleanDrag(); dialog.remove(); dialog = null; panel = '';
+    document.removeEventListener('keydown', keys, true);
+    if (opener && opener.isConnected) opener.focus({ preventScroll:true });
+  }
+  function keys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key !== 'Tab' || !dialog) return;
+    var list = Array.from(dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(function (x) { return x.getClientRects().length; });
+    if (!list.length) return;
+    var index = list.indexOf(document.activeElement);
+    if (index < 0 || !e.shiftKey && index === list.length-1 || e.shiftKey && index === 0) {
+      e.preventDefault(); list[e.shiftKey ? list.length-1 : 0].focus();
+    }
+  }
+  function wallet() { return '<span class="hp-wallet">持有 <b>£' + money() + '</b></span>'; }
+  function exchange() {
+    var max = Math.min(999, Math.floor((A.acc().energy || 0) / H.RATE));
+    return '<div class="hp-exchange"><strong>20 能量 = £1</strong><p>可用能量 <b>' + (A.acc().energy || 0).toLocaleString('zh-CN') + '</b>　' + wallet() + '</p>' +
+      '<label>兑换英镑 <input type="number" inputmode="numeric" id="hp-qty" min="1" max="' + Math.max(1,max) + '" step="1" value="' + Math.min(max || 1, H.FEE) + '"></label>' +
+      '<span id="hp-energy">需 ' + Math.min(max || 1,H.FEE) * H.RATE + ' 能量</span>' +
+      button('exchange', '兑换', { primary:true, disabled:!max }) +
+      '<div class="hp-actions">' + button('restaurant', '前往香巴辣火锅') + '</div></div>';
+  }
+  function welcome() {
+    return '<div class="hp-welcome"><div class="hp-cover"><h3>香巴辣火锅</h3></div><div class="hp-welcome-info">' +
+      '<p>每位 £24，饮料另加 £3。上锅后有五分钟，趁火候正好捞到自己的盘子里。</p>' +
+      '<div class="hp-actions">' + button('single', '单人开桌', { primary:true, disabled:!C.user() }) + button('multi', '联机', { disabled:!C.user() }) + button('princes', '去王子街兑换') + '</div>' +
+      (!C.user() ? '<p>请在游戏服务器登录后开桌。</p>' : '') +
+      invitations.map(function (i) { return '<div class="hp-invite-row"><span>' + esc(i.name) + ' 邀请你来吃火锅</span>' + button('accept', '加入', { value:i.id }) + '</div>'; }).join('') +
+      '</div></div>';
+  }
+  function drinks(p) {
+    var ids = [''].concat(H.DRINKS.map(function (b) { return b[0]; }));
+    return '<div class="hp-drinks"><label>饮料<select data-hp-drink' + (p.paid ? ' disabled' : '') + '>' +
+      ids.map(function (k) { return '<option value="' + k + '"' + (k === p.drink ? ' selected' : '') + '>' + (k ? H.BEVERAGE[k][1] + ' · £3' : '不点饮料') + '</option>'; }).join('') +
+      '</select></label><label class="hp-ice"><input data-hp-ice type="checkbox"' + (p.ice ? ' checked' : '') + (!p.drink || p.paid ? ' disabled' : '') + '> 加冰</label></div>';
+  }
+  function lobby() {
+    var p = me();
+    if (!p) return '<p>你已经离开了这桌。</p>';
+    var list = room.players, allPaid = list.every(function (d) { return d.paid; });
+    return '<div class="hp-lobby"><section><h3>' + (room.multiplayer ? '联机桌 · ' + list.length + ' / ' + H.MAX_DINERS : '单人开桌') + '</h3>' +
+      '<ul class="hp-diners">' + list.map(function (d) {
+        return '<li><b>' + esc(d.name) + (d.user === room.host ? ' · 房主' : '') + '</b><span>' +
+          (d.drink ? H.BEVERAGE[d.drink][1] + (d.ice ? '加冰 · ' : ' · ') : '') + (d.paid ? '已准备' : '未准备') + '</span></li>';
+      }).join('') + '</ul>' + drinks(p) +
+      '<div class="hp-actions">' + (!p.paid ? button('pay', (room.multiplayer ? '准备并付款' : '付款并点菜') + ' £' + H.fee(p), { primary:true }) : '') +
+      (host() && allPaid && (!room.multiplayer || list.length >= 2) ? button('start', '开始点菜', { primary:true }) : '') +
+      button('leave', '离开桌子') + button('princes', '去王子街兑换') + '</div></section>' +
+      (room.multiplayer && host() ? '<section><h3>邀请在线玩家</h3><div class="hp-invite-list">' +
+        (online.length ? online.map(function (u) {
+          var sent = room.invites.indexOf(u.user) >= 0, seated = list.some(function (d) { return d.user === u.user; });
+          return '<div class="hp-invite-row"><span>' + esc(u.name || u.user) + '</span>' +
+            button('invite', seated ? '已入席' : sent ? '已邀请' : '邀请', { value:u.user, disabled:sent || seated || room.players.length >= H.MAX_DINERS }) + '</div>';
+        }).join('') : '<p>当前没有可邀请的在线玩家。</p>') + '</div>' + button('find', '刷新在线列表') + '</section>' : '') + '</div>';
+  }
+  function typeMenu() {
+    return '<h3>选锅型</h3><div class="hp-choices">' + H.TYPES.map(function (p) {
+      var locked = p[0] === 'triple' && (!room.multiplayer || room.players.length <= 4);
+      return button('type', '<span class="hp-type-icon">🍲</span><strong>' + p[1] + '</strong><small>' +
+        p[2] + ' 个锅底' + (locked ? ' · 需至少五人联机' : '') + '</small>', { value:p[0], disabled:locked });
+    }).join('') + '</div>';
+  }
+  function brothMenu() {
+    var cap = H.TYPE[room.pot][2], chosen = room.broths;
+    return '<h3>选锅底 <small>' + chosen.length + ' / ' + cap + '</small></h3><div class="hp-choices">' +
+      H.BROTHS.map(function (b) {
+        var on = chosen.indexOf(b[0]) >= 0;
+        return button('broth', '<span class="hp-swatch" style="--soup:' + b[3] + '"></span><strong>' + b[1] +
+          '</strong><small>预热约 ' + b[2] + ' 秒</small>', { value:b[0], pressed:on, disabled:!on && chosen.length >= cap });
+      }).join('') + '</div>';
+  }
+  function foodName(k) { return H.FOOD[k][1]; }
+  function icon(k, age) {
+    var f = H.FOOD[k];
+    if (k === 'squid' && room.squid && typeof formImg === 'function' && SPMAP.squid) {
+      return '<img class="hp-food-img" src="' + esc(formImg(SPMAP.squid, 0)) + '" alt="水臂乌贼">';
+    }
+    return '<span class="hp-glyph" aria-hidden="true">' + (f[4] && age >= f[2] * 1000 ? f[4] : f[3]) + '</span>';
+  }
+  function tasteHint(k) {
+    var f = H.FOOD[k];
+    return f[2] ? '约 ' + f[2] + ' 秒' : '可直接吃';
+  }
+  function orderMenu(draft) {
+    var group = H.MENU[category];
+    return '<nav class="hp-tabs" aria-label="食材分类">' + H.MENU.map(function (g, i) {
+      var n = g[1].reduce(function (sum, f) { return sum + (draft[f[0]] || 0); }, 0);
+      return button('category', g[0] + (n ? ' ' + n : ''), { value:i, pressed:i === category });
+    }).join('') + '</nav><div class="hp-menu-grid">' + group[1].map(function (f) {
+      var k = f[0], n = draft[k] || 0, missing = k === 'clam' && room.noClams;
+      return '<div class="hp-ingredient">' + icon(k) + '<div><strong>' + f[1] + '</strong><small>' + (missing ? '今日没货' : tasteHint(k)) +
+        '</small></div><div class="hp-stepper">' + button('minus', '−', { value:k, disabled:!n, desc:'减少一份' + f[1] }) +
+        '<b>' + n + '</b>' + button('plus', '＋', { value:k, disabled:missing || n >= 3, desc:'增加一份' + f[1] }) + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function stockCard(k) {
+    var cold = H.FOOD[k][2] === 0;
+    return '<button type="button" class="hp-food" data-hp="' + (cold ? 'cold' : 'drop') + '" data-value="' + k +
+      '" data-hp-drag="' + (cold ? 'cold' : 'raw') + '">' + icon(k) + '<span>' + foodName(k) + ' <b>×' + room.stock[k] +
+      '</b></span><small>' + tasteHint(k) + '</small></button>';
+  }
+  function cookingFood(f) {
+    return '<button type="button" class="hp-food hp-in-soup" data-hp="scoop" data-hp-drag="cooked" data-value="' + f.id +
+      '" data-food="' + f.food + '" data-since="' + f.since + '">' + icon(f.food, now() - f.since) +
+      '<span>' + foodName(f.food) + '</span><small data-hp-age></small></button>';
+  }
+  function cookingTable() {
+    var stocks = Object.keys(room.stock);
+    var mine = room.served.filter(function (f) { return f.user === C.user(); }), p = me(), drink = p && H.BEVERAGE[p.drink];
+    return '<div class="hp-cooking"><section class="hp-stock" data-hp-scroll="stock"><h3>备菜</h3><div class="hp-stock-grid">' +
+      (stocks.length ? stocks.map(stockCard).join('') : '<p>备菜用完了。可以叫服务员加菜。</p>') + '</div></section>' +
+      '<div class="hp-table"><div class="hp-pot hp-pot-' + room.broths.length + '" aria-label="' + H.TYPE[room.pot][1] + '">' +
+      room.broths.map(function (k, i) {
+        var b = H.BROTH[k], r = room.ready[i];
+        return '<section class="hp-soup' + (zone === i ? ' hp-selected' : '') + '" data-hp-zone="' + i + '" style="--soup:' + b[3] + '">' +
+          button('zone', '<b>' + b[1] + '</b><small data-hp-ready="' + r + '"></small>', { value:i, pressed:zone === i }) +
+          '<div class="hp-soup-food" data-hp-scroll="pot-' + i + '">' + room.boiling.filter(function (f) { return f.zone === i; }).map(cookingFood).join('') + '</div></section>';
+      }).join('') + '</div><p class="hp-help">拖菜下锅，熟了拖进自己的盘子。也可以点锅底，再点菜下锅或捞起。</p></div>' +
+      '<section class="hp-plate" data-hp-plate data-hp-scroll="plate"><h3>我的盘子 <small>' + mine.length + ' 份</small></h3>' +
+      (drink ? '<p class="hp-served-drink">' + drink[2] + ' ' + drink[1] + (p.ice ? ' · 加冰' : '') + '</p>' : '') +
+      (mine.length ? '<ul>' + mine.slice().reverse().map(function (f) {
+        return '<li>' + icon(f.food, f.age) + '<span>' + foodName(f.food) + '<small>' + f.label + '</small></span><b>+' + f.points + '</b></li>';
+      }).join('') + '</ul>' : '<p>把煮好的食材捞到这里。</p>') + '</section></div>';
+  }
+  function summary() {
+    var r = room.result;
+    if (!r) return '<div class="hp-result"><h3>火锅桌已关闭</h3><p>' + (room.mine ? '正在退还入席费用…' : '已付费用会原路退回。') + '</p></div>';
+    return '<div class="hp-result"><h3>本桌美味总分</h3><strong class="hp-score">' + r.points.toLocaleString('zh-CN') + '</strong>' +
+      '<p>共出锅 ' + r.count + ' 份 · ' + r.golden + ' 份恰到好处 · 平均 ' + r.mean + ' 分</p>' +
+      '<div class="hp-award">' + HSUI.itemIcon('hotpotApproval') + '每位获得 香巴辣老板的认可 ×' + r.reward +
+      (room.mine ? ' · 待到账' : '') + '</div><ul class="hp-diners">' + room.players.map(function (p) {
+        var dishes = room.served.filter(function (f) { return f.user === p.user; });
+        return '<li><b>' + esc(p.name) + '</b><span>出锅 ' + dishes.length + ' 份 · ' +
+          dishes.reduce(function (n, f) { return n + f.points; }, 0) + ' 分</span></li>';
+      }).join('') + '</ul></div>';
+  }
+  function draw() {
+    if (!dialog) return;
+    var body = dialog.querySelector('.hp-body'), focused = document.activeElement, focusKey;
+    if (dialog.contains(focused) && focused.dataset.hp) focusKey = [focused.dataset.hp, focused.dataset.value];
+    var positions = {};
+    dialog.querySelectorAll('[data-hp-scroll]').forEach(function (el) { positions[el.dataset.hpScroll] = el.scrollTop; });
+    var phase = room && room.phase, flow = panel === 'game' && (phase === 'type' || phase === 'broth' || phase === 'order');
+    var step = flow ? ['type','broth','order'].indexOf(phase) + 1 : 0;
+    var head = dialog.querySelector('.hp-head'), foot = dialog.querySelector('.hp-footer'), controls = '', html;
+    var title = panel === 'exchange' ? '兑换英镑' : phase === 'done' ? '用餐结算' : '煮火锅';
+    head.innerHTML = '<div><h2 id="hp-title">' + title + '</h2>' + (flow ? '<small>点菜 · ' + step + ' / 3</small>' : '') + '</div>' +
+      '<div class="hp-head-actions">' + (cooking() ? '<span class="hp-clock" data-hp-clock></span>' + button('waiter', '叫服务员') : wallet()) +
+      button('close', cooking() ? '暂离' : '关闭') + '</div>';
+    dialog.querySelector('.hp-dialog').classList.toggle('hp-wide', cooking() || flow);
+    if (panel === 'exchange') html = exchange();
+    else if (!room) html = welcome();
+    else if (room.left || phase === 'done' || phase === 'cancelled') {
+      html = summary();
+      controls = room.mine ? button('settle', '结算并领取') : button('new', '返回开桌', { primary:true });
+    } else if (phase === 'lobby') html = lobby();
+    else if (phase === 'type') html = typeMenu();
+    else if (phase === 'broth') {
+      html = brothMenu();
+      controls = button('back', '上一步') + button('brothDone', '去点菜', { primary:true, disabled:room.broths.length !== H.TYPE[room.pot][2] });
+    } else if (phase === 'order') {
+      html = orderMenu(room.draft);
+      controls = button('back', '上一步') + button('serveOrder', '下单上锅', { primary:true, disabled:!Object.keys(room.draft).length });
+    } else if (selectedMenu && room.waiter && !room.waiter.deliver && now() >= room.waiter.arrives) {
+      html = '<h3>加菜</h3>' + orderMenu(room.waiter.draft);
+      controls = button('closeOrder', '返回锅桌') + button('addOrder', '提交加菜', { primary:true, disabled:!Object.keys(room.waiter.draft).length });
+    } else html = cookingTable();
+    if (flow && host()) controls = button('cancel', '取消本桌') + controls;
+    body.innerHTML = html; body.dataset.hpScroll = 'body'; foot.innerHTML = controls; foot.hidden = !controls;
+    dialog.querySelectorAll('[data-hp-scroll]').forEach(function (el) { el.scrollTop = positions[el.dataset.hpScroll] || 0; });
+    if (focusKey) {
+      var again = Array.from(dialog.querySelectorAll('[data-hp]:not(:disabled)')).find(function (el) { return el.dataset.hp === focusKey[0] && el.dataset.value === focusKey[1]; });
+      if (again) again.focus({ preventScroll:true });
+    }
+    tick();
+  }
+  function tick() {
+    if (!cooking()) return;
+    var t = now(), clockEl = dialog.querySelector('[data-hp-clock]'), waiter = dialog.querySelector('[data-hp="waiter"]'), w = room.waiter;
+    if (clockEl) clockEl.textContent = clock(room.deadline - t);
+    if (waiter) {
+      waiter.textContent = !w ? '叫服务员' : w.deliver ? '加菜 ' + second(w.deliver - t) + 's' : t < w.arrives ? '服务员 ' + second(w.arrives - t) + 's' : '加菜';
+      waiter.disabled = !!(w && (w.deliver || t < w.arrives)) || t >= room.deadline;
+    }
+    dialog.querySelectorAll('[data-hp-ready]').forEach(function (el) {
+      var left = +el.dataset.hpReady - t;
+      el.textContent = left > 0 ? '预热 ' + second(left) + 's' : '已烧开';
+      el.closest('.hp-soup').classList.toggle('hp-is-ready', left <= 0);
+    });
+    dialog.querySelectorAll('[data-since]').forEach(function (el) {
+      var age = Math.max(0, t - +el.dataset.since), f = H.FOOD[el.dataset.food], q = H.outcome(f, age);
+      el.querySelector('[data-hp-age]').textContent = (age / 1000).toFixed(1) + 's' + (q.points === 100 ? ' · 正好' : '');
+      el.classList.toggle('hp-golden', q.points === 100);
+      el.classList.toggle('hp-over', q.label === '煮过头了');
+      var glyph = el.querySelector('.hp-glyph');
+      if (glyph && f[4]) glyph.textContent = age >= f[2] * 1000 ? f[4] : f[3];
+    });
+  }
+  function receive(r) {
+    if (!r || !r.ok) return;
+    if (r.now < snapshotAt || room && r.room && room.id === r.room.id && r.room.version < room.version) return;
+    snapshotAt = r.now; clockOffset = r.now - Date.now();
+    var before = room, next = r.room;
+    invitations = r.invitations || [];
+    if (!next && before && (before.phase === 'done' || before.phase === 'cancelled' || before.left) && !before.mine) next = before;
+    room = next;
+    if (!before || !room || before.phase !== room.phase) { category = 0; if (!room || room.phase !== 'cooking') selectedMenu = false; }
+    if (!before || !room || before.id !== room.id || before.version !== room.version || before.mine !== room.mine ||
+      before.players.some(function (p, i) { return room.players[i] && p.paid !== room.players[i].paid; }) ||
+      before.invites.length !== room.invites.length) draw();
+    if (dialog && panel === 'game' && room && room.phase === 'lobby' && room.multiplayer && host() &&
+        (!before || before.id !== room.id || before.host !== room.host)) onlineList();
+    if (dialog && panel === 'game' && room && room.mine && (room.phase === 'done' || room.phase === 'cancelled' || room.left) && !busy) settle();
+  }
+  function refresh(force) {
+    if (!dialog || panel !== 'game' || !C.user() || busy || reading || !force && Date.now() - lastRead < 1500) return;
+    if (!force && room && !room.mine && (room.phase === 'done' || room.phase === 'cancelled' || room.left)) return;
+    reading = true; lastRead = Date.now();
+    C.api('GET', '/api/hotpot').then(function (r) {
+      reading = false;
+      if (!r.ok) { alert(r.error || '暂时连不上这桌火锅'); return; }
+      receive(r);
+    }, function () { reading = false; alert('连接中断，正在重连…'); });
+  }
+  function run(action, fields, done) {
+    if (!C.user() || busy) return;
+    busy = true;
+    var args = Object.assign({ action:action, room:room && room.id, phase:room && room.phase, command:Date.now().toString(36) + '-' + (++seq).toString(36) + '-' + Math.random().toString(36).slice(2, 8) }, fields || {});
+    C.api('POST', '/api/hotpot', args).then(function (r) {
+      busy = false;
+      if (!r.ok) { alert(r.error || '没能完成操作'); refresh(true); return; }
+      alert(''); receive(r);
+      if (done) done(r);
+    }, function () { busy = false; alert('连接中断，正在核对桌况…'); refresh(true); });
+  }
+  function tx(args, done) {
+    if (busy) return;
+    busy = true;
+    A.hotpotTx(args, function (r) {
+      busy = false; alert(''); done(r);
+    }, function (msg) { busy = false; alert(msg || '没能完成结算，请重试。'); });
+  }
+  function settle() {
+    if (!room || !room.mine) return;
+    var id = room.id;
+    tx({ a:'settle', id:id }, function (r) {
+      if (room && room.id === id) room.mine = false;
+      draw();
+      if (r.reward) alert('香巴辣老板的认可已到账。');
+      if (r.refund) alert('已退回 £' + r.refund + '。');
+    });
+  }
+  function onlineList() {
+    if (!C.user()) return;
+    C.api('GET','/api/players').then(function (r) {
+      online = (r.players || []).filter(function (p) { return p.online && !p.me && !p.busy; }); draw();
+    }, function () { alert('没能获取在线玩家，请重试。'); });
+  }
+  function join(id, trigger) {
+    if (!A.ready() || A.inBattle()) { A.toast('结束战斗后再接受火锅邀请。'); return; }
+    hideNotice(); A.goHotpot(false); show('game', trigger);
+    run('accept', { id:id });
+  }
+  function hideNotice() { if (notice) { notice.remove(); notice = null; } }
+  function invited(m) {
+    hideNotice();
+    notice = document.createElement('aside'); notice.className = 'hp-invite-toast';
+    notice.setAttribute('role','status');
+    notice.innerHTML = '<span>' + esc(m.name) + ' 邀请你来吃火锅</span>' +
+      button('accept', '加入', { value:m.id, primary:true }) + button('decline', '婉拒', { value:m.id });
+    document.body.appendChild(notice);
+    var own = notice;
+    setTimeout(function () { if (notice === own) hideNotice(); }, 60000);
+  }
+  function changed(id) { if (room && room.id === id) refresh(true); }
+  function changedSelection(e) {
+    if (!e.target.matches('[data-hp-drink],[data-hp-ice]')) return;
+    var d = dialog.querySelector('[data-hp-drink]'), ice = dialog.querySelector('[data-hp-ice]');
+    if (busy) { draw(); return; }
+    run('drink', { drink:d.value, ice:ice.checked && !!d.value });
+  }
+  function exchangeInput(e) {
+    if (e.target.id !== 'hp-qty') return;
+    var n = e.target.valueAsNumber, valid = Number.isInteger(n) && n >= 1 && n <= Math.min(999, Math.floor((A.acc().energy || 0) / H.RATE));
+    dialog.querySelector('[data-hp="exchange"]').disabled = !valid;
+    dialog.querySelector('#hp-energy').textContent = valid ? '需 ' + n * H.RATE + ' 能量' : '请输入可兑换的整数';
+  }
+  function clicked(e) {
+    var b = e.target.closest('[data-hp]');
+    if (!b || b.disabled) return;
+    var k = b.dataset.hp, v = b.dataset.value;
+    if (Date.now() < ignoreClick && b.hasAttribute('data-hp-drag')) return;
+    if (k === 'close') { close(); return; }
+    if (k === 'accept') { join(v, b); return; }
+    if (k === 'princes' || k === 'restaurant') { close(); A.goHotpot(k === 'princes'); show(k === 'princes' ? 'exchange' : 'game'); return; }
+    if (busy) return;
+    if (k === 'exchange') { tx({ a:'exchange', n:dialog.querySelector('#hp-qty').valueAsNumber }, function (r) { draw(); alert('已兑换 £' + r.n + '。'); }); return; }
+    if (k === 'new') { room = null; draw(); refresh(true); return; }
+    if (k === 'single' || k === 'multi') {
+      run('create', { multi:k === 'multi' }); return;
+    }
+    if (k === 'find') { onlineList(); return; }
+    if (k === 'invite') { run(k, { user:v }, function () { alert('邀请已发出。'); }); return; }
+    if (k === 'pay') {
+      var id = room.id;
+      tx({ a:'pay', id:id }, function () {
+        if (room.multiplayer) run('sync'); else run('start');
+      }); return;
+    }
+    if (k === 'settle') { settle(); return; }
+    if (k === 'category') { category = +v; draw(); return; }
+    if (k === 'zone') { zone = +v; draw(); return; }
+    if (k === 'waiter' && room.waiter) { selectedMenu = true; category = 0; draw(); return; }
+    if (k === 'closeOrder') { selectedMenu = false; draw(); return; }
+    if (k === 'addOrder') { run(k, {}, function () { selectedMenu = false; draw(); }); return; }
+    if (k === 'drop') { run(k, { food:v, zone:zone }); return; }
+    if (k === 'scoop') { run(k, { id:+v }); return; }
+    if (k === 'cold') { run(k, { food:v }); return; }
+    if (k === 'type' || k === 'broth') { run(k, k === 'type' ? { pot:v } : { broth:v }); return; }
+    if (k === 'plus' || k === 'minus') { run('portion', { food:v, delta:k === 'plus' ? 1 : -1 }); return; }
+    if (k === 'leave') {
+      run(k, {}, function () { if (room && !room.mine) { room = null; draw(); } }); return;
+    }
+    if (k === 'cancel' && !window.confirm('取消本桌并退回已付的英镑？')) return;
+    run(k);
+  }
+  function startDrag(e) {
+    var el = e.target.closest('[data-hp-drag]');
+    if (!el || e.button !== 0 || busy || !cooking()) return;
+    cleanDrag();
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, kind:el.dataset.hpDrag, value:el.dataset.value, el:el };
+    document.addEventListener('pointermove', moveDrag, { passive:false });
+    document.addEventListener('pointerup', endDrag);
+    document.addEventListener('pointercancel', cleanDrag);
+  }
+  function moveDrag(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    e.preventDefault();
+    if (!drag.ghost) {
+      var ghost = drag.el.cloneNode(true); ghost.classList.add('hp-drag-ghost'); ghost.removeAttribute('tabindex');
+      ghost.setAttribute('aria-hidden','true'); document.body.appendChild(ghost); drag.ghost = ghost;
+      dialog.classList.add(drag.kind === 'raw' ? 'hp-dragging-raw' : 'hp-dragging-plate');
+    }
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+  }
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag, target = document.elementFromPoint(e.clientX,e.clientY);
+    cleanDrag();
+    if (!d.ghost) return;
+    ignoreClick = Date.now() + 350;
+    if (!target || !dialog || !dialog.contains(target)) return;
+    var soup = target.closest('[data-hp-zone]'), plate = target.closest('[data-hp-plate]');
+    if (d.kind === 'raw' && soup) run('drop', { food:d.value, zone:+soup.dataset.hpZone });
+    if (d.kind === 'cooked' && plate) run('scoop', { id:+d.value });
+    if (d.kind === 'cold' && plate) run('cold', { food:d.value });
+  }
+  function cleanDrag() {
+    if (drag && drag.ghost) drag.ghost.remove();
+    drag = null;
+    if (dialog) dialog.classList.remove('hp-dragging-raw','hp-dragging-plate');
+    document.removeEventListener('pointermove', moveDrag);
+    document.removeEventListener('pointerup', endDrag);
+    document.removeEventListener('pointercancel', cleanDrag);
+  }
+  document.addEventListener('click', function (e) {
+    var game = e.target.closest('[data-hotpot-open]'), change = e.target.closest('[data-hotpot-exchange]');
+    if (game || change) { show(game ? 'game' : 'exchange', game || change); return; }
+    var n = e.target.closest('.hp-invite-toast [data-hp]');
+    if (n && n.dataset.hp === 'accept') join(n.dataset.value, n);
+    else if (n && n.dataset.hp === 'decline') {
+      hideNotice();
+      C.api('POST','/api/hotpot',{ action:'decline', id:n.dataset.value }).catch(function () {});
+    }
+  });
+  setInterval(function () { if (dialog) { tick(); refresh(false); } }, 180);
+  return { invited:invited, changed:changed, cooking:cooking };
+})();

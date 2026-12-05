@@ -218,7 +218,18 @@ function handle(req, res) {
         if (e) return reply(res, 500, { error: '服务器出错了' });
         if (loadUser(name)) return reply(res, 409, { error: '这个账号名已经被注册了' });
         var u = { name: name, salt: salt, hash: h, created: Date.now(), save: null };
-        if (body.data && !cheatCheck(null, body.data, 0)) u.save = { data: body.data, rev: 1, savedAt: Date.now() };
+        if (body.data && !cheatCheck(null, body.data, 0)) {
+          // 新账号不会继承另一桌的消费凭证或由服务器发放的火锅道具。
+          try {
+            var imported = JSON.parse(body.data['hs-account-v1']);
+            if (imported && (imported.hotpotTicket || imported.items && ('hotpotPound' in imported.items || 'hotpotApproval' in imported.items))) {
+              delete imported.hotpotTicket;
+              if (imported.items) { delete imported.items.hotpotPound; delete imported.items.hotpotApproval; }
+              body.data['hs-account-v1'] = JSON.stringify(imported);
+            }
+          } catch (ignore) {}
+          u.save = { data: body.data, rev: 1, savedAt: Date.now() };
+        }
         saveUser(u);
         addFail(ip);   // 注册也计入次数，防止有人批量注册
         reply(res, 200, { token: newSession(name), user: name, save: saveOut(u) });

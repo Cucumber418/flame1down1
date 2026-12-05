@@ -83,7 +83,7 @@ function clean(c) {
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
   'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 野外每日产出（js/engine/world.js，2026-10-25）
-  'daily', 'quests', 'stats.wildWins', 'teacherVisit',   // 每日任务、世界任务、校门口的每日能量和圣诞礼物
+  'daily', 'quests', 'stats.wildWins', 'teacherVisit', 'hotpotTicket',   // 日常、世界任务和缔结消费的火锅桌
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
   'spa.run', 'spa.got', 'spa.ms', 'spa.extra', 'spa.bgmOwn', 'spa.juice', 'home.cap', 'mm.g', 'pveXp', 'emblems', 'fmNpc', 'riceBowl', 'stealD', 'farmStealD'];   // 其他由交易、对战结算改的记录
@@ -315,7 +315,10 @@ function onUpload(u, list, oldData, newData, info) {
   // 上限 lim = 上一份 + 认可的申报；超过上限时，改成 min(上传值 − 不认可的申报, 上限)：既去掉没申报的部分，也扣回被拒的申报
   function chk(f, av, bv, okv, badv) { var lim = av + okv; if (bv > lim) { var to = Math.max(0, Math.min(bv - badv, lim)); over.push({ f: f, by: bv - to, to: to }); } }
   FIELDS.forEach(function (f) { chk(f, a[f], b[f], ok[f], bad[f]); });
-  Object.keys(b.items).forEach(function (k) { chk('items.' + k, a.items[k] || 0, b.items[k], ok.items[k] || 0, bad.items[k] || 0); });
+  Object.keys(b.items).forEach(function (k) {
+    var paidOnly = k === 'hotpotPound' || k === 'hotpotApproval';
+    chk('items.' + k, a.items[k] || 0, b.items[k], paidOnly ? 0 : ok.items[k] || 0, bad.items[k] || 0);
+  });
   stat.uploads++; if (!info.claims) stat.oldClient++;
   var enforce = MODE === 'enforce' && (info.claims || now >= GRACE_UNTIL);
   // 先驱之塔的进度（层数、存档点、通关次数、死神代币次数、今天的塔内奖励）只由服务器推进（server/pve.js）：上传的存档改不了

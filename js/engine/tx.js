@@ -106,6 +106,7 @@ var TX = (function () {
 
   /* ---------- 各种交易 ---------- */
   var OPS = {
+    hotpot: function (acc, a, env) { return HOTPOT.transaction(acc, a, env); },
     // 物资仓储商城：{ k, n }
     shop: function (acc, a) {
       var k = a.k, n = cnt(a.n, D.SHOP_MAX), p = price(k);

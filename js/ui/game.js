@@ -974,6 +974,8 @@
   MATS.e_cooper = { name: '雪精怪的精元', d: '在圣诞堆雪人活动面板用1个雪晶石兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1雪精怪。', hatch: { sid: 'cooper', lv: 1, min: 480 } };
   MATS.e_glen = { name: '格伦的精元', d: '在格伦高地用10个圣诞铃铛与1000个高地的认可兑换。放进神农架 · 精灵保育仓，孵化8小时后诞生LV1格伦。', hatch: { sid: 'glen', lv: 1, min: 480 } };
   MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元、片麻岩和专属天赋重置合剂。' };
+  MATS.hotpotPound = { name:'英镑', d:'在王子街用20能量兑换1英镑，用于香巴辣火锅入席和点饮料。' };
+  MATS.hotpotApproval = { name:'香巴辣老板的认可', d:'在香巴辣火锅结算时，按烹饪评分获得。' };
   MATS.e_pluto = { name: '帕努托尔的精元', d: '在先驱之塔的代币商店兑换的精元。放进神农架 · 精灵保育仓，孵化 12 小时后会诞生一只帕努。', hatch: { sid: 'pluto', lv: 1, min: 720 } };
   MATS.m_psac = { name: '蘑菇毒囊', d: '玛西一族身上的毒囊，鼓鼓的，别捏破。1 个加 5 个药草，可以在黄石 · 冶炼坊合成「解毒药剂」。' };   // 2026-10-27
   MATS.m_hfhorn = { name: '赫菲角片', d: '赫菲一系身上掉下来的角片，还带着一点余温。60 片可以在黄石 · 冶炼坊合成「奇声号角」。' };
@@ -998,7 +1000,7 @@
   INS_ITEMS.sumTok = { name: '召唤代币', d: '每次圣晶石召唤送 10 个，抽到当期 UP 再送 200 个。可以在召唤代币商店兑换圣晶石、UP 精灵的专属道具和限定刻印。' };
   MATS.xmasBell = { name: '圣诞铃铛', d: 'Vanber的圣诞任务奖励，较为稀少，可在Threego的苏格兰杂货铺兑换道具' };
   MATS.xmasCandy = { name: '拐杖糖', d: '完成Vanber的圣诞任务、讨伐鲁普雷希特骑士、格伦高地试炼或圣诞堆雪人获得，可在Threego的苏格兰杂货铺兑换道具' };
-  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'snowCrystal', 'e_cooper', 'highlandPt', 'e_glen', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
+  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'snowCrystal', 'e_cooper', 'highlandPt', 'e_glen', 'hotpotPound', 'hotpotApproval', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
   // 太空种植园只种药草。min 是成熟分钟，yield 是收获数量。收获时退回种子。
   var SEEDS = GROW.SEEDS;   // 在 js/engine/grow.js
 
@@ -2755,7 +2757,9 @@
     var src = BG[scene[0]], pending = (place.stories || []).find(function (id) { return unlocked(id) && !prog(id).done; });
     var teacher = scene[0] === 'gate' ? '<button type="button" class="npc-stand earth-teacher" data-earth-teacher aria-haspopup="dialog" aria-label="和张卫国对话"><img src="' + CHARS.zwg + '" alt=""><span>张卫国</span></button>' : '';
     var mini = '<nav class="planet-map-tools earth-map-tools" aria-label="场景导航"><button type="button" data-earth-mini-open><span aria-hidden="true">🗺</span><b>小地图</b></button></nav>';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher +
+    var hotpot = scene[0] === 'edinburgh_hotpot' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-open>🍲 煮火锅</button>' :
+      scene[0] === 'edinburgh_princes_street' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-exchange>£ 兑换英镑</button>' : '';
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
@@ -9547,6 +9551,7 @@
     activity: function () {
       if (document.hidden) return { kind:'away' };
       if ($('helena-snow')) return { kind:'snow' };
+      if ($('hotpot-dlg') && window.HSHOTPot && HSHOTPot.cooking()) return { kind:'hotpot' };
       if ($('xmas-snow-activity')) return { kind:'snowPanel' };
       if ($('xmas-highland')) return { kind:'highland' };
       if ($('xmas-knight')) return { kind:'knight' };
@@ -9561,6 +9566,11 @@
       return { kind:'page',id:page };
     },
     closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
+    goHotpot: function (exchange) {
+      var id = exchange ? 'edinburgh_princes_street' : 'edinburgh_hotpot';
+      openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; })); go('explore');
+    },
+    hotpotTx: function (args, done, fail) { txRun('hotpot', args, function (r) { renderRes(); done(r); }, fail); },
     farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },
