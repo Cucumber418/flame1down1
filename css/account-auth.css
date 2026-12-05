@@ -29,7 +29,7 @@ body.cloud-auth .topbar { display:none; }
 #cloud-auth .cl-form .ob-foot .btn { flex:0 0 auto; white-space:nowrap; }
 #cloud-auth .cl-form label { flex:0 0 auto; }
 #cloud-auth .cl-chk-tip { margin:0; line-height:1.7; font-size:11px; }
-#cloud-auth .cl-remember-note { flex:0 0 auto; margin:0; padding:9px 11px; border:1px solid var(--red); border-radius:8px; background:var(--paper-2); color:var(--red); font-size:12px; line-height:1.7; }
+.cl-remember-note { flex:0 0 auto; margin:0; padding:9px 11px; border:1px solid var(--red); border-radius:8px; background:var(--paper-2); color:var(--red); font-size:12px; line-height:1.7; }
 #cloud-auth .cl-full { margin:0; font-size:11px; }
 @media (max-width:640px) and (orientation:portrait) {
  body.cloud-auth .sheet { padding:12px; }
@@ -58,3 +58,8 @@ body.cloud-auth .topbar { display:none; }
  #cloud-auth .cl-form .ob-foot .hint, #cloud-auth .cl-chk-tip { font-size:10px; }
  #cloud-auth .cl-acct-b { padding:7px 5px; } #cloud-auth .cl-acct-b .pav { width:32px; height:32px; font-size:18px; }
 }
+
+/* 登录选项固定在提交区，短屏与本机账号列表不会把它们挤到滚动区之外。 */
+#cloud-auth .cl-form .ob-foot.cl-login-footer { flex-direction:column; align-items:stretch; gap:8px; }
+.cl-login-options { display:flex; flex-direction:column; gap:8px; flex:0 0 auto; min-width:0; }
+.cl-submit-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }

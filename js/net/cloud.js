@@ -289,13 +289,25 @@
     try { navigator.credentials.store(new PasswordCredential({ id: user, password: pass, name: user })).catch(function () {}); } catch (e) {}
   }
 
+  function loginOptionsHTML(prefix, opts) {
+    return '<div class="cl-login-options"><div class="cl-chks"><label class="cl-chk"><input type="checkbox" id="' + prefix + '-rem" aria-describedby="' + prefix + '-remember-note"' + (opts.remember ? ' checked' : '') + '> 记住密码</label><label class="cl-chk"><input type="checkbox" id="' + prefix + '-auto"' + (opts.auto ? ' checked' : '') + '> 自动登录</label></div>' +
+      '<p id="' + prefix + '-remember-note" class="cl-remember-note" role="status" aria-live="polite" hidden>小朋友，请不要在陌生或公用的电脑上勾选此项哦～</p></div>';
+  }
+  function wireLoginOptions(prefix, opts) {
+    var rem = $(prefix + '-rem'), auto = $(prefix + '-auto');
+    function sync() { opts.remember = rem.checked; opts.auto = auto.checked; $(prefix + '-remember-note').hidden = !rem.checked; }
+    rem.addEventListener('change', function () { if (!rem.checked) auto.checked = false; sync(); });
+    auto.addEventListener('change', function () { if (auto.checked) rem.checked = true; sync(); });
+    sync();
+  }
+
   /* ---------- 登录 / 注册界面 ---------- */
   function showLogin(note, onDone) {
     document.body.classList.add('cloud-auth');
     var host = $('cloud-auth');
     if (!host) { host = document.createElement('div'); host.id = 'cloud-auth'; var top = document.querySelector('.topbar'); top.parentNode.insertBefore(host, top.nextSibling); }
     acctMigrate();
-    var mode = 'login', list0 = acctsGet(), loginOpts = { remember: true, auto: false };
+    var mode = 'login', list0 = acctsGet(), loginOpts = { remember: true, auto: st.remember };
     var sel = list0.length ? list0[0].user : '';   // 选中的记住的账号（'' = 其他账号，自己输入）
     var pwMode = false;                              // 选中了记住密码的账号，但想改用密码登录
     function draw() {
@@ -321,12 +333,10 @@
         (quick ? '<div class="cl-saved"><span>🔑 已记住这个账号的密码，直接点「登录」就行。</span><button type="button" class="cl-link" id="cl-usepw">改用密码登录</button></div>'
           : '<label>密码<input id="cl-pass" name="password" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" placeholder="' + (reg ? '至少 6 位' : '') + '"></label>') +
         (reg ? '<label>再输一次密码<input id="cl-pass2" type="password" autocomplete="new-password"></label>' : '') +
-        '<div class="cl-chks"><label class="cl-chk"><input type="checkbox" id="cl-rem" aria-describedby="cl-remember-note cl-login-options-tip"' + (loginOpts.remember ? ' checked' : '') + '> 记住密码</label><label class="cl-chk"><input type="checkbox" id="cl-auto" aria-describedby="cl-login-options-tip"' + (loginOpts.auto ? ' checked' : '') + '> 自动登录</label></div>' +
-        '<p id="cl-remember-note" class="cl-remember-note" role="status" aria-live="polite" hidden>小朋友，请不要在陌生或公用的电脑上勾选此项哦～</p>' +
         '<p id="cl-login-options-tip" class="hint cl-chk-tip">记住密码：账号会出现在列表中，下次点一下就能登录（这台设备最多记住 ' + MAX_ACCTS + ' 个）。自动登录：下次打开直接进游戏。在别人的电脑上请都不要勾。</p>' +
         (full ? '<p class="hint cl-full">已经记住了 ' + MAX_ACCTS + ' 个账号，再记住新账号会替换掉最久没用的「' + esc(full.name || full.user) + '」。</p>' : '') +
         '<p class="cl-err" id="cl-err" role="alert"></p><p class="hint cl-warn">这个网站目前用的是 http 连接，请不要用和微信、银行等其他地方相同的密码。忘记密码可以找管理员重设。</p>' +
-        '</div><div class="ob-foot"><p class="hint">' + (reg ? '账号名用来登录，和游戏里的做题家名字是分开的。' : '换设备时用同一个账号登录，进度就会跟过来。') + '</p><button class="btn primary" type="submit" id="cl-go">' + (reg ? '注册并开始' : '登录') + '</button></div>' +
+        '</div><div class="ob-foot cl-login-footer">' + loginOptionsHTML('cl', loginOpts) + '<div class="cl-submit-row"><p class="hint">' + (reg ? '账号名用来登录，和游戏里的做题家名字是分开的。' : '换设备时用同一个账号登录，进度就会跟过来。') + '</p><button class="btn primary" type="submit" id="cl-go">' + (reg ? '注册并开始' : '登录') + '</button></div></div>' +
         '</form></div></section>';
       host.querySelectorAll('.cl-tabs .sub').forEach(function (b) { b.addEventListener('click', function () { mode = b.getAttribute('data-m'); note = ''; pwMode = false; draw(); }); });
       host.querySelectorAll('.cl-acct-b').forEach(function (b) { b.addEventListener('click', function () { var top = host.querySelector('.cl-accts').scrollTop; sel = b.getAttribute('data-u'); pwMode = false; note = ''; draw(); host.querySelector('.cl-accts').scrollTop = top; }); });
@@ -337,9 +347,7 @@
           revoke(x.tok); acctDel(u); if (sel === u) { var r = acctsGet(); sel = r.length ? r[0].user : ''; } pwMode = false; draw();
         });
       });
-      var rem = $('cl-rem'), auto = $('cl-auto');
-      function syncChk() { auto.disabled = !rem.checked; if (!rem.checked) auto.checked = false; $('cl-remember-note').hidden = !rem.checked; loginOpts.remember = rem.checked; loginOpts.auto = auto.checked; }
-      rem.addEventListener('change', syncChk); auto.addEventListener('change', syncChk); syncChk();
+      wireLoginOptions('cl', loginOpts);
       if (quick) $('cl-usepw').addEventListener('click', function () { pwMode = true; draw(); });
       $('cl-form').addEventListener('submit', submit);
       if (quick) $('cl-go').focus({ preventScroll:true }); else ($('cl-user').value ? $('cl-pass') : $('cl-user')).focus({ preventScroll:true });
@@ -391,18 +399,18 @@
   }
   // 登录失效（比如在别的设备改了密码）：重新登录后继续上传，不刷新页面
   function relogin() {
-    var keep = st.user;
+    var keep = st.user, saved = acctFind(keep), loginOpts = { remember: !!(st.remember || saved && saved.tok), auto: st.remember };
     dialog('<span class="step">登录已失效</span><h2>重新登录</h2><p>请输入账号「' + esc(keep) + '」的密码，登录后会继续保存刚才的进度。</p>' +
-      '<form id="rl-form" class="cl-form"><label>密码<input id="rl-pass" type="password" autocomplete="current-password"></label><p class="cl-err" id="rl-err"></p>' +
+      '<form id="rl-form" class="cl-form"><label>密码<input id="rl-pass" type="password" autocomplete="current-password"></label><p class="cl-err" id="rl-err"></p>' + loginOptionsHTML('rl', loginOpts) +
       '<div class="ob-foot"><button type="button" class="btn" id="rl-x">取消</button><button class="btn primary" type="submit">登录</button></div></form>',
       function (d, close) {
+        wireLoginOptions('rl', loginOpts);
         d.querySelector('#rl-x').addEventListener('click', close);
         d.querySelector('#rl-form').addEventListener('submit', function (e) {
           e.preventDefault();
           api('POST', '/api/login', { user: keep, pass: d.querySelector('#rl-pass').value }).then(function (r) {
             if (r._code !== 200) { d.querySelector('#rl-err').textContent = r.error || '登录失败'; return; }
-            var e0 = acctFind(keep); if (e0 && e0.tok) acctPatch(keep, { tok: r.token });   // 记住的旧凭证已经失效：换成新的
-            setToken(r.token, st.remember); close();
+            saveLogin(keep, r.token, loginOpts.remember, loginOpts.auto); close();
             if (r.save && r.save.rev !== st.rev) takeCloud(r.save, '这个账号在别的设备上保存过新的进度，已切换成服务器上的进度。'); else { setStatus('wait'); push(); }
           }).catch(function () { d.querySelector('#rl-err').textContent = '连不上服务器'; });
         });
