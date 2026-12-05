@@ -1,0 +1,56 @@
+/* 点击名字后的个人信息；称号列表独立为二级面板。 */
+#who-menu.who-menu { position:fixed; inset:0; z-index:180; display:flex; align-items:center; justify-content:center; width:auto; max-width:none; max-height:none; margin:0; padding:var(--dialog-top) max(12px,env(safe-area-inset-right,0px)) var(--dialog-bottom) max(12px,env(safe-area-inset-left,0px)); transform:none; border:0; border-radius:0; box-shadow:none; background:rgba(20,22,25,.45); overflow:hidden; }
+#who-menu .personal-box, #personal-titles .personal-titles-box { width:min(720px,100%); max-width:720px; max-height:var(--dialog-height); min-height:0; margin:0; padding:18px; display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+.personal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex:0 0 auto; }
+.personal-header h2 { margin:0; font-size:25px; line-height:1.2; }
+.personal-header h2 small { margin-left:6px; color:var(--pencil); font-size:13px; font-weight:400; }
+.personal-header .btn { flex:0 0 auto; }
+.personal-body { min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:2px 4px 3px 1px; display:flex; flex-direction:column; gap:12px; }
+.personal-identity { display:flex; align-items:center; gap:14px; }
+#who-menu .personal-identity .pav { width:68px; height:68px; font-size:32px; flex:0 0 auto; }
+.personal-identity > div { min-width:0; }
+.personal-identity h3 { margin:0 0 5px; font-size:23px; line-height:1.3; overflow-wrap:anywhere; }
+#personal-title { color:var(--red); font-size:13px; }
+.personal-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:10px 0; border-block:1px dashed var(--rule); }
+.personal-facts > div { display:grid; gap:4px; min-width:0; }
+.personal-facts small { color:var(--pencil); font-size:11px; }
+.personal-facts b { font-size:13px; overflow-wrap:anywhere; font-weight:500; }
+.personal-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:stretch; }
+#who-menu .personal-section { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; margin:0; padding:12px; border:1px solid var(--rule); border-radius:10px; background:var(--paper); }
+#who-menu .personal-section > b { font-size:14px; }
+#who-menu .personal-section p { font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+#who-menu .personal-section .btn { font-size:12px; padding:6px 10px; }
+#who-menu .gd-opts { width:100%; gap:8px; } #who-menu .gd-opt { min-width:0; } #who-menu .gd-opt img { height:70px; object-fit:contain; }
+#who-menu .personal-section .rn-form { width:100%; min-width:0; }
+#who-menu .personal-actions { display:flex; flex-wrap:wrap; gap:6px; }
+#personal-titles { z-index:190; }
+#personal-titles .personal-titles-box { height:min(660px,var(--dialog-height)); }
+#personal-titles .personal-titles-box > .hint { margin:0; flex:0 0 auto; font-size:12px; line-height:1.7; }
+.personal-title-list { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:9px; padding:2px 4px 4px 1px; }
+.personal-title-list .tt-opt { min-width:0; padding:10px; border:1px solid var(--rule); border-radius:9px; background:var(--paper); }
+.personal-title-list .tt-opt:has(input:checked) { border-color:var(--red); background:var(--paper-2); }
+.personal-title-list .tt-opt:focus-within { outline:2px solid var(--blue); outline-offset:1px; }
+.personal-title-list .tt-opt > span { min-width:0; gap:5px; }
+.personal-title-list .tt-opt b { font-size:14px; overflow-wrap:anywhere; }
+.personal-title-list .tt-opt small { font-size:11px; line-height:1.6; overflow-wrap:anywhere; }
+/* 最多10张账号卡片可在列表里滚动，登录表单保持可见。 */
+.cl-accts { max-height:260px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:3px 5px 5px 1px; }
+@media (max-width:560px) {
+ #who-menu .personal-box, #personal-titles .personal-titles-box { padding:13px; gap:10px; }
+ .personal-header h2 { font-size:21px; } .personal-header .btn { font-size:12px; padding:6px 9px; }
+ #who-menu .personal-identity .pav { width:54px; height:54px; } .personal-identity h3 { font-size:20px; }
+ .personal-facts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .personal-grid { gap:8px; } #who-menu .personal-section { padding:9px; } #who-menu .gd-opt img { height:58px; }
+ #who-menu .personal-section .btn { font-size:11px; padding:5px 8px; }
+ .personal-title-list { grid-template-columns:minmax(0,1fr); }
+ .cl-accts { max-height:230px; }
+}
+@media (max-height:550px) and (orientation:landscape) {
+ #who-menu .personal-box, #personal-titles .personal-titles-box { padding:11px 14px; gap:8px; }
+ .personal-header h2 { font-size:20px; } .personal-header .btn { font-size:11px; padding:5px 8px; }
+ .personal-body { gap:8px; } .personal-identity { gap:10px; } #who-menu .personal-identity .pav { width:44px; height:44px; }
+ .personal-identity h3 { margin:0 0 2px; font-size:19px; } .personal-facts { padding:7px 0; }
+ #who-menu .personal-section { padding:9px; gap:6px; } #who-menu .gd-opt img { height:48px; }
+ .personal-title-list .tt-opt { padding:8px; }
+ .cl-accts { max-height:180px; }
+}

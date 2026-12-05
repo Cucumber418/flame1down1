@@ -293,7 +293,7 @@
     $('who-name').textContent = acc.name;
     renderRes();
     renderAvatar(); renderGender();
-    $('who-info').textContent = '做题家「' + acc.name + '」 · 军衔 ' + milName() + ' · 拥有精灵 ' + acc.mons.length + ' 只 · 创建于 ' + new Date(acc.created).toLocaleDateString('zh-CN');
+    renderPersonalFacts();
     checkTitles(); renderTitle();
     if (page === 'arena' && !arenaOpen()) page = 'bag';
     if (page === 'dex' && !dexOpen()) page = 'bag';
@@ -381,11 +381,34 @@
     });
   }
   new MutationObserver(function () { syncBattle(); if (ready() && $('battle').hidden) checkRankRewards(); }).observe($('battle'), { attributes: true, attributeFilter: ['hidden'] });
-  // 账号菜单
-  $('who-btn').addEventListener('click', function (e) {
-    e.stopPropagation(); var m = $('who-menu'); m.hidden = !m.hidden; $('who-btn').setAttribute('aria-expanded', !m.hidden);
-  });
-  document.addEventListener('click', function (e) { if (!e.target.closest('#who')) { $('who-menu').hidden = true; $('who-btn').setAttribute('aria-expanded', false); } });
+  // 个人信息与二级称号面板
+  function renderPersonalFacts() {
+    $('personal-name').textContent = acc.name;
+    $('who-info').innerHTML = [['登录账号', window.CLOUD && CLOUD.user() || '本地存档'], ['军衔', milName()], ['拥有精灵', acc.mons.length + ' 只'], ['创建时间', new Date(acc.created).toLocaleDateString('zh-CN')]].map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('');
+  }
+  function openPersonal() {
+    if (!acc) return;
+    $('who-menu').classList.add('soc-dlg'); $('who-menu').hidden = false; $('who-btn').setAttribute('aria-expanded', 'true');
+    renderPersonalFacts(); renderAvatar(); renderGender(); renderTitle(); renderRename();
+    var focus = renaming ? $('rn-name') : $('who-menu').querySelector('[data-personal-close]');
+    if (focus) focus.focus({ preventScroll:true });
+  }
+  function closePersonal(focus) {
+    var menu = $('who-menu'); menu.hidden = true; menu.classList.remove('soc-dlg'); $('who-btn').setAttribute('aria-expanded', 'false');
+    if (focus !== false) $('who-btn').focus({ preventScroll:true });
+  }
+  function personalKeys(e, root, close) {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    var list = Array.from(root.querySelectorAll('button,input,select,a,textarea')).filter(function (n) { return !n.disabled && n.getClientRects().length && (n.type !== 'radio' || n.checked); }), first = list[0], last = list[list.length-1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  $('who-btn').addEventListener('click', function (e) { e.stopPropagation(); if ($('who-menu').hidden) openPersonal(); else closePersonal(); });
+  $('who-menu').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-personal-close]')) { e.stopPropagation(); closePersonal(); } });
+  $('who-menu').addEventListener('keydown', function (e) { personalKeys(e, this, closePersonal); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#who, #personal-titles')) closePersonal(false); });
   /* ---------- 称号 ---------- */
   var TITLES = [
     // grp：授勋馆里的分组（story 剧情与探索 / lv 等级 / season 排位赛季 / type 属性）
@@ -497,12 +520,21 @@
     var cur = acc.title && (acc.titles || []).indexOf(acc.title) >= 0 ? acc.title : '';
     $('who-title').textContent = cur ? titleName(cur) : '做题家';
     $('who-title').classList.toggle('has', !!cur);
-    // 名字菜单里只列出已经获得的称号；全部称号和获得方式在学院部的授勋馆
+    $('personal-title').textContent = cur ? titleName(cur) : '未佩戴称号';
     var own = TITLES.filter(function (T) { return (acc.titles || []).indexOf(T.id) >= 0; });
-    $('title-box').innerHTML = '<b>称号 <small class="tt-n">' + own.length + '</small></b><div class="tt-list">' + own.map(function (T) {
-      return '<label class="tt-opt"><input type="radio" name="title" value="' + T.id + '"' + (cur === T.id ? ' checked' : '') + '><span><b>' + T.n + '</b><small>' + T.d + '</small></span></label>';
-    }).join('') + '<label class="tt-opt"><input type="radio" name="title" value=""' + (cur ? '' : ' checked') + '><span><b>不佩戴</b></span></label></div>' +
-      '<p class="tt-season">' + (own.length ? '' : '还没有获得称号。') + '所有称号和获得方式，可以在荆楚号 · 黄冈 · 学院部的「授勋馆」查看' + (medalOpen() ? '' : '（读完支线「授勋馆」后开放）') + '。</p>';
+    $('title-box').innerHTML = '<b>展示称号 <small class="tt-n">已获得 ' + own.length + ' 个</small></b><p>' + (cur ? esc(titleName(cur)) : '当前未佩戴') + '</p><button type="button" class="btn" data-personal-titles>更换称号</button>';
+  }
+  function openTitlePicker() {
+    closePersonal(false);
+    var old = $('personal-titles'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'personal-titles'; d.className = 'soc-dlg';
+    var own = TITLES.filter(function (T) { return (acc.titles || []).indexOf(T.id) >= 0; }), cur = (acc.titles || []).indexOf(acc.title) >= 0 ? acc.title : '';
+    d.innerHTML = '<section class="soc-box personal-titles-box" role="dialog" aria-modal="true" aria-labelledby="personal-titles-heading"><header class="personal-header"><h2 id="personal-titles-heading">展示称号 <small>' + own.length + '</small></h2><button type="button" class="btn ghost" data-titles-back>返回个人信息</button></header><p class="hint">点选即可佩戴。全部称号和获得方式可在荆楚号 · 黄冈 · 学院部的授勋馆查看。</p><div class="personal-title-list" role="radiogroup" aria-label="选择展示称号">' + [{ id:'', n:'不佩戴', d:'使用默认的做题家称呼' }].concat(own).map(function (T) { return '<label class="tt-opt"><input type="radio" name="title" value="' + T.id + '"' + (cur === T.id ? ' checked' : '') + '><span><b>' + esc(T.n) + '</b><small>' + esc(T.d) + '</small></span></label>'; }).join('') + '</div></section>';
+    function done() { d.remove(); openPersonal(); $('title-box').querySelector('[data-personal-titles]').focus({ preventScroll:true }); }
+    d.addEventListener('click', function (e) { e.stopPropagation(); if (e.target === d || e.target.closest('[data-titles-back]')) done(); });
+    d.addEventListener('keydown', function (e) { personalKeys(e, d, done); });
+    d.addEventListener('change', function (e) { if (e.target.name !== 'title') return; var id = e.target.value; if (id && (acc.titles || []).indexOf(id) < 0) return; acc.title = id || null; save(); renderTitle(); });
+    document.body.appendChild(d); d.querySelector('[data-titles-back]').focus();
   }
   /* ---------- 头像：获得过的任意一种精灵形态都能当头像（存档 acc.avatarF = { sid, st 形态, shiny }） ----------
    * 只显示头部（裁切框见 js/data/avfocus.js，由 tools/avatar_focus.py 生成）。
@@ -544,10 +576,11 @@
   function renderAvatar() {
     var c = avatarCur(), av = $('who-av');
     av.innerHTML = avatarInner(c, acc.name); av.classList.toggle('img', !!c);
-    $('avatar-box').innerHTML = '<b>头像</b><div class="av-row"><span class="pav' + (c ? ' img' : '') + '">' + avatarInner(c, acc.name) + '</span><span class="hint">' + (c ? esc(avatarForm(c).name) + (c.shiny ? ' · 异色' : '') : '名字首字（默认）') + '</span><button type="button" class="btn" id="av-pick">更换头像</button>' + (c && acc.avatarF ? '<button type="button" class="btn ghost" id="av-crop">调整裁剪</button>' : '') + '</div>';
+    $('personal-avatar').innerHTML = avatarInner(c, acc.name); $('personal-avatar').classList.toggle('img', !!c);
+    $('avatar-box').innerHTML = '<b>头像</b><p>' + (c ? esc(avatarForm(c).name) + (c.shiny ? ' · 异色' : '') : '名字首字（默认）') + '</p><div class="personal-actions"><button type="button" class="btn" id="av-pick">更换头像</button>' + (c && acc.avatarF ? '<button type="button" class="btn ghost" id="av-crop">调整裁剪</button>' : '') + '</div>';
   }
   function openAvatarPicker() {
-    $('who-menu').hidden = true;
+    closePersonal(false);
     var old = $('av-dlg'); if (old) old.remove();
     var c0 = avatarCur(), curK = c0 ? c0.sid + ':' + c0.st + ':' + (c0.shiny === 2 ? 2 : c0.shiny ? 1 : 0) : '';
     var G = formsGot(), keys = Object.keys(G).filter(function (k) { var p = k.split(':'); return SPMAP[p[0]] && SPMAP[p[0]].evo[+p[1]]; });
@@ -570,7 +603,7 @@
   }
   /* 头像裁剪：显示完整立绘，上面一个圆框；拖动圆框选位置，滑块（或滚轮、双指）调大小 */
   function openAvatarCrop(sp) {
-    $('who-menu').hidden = true;
+    closePersonal(false);
     var old = $('avc-dlg'); if (old) old.remove();
     var img = avatarForm(sp).img, key = String(img).split('?')[0], F0 = typeof AV_FOCUS !== 'undefined' && AV_FOCUS[key];
     var same = acc.avatarF && acc.avatarF.sid === sp.sid && acc.avatarF.st === sp.st && shinyV(acc.avatarF.shiny) === shinyV(sp.shiny) && cropOk(acc.avatarF.c);
@@ -657,7 +690,7 @@
     if (!(acc.items.rename > 0)) { renaming = false; renderRename(); return; }
     var old = acc.name;
     acc.items.rename--; acc.name = v; renaming = false; save();
-    $('who-menu').hidden = true; renderTop();
+    closePersonal(false); renderTop();
     toast('改名成功：「' + old + '」→「' + v + '」。剧情和名片里都会用新名字。');
   });
   /* ---------- 主角性别：创建账号时选，之后在右上角名字菜单里可以随时换（剧情立绘、名片跟着变） ---------- */
@@ -675,8 +708,7 @@
     acc.gender = b.dataset.gender; save(); renderGender();
     toast('主角形象已换成' + (acc.gender === 'f' ? '女生' : '男生') + '。剧情立绘和名片都会跟着变。');
   });
-  $('title-box').addEventListener('change', function (e) { if (e.target.name === 'title') { acc.title = e.target.value || null; save(); renderTitle(); } });
-  $('title-box').addEventListener('click', function (e) { e.stopPropagation(); });
+  $('title-box').addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('[data-personal-titles]')) openTitlePicker(); });
   // 2026-10-21：名字菜单里的「重置存档」按钮已删除（有玩家误点把存档清空了）
 
   /* ---------- 创建账号：输入名字 → 直接进入省实验中学序章，在张老师指引下挑选精灵 ---------- */
@@ -1279,7 +1311,7 @@
     });
   }
   function useBagItem(k) {
-    if (k === 'rename') { setTimeout(function () { renaming = true; renderRename(); $('who-menu').hidden = false; $('who-btn').setAttribute('aria-expanded', true); HSVIEW.to(0, 0); }, 0); return; }   // 等这次点击处理完再打开名字菜单，免得被「点别处关闭」立刻关上
+    if (k === 'rename') { setTimeout(function () { renaming = true; openPersonal(); }, 0); return; }   // 等这次点击处理完再打开名字菜单，免得被「点别处关闭」立刻关上
     if (k === 'ctShare') { ctShareDlg(); return; }
     if (k === 'ctTicket') { txRun('ctRedeem', {}, function () { ui.itMsg = ''; ui.itSel = null; renderItems(); toast('兑换成功！获得 LV10 尖盔虫和 200 个花剑圆弧。'); }); return; }
     var sel = $('it-nat');
@@ -9288,7 +9320,7 @@
   var TEA_DAILY = PVE.TEA_DAILY, TEA_EXP = PVE.TEA_EXP;
   function teaLeft() { var t = acc && acc.teaFight; return t && t.d === todayKey() ? Math.max(0, TEA_DAILY - (t.n || 0)) : TEA_DAILY; }
   function teaFight(opt) {
-    if (srvMode() && opt.user) return pveRemote('tea', { owner: opt.user }, { bg: BG.tea_p, back: '基地', pre: function () { ['holo', 'log', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (pg) { $('pg-' + pg).hidden = true; }); $('who-menu').hidden = true; } }, function (e, res) {
+    if (srvMode() && opt.user) return pveRemote('tea', { owner: opt.user }, { bg: BG.tea_p, back: '基地', pre: function () { ['holo', 'log', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (pg) { $('pg-' + pg).hidden = true; }); closePersonal(false); } }, function (e, res) {
       ex.fighting = false; document.body.classList.remove('story-fight');
       var r = e && e.rep, msg = '', quit = !!(e && e.quit);
       if (!r) msg = res === 'void' ? '这场对战作废了，不计入奖励次数。' : '';
@@ -9304,7 +9336,7 @@
     var p = team.slice(0, TEAM_SIZE).map(storyMon);
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight');
     ['holo', 'log', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (pg) { $('pg-' + pg).hidden = true; });
-    $('pg-arena').hidden = false; $('who-menu').hidden = true;
+    $('pg-arena').hidden = false; closePersonal(false);
     window.HSBATTLE.start({ p: p, a: opt.foe, foe: opt.owner + '的基地', bg: BG.tea_p, back: '基地', onEnd: function (res, seen, downs, quit) {
       ex.fighting = false; document.body.classList.remove('story-fight');
       var msg = '';
@@ -9363,7 +9395,7 @@
       }
       return { kind:'page',id:page };
     },
-    acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
+    closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
     farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },
@@ -9451,7 +9483,7 @@
     enterBattle: function () {
       stopTimers(); ex.fighting = true; document.body.classList.add('story-fight');
       ['holo', 'log', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = true; });
-      $('pg-arena').hidden = false; $('who-menu').hidden = true;
+      $('pg-arena').hidden = false; closePersonal(false);
     },
     leaveBattle: function () { ex.fighting = false; document.body.classList.remove('story-fight'); go('social'); }
   };

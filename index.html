@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="css/estate-view.css?v=20261116-1">
 <link rel="stylesheet" href="css/shop-ui.css?v=20261122-2">
 <link rel="stylesheet" href="css/arena.css?v=20261203-4">
+<link rel="stylesheet" href="css/personal-info.css?v=20261205-1">
+<link rel="stylesheet" href="css/account-auth.css?v=20261205-1">
 <link rel="stylesheet" href="css/challenges.css?v=20261205-1">
 <link rel="stylesheet" href="css/type-matchups.css?v=20261205-1">
 <link rel="stylesheet" href="css/christmas.css?v=20261122-7">
@@ -37,7 +39,7 @@
 <div class="sheet">
   <header class="topbar">
     <div class="acct" id="who">
-      <button type="button" class="who-btn" id="who-btn" aria-haspopup="true" aria-expanded="false"><span class="av" id="who-av">?</span><span><span class="lab" id="who-title">做题家</span><br><b id="who-name"></b></span></button>
+      <button type="button" class="who-btn" id="who-btn" aria-haspopup="dialog" aria-controls="who-menu" aria-expanded="false"><span class="av" id="who-av">?</span><span><span class="lab" id="who-title">做题家</span><br><b id="who-name"></b></span></button>
       <button type="button" class="mail-btn" id="mail-btn" aria-label="邮箱" title="邮箱"><span aria-hidden="true">✉</span><b>邮箱</b><i class="q-badge" id="mail-badge" hidden></i></button>
       <div class="snd-wrap"><button type="button" class="mail-btn snd-btn" id="snd-btn" aria-haspopup="true" aria-expanded="false" title="设置"><span aria-hidden="true">⚙</span><b>设置</b></button><div class="snd-menu" id="snd-menu" hidden></div></div>
       <button type="button" class="mail-btn" id="wiki-btn" aria-label="Wiki：精灵和技能资料" title="Wiki：精灵和技能资料"><span aria-hidden="true">📚</span><b>Wiki</b></button>
@@ -47,11 +49,19 @@
       <button type="button" class="mail-btn" id="checkin-btn" aria-label="签到" aria-haspopup="dialog" title="每日签到"><span aria-hidden="true">📅</span><b>签到</b></button>
       <button type="button" class="mail-btn fullscreen-btn" id="fullscreen-btn" aria-label="全屏显示游戏" aria-pressed="false" title="全屏显示游戏"><span aria-hidden="true">⛶</span><b>全屏</b></button>
       <div class="who-menu" id="who-menu" hidden>
-        <div class="gender-box" id="gender-box"></div>
-        <div class="avatar-box" id="avatar-box"></div>
-        <div class="title-box" id="title-box"></div>
-        <div class="rename-box" id="rename-box"></div>
-        <p id="who-info"></p>
+        <section class="soc-box personal-box" role="dialog" aria-modal="true" aria-labelledby="personal-heading">
+          <header class="personal-header"><h2 id="personal-heading">个人信息</h2><button type="button" class="btn ghost" data-personal-close aria-label="关闭个人信息">×</button></header>
+          <div class="personal-body">
+            <div class="personal-identity"><span class="pav" id="personal-avatar"></span><div><h3 id="personal-name"></h3><span id="personal-title"></span></div></div>
+            <div class="personal-facts" id="who-info"></div>
+            <div class="personal-grid">
+              <section class="gender-box personal-section" id="gender-box"></section>
+              <section class="avatar-box personal-section" id="avatar-box"></section>
+              <section class="title-box personal-section" id="title-box"></section>
+              <section class="rename-box personal-section" id="rename-box"></section>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
     <nav class="mainnav" id="mainnav" role="tablist" aria-label="主菜单">
@@ -218,7 +228,7 @@
 <script src="js/ui/skill-inspect.js?v=20261118-1"></script>
 <script src="js/ui/loader.js"></script>
 <script src="js/net/asset-cache.js?v=20261203-1"></script>
-<script src="js/net/cloud.js?v=20261203-4"></script>
+<script src="js/net/cloud.js?v=20261205-1"></script>
 <script>
 CLOUD.boot([
   'js/data/content-words.js',
@@ -263,12 +273,12 @@ CLOUD.boot([
   'js/ui/highland.js',
   'js/ui/helena-fate.js?v=20261203-4',
   'js/ui/mon-acquire.js?v=20261129-1',
-  'js/ui/game.js?v=20261205-2',
+  'js/ui/game.js?v=20261205-3',
   'js/ui/shop-ui.js?v=20261122-3',
   'js/ui/daily-login.js?v=20261123-2',
   'js/ui/arena.js?v=20261203-4',
   'js/ui/broadcast.js?v=20261124-2',
-  'js/ui/social.js?v=20261203-4',
+  'js/ui/social.js?v=20261205-1',
   'js/ui/board.js',
   'js/ui/display.js',
   'js/ui/battle-layout.js?v=20261118-1',

@@ -23,12 +23,12 @@
   function setToken(t, remember) { st.token = t; st.remember = remember; if (remember) { lsSet(TOK, t); ssDel(TOK); } else { ssSet(TOK, t); lsDel(TOK); } }
   function clearToken() { st.token = null; lsDel(TOK); ssDel(TOK); }
 
-  /* ---------- 这台设备记住的账号（2026-11-03，参考赛尔号的登录：最多 3 个，登录时点头像选一个） ----------
+  /* ---------- 这台设备记住的账号（2026-11-03，参考赛尔号的登录：最多 10 个，登录时点头像选一个） ----------
    * hs-cloud-accts = [{ user 账号名, tok 登录凭证, name 做题家名字, av 头像, t 最近使用时间 }]，最近用过的排在前面。
    * 登录时勾了「记住密码」才会记进来。记住的是服务器发的登录凭证，不保存密码原文：选中账号后直接用凭证登录，
    * 凭证失效（60 天没用过、或者在别的设备上改了密码）时卡片变成「需要输入密码」，再输一次就好。
-   * 记满 3 个后再记新账号，会挤掉最久没用的那个（顺便让它的凭证在服务器上作废）。 */
-  var ACCTS = 'hs-cloud-accts', MAX_ACCTS = 3, USER_RE = /^[一-龥A-Za-z0-9_]{2,16}$/;
+   * 记满 10 个后再记新账号，会挤掉最久没用的那个（顺便让它的凭证在服务器上作废）。 */
+  var ACCTS = 'hs-cloud-accts', MAX_ACCTS = 10, USER_RE = /^[一-龥A-Za-z0-9_]{2,16}$/;
   function acctsGet() {
     try {
       var a = JSON.parse(lsGet(ACCTS) || '[]');
@@ -38,7 +38,7 @@
   function acctsSet(a) { if (a.length) lsSet(ACCTS, JSON.stringify(a)); else lsDel(ACCTS); }
   function acctFind(user) { return acctsGet().filter(function (x) { return x.user === user; })[0] || null; }
   function acctEdit(e, patch) { Object.keys(patch).forEach(function (k) { if (patch[k] == null) delete e[k]; else e[k] = patch[k]; }); }
-  // 记下（或更新）一个账号，并把它挪到最前面；超过 3 个时挤掉最后面（最久没用）的
+  // 记下（或更新）一个账号，并把它挪到最前面；超过 10 个时挤掉最后面（最久没用）的
   function acctPut(user, patch) {
     var a = acctsGet(), i = -1;
     a.forEach(function (x, j) { if (x.user === user) i = j; });
@@ -276,16 +276,6 @@
         d.querySelector('#cf-local').addEventListener('click', function () { close(); st.rev = save ? save.rev : 0; lsSet(REV, String(st.rev)); after(); push(true); });
       });
   }
-  function askUpload(a, cb) {
-    dialog('<span class="step">发现本机存档</span><h2>要带上旧存档吗？</h2>' +
-      '<p>这台设备上有一份还没绑定账号的存档：做题家「' + esc(a.name) + '」，' + a.mons.length + ' 只精灵。可以把它保存到这个账号里，以后换设备也能接着玩。</p>' +
-      '<div class="ob-foot"><button class="btn" id="up-no">不要，从头开始</button><button class="btn primary" id="up-yes">带上这份存档</button></div>',
-      function (d, close) {
-        d.querySelector('#up-yes').addEventListener('click', function () { close(); cb(true); });
-        d.querySelector('#up-no').addEventListener('click', function () { close(); cb(false); });
-      });
-  }
-
   // 让浏览器的「记住密码」弹出保存提示（Chrome、Edge 支持这个接口；Safari 会自己识别登录框）
   function rememberPassword(user, pass, remember) {
     if (!remember || !window.PasswordCredential || !navigator.credentials) return;
@@ -298,7 +288,7 @@
     var host = $('cloud-auth');
     if (!host) { host = document.createElement('div'); host.id = 'cloud-auth'; var top = document.querySelector('.topbar'); top.parentNode.insertBefore(host, top.nextSibling); }
     acctMigrate();
-    var mode = 'login', legacy = legacySave(), list0 = acctsGet();
+    var mode = 'login', list0 = acctsGet();
     var sel = list0.length ? list0[0].user : '';   // 选中的记住的账号（'' = 其他账号，自己输入）
     var pwMode = false;                              // 选中了记住密码的账号，但想改用密码登录
     function draw() {
@@ -312,28 +302,26 @@
           '<button type="button" class="cl-acct-x" data-x="' + esc(x.user) + '" title="从这台设备移除" aria-label="从这台设备移除账号 ' + esc(x.user) + '">×</button></div>';
       }).join('') +
         '<div class="cl-acct other' + (sel ? '' : ' on') + '"><button type="button" class="cl-acct-b" data-u="" role="option" aria-selected="' + !sel + '"><span class="pav">＋</span><b>其他账号</b><small>输入账号名和密码</small></button></div></div>' : '';
-      var full = !reg && !sel && list.length >= MAX_ACCTS ? list[list.length - 1] : null;
+      var remembered = acctsGet(), full = (reg || !sel) && remembered.length >= MAX_ACCTS ? remembered[remembered.length - 1] : null;
       var userVal = reg ? '' : (sel || (list.length ? '' : (lsGet(LAST) || '')));
-      host.innerHTML = '<div class="onboard cl-card"><span class="tape l"></span><span class="tape r"></span>' +
+      host.innerHTML = '<section class="onboard cl-card cl-auth-card' + (cards ? ' has-accounts' : '') + '"><span class="tape l"></span><span class="tape r"></span><header class="cl-auth-head">' +
         '<span class="step">船员登记</span><h2>' + (reg ? '注册新账号' : '登录荆楚号') + '</h2>' +
         '<div class="cl-tabs" role="tablist"><button type="button" role="tab" class="sub' + (reg ? '' : ' on') + '" data-m="login" aria-selected="' + !reg + '">登录</button><button type="button" role="tab" class="sub' + (reg ? ' on' : '') + '" data-m="register" aria-selected="' + reg + '">注册</button></div>' +
         (note ? '<p class="cl-note">' + esc(note) + '</p>' : '') +
-        cards +
-        '<form id="cl-form" class="cl-form" novalidate>' +
+        '</header><div class="cl-auth-layout">' + (cards ? '<section class="cl-account-selector"><h3>本机账号 <small>' + list.length + ' / ' + MAX_ACCTS + '</small></h3>' + cards + '</section>' : '') +
+        '<form id="cl-form" class="cl-form" novalidate><div class="cl-fields">' +
         '<label>账号名<input id="cl-user" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="2–16 个字：汉字、字母、数字、下划线" value="' + esc(userVal) + '"' + (sel && !reg ? ' readonly' : '') + '></label>' +
         (quick ? '<div class="cl-saved"><span>🔑 已记住这个账号的密码，直接点「登录」就行。</span><button type="button" class="cl-link" id="cl-usepw">改用密码登录</button></div>'
           : '<label>密码<input id="cl-pass" name="password" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" placeholder="' + (reg ? '至少 6 位' : '') + '"></label>') +
         (reg ? '<label>再输一次密码<input id="cl-pass2" type="password" autocomplete="new-password"></label>' : '') +
-        (reg && legacy ? '<label class="cl-chk"><input type="checkbox" id="cl-legacy" checked> 把这台设备上已有的存档（做题家「' + esc(legacy.name) + '」，' + legacy.mons.length + ' 只精灵）带到新账号</label>' : '') +
         '<div class="cl-chks"><label class="cl-chk"><input type="checkbox" id="cl-rem" checked> 记住密码</label><label class="cl-chk"><input type="checkbox" id="cl-auto"> 自动登录</label></div>' +
-        '<p class="hint cl-chk-tip">记住密码：账号会出现在上面，下次点一下就能登录（这台设备最多记住 ' + MAX_ACCTS + ' 个）。自动登录：下次打开直接进游戏。在别人的电脑上请都不要勾。</p>' +
+        '<p class="hint cl-chk-tip">记住密码：账号会出现在列表中，下次点一下就能登录（这台设备最多记住 ' + MAX_ACCTS + ' 个）。自动登录：下次打开直接进游戏。在别人的电脑上请都不要勾。</p>' +
         (full ? '<p class="hint cl-full">已经记住了 ' + MAX_ACCTS + ' 个账号，再记住新账号会替换掉最久没用的「' + esc(full.name || full.user) + '」。</p>' : '') +
-        '<p class="cl-err" id="cl-err" role="alert"></p>' +
-        '<div class="ob-foot"><p class="hint">' + (reg ? '账号名用来登录，和游戏里的做题家名字是分开的。' : '换设备时用同一个账号登录，进度就会跟过来。') + '</p><button class="btn primary" type="submit" id="cl-go">' + (reg ? '注册并开始' : '登录') + '</button></div>' +
-        '</form>' +
-        '<p class="hint cl-warn">这个网站目前用的是 http 连接，请不要用和微信、银行等其他地方相同的密码。忘记密码可以找管理员重设。</p></div>';
+        '<p class="cl-err" id="cl-err" role="alert"></p><p class="hint cl-warn">这个网站目前用的是 http 连接，请不要用和微信、银行等其他地方相同的密码。忘记密码可以找管理员重设。</p>' +
+        '</div><div class="ob-foot"><p class="hint">' + (reg ? '账号名用来登录，和游戏里的做题家名字是分开的。' : '换设备时用同一个账号登录，进度就会跟过来。') + '</p><button class="btn primary" type="submit" id="cl-go">' + (reg ? '注册并开始' : '登录') + '</button></div>' +
+        '</form></div></section>';
       host.querySelectorAll('.cl-tabs .sub').forEach(function (b) { b.addEventListener('click', function () { mode = b.getAttribute('data-m'); note = ''; pwMode = false; draw(); }); });
-      host.querySelectorAll('.cl-acct-b').forEach(function (b) { b.addEventListener('click', function () { sel = b.getAttribute('data-u'); pwMode = false; note = ''; draw(); }); });
+      host.querySelectorAll('.cl-acct-b').forEach(function (b) { b.addEventListener('click', function () { var top = host.querySelector('.cl-accts').scrollTop; sel = b.getAttribute('data-u'); pwMode = false; note = ''; draw(); host.querySelector('.cl-accts').scrollTop = top; }); });
       host.querySelectorAll('.cl-acct-x').forEach(function (b) {
         b.addEventListener('click', function () {
           var u = b.getAttribute('data-x'), x = acctFind(u); if (!x) return;
@@ -346,7 +334,7 @@
       rem.addEventListener('change', syncChk); syncChk();
       if (quick) $('cl-usepw').addEventListener('click', function () { pwMode = true; draw(); });
       $('cl-form').addEventListener('submit', submit);
-      if (quick) $('cl-go').focus(); else ($('cl-user').value ? $('cl-pass') : $('cl-user')).focus();
+      if (quick) $('cl-go').focus({ preventScroll:true }); else ($('cl-user').value ? $('cl-pass') : $('cl-user')).focus({ preventScroll:true });
     }
     function busy(on) { var go = $('cl-go'); if (!go) return; go.disabled = on; go.textContent = on ? '请稍候…' : (mode === 'register' ? '注册并开始' : '登录'); }
     function finish(user, save) {
@@ -379,8 +367,6 @@
       if (pass.length < 6) { err.textContent = '密码至少 6 位'; return; }
       if (reg && pass !== $('cl-pass2').value) { err.textContent = '两次输入的密码不一样'; return; }
       var body = { user: user, pass: pass };
-      var bring = reg && $('cl-legacy') && $('cl-legacy').checked;
-      if (bring) body.data = collect();
       err.textContent = ''; busy(true);
       api('POST', reg ? '/api/register' : '/api/login', body).then(function (r) {
         busy(false);
@@ -389,8 +375,8 @@
         if (rem) { lsSet(LAST, r.user); var old = acctFind(r.user); if (old && old.tok !== r.token) revoke(old.tok); acctPut(r.user, { tok: r.token }); }
         else { lsDel(LAST); acctPatch(r.user, { tok: null }); }
         rememberPassword(user, pass, rem);
-        // 注册时已经决定好旧存档带不带：不带就另存一份备用，之后不再问
-        if (reg && !bring && legacySave()) backupLegacy();
+        // 新账号从空白进度开始；未绑定的本机旧存档只留备份，不写入新账号。
+        if (reg && legacySave()) backupLegacy();
         if (reg) { lsSet(OWNER, r.user); lsDel(DIRTY); }
         finish(r.user, r.save);
       }).catch(function () { busy(false); err.textContent = '连不上服务器，请检查网络后再试'; });

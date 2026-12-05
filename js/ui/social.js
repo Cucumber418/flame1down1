@@ -725,7 +725,7 @@
     watchClose(true);
     closePend(); if (st.inc) { st.inc.close(); st.inc = null; }
     st.bw.wait = null; closeBwInvite();
-    [].forEach.call(document.querySelectorAll('.soc-dlg'), function (d) { d.remove(); });
+    [].forEach.call(document.querySelectorAll('.soc-dlg'), function (d) { if (d.id === 'who-menu') A.closePersonal(false); else d.remove(); });
     closePrep();
     st.match = { id: m.id, side: m.side, srv: !!m.srv, mode: m.mode, foe: m.peerName, names: m.names, brawl: !!m.brawl, bal: !!m.bal, pick: m.pick || null, label: m.brawl ? null : m.ct ? m.ct.label : fightLabel(m.mode, m.rule, m.pick), ct: m.ct || null };
     if (m.ct) st.match.notes = ctNotes(m);
@@ -944,7 +944,7 @@
     var P = st.prep;
     if (!P || P.id !== v.id) {
       closePend(); if (st.inc) { st.inc.close(); st.inc = null; }
-      [].forEach.call(document.querySelectorAll('.soc-dlg'), function (d) { d.remove(); });
+      [].forEach.call(document.querySelectorAll('.soc-dlg'), function (d) { if (d.id === 'who-menu') A.closePersonal(false); else d.remove(); });
       P = st.prep = { id: v.id, v: null, phase: null, sel: [], moves: {}, focus: null };
       P.dlg = dialog('prep', '<div class="pp-body"></div>', function (el) { el.dataset.sticky = '1'; el.addEventListener('click', prepClick); });
       P.iv = setInterval(prepTick, 500);

@@ -1154,7 +1154,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .cl-err:empty { min-height: 0; }
 .cl-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--tape); font-size: 13px; }
 .cl-warn { border-top: 1px dashed var(--rule); padding-top: 10px; font-size: 12px; }
-/* 这台设备记住的账号（最多 3 个，点头像选） */
+/* 这台设备记住的账号（最多 10 个，点头像选） */
 .cl-accts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 2px 0 14px; }
 .cl-acct { position: relative; min-width: 0; }
 .cl-acct-b { cursor: pointer; width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 12px 8px 10px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper); font: inherit; color: var(--ink); text-align: center; transition: transform .12s, box-shadow .12s; }
