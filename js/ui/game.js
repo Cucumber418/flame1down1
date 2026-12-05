@@ -2689,7 +2689,11 @@
   var STAR_MAPS = [['earth', '地球'], ['mayar', '马亚尔星系']];
   var EARTH_PLACES = {
     wuchang: { name: '武昌', lon: 114.31, lat: 30.55, stories: ['school', 'river'], scenes: [['gate', '省实验中学'], ['flag', '校园升旗台'], ['qiyi', '起义门'], ['street', '彭刘杨路'], ['bridge', '武汉长江大桥']] },
-    jiuquan: { name: '酒泉', lon: 100.29, lat: 40.96, stories: ['jiuquan'], scenes: [['jslc', '酒泉卫星发射中心'], ['tower', '发射塔']] }
+    jiuquan: { name: '酒泉', lon: 100.29, lat: 40.96, labelLeft: true, stories: ['jiuquan'], scenes: [['jslc', '酒泉卫星发射中心'], ['tower', '发射塔']] },
+    rome: { name: '罗马', lon: 12.5, lat: 41.9, softFocus: true, scenes: [['rome_colosseum', '斗兽场'], ['rome_court', '审判庭']] },
+    edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, softFocus: true, scenes: [
+      ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇']
+    ] }
   };
   function starMapTools() { return '<nav class="mayar-tools" aria-label="剧情回顾入口">' + arcMapEntryHTML() + '</nav>'; }
   function starMapTabs() {
@@ -2706,19 +2710,19 @@
     // 底图采用等距圆柱投影，中央经线 25°E。坐标对应城市或发射中心的位置。
     var pins = Object.keys(EARTH_PLACES).map(function (id) {
       var place = EARTH_PLACES[id], x = (place.lon - 25 + 180) * 100 / 360, y = (90 - place.lat) * 100 / 180;
-      return '<button type="button" class="earth-pin" data-earth-place="' + id + '" style="--pin-x:' + x.toFixed(2) + '%;--pin-y:' + y.toFixed(2) + '%"><i aria-hidden="true"></i><b>' + place.name + '</b></button>';
+      return '<button type="button" class="earth-pin' + (place.labelLeft ? ' label-left' : '') + '" data-earth-place="' + id + '" style="--pin-x:' + x.toFixed(2) + '%;--pin-y:' + y.toFixed(2) + '%"><i aria-hidden="true"></i><b>' + place.name + '</b></button>';
     }).join('');
     return '<div class="mayar-map earth-map"><div class="earth-atlas-fit"><div class="earth-atlas"><img src="' + BG.earth_world + '" alt="世界地图">' + pins + '</div></div>' + starMapTools() + '</div>';
   }
   function earthPlaceHTML() {
     var place = EARTH_PLACES[ex.earthPlace], n = place.scenes.length, scene = place.scenes[ex.earthScene];
-    var src = BG[scene[0]], pending = place.stories.filter(function (id) { return unlocked(id) && !prog(id).done; })[0];
+    var src = BG[scene[0]], pending = (place.stories || []).find(function (id) { return unlocked(id) && !prog(id).done; });
     var nav = '<button type="button" class="wf-arrow l" data-earth-step="-1" aria-label="上一个场景">‹</button><button type="button" class="wf-arrow r" data-earth-step="1" aria-label="下一个场景">›</button>';
     var dots = '<span class="wf-dots" aria-label="场景 ' + (ex.earthScene + 1) + ' / ' + n + '">' + place.scenes.map(function (_, i) {
       return '<i class="' + (i === ex.earthScene ? 'on' : '') + '"></i>';
     }).join('') + '</span>';
     var teacher = scene[0] === 'gate' ? '<button type="button" class="npc-stand earth-teacher" data-earth-teacher aria-haspopup="dialog" aria-label="和张卫国对话"><img src="' + CHARS.zwg + '" alt=""><span>张卫国</span></button>' : '';
-    return starMapFrame('<div class="earth-place"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
+    return starMapFrame('<div class="earth-place' + (place.softFocus ? ' earth-soft-focus' : '') + '" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + nav + dots + teacher +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div></header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
@@ -2731,22 +2735,17 @@
     openEarthPlace(site === 'jiuquan' ? 'jiuquan' : 'wuchang', site === 'river' ? 2 : 0);
   }
   var TEACHER_LINES = [
-    '哎，{name}？你怎么回来了？我刚才还当是看错了。跟我讲讲，你们在飞船上都见到些么斯？',
-    '回来啦？正好，刚才还有学生问我，从太空看长江是不是就一根线。我讲半天，还不如你跟他们说两句。',
-    '你来得巧，校门口那家还没收摊。飞船上有热干面没有？我先说好，拌不匀的可不算。',
-    '李比鱼，你们在飞船上写字，笔一松手就飘走了吧？我刚才改卷子还丢了支笔。你看，我在地上也一样。',
-    '上次送你们去酒泉，你在大巴上光顾着看江，一句话都没说。这次回来多待一会儿，我有空，慢慢讲。'
+    '<strong>努力到无能为力，拼搏到感动自己！</strong>',
+    '全卷考查的内容对高中物理覆盖面广，考查是高中物理的主干知识和核心能力。阅读量很大，思维量也很大，特别是非选择题的部分每个题的运算量都很大，这对学生在75分钟内完成要求很高。',
+    '一切尽在物理中。李比鱼，计算题的15题是对牛顿运动定律中的相对运动的考查，16题是对带电粒子在电场中的抛物线运动以及在磁场中的圆周运动的考查，这都是高中的核心知识，与教学很贴切。'
   ];
-  var teacherLastLine = -1;
   function earthTeacherTalk(trigger) {
     function showVisit(result) {
-      var index = Math.floor(Math.random() * (TEACHER_LINES.length - (teacherLastLine < 0 ? 0 : 1)));
-      if (teacherLastLine >= 0 && index >= teacherLastLine) index++;
-      teacherLastLine = index;
-      var lines = [TEACHER_LINES[index].replace('{name}', function () { return esc(acc.name); })];
-      if (result.daily) lines.push('路上用得着，今天这 1,000 能量拿着。');
+      var roll = result.gift ? 0 : Math.random();
+      var greeting = result.gift ? esc(acc.name) + '，终于想到来看我了？这些拿去吃吧。' : TEACHER_LINES[roll < 0.7 ? 0 : roll < 0.85 ? 1 : 2];
+      var lines = [greeting];
+      if (result.daily) lines.push('每日拜访奖励 · 能量 ×' + fmt(result.daily));
       if (result.gift) {
-        lines.push('对了，圣诞快乐。好久没见，正好有份礼物给你。');
         lines.push('<span class="teacher-gift">' + H.itemIcon('ins_reunion') + '<span>' + esc(rwList(result.gift).join('、')) + '<br>「好久不见」刻印 · 物攻 +20，特攻 +20</span></span>');
       }
       if (trigger.isConnected) npcDlg({ name: '张卫国', sub: '省实验中学', img: CHARS.zwg, trigger: trigger, lines: lines, btns: [['张老师好！']] });

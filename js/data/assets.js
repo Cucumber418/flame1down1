@@ -175,6 +175,12 @@ var BG = {
   "lt_field": "images/backgrounds/lt_field.jpg",   // 2026-10-26 莱汀陨石带
   "lt_jupiter": "images/backgrounds/lt_jupiter.jpg",
   "earth_world": "images/backgrounds/earth_world.webp",
+  "rome_colosseum": "images/backgrounds/rome_colosseum.webp",
+  "rome_court": "images/backgrounds/rome_court.webp",
+  "edinburgh_princes_street": "images/backgrounds/edinburgh_princes_street.webp",
+  "edinburgh_waverley": "images/backgrounds/edinburgh_waverley.webp",
+  "edinburgh_docks": "images/backgrounds/edinburgh_docks.webp",
+  "edinburgh_coastal_town": "images/backgrounds/edinburgh_coastal_town.webp",
   "mayar": "images/backgrounds/mayar.jpg?v=2",
   "pp_slag": "images/backgrounds/pp_slag.jpg",
   "pp_fort": "images/backgrounds/pp_fort.jpg",
