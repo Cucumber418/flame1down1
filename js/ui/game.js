@@ -2719,7 +2719,7 @@
     ] } },
     edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, music: 'scotlandTheBrave', scenes: [
       ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇'],
-      ['edinburgh_the_mont', '牛尉之家'], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅']
+      ['edinburgh_the_mont', '牛尉之家', ['glory1', 'glory2', 'glory3']], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅']
     ], miniMap: { image: 'edinburgh_city_map', backdrop: 'edinburgh_palace_backdrop', pins: [
       { scene: 'edinburgh_princes_street', x: 48.79, y: 67.59, left: true }, { scene: 'edinburgh_waverley', x: 51.52, y: 67.81 },
       { scene: 'edinburgh_docks', x: 56.78, y: 17.47, label: 'Leith 港口', left: true }, { scene: 'edinburgh_coastal_town', x: 61.18, y: 29.35 },
@@ -6696,6 +6696,7 @@
   var MUSIC = [
     ['ui', '主界面'], ['uiOld', '主界面（旧版）'], ['christmasDay', '圣诞活动 · 主界面'], ['christmasEve', '海伦娜星 · 圣诞场景'], ['base', '基地'], ['summon', '荆楚号 · 召唤'], ['arena', '竞技对战'], ['earth', '地球的剧情'],
     ['scotlandTheBrave', '地球 · 爱丁堡'], ['cityOfRome', '地球 · 罗马'], ['sanctify', '地球 · 梵蒂冈 · 审判庭'],
+    ['glory1', '爱丁堡 · 牛尉之家'], ['glory2', '爱丁堡 · 牛尉之家'], ['glory3', '爱丁堡 · 牛尉之家'],
     ['hotpotBeijing', '香巴辣火锅 · 开场'], ['hotpotKing', '香巴辣火锅 · 最后 30 秒'],
     ['faceEnemy', '剧情对战开场'], ['normal', '野外与剧情对战'], ['stage', '星球挑战'], ['pvp', '竞技对战与切磋'],
     ['boss', '简单难度BOSS战'], ['boss2', '普通难度BOSS战'], ['boss3', '困难难度BOSS战与每周挑战'], ['tigerFinal', '？'],
@@ -9689,9 +9690,21 @@
 
   /* ---------- 界面音乐：按当前所在的界面选曲（对战中由战斗音乐盖过，见 js/ui/audio.js） ---------- */
   var FLORA_SCENES = { flora: 1, floraGrass: 1, floraForest: 1 };
+  var earthBgmPlaylist = null, earthBgmPick = null;
+  function earthPlaceBgm() {
+    var place = page === 'explore' && ex.view === 'earthPlace' && EARTH_PLACES[ex.earthPlace];
+    var local = place && place.scenes[ex.earthScene][2];
+    var playlist = Array.isArray(local) ? local : null;
+    if (playlist !== earthBgmPlaylist) {
+      earthBgmPlaylist = playlist;
+      earthBgmPick = playlist ? playlist[Math.floor(Math.random() * playlist.length)] : null;
+    }
+    return place ? earthBgmPick || local || place.music || 'earth' : null;
+  }
   function sceneNow() {
+    var earth = earthPlaceBgm();
     var vb = vnBgm(); if (vb) return vb;   // 剧本里逐行指定的曲目（bgm 字段）优先，瘴气化之后重读也按剧本放
-    var k = sceneNowRaw();
+    var k = sceneNowRaw(earth);
     if ((page === 'explore' && ex.view === 'home') || (page === 'social' && window.HSSOCIAL && HSSOCIAL.visitBgm && HSSOCIAL.visitBgm())) return k;   // 茶室音乐按选的曲目原样放，不受瘴气化替换（Flora1 = 草甸、Flora2 = 丛林）
     return FLORA_SCENES[k] && floraFallen() ? 'floraFallen' : k;   // 第八段结尾瘴气化之后，芙罗拉星的界面音乐统一换成 floraFallen（flora3-TheGreatCover）
   }
@@ -9700,14 +9713,11 @@
     if (!(ex.site && SCRIPT[ex.site] && $('vn') && (page === 'explore' || ex.mode === 'intro') && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')))) return null;
     return carry(Math.min(ex.i || 0, SCRIPT[ex.site].length - 1), 'bgm', null);
   }
-  function sceneNowRaw() {
+  function sceneNowRaw(earth) {
     var vnSite = ex.site && SITES[ex.site] && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')) ? SITES[ex.site].planet : null;
     if (vnSite === 'helena' || (page === 'explore' && ((ex.view === 'sites' && ex.planet === 'helena') || (ex.view === 'field' && regionById(ex.region) && regionById(ex.region).planet === 'helena')))) return 'christmasEve';
     if (vnSite === 'earth') return 'earth';   // 地球上的剧情（含序章）
-    if (page === 'explore' && ex.view === 'earthPlace') {
-      var place = EARTH_PLACES[ex.earthPlace];
-      return place.scenes[ex.earthScene][2] || place.music || 'earth';
-    }
+    if (earth) return earth;
     if (!ready()) return 'ui';
     if (document.querySelector('.sum-anim')) return 'summon';   // 2026-11-01：召唤曲只在召唤动画里放，召唤页面用默认的曲子
     if (page === 'arena') return 'arena';              // 竞技大厅

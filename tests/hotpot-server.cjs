@@ -224,12 +224,13 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   assert.equal((await a.rank()).me.best,195);
   assert.equal((await a.tx({a:'redeem',k:'d17',n:1})).status,400);
   const fundedHost = A.loadUser(a.user), fundedSave = read(a.user);
-  fundedSave.items.hotpotApproval = 22;
+  fundedSave.items.hotpotApproval = 220;
   fundedHost.save.data['hs-account-v1'] = JSON.stringify(fundedSave);
   A.saveUser(fundedHost);
   assert.equal((await a.tx({a:'redeem',k:'d16',n:1})).status,400);
   assert.equal((await a.tx({a:'redeem',k:'d17',n:21})).status,400);
   assert.equal((await a.tx({a:'redeem',k:'d18',n:1.5})).status,400);
+  assert.deepEqual(Object.values(H.SHOP),[30,40,50,100]);
   for (const [k,price] of Object.entries(H.SHOP)) {
     const balance = read(a.user).items.hotpotApproval;
     assert((await a.tx({a:'redeem',k,n:1})).ok);
