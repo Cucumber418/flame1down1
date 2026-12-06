@@ -3,23 +3,7 @@ var HSCHRISTMAS = (function () {
   'use strict';
   var shopPage = 0, busy = false, storyBusy = false, SIZE = 6;
   // 各入口共用星球加载面板；下载并解码后才揭开界面，整段剧情也一起预载
-  var imageCache = {};
-  function imageReady(src) {
-    if (imageCache[src]) return imageCache[src];
-    var promise = new Promise(function (resolve, reject) {
-      var im = new Image(), timer = setTimeout(function () { finish(false); }, 30000), settled = false;
-      function finish(ok) { if (settled) return; settled = true; clearTimeout(timer); im.onload = im.onerror = null; if (ok) resolve(im); else reject(new Error('图片未加载完成')); }
-      im.onload = function () { if (im.decode) im.decode().then(function () { finish(true); }, function () { finish(false); }); else finish(true); };
-      im.onerror = function () { finish(false); }; im.src = src;
-    });
-    imageCache[src] = promise;
-    promise.catch(function () { if (imageCache[src] === promise) delete imageCache[src]; });
-    return promise;
-  }
-  function images(srcs, step) {
-    var list = (srcs || []).filter(function (s,i,a) { return s && a.indexOf(s) === i; }), n = 0;
-    return Promise.all(list.map(function (src) { return imageReady(src).then(function () { if (step) step(++n,list.length); }); }));
-  }
+  var images = LOADER.decodeImages;
   function gate(el, message, done, extra, loader) {
     if (!el) return;
     if (el._xmasLoad) el._xmasLoad.cancel();
@@ -34,7 +18,7 @@ var HSCHRISTMAS = (function () {
       if (!current()) return;
       return Promise.all([].map.call(el.querySelectorAll('img[src]'),function (im) {
         if (im.complete && !im.naturalWidth) im.src = im.getAttribute('src');
-        return im.decode ? im.decode() : imageReady(im.getAttribute('src'));
+        return im.decode ? im.decode() : LOADER.decodeImage(im.getAttribute('src'));
       }));
     }).then(function () {
       if (!current()) { clear(); L.close(); return; }
@@ -181,7 +165,7 @@ var HSCHRISTMAS = (function () {
       { n: '你', friends: true, t: '屋门推开，OCT、Unicorn、May和Ace陆续走了出来。原来Threego说要分糖的，就是他们四个。' },
       { n: '四人', t: '加油！拜托你守住我们的房子！' },
       { n: 'bttp', img: 'bttp_christmas', t: '我的召唤可不会停下。来吧，让我看看你的本事。' }
-    ], 'knightIntro', function () { HSACC.goWonderland(); openKnight(); });
+    ], 'knightIntro', function () { HSACC.goWonderland(openKnight); });
   }
   function openPipes() {
     if (busy || storyBusy || HSACC.inBattle() || document.getElementById('xmas-pipes')) return;

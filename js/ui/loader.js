@@ -100,5 +100,29 @@ var LOADER = (function () {
     var guard = setTimeout(function () { if (!fin) { fin = true; done(); } }, 6000);   // 最多等 6 秒：网络慢时不卡住
     list.forEach(function (s) { var im = new Image(); im.onload = im.onerror = function () { end(); if (fin) clearTimeout(guard); }; im.src = s; });
   }
-  return { show: show, images: images, pickMon: pickMon };
+  var decoded = new Map();
+  function decodeImage(src) {
+    var key = new URL(window.HSASSETS ? HSASSETS.url(src) : src, document.baseURI).href;
+    if (decoded.has(key)) return decoded.get(key);
+    var promise = new Promise(function (resolve, reject) {
+      var im = new Image(), timer = setTimeout(fail, 30000);
+      function finish(cb, value) { clearTimeout(timer); im.onload = im.onerror = null; cb(value); }
+      function fail() { finish(reject, new Error('图片未加载完成')); }
+      im.onload = function () {
+        if (im.decode) im.decode().then(function () { finish(resolve, im); }, fail);
+        else finish(resolve, im);
+      };
+      im.onerror = fail; im.src = src;
+    });
+    decoded.set(key, promise);
+    promise.catch(function () { if (decoded.get(key) === promise) decoded.delete(key); });
+    return promise;
+  }
+  function decodeImages(srcs, step) {
+    var list = Array.from(new Set((srcs || []).filter(Boolean))), n = 0;
+    return Promise.all(list.map(function (src) {
+      return decodeImage(src).then(function () { if (step) step(++n, list.length); });
+    }));
+  }
+  return { show: show, images: images, decodeImages: decodeImages, decodeImage: decodeImage, pickMon: pickMon };
 })();

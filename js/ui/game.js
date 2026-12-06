@@ -340,10 +340,14 @@
     setTimeout(navDots, 0);
   }
   function go(p) {
+    cancelDestinationLoad();
     if (p === 'arena' && page !== 'arena' && window.HSARENA) HSARENA.home();
     if (p === 'christmas' && PVE.helenaOpen(acc) && !prog('helenaArrival').done && !(typeof SPA !== 'undefined' && SPA.on && ex.view === 'spa')) {
-      stopTimers(); page = 'explore'; ex.planet = 'helena'; ex.view = 'vn';
-      startVN0('helenaArrival', 'replay', $('pg-explore')); savePage(); renderTop(); HSCHRISTMAS.gate($('pg-explore'), '正在载入圣诞序章～', function () { startVN0('helenaArrival', 'replay', $('pg-explore')); }, vnAssets('helenaArrival')); HSVIEW.to(0, 0); return;
+      loadDestination('正在载入圣诞序章～', vnAssets('helenaArrival'), function () {
+        stopTimers(); page = 'explore'; ex.planet = 'helena'; ex.view = 'vn';
+        startVN0('helenaArrival', 'replay', $('pg-explore')); savePage(); renderTop(); HSVIEW.to(0, 0);
+      });
+      return;
     }
     if (p !== 'explore' && $('en-modal')) $('en-modal').remove(); if (typeof SPA !== 'undefined' && SPA.on && page === 'explore' && ex.view === 'spa' && p !== 'explore') { spaLeaveAsk(function () { go(p); }); return; }
     if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; } PAGE_Y[page] = HSVIEW.y(); if (p === 'log' && page !== 'log') ui.logSel = null; page = p; ui.pick = -1; savePage(); renderTop(); var y0 = PAGE_Y[p] || 0; HSVIEW.to(0, y0); requestAnimationFrame(function () { if (page === p) HSVIEW.to(0, y0); }); }
@@ -2289,10 +2293,10 @@
     stopTimers(); setTimeout(bgmScene, 0);
     var el = $('pg-explore');
     if (ex.view === 'vn') { renderVN(); return; }
-    if (ex.view === 'sites' && ex.planet === 'earth') { openEarthStoryPlace(ex.site); return; }
+    if (ex.view === 'sites' && ex.planet === 'earth') { ex.view = 'planets'; ex.starMap = 'earth'; el.innerHTML = starMapHTML(); openEarthStoryPlace(ex.site); return; }
     if (ex.view === 'earthPlace') { el.innerHTML = earthPlaceHTML(); return; }
     if (ex.view === 'sites' && planetOf(ex.planet) && planetOf(ex.planet).wild) {
-      var wanted = ex.fpart; ex.fpart = null;
+      var wanted = ex.fpart; ex.fpart = null; ex.view = 'planets'; ex.starMap = 'mayar'; el.innerHTML = starMapHTML();
       planetMapEnter(ex.planet, null, null, ['story', 'challenge', 'task', 'map'].indexOf(wanted) >= 0 ? wanted : null); return;
     }
     if (ex.view === 'field') { renderField(); return; }
@@ -2320,29 +2324,28 @@
     if (ex.view === 'farm') { if (farmOpen()) { renderFarm(); return; } ex.view = 'area'; ex.area = '恩施'; }
     if (ex.view === 'seedshop') { if (farmOpen()) { renderSeedShop(); return; } ex.view = 'area'; ex.area = '恩施'; }
     if (ex.view === 'spa') { if (spaOpen()) { renderSpa(); return; } ex.view = 'area'; ex.area = '咸宁'; }
-    var Pp = ex.view === 'sites' && PLANETS.filter(function (p) { return p.id === ex.planet; })[0];
+    if (ex.view === 'planets') { el.innerHTML = starMapHTML(); return; }
+    var P = planetOf(ex.planet);
+    if (P.sarena) { goContest(); return; }
+    el.innerHTML = planetSitesHTML(P);
+  }
+  function planetSitesHTML(P) {
     var html = '';
-    if (ex.view === 'planets') {
-      html = starMapHTML();
-    } else {
-      var P = PLANETS.filter(function (p) { return p.id === ex.planet; })[0];
-      if (P.ship) { el.innerHTML = shipMap(P); return; }
-      html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR[P.id] ? '马亚尔星系 · ' : '') + P.name + '</b></div>';
-      if (P.wild) { el.innerHTML = html + (P.id === 'flora' ? floraPage() : wildPage(P)); return; }
-      if (P.tower) { el.innerHTML = html + towerPage(); return; }
-      if (P.station) { el.innerHTML = '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>'; return; }
-      if (P.sarena) { goContest(); return; }
-      html += '<div class="sites">' + P.sites.map(function (id) {
-        var S = SITES[id], pr = prog(id), started = pr.at > 0 && !pr.done, open = unlocked(id);
-        var rw = S.reward ? '<p class="hint">首次读完奖励：' + rwList(S.reward).filter(Boolean).join('、') + (UNLOCK[id] ? '，并开放' + UNLOCK[id] : '') + (pr.rewarded ? '（已领取）' : '') + '</p>' : '';
-        return '<article class="site' + (open ? '' : ' locked') + '"><span class="tape r"></span><div class="site-img"><img src="' + BG[S.bg] + '" alt="' + S.name + '" style="object-position:' + (BG_POS[S.bg] || '50% 60%') + '"></div><div class="site-txt">' +
-          '<span class="sc-tag' + (S.side ? ' side' : '') + '">' + S.chapter + '</span><h3>' + S.name + '</h3><p class="hint">' + S.d + '</p>' + rw +
-          '<p class="site-st ' + (pr.done ? 'blue' : started ? 'red' : '') + '">' + (!open ? '读完「' + SITES[S.after].chapter.split(' · ')[1] + '」后解锁' : pr.done ? '已读完' : started ? '读到一半' : '未读') + '</p>' +
-          '<div class="site-act">' + (!open ? '' : started ? '<button type="button" class="btn primary" data-go="' + id + '" data-from="cont">继续剧情</button><button type="button" class="btn" data-go="' + id + '" data-from="0">从头开始</button>'
-            : '<button type="button" class="btn primary" data-go="' + id + '" data-from="0">' + (pr.done ? '重温剧情' : '进入') + '</button>') + '</div></div></article>';
-      }).join('') + '</div>';
-    }
-    el.innerHTML = html;
+    if (P.ship) return shipMap(P);
+    html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR[P.id] ? '马亚尔星系 · ' : '') + P.name + '</b></div>';
+    if (P.wild) return html + (P.id === 'flora' ? floraPage() : wildPage(P));
+    if (P.tower) return html + towerPage();
+    if (P.station) return '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>';
+    html += '<div class="sites">' + P.sites.map(function (id) {
+      var S = SITES[id], pr = prog(id), started = pr.at > 0 && !pr.done, open = unlocked(id);
+      var rw = S.reward ? '<p class="hint">首次读完奖励：' + rwList(S.reward).filter(Boolean).join('、') + (UNLOCK[id] ? '，并开放' + UNLOCK[id] : '') + (pr.rewarded ? '（已领取）' : '') + '</p>' : '';
+      return '<article class="site' + (open ? '' : ' locked') + '"><span class="tape r"></span><div class="site-img"><img src="' + BG[S.bg] + '" alt="' + S.name + '" style="object-position:' + (BG_POS[S.bg] || '50% 60%') + '"></div><div class="site-txt">' +
+        '<span class="sc-tag' + (S.side ? ' side' : '') + '">' + S.chapter + '</span><h3>' + S.name + '</h3><p class="hint">' + S.d + '</p>' + rw +
+        '<p class="site-st ' + (pr.done ? 'blue' : started ? 'red' : '') + '">' + (!open ? '读完「' + SITES[S.after].chapter.split(' · ')[1] + '」后解锁' : pr.done ? '已读完' : started ? '读到一半' : '未读') + '</p>' +
+        '<div class="site-act">' + (!open ? '' : started ? '<button type="button" class="btn primary" data-go="' + id + '" data-from="cont">继续剧情</button><button type="button" class="btn" data-go="' + id + '" data-from="0">从头开始</button>'
+          : '<button type="button" class="btn primary" data-go="' + id + '" data-from="0">' + (pr.done ? '重温剧情' : '进入') + '</button>') + '</div></div></article>';
+    }).join('') + '</div>';
+    return html;
   }
   function sPath(p, k) { k = k || 1; return 'M' + p.map(function (q) { return (q[0] * k).toFixed(1) + ',' + (q[1] * k).toFixed(1); }).join('L') + 'Z'; }
   function shipIcon() {
@@ -2772,9 +2775,17 @@
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
   function openEarthPlace(id, sceneIndex) {
-    ex.planet = 'earth'; ex.starMap = 'earth'; ex.view = 'earthPlace';
-    ex.earthPlace = id; ex.earthScene = sceneIndex; ex.earthMiniMap = false;
-    renderExplore();
+    var place = EARTH_PLACES[id], scene = place && place.scenes[sceneIndex];
+    if (!scene) return;
+    var srcs = place.scenes.map(function (s) { return BG[s[0]]; }).concat(BG[place.miniMap.image], BG[place.miniMap.backdrop]);
+    var fromMap = ex.view === 'earthPlace' && ex.earthMiniMap;
+    if (place.scenes.some(function (s) { return s[0] === 'gate'; })) srcs = srcs.concat(CHARS.zwg, htmlImages(H.itemIcon('ins_reunion')));
+    loadDestination('正在前往' + (fromMap ? scene[1] : place.name) + '～', srcs, function () {
+      ex.planet = 'earth'; ex.starMap = 'earth'; ex.view = 'earthPlace';
+      ex.earthPlace = id; ex.earthScene = sceneIndex; ex.earthMiniMap = false;
+      if (page === 'explore') renderExplore(); else go('explore');
+      if (fromMap) $('pg-explore').querySelector('[data-earth-mini-open]').focus({ preventScroll: true });
+    });
   }
   function setEarthMiniMap(open) {
     ex.earthMiniMap = open;
@@ -2813,7 +2824,39 @@
       toast(err || '没能领取，请稍后再试。');
     });
   }
-  // 进入星球 / 场景时：这一页的图片还没下载完，就先盖上加载面板，全部到了再显示（2026-10-27）
+  var destinationLoad = null;
+  function cancelDestinationLoad() { if (destinationLoad) destinationLoad.close(); }
+  function loadDestination(message, srcs, enter) {
+    cancelDestinationLoad();
+    var from = page, owner = acc && acc.name, host = $('pg-' + page), inert = host && host.inert;
+    var L = LOADER.show(message, { delay: 120 }), error, oldFocus = document.activeElement;
+    if (host) { host.inert = true; host.setAttribute('aria-busy', 'true'); }
+    var visit = destinationLoad = { close: function () {
+      if (destinationLoad !== visit) return;
+      destinationLoad = null; L.close();
+      if (host) { host.inert = inert; host.removeAttribute('aria-busy'); }
+      if (error) error.remove();
+    } };
+    function current() { return destinationLoad === visit && page === from && acc && acc.name === owner && !ex.fighting; }
+    LOADER.decodeImages(srcs, function (n, total) { L.set(n / total); }).then(function () {
+      if (!current()) { visit.close(); return; }
+      L.done(function () { var active = current(); visit.close(); if (active) enter(); });
+    }, function () {
+      if (!current()) { visit.close(); return; }
+      L.close();
+      error = document.createElement('div'); error.className = 'soc-dlg';
+      error.innerHTML = '<section class="soc-box xmas-load-error" role="alertdialog" aria-modal="true" aria-labelledby="destination-load-title"><h3 id="destination-load-title">场景贴图还没加载好</h3><p>可以重新加载，或返回当前页面。</p><div class="soc-foot"><button type="button" class="btn" data-destination-back>返回</button><button type="button" class="btn primary" data-destination-retry>重新加载</button></div></section>';
+      document.body.appendChild(error);
+      error.addEventListener('click', function (e) {
+        if (e.target.closest('[data-destination-retry]')) loadDestination(message, srcs, enter);
+        else if (e.target.closest('[data-destination-back]')) back();
+      });
+      error.addEventListener('keydown', function (e) { if (e.key === 'Escape') back(); });
+      function back() { visit.close(); if (oldFocus && oldFocus.isConnected) oldFocus.focus({ preventScroll: true }); }
+      error.querySelector('[data-destination-retry]').focus();
+    });
+  }
+  // 舰内区域仍在原有入口渲染。
   function loadGate(el, msg) {
     if (!el || typeof LOADER === 'undefined' || el.hasAttribute('data-xmas-loading')) return;
     var imgs = Array.prototype.filter.call(el.querySelectorAll('img'), function (im) { return im.getAttribute('src') && !im.complete && im.loading !== 'lazy'; });
@@ -3042,10 +3085,11 @@
   function mineRec() { return TX.mineRec(acc, Date.now()); }   // 规则在 js/engine/tx.js
   function drill() { return acc.drill || null; }   // { dur }：领过钻头就一直有，耐久用完要修
   function oreKind(si) { return si % 2 ? 'm_fe' : 'm_cu'; }
+  function oreImage(k) { return '<img class="ore-ic" src="images/items/ore_' + (k === 'm_fe' ? 'iron' : 'coal') + '.png" alt="">'; }
   function oreHTML(R, F, si) {
     if (MINE.regions.indexOf(R.id) < 0) return '';
     var k = oreKind(si), done = !!mineRec().got[R.id + ':' + si], nm = MATS[k].name;
-    return '<button type="button" class="wf-ore ' + (k === 'm_fe' ? 'fe' : 'cu') + (done ? ' done' : '') + '" data-ore="' + si + '" style="left:' + MINE.spot.x + '%;top:' + MINE.spot.y + '%" title="' + (done ? '今天已经挖过了' : nm) + '"><span class="ore-ic" aria-hidden="true"></span><span>' + nm + (done ? '（已挖）' : '') + '</span></button>';
+    return '<button type="button" class="wf-ore ' + (k === 'm_fe' ? 'fe' : 'cu') + (done ? ' done' : '') + '" data-ore="' + si + '" style="left:' + MINE.spot.x + '%;top:' + MINE.spot.y + '%" title="' + (done ? '今天已经挖过了' : nm) + '">' + oreImage(k) + '<span>' + nm + (done ? '（已挖）' : '') + '</span></button>';
   }
   function mineOre(si) {
     si = +si; var R = regionById(ex.region), F = R && fields[R.id]; if (!F || ex.fighting || MINE.regions.indexOf(R.id) < 0) return;
@@ -3059,7 +3103,7 @@
   function mineDlg(si) {
     var k = oreKind(si), d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'mine-dlg';
     d.innerHTML = '<div class="soc-box mine-box" role="dialog" aria-modal="true" aria-label="采矿"><span class="tape l"></span><span class="tape r"></span><h2>正在采集' + MATS[k].name + '</h2>' +
-      '<div class="mine-drill ' + (k === 'm_fe' ? 'fe' : 'cu') + '" aria-hidden="true"><span class="ore-ic"></span><i class="drill-bit"></i></div>' +
+      '<div class="mine-drill ' + (k === 'm_fe' ? 'fe' : 'cu') + '" aria-hidden="true">' + oreImage(k) + '<i class="drill-bit"></i></div>' +
       '<div class="mine-bar"><i id="mine-fill"></i></div><p class="hint" id="mine-left">钻头转起来了……还要 ' + MINE.sec + ' 秒</p>' + '<p class="hint drill-dur">钻头耐久度 ' + drill().dur + ' / ' + DRILL_MAX + '</p>' +
       '<div class="soc-foot"><button type="button" class="btn ghost" data-minex="1">先不挖了</button></div></div>';
     document.body.appendChild(d);
@@ -3124,8 +3168,7 @@
     d.addEventListener('click', function (e) {
       if (e.target === d || e.target.closest('[data-sidex]')) { d.remove(); return; }
       var g = e.target.closest('[data-sidego]'); if (!g) return; d.remove();
-      var S = SITES[g.dataset.sidego]; ex.planet = S.planet;
-      if (S.dept) { go('explore'); teleport(S.dept); } else { ex.view = 'sites'; go('explore'); renderExplore(); }
+      guideGo(g.dataset.sidego, 'story');
     });
   }
   setInterval(sideCheck, 3000);
@@ -3134,11 +3177,12 @@
    * 捕捉：能进野外以后，精灵还很少的话提醒一次（acc.guide.caught） */
   function mainNext() { var ids = Object.keys(SITES).filter(function (id) { var S = SITES[id]; return !S.side && !prog(id).done && (!S.after || prog(S.after).done); }); return ids[0] || null; }
   function guideGo(id, part) {
-    var S = SITES[id]; ex.planet = S.planet;
+    var S = SITES[id], P = planetOf(S.planet);
+    if (P && P.wild) { planetMapEnter(P.id, null, null, part, { story: part === 'story' ? id : null }); return; }
+    ex.planet = S.planet;
     if (S.dept) { go('explore'); teleport(S.dept); return; }
     ex.view = 'sites'; ex.fpart = part;
     go('explore');
-    if (part === 'story' && ex.view === 'field') { PM.story = id; renderField(); }
   }
   function guidePop(step, title, html, btn, fn) {
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'guide-dlg';
@@ -3151,7 +3195,7 @@
     });
   }
   function guideCheck() {
-    if (ex.baseEdit || !ready() || ex.fighting || ex.view === 'vn' || ex.mode || document.querySelector('.soc-dlg') || ($('battle') && !$('battle').hidden)) return;
+    if (destinationLoad || ex.baseEdit || !ready() || ex.fighting || ex.view === 'vn' || ex.mode || document.querySelector('.soc-dlg') || ($('battle') && !$('battle').hidden)) return;
     if (!acc.guide) acc.guide = {};
     var G = acc.guide, id = mainNext();
     if (G.coach || (page === 'explore' && ex.view === 'field' && ex.planet === 'flora' && !prog('flora1').done && floraMapHint())) return;
@@ -4093,18 +4137,18 @@
     }
     var shiny = sp.shiny, corrupt = !!sp.corrupt;
     var f = form({ sid: sp.sid, lv: sp.lv, shiny: shiny });
-    var img = f.img, name = f.name;
-    if (corrupt) {   // 不论实际等级，一律显示最高阶段的立绘（本作里形态只影响显示，不影响能力值，见 assets.js 的说明）
-      var s = SPMAP[sp.sid];
-      img = shiny === 2 ? (SHINY_SPRITES[sp.sid + '_2'] || SHINY_SPRITES[sp.sid] || SPRITES[sp.sid]) : shiny ? (SHINY_SPRITES[sp.sid] || SPRITES[sp.sid]) : SPRITES[sp.sid];
-      var fxs = FORM_FX_SPRITES[sp.sid]; if (fxs) img = (shiny === 2 ? fxs.miasmaShiny2 : shiny ? fxs.miasmaShiny : fxs.miasma) || fxs.miasma || img;   // 有瘴气侵染立绘的（玛西露姆）直接用
-      name = '瘴气' + s.name;
-    }
+    var img = corrupt ? corruptFieldImg(sp.sid, shiny) : f.img;
+    var name = corrupt ? '瘴气' + SPMAP[sp.sid].name : f.name;
     var m = { id: 0, srvId: sp.id || null, sid: sp.sid, lv: sp.lv, rate: sp.rate, shiny: shiny, img: img, name: (shiny && !corrupt ? '异色' : '') + name, bait: !!sp.bait, corrupt: corrupt,
       stage: corrupt ? SPMAP[sp.sid].evo.length - 1 : f.stage || 0, bgKey: slot.bgKey,
       hx: slot.hx, hy: slot.hy, r: slot.r, t: Math.random() * Math.PI * 2, spd: 0.55 + Math.random() * 0.5, x: slot.hx, y: slot.hy, face: 1 };
     stepFieldMon(m, 0);
     return m;
+  }
+  function corruptFieldImg(sid, shiny) {
+    var fx = FORM_FX_SPRITES[sid] || {};
+    return (shiny === 2 ? fx.miasmaShiny2 : shiny ? fx.miasmaShiny : fx.miasma) || fx.miasma ||
+      (shiny === 2 && SHINY_SPRITES[sid + '_2']) || (shiny && SHINY_SPRITES[sid]) || SPRITES[sid];
   }
   // 服务器刷出来的野生精灵：每个场景一个队列，快用完时再要一批
   var WSQ = {}, WSQB = {};   // 注意：WQ 是世界任务，别重名
@@ -4169,7 +4213,7 @@
   }
   function enterField(rid, scene) {
     var R = regionById(rid); if (!R || !planetMapCan(R)) return;
-    planetMapEnter(R.planet, rid, scene, null); loadGate($('pg-explore'), '正在进入' + R.name + '～'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
+    planetMapEnter(R.planet, rid, scene);
   }
   function fieldMonHTML(m, cls) {
     return '<button type="button" class="wf-mon' + (m.face < 0 ? ' flip' : '') + (cls ? ' ' + cls : '') + '" data-wfid="' + m.id + '" data-locomotion="' + m.locomotion + '" data-csid="' + m.sid + '" data-cst="' + (m.corrupt ? 9 : form({ sid: m.sid, lv: m.lv }).stage || 0) + '" data-cctx="' + (m.corrupt ? 'mia' : 'wild') + '" title="' + esc(m.name) + ' LV' + m.lv + '" aria-label="和' + esc(m.name) + '对战" style="left:' + m.x.toFixed(2) + '%;top:' + m.y.toFixed(2) + '%;z-index:' + Math.round(m.y) + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + m.img + '" alt=""></button>';
@@ -4189,6 +4233,51 @@
     if (!PM.preview || PM.preview.rid !== R.id) PM.preview = { rid: R.id, scene: 0, scenes: planetMapScenes(R) };
     return PM.preview;
   }
+  function planetSceneOpen(R, index) {
+    if (R.id === 'hl_castle') return CHRISTMAS.sceneOpen(acc, index);
+    if (R.id === 'hl_wonderland') return index === 0 || HIGHLAND.open(acc);
+    return true;
+  }
+  function htmlImages(html) {
+    var template = document.createElement('template'); template.innerHTML = html;
+    return Array.from(template.content.querySelectorAll('img[src]'), function (im) { return im.getAttribute('src'); });
+  }
+  function planetMapImages(P) {
+    var srcs = new Set(), add = function (src) { if (src) srcs.add(src); };
+    var flora = P.id === 'flora', fallen = flora && floraFallen();
+    if (flora && !fallen) add(BG.flora_atlas);
+    if (flora && (fallen || prog('flora7').done)) add(BG.flora_atlas_miasma);
+    if (P.id === 'kamble') add(BG.kamble_atlas);
+    (P.storyIds || P.sites).forEach(function (id) { if (!SITES[id].after || prog(SITES[id].after).done) add(BG[SITES[id].bg]); });
+    function monImg(w, corrupt) {
+      var variants = [false]; if (w.shiny) variants.push(true); if (w.shiny2) variants.push(2);
+      variants.forEach(function (shiny) {
+        if (corrupt) { add(corruptFieldImg(w.sid, shiny)); return; }
+        for (var lv = w.lv[0]; lv <= w.lv[1]; lv++) add(form({ sid: w.sid, lv: lv, shiny: shiny }).img);
+      });
+    }
+    regionsOf(P.id).filter(planetMapCan).forEach(function (R) {
+      var scenes = planetMapScenes(R), F = { scenes: scenes }, open = regionOpen(R);
+      scenes.forEach(function (sc, index) {
+        // 小地图含已开放区域的预览，即使当前还不能踏入该小场景。
+        add(sc.bg);
+        if (!open || !planetSceneOpen(R, index)) return;
+        htmlImages(fieldSceneObjects(R, F, index)).forEach(add);
+        sc.slots.forEach(function (slot) { if (slot.mon) add(slot.mon.img); });
+        if (PVE.sceneWild(R, index, sc.bgKey)) {
+          (WILD[R.pool] || []).concat(WILD_SCENE[sc.bgKey] || []).forEach(function (w) { monImg(w, regionFallen(R)); });
+          if (travelOpen() && TRAVEL.regions.indexOf(R.id) >= 0) monImg({ sid: TRAVEL.sid, lv: [TRAVEL.lv, TRAVEL.lv] }, false);
+          if (sc.bgKey === HORN.bg) monImg({ sid: HORN.sid, lv: [HORN.lv, HORN.lv] }, false);
+        }
+        if (sc.bgKey === CUMBER.bg) [CHARS.cumber, CHARS.cumber_smile, CHARS.cumber_close].forEach(add);
+      });
+    });
+    if (P.id === 'kamble' && kbwOpenC()) add(SPRITES.odo);
+    if (P.id === 'white' && prog('iceYado').done) add('images/items/ice_ancient.webp');
+    if (P.id === 'helena' && CHRISTMAS.wonderOpen(acc)) add(CHARS.bttp_christmas);
+    monImg({ sid: MYSTERY.sid, lv: [MYSTERY.lv, MYSTERY.lv], shiny: MYSTERY.shiny }, false);
+    return Array.from(srcs);
+  }
   function floraMapHint() { return !(acc.guide && acc.guide.floraMap) && !prog('flora2').done; }
   function planetAtlasOpen() {
     PM.atlasMiasma = ex.region === 'fl_record';
@@ -4196,7 +4285,7 @@
     if (!acc.guide) acc.guide = {};
     acc.guide.floraMap = 1; save();
   }
-  function planetMapEnter(pid, rid, index, panel) {
+  function planetMapEnter(pid, rid, index, panel, route) {
     if (rid === 'hl_cabin' || rid === 'hl_shop') { index = rid === 'hl_cabin' ? 1 : 2; rid = 'hl_castle'; }
     var P = planetOf(pid); if (!P || !P.wild || !planetOpen(P)) { ex.view = 'planets'; renderExplore(); return; }
     var last = PM.last[pid], R = rid ? regionById(rid) : last && regionById(last.rid);
@@ -4204,14 +4293,20 @@
     if (!R) { ex.view = 'planets'; renderExplore(); return; }
     if (R.id === 'hl_castle' && index != null && !CHRISTMAS.sceneOpen(acc, +index)) { toast(+index === 1 ? '先带上巴洛，去城堡大门敲门' : '先完成Vanber的一项任务'); index = 0; }
     if (R.id === 'hl_wonderland' && index != null && +index > 0 && !HIGHLAND.open(acc)) { toast('击败一次bttp后，点击任意伙伴听完四人对话再前往高地'); index = 0; }
-    ex.planet = pid; ex.region = R.id; ex.view = 'field';
-    var F = planetMapField(R);
-    if (index != null) F.scene = Math.max(0, Math.min(F.scenes.length - 1, Math.floor(+index) || 0));
-    else if (!last) F.scene = 0;
-    if (R.id === 'hl_castle' && !CHRISTMAS.sceneOpen(acc, F.scene) || R.id === 'hl_wonderland' && F.scene > 0 && !HIGHLAND.open(acc)) F.scene = 0;
-    PM.panel = panel || null; PM.helpers = false; PM.challenge = null; PM.story = null;
-    if (PM.panel === 'map') planetAtlasOpen();
-    renderField(); setTimeout(bgmScene, 0); setTimeout(cumberCheck, 400);
+    var scenes = planetMapScenes(R);
+    var next = index != null ? Math.max(0, Math.min(scenes.length - 1, Math.floor(+index) || 0)) :
+      fields[R.id] ? fields[R.id].scene : last && last.rid === R.id ? last.scene : 0;
+    if (!planetSceneOpen(R, next)) next = 0;
+    loadDestination('正在前往' + (rid ? planetMapName(scenes[next], R, next) : P.name) + '～', planetMapImages(P), function () {
+      ex.planet = pid; ex.region = R.id; ex.view = 'field';
+      planetMapField(R).scene = next;
+      PM.panel = panel || null; PM.helpers = false; PM.challenge = null; PM.story = route && route.story || null; PM.storyScroll = 0;
+      if (PM.panel === 'map') planetAtlasOpen();
+      if (page === 'explore') { navSync(); renderField(); } else go('explore');
+      setTimeout(bgmScene, 0); setTimeout(cumberCheck, 400);
+      if (route && route.after) route.after();
+      if (pid === 'helena' && !(route && route.skipSceneIntro)) HSCHRISTMAS.sceneEntered(scenes[next].bgKey);
+    });
   }
   function planetMapName(sc, R, i) { return BG_NAME[sc.bgKey] || BG_NAME[(sc.bgKey || '').replace(/_mia$|_corrupt$/, '')] || R.name + ' · 场景 ' + (i + 1); }
   function planetLabHere() {
@@ -4219,8 +4314,8 @@
     return ex.view === 'field' && ex.region === 'salt' && prog('flora7').done && F && F.scenes[F.scene].bgKey === 'fl_lab';
   }
   function planetLabScrollOpen() { return planetLabHere() && prog('barrenMys').done; }
-  function planetLabObjects(lab) {
-    if (ex.region !== 'salt' || !prog('flora7').done) return '';
+  function planetLabObjects(R, lab) {
+    if (R.id !== 'salt' || !prog('flora7').done) return '';
     return '<button type="button" class="planet-lab-door' + (lab ? ' lab-return' : '') + '" data-lab-scene="' + (lab ? '0' : '1') + '"><span aria-hidden="true">' + (lab ? '↩' : '🚪') + '</span><b>' + (lab ? '返回盐碱地' : '地下实验室') + '</b></button>' +
       (lab && prog('barrenMys').done ? '<button type="button" class="planet-scroll-pin" data-map-panel="scroll" aria-haspopup="dialog" aria-label="查看实验室卷轴"><span aria-hidden="true">📜</span><b>卷轴</b></button>' : '');
   }
@@ -4399,25 +4494,27 @@
     return HSCHRISTMAS.sceneObjects(sc.bgKey) + '<button type="button" class="xmas-scene-npc" data-xmas-open="' + (who === 'vanber' ? 'gifts' : 'shop') + '" style="left:' + (who === 'vanber' ? 65 : 70) + '%;top:90%" aria-label="' + (who === 'vanber' ? 'Vanber的圣诞礼物' : 'Threego的苏格兰杂货铺') + '"><img src="' + CHARS[who + '_christmas'] + '" alt="戴着圣诞帽的' + (who === 'vanber' ? 'Vanber' : 'Threego') + '"><span>' + (who === 'vanber' ? 'Vanber · 圣诞任务' : 'Threego · 兑换道具') + '</span>' + (who === 'vanber' && CHRISTMAS.claimable(acc,Date.now()) ? '<i class="red-dot" aria-label="圣诞任务奖励可领取"></i>' : '') + '</button>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-xmas-open]'); if (b && !ex.fighting) goChristmas(b.dataset.xmasOpen); });
+  function fieldSceneObjects(R, F, index) {
+    var sc = F.scenes[index], lab = sc.bgKey === 'fl_lab';
+    var resources = lab ? '' : gatherNodesHTML(R.id, index, F.scenes.length) + jadeHTML(R.id, index) + riceBowlHTML(R, index) + oreHTML(R, F, index) + hornHTML(R, F, index) + iceHTML(R, F, index) + storyGatherHTML(R, index);
+    return christmasNpcHTML(sc) + (resources ? '<div class="planet-map-resources" role="group" aria-label="场景物品">' + resources + '</div>' : '') +
+      (lab ? '' : travelHTML(R, index) + kbwHTML(R, index) + fmNpcHTML(F, index)) + fieldBossHTML(R, index, sc) + planetLabObjects(R, lab);
+  }
   function renderField() {
     if (ex.region === 'hl_cabin' || ex.region === 'hl_shop') { var oldScene = ex.region === 'hl_cabin' ? 1 : 2; ex.region = 'hl_castle'; fieldState(ex.region).scene = oldScene; }
     var R = regionById(ex.region);
     if (!R || !planetMapCan(R)) { ex.view = 'sites'; renderExplore(); return; }
     var F = planetMapField(R); if (R.id === 'hl_castle' && !CHRISTMAS.sceneOpen(acc, F.scene) || R.id === 'hl_wonderland' && F.scene > 0 && !HIGHLAND.open(acc)) F.scene = 0;
-    var open = regionOpen(R), P = planetOf(R.planet), sc = F.scenes[F.scene], n = F.scenes.length, lab = sc.bgKey === 'fl_lab';
+    var open = regionOpen(R), P = planetOf(R.planet), sc = F.scenes[F.scene], n = F.scenes.length;
     ex.planet = R.planet; PM.last[P.id] = { rid: R.id, scene: F.scene };
     if (open) catchUp(R, F, sc, Date.now());
     var bg = sc.bg ? '<img class="wf-bg' + (sc.flip ? ' flip' : '') + '" src="' + sc.bg + '" alt="">' : '<div class="wf-ph">' + regionArt(R.id) + '</div>';
     var mons = open ? sc.slots.filter(function (sl) { return sl.mon; }).map(function (sl) { return fieldMonHTML(sl.mon); }).join('') : '';
     var nav = '<button type="button" class="wf-arrow l" data-wfnav="-1" aria-label="上一个小场景"' + (n > 1 ? '' : ' disabled') + '>‹</button><button type="button" class="wf-arrow r" data-wfnav="1" aria-label="下一个小场景"' + (n > 1 ? '' : ' disabled') + '>›</button><span class="wf-dots" aria-label="小场景 ' + (F.scene + 1) + ' / ' + n + '">' + F.scenes.map(function (x, i) { return '<i class="' + (i === F.scene ? 'on' : '') + '"></i>'; }).join('') + '</span>';
-    var resources = open && !lab ? gatherNodesHTML(R.id, F.scene, n) + jadeHTML(R.id, F.scene) + riceBowlHTML(R, F.scene) + oreHTML(R, F, F.scene) + hornHTML(R, F, F.scene) + iceHTML(R, F, F.scene) + storyGatherHTML(R, F.scene) : '';
-    var objects = open ? christmasNpcHTML(sc) + (resources ? '<div class="planet-map-resources" role="group" aria-label="场景物品">' + resources + '</div>' : '') + (lab ? '' : travelHTML(R, F.scene) + kbwHTML(R, F.scene) + fmNpcHTML(F, F.scene)) + fieldBossHTML(R, F.scene, sc) + planetLabObjects(lab) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
+    var objects = open ? fieldSceneObjects(R, F, F.scene) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
     var mapHint = P.id === 'flora' && floraMapHint() && !(acc.guide && acc.guide.coach) && !PM.panel;
     planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav></div></div>' + planetMapPanel(P));
     if (open) startFieldMove(); else stopField();
-    if (R.planet === 'helena') HSCHRISTMAS.gate($('pg-explore'), '正在进入' + planetMapName(sc,R,F.scene) + '～', function () {
-      if (page === 'explore' && ex.view === 'field' && ex.region === R.id && F.scenes[F.scene] === sc) HSCHRISTMAS.sceneEntered(sc.bgKey);
-    });
   }
   function startFieldMove() {
     stopField();
@@ -4452,9 +4549,7 @@
     var n = F.scenes.length, next = (F.scene + d + n) % n;
     if (R.id === 'hl_castle' && !CHRISTMAS.sceneOpen(acc, next)) { toast(next === 1 ? '先带上巴洛，去城堡大门敲门' : '先完成Vanber的一项任务'); return; }
     if (R.id === 'hl_wonderland' && next > 0 && !HIGHLAND.open(acc)) { toast('击败一次bttp后，点击任意一位伙伴听完四人对话'); return; }
-    F.scene = next;
-    renderField(); setTimeout(bgmScene, 0);
-    setTimeout(cumberCheck, 400);
+    enterField(R.id, next);
   }
   function engageField(id) {
     if (ex.fighting) return;
@@ -4489,7 +4584,9 @@
   function regionOpen(R) { if (R.planet === 'helena') return PVE.regionOpen(acc, R); if (R.record) return prog('flora7').done; return R.planet === 'flora' ? prog('flora1').done : planetOpen(planetOf(R.planet)); }
   function fightChristmasKnight(slot, id) {
     if (ex.fighting || pveBusy || !CHRISTMAS.knightOpen(acc)) return;
-    page = 'explore'; ex.planet = 'helena'; ex.region = 'hl_wonderland'; ex.view = 'field'; renderTop();
+    planetMapEnter('helena', 'hl_wonderland', 0, null, { after: function () { startChristmasKnight(slot, id); }, skipSceneIntro: true });
+  }
+  function startChristmasKnight(slot, id) {
     var args = { slot: slot, id: id };
     function finish(rep, res) {
       bossBack('field', renderField); save(); renderRes();
@@ -4506,7 +4603,9 @@
   }
   function fightHighland() {
     if (ex.fighting || pveBusy || !HIGHLAND.open(acc)) return;
-    HSACC.goHighland();
+    HSACC.goHighland(startHighland);
+  }
+  function startHighland() {
     function finish(rep) {
       bossBack('field', renderField); save(); renderRes();
       HSCHRISTMAS.highlandResult(rep);
@@ -6121,8 +6220,8 @@
       if (g.dataset.golog === 'endless') { ex.view = 'endless'; ex.planet = 'station'; go('explore'); return; }
       if (g.dataset.golog === 'summon') { ex.view = 'summon'; ex.planet = 'jingchu'; go('explore'); return; }
       if (g.dataset.golog === 'myhome') { ex.view = 'home'; ex.area = '天门'; ex.planet = 'jingchu'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-      if (g.dataset.golog === 'flora-catch') { ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'map'; go('explore'); return; }
-      if (g.dataset.golog === 'travelcat') { ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'story'; ex.flSt = 'side'; go('explore'); renderExplore(); return; }
+      if (g.dataset.golog === 'flora-catch') { planetMapEnter('flora', null, null, 'map'); return; }
+      if (g.dataset.golog === 'travelcat') { guideGo('travelcat', 'story'); return; }
       if (g.dataset.golog === 'boss-tiger') { ex.view = 'boss'; ex.boss = 'tiger'; ex.bossK = 'tiger'; ex.bossD = 2; go('explore'); return; } go(g.dataset.golog); }
   });
 
@@ -7012,12 +7111,12 @@
     if (!wikiRouteOpen(route)) return false;
     var q = route.split('|'), kind = q[0], id = q[1];
     if (kind === 'snowman') { HSACC.goChristmas('snow'); return true; }
-    if (kind === 'highland') { HSACC.goHighland(); HSCHRISTMAS.openHighland('shop'); return true; }
-    if (kind === 'knight') { HSACC.goWonderland(); HSCHRISTMAS.openKnight(); return true; }
+    if (kind === 'highland') { HSACC.goHighland(function () { HSCHRISTMAS.openHighland('shop'); }); return true; }
+    if (kind === 'knight') { HSACC.goWonderland(HSCHRISTMAS.openKnight); return true; }
     if (kind === 'christmas') { goChristmas(id); return true; }
     if (kind === 'quest') {
       var S = SITES[id];
-      if (S.planet !== 'jingchu' && planetOf(S.planet).wild) { ex.planet = S.planet; ex.view = 'sites'; ex.fpart = 'story'; go('explore'); PM.story = id; renderField(); }
+      if (S.planet !== 'jingchu' && planetOf(S.planet).wild) guideGo(id, 'story');
       else { ex.qtab = S.event ? 'event' : 'side'; ex.qsel = id; openQuests(); }
       return true;
     }
@@ -7027,7 +7126,7 @@
     if (kind === 'travel') { go('log'); ui.logSel = '获取精灵-旅行精灵叶子喵'; renderLog(); return true; }
     if (kind === 'purge') { go('log'); ui.logSel = '全服任务-坎伯兰星保卫战'; ui.logWar = 'pw'; renderLog(); return true; }
     if (kind === 'ewk') { ex.view = 'ewk'; ex.ewkT = id; go('explore'); return true; }
-    if (['field', 'rice', 'horn', 'ice', 'fmgift'].indexOf(kind) >= 0) { var R = regionById(id), i = q[2] ? fieldBgs(R).indexOf(q[2]) : 0; ex.planet = R.planet; ex.region = id; ex.view = 'field'; go('explore'); enterField(id, Math.max(0, i)); return true; }
+    if (['field', 'rice', 'horn', 'ice', 'fmgift'].indexOf(kind) >= 0) { var R = regionById(id), i = q[2] ? fieldBgs(R).indexOf(q[2]) : 0; enterField(id, Math.max(0, i)); return true; }
     if (kind === 'boss' || kind === 'weekly') { ex.boss = ex.bossK = id; if (kind === 'weekly') { ex.wk = WEEKLIES.findIndex(function (w) { return w.boss === id && wkOpen(w); }); ex.view = 'weekly'; } else { ex.view = 'boss'; ex.bossFrom = null; ex.bossD = +q[2]; } go('explore'); return true; }
     ex.planet = kind === 'tower' ? 'tower' : 'jingchu';
     ex.view = kind === 'tower' ? 'sites' : kind === 'mmgacha' ? 'mmGacha' : kind === 'up' ? 'summon' : kind;
@@ -8864,12 +8963,13 @@
     var W = wq(id); closeQuests();
     if (W) {
       if (W.go === 'dex') { if (dexOpen()) go('dex'); return; }
-      ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || (W.go === 'flora' ? 'map' : 'catch'); go('explore'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
+      if (planetOf(W.go).wild) { planetMapEnter(W.go, null, null, W.fpart || 'map'); return; }
+      ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || 'catch'; go('explore'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
     }
     if (id === 'mmTrial' && prog(id).done && mmOpen()) { ex.planet = 'station'; ex.view = 'mmArena'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }   // 读完活动任务后直接去全息作战场地
     var S = SITES[id]; ex.planet = S.planet;
     if (S.planet === 'flora') { guideGo(id, id === 'flora1' && floraMapHint() ? null : id === 'flora2' && prog(id).done && spareN() < SPARE_N ? 'map' : 'story'); return; }
-    if (S.fpart === 'story' && planetOf(S.planet).wild) { ex.view = 'sites'; ex.fpart = 'story'; go('explore'); PM.story = id; renderField(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (S.fpart === 'story' && planetOf(S.planet).wild) { guideGo(id, 'story'); return; }
     go('explore');
     if (id === 'fl_chal' && prog('fl_chal').done) { if (chalStars('fl2') > 0 && !helperSet()) { go('social'); toast('在「我的名片」里选一只助战精灵，保存名片即可。'); return; } ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'challenge'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (S.dept) { teleport(S.dept); return; }
@@ -9029,7 +9129,14 @@
     if (b.dataset.arcmus) { arcMus(b.dataset.arcmus); return; }
     if (b.dataset.arcface) { var af = b.dataset.arcface.split('|'); if (!ex.arcFace) ex.arcFace = {}; ex.arcFace[af[0]] = +af[1]; renderArchive(); return; }
     if (b.dataset.arcplay) { arcStop(); ex.arcQ = []; ex.arc = true; startVN(b.dataset.arcplay, 'replay', $('pg-explore'), true); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.arcgo) { var AS = SITES[b.dataset.arcgo]; if (!AS || !unlocked(b.dataset.arcgo)) return; ex.arc = false; if (AS.planet === 'earth') { openEarthStoryPlace(b.dataset.arcgo); return; } ex.planet = AS.planet; if (AS.dept) { ex.view = 'area'; ex.area = AS.dept; } else { ex.view = 'sites'; ex.fpart = 'story'; } renderExplore(); if (planetOf(AS.planet).wild) { PM.story = b.dataset.arcgo; renderField(); } return; }
+    if (b.dataset.arcgo) {
+      var AS = SITES[b.dataset.arcgo]; if (!AS || !unlocked(b.dataset.arcgo)) return;
+      ex.arc = false;
+      if (AS.planet === 'earth') openEarthStoryPlace(b.dataset.arcgo);
+      else if (planetOf(AS.planet).wild) guideGo(b.dataset.arcgo, 'story');
+      else { ex.planet = AS.planet; ex.view = AS.dept ? 'area' : 'sites'; if (AS.dept) ex.area = AS.dept; renderExplore(); }
+      return;
+    }
     if (b.dataset.mmarena) { ex.view = 'mmArena'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.mmgo) { mmStart(b.dataset.mmgo, +b.dataset.d || 0); return; }
     if (b.dataset.goarena) { if (!arenaOpen()) { toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感'); return; } go('arena'); return; }   // 太空竞技场 → 竞技对战
@@ -9132,8 +9239,12 @@
     if (b.id === 'ex-area') { ex.view = 'area'; renderExplore(); return; }
     if (b.id === 'ex-ship') { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.starMap && STAR_MAPS.some(function (map) { return map[0] === b.dataset.starMap; })) {
-      ex.starMap = b.dataset.starMap; ex.view = 'planets'; renderExplore();
-      $('pg-explore').querySelector('[aria-pressed="true"][data-star-map]').focus({ preventScroll: true }); return;
+      var earth = b.dataset.starMap === 'earth';
+      loadDestination(earth ? '正在载入地球地图～' : '正在载入马亚尔星系～', htmlImages(earth ? earthMap() : mayarMap()), function () {
+        ex.starMap = b.dataset.starMap; ex.view = 'planets'; renderExplore();
+        $('pg-explore').querySelector('[aria-pressed="true"][data-star-map]').focus({ preventScroll: true });
+      });
+      return;
     }
     if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
     if (ex.view === 'earthPlace') {
@@ -9141,7 +9252,7 @@
       if (b.hasAttribute('data-earth-mini-close')) { setEarthMiniMap(false); return; }
       if (b.dataset.earthJump && ex.earthMiniMap) {
         var index = EARTH_PLACES[ex.earthPlace].scenes.findIndex(function (s) { return s[0] === b.dataset.earthJump; });
-        if (index >= 0) { ex.earthScene = index; setEarthMiniMap(false); }
+        if (index >= 0) openEarthPlace(ex.earthPlace, index);
         return;
       }
     }
@@ -9150,7 +9261,15 @@
       ex.view = 'planets'; renderExplore();
       $('pg-explore').querySelector('[data-earth-place="' + ex.earthPlace + '"]').focus({ preventScroll: true }); return;
     }
-    if (b.dataset.planet && !b.disabled) { ex.planet = b.dataset.planet; ex.view = 'sites'; renderExplore(); loadGate($('pg-explore'), '正在前往' + planetOf(b.dataset.planet).name + '～'); mysteryRoll(planetOf(b.dataset.planet).name); return; }
+    if (b.dataset.planet && !b.disabled) {
+      var dest = planetOf(b.dataset.planet);
+      if (dest.wild) planetMapEnter(dest.id, null, null, null, { after: function () { mysteryRoll(dest.name); } });
+      else if (dest.sarena) goContest();
+      else loadDestination('正在前往' + dest.name + '～', htmlImages(planetSitesHTML(dest)), function () {
+        ex.planet = dest.id; ex.view = 'sites'; renderExplore(); mysteryRoll(dest.name);
+      });
+      return;
+    }
     if (b.id === 'ex-back') { var P_ = ex.view === 'sites' && planetOf(ex.planet); if (P_ && P_.inStation) { ex.planet = 'station'; renderExplore(); return; } if (ex.view === 'bosshub' || (P_ && SHIP_SIDE[P_.id])) { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; } ex.view = 'planets'; renderExplore(); return; }
     if (b.dataset.go && unlocked(b.dataset.go)) { PM.panel = null; ex.arc = false; startVN(b.dataset.go, 'replay', $('pg-explore'), b.dataset.from === '0'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); }
   });
@@ -9665,7 +9784,7 @@
     closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
     goHotpot: function (exchange) {
       var id = exchange ? 'edinburgh_princes_street' : 'edinburgh_hotpot';
-      openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; })); go('explore');
+      openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; }));
     },
     hotpotTx: function (args, done, fail) { txRun('hotpot', args, function (r) { renderRes(); done(r); }, fail); },
     farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
@@ -9741,11 +9860,11 @@
     shopOffer: shopOffer,
     christmasTx: function (args, ok, fail) { txRun('christmas', args, ok, fail); },
     goChristmas: goChristmas,
-    goHelena: function (scene) { if (!PVE.helenaOpen(acc)) return; ex.planet = 'helena'; page = 'explore'; planetMapEnter('helena', 'hl_castle', scene == null ? 0 : scene, null); renderTop(); },
-    goWonderland: function () { if (!CHRISTMAS.wonderOpen(acc)) { toast('先接通杂货铺角落的管道'); return; } page = 'explore'; planetMapEnter('helena', 'hl_wonderland', 0, null); renderTop(); },
+    goHelena: function (scene) { if (!PVE.helenaOpen(acc)) return; planetMapEnter('helena', 'hl_castle', scene == null ? 0 : scene); },
+    goWonderland: function (after) { if (!CHRISTMAS.wonderOpen(acc)) { toast('先接通杂货铺角落的管道'); return; } planetMapEnter('helena', 'hl_wonderland', 0, null, { after: after }); },
     fightChristmasKnight: fightChristmasKnight,
     highlandTx: function (args, ok, fail) { txRun('highland', args, ok, fail); },
-    goHighland: function () { if (!HIGHLAND.open(acc)) { toast('击败一次bttp后，先点击任意伙伴听完四人对话'); return; } page = 'explore'; planetMapEnter('helena', 'hl_wonderland', 1, null); renderTop(); },
+    goHighland: function (after) { if (!HIGHLAND.open(acc)) { toast('击败一次bttp后，先点击任意伙伴听完四人对话'); return; } planetMapEnter('helena', 'hl_wonderland', 1, null, { after: after }); },
     fightHighland: fightHighland,
     loginVisit: function (ok, fail) { txRun('loginVisit', {}, ok, fail); },
     signin: function (ok, fail) { txRun('signin', {}, ok, fail); },
