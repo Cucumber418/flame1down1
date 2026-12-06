@@ -2184,7 +2184,7 @@
   }
   function giveItems(o) { if (o) earn('misc', '', { items: o }); }   // 旧写法：新代码请直接用 earn，写明来源
   function rwList(R) { var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : '']; if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]); if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」'); if (R.mon) a.push(R.mon); (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); }); return a.filter(Boolean); }
-  var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, last: {} };
+  var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'planets', starMap: 'mayar', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
   function prog(site) { var st = story(); if (!st[site]) st[site] = { at: 0, done: false, ch: null }; return st[site]; }
@@ -4235,7 +4235,43 @@
     if (body) body.scrollTop = PM.storyScroll;
     if (trigger) trigger.focus({ preventScroll: true });
   }
+  var FLORA_ATLAS_PINS = [
+    ['grass', 1, 16, 20], ['grass', 0, 15, 36], ['grass', 2, 27, 86],
+    ['forest', 0, 24, 55], ['forest', 1, 44, 39], ['forest', 2, 49, 66], ['forest', 3, 65, 22],
+    ['salt', 0, 84, 47], ['salt', 1, 76, 63]
+  ];
+  var FLORA_RECORD_PINS = [['fl_record', 0, 15, 36, '瘴气草甸'], ['fl_record', 1, 44, 39, '瘴气丛林']];
+  var KAMBLE_ATLAS_PINS = [
+    ['kb_surf', 0, 14, 21], ['kb_surf', 1, 38, 22], ['kb_surf', 2, 62, 22], ['kb_surf', 3, 86, 21],
+    ['kb_sea', 0, 31, 47], ['kb_sea', 1, 67, 51],
+    ['kb_deep', 0, 22, 81], ['kb_deep', 1, 52, 86], ['kb_deep', 2, 84, 75]
+  ];
+  function hasPlanetAtlas(id) { return id === 'flora' || id === 'kamble'; }
+  function planetAtlasHTML(P) {
+    var flora = P.id === 'flora', fallen = flora && floraFallen(), miasma = flora && PM.atlasMiasma;
+    var pins = flora ? miasma && !fallen ? FLORA_RECORD_PINS : FLORA_ATLAS_PINS : KAMBLE_ATLAS_PINS;
+    var art = flora ? miasma ? 'flora_atlas_miasma' : 'flora_atlas' : 'kamble_atlas';
+    var current = PM.last[P.id], scenes = {};
+    var markers = pins.map(function (pin) {
+      var R = regionById(pin[0]), index = pin[1];
+      var sc = (scenes[R.id] || (scenes[R.id] = planetMapScenes(R)))[index];
+      if (!sc) return '';   // 地下实验室随剧情追加到盐碱地。
+      var on = current && current.rid === R.id && current.scene === index;
+      var preview = fallen && !miasma, locked = preview || !planetMapCan(R);
+      var name = pin[4] || planetMapName(sc, R, index);
+      var title = preview ? '原貌预览；芙罗拉星目前处于瘴气污染阶段' : R.record ? '净化芙罗拉星后开放瘴气污染的记录' : '完成主线后开放';
+      return '<button type="button" class="planet-atlas-pin" data-atlas-site="' + R.id + ':' + index + '" data-map-rid="' + R.id + '" data-map-scene="' + index + '"' +
+        (locked ? ' disabled title="' + title + '"' : on ? ' aria-current="location"' : '') + ' aria-label="' + esc(locked ? name + ' · ' + title : '传送到' + name) +
+        '" style="--pin-x:' + pin[2] + '%;--pin-y:' + pin[3] + '%"><i aria-hidden="true"></i><b>' + esc(name) + '</b></button>';
+    }).join('');
+    var controls = flora ? '<span class="planet-atlas-layer">' + (miasma ? '瘴气污染' : '原貌') + '</span>' +
+      '<button type="button" class="planet-atlas-vortex" data-map-vortex style="--pin-x:87%;--pin-y:17%" aria-pressed="' + !!miasma + '"><i aria-hidden="true"></i><b>' + (miasma ? '返回原貌' : '瘴气漩涡') + '</b></button>' :
+      '<div class="planet-atlas-depth" aria-hidden="true"><span>水面</span><span>浅水区</span><span>深海区</span></div>';
+    var alt = flora ? '草甸环绕中央丛林，白色盐碱地紧邻东侧林边' : '海洋剖面，从上到下依次为水面、浅水区和深海区';
+    return '<div class="planet-atlas-fit"><div class="planet-atlas' + (miasma ? ' atlas-miasma' : '') + '"><img src="' + BG[art] + '" alt="' + alt + '">' + controls + markers + '</div></div>';
+  }
   function planetMiniMap(P) {
+    if (hasPlanetAtlas(P.id)) return planetAtlasHTML(P);
     var F = planetMapField(regionById(ex.region));
     return regionsOf(P.id).filter(function (R) { return !R.record || regionOpen(R); }).map(function (R) {
       var open = planetMapCan(R);
@@ -4300,7 +4336,8 @@
       source.querySelectorAll('[data-golog]').forEach(function (el) { el.removeAttribute('data-golog'); });
       html = source.innerHTML;
     }
-    return '<div class="soc-dlg planet-panel" data-map-dialog="' + kind + '"><section class="soc-box planet-panel-box planet-panel-' + kind + '" role="dialog" aria-modal="true" aria-label="' + esc(P.name + ' · ' + title) + '"' + (PM.helpers || (kind === 'challenge' && PM.challenge) ? ' inert aria-hidden="true"' : '') + '><header><h2>' + esc(P.name + ' · ' + title) + '</h2><button type="button" class="btn ghost" data-map-close="1">关闭</button></header><div class="planet-panel-body">' + html + '</div></section>' + (challenge ? planetChallengeDialog(P, challenge) : '') + planetHelperDialog() + '</div>';
+    var atlas = kind === 'map' && hasPlanetAtlas(P.id) ? ' planet-panel-atlas' : '';
+    return '<div class="soc-dlg planet-panel" data-map-dialog="' + kind + '"><section class="soc-box planet-panel-box planet-panel-' + kind + atlas + '" role="dialog" aria-modal="true" aria-label="' + esc(P.name + ' · ' + title) + '"' + (PM.helpers || (kind === 'challenge' && PM.challenge) ? ' inert aria-hidden="true"' : '') + '><header><h2>' + esc(P.name + ' · ' + title) + '</h2><button type="button" class="btn ghost" data-map-close="1">关闭</button></header><div class="planet-panel-body">' + html + '</div></section>' + (challenge ? planetChallengeDialog(P, challenge) : '') + planetHelperDialog() + '</div>';
   }
   function planetMapRender(html) {
     var host = $('pg-explore'), old = host.querySelector('.planet-panel'), active = document.activeElement;
@@ -8912,7 +8949,12 @@
       $('pg-explore').appendChild(panel); panel.querySelector('[data-shipareasclose]').focus(); return;
     }
     if (b.dataset.labScene != null && ex.region === 'salt' && prog('flora7').done) { enterField('salt', +b.dataset.labScene); return; }
-    if (b.dataset.mapPanel) { if (b.dataset.mapPanel === 'scroll' && !planetLabScrollOpen()) return; PM.panel = b.dataset.mapPanel; PM.helpers = false; PM.challenge = null; PM.story = null; PM.storyScroll = 0; renderField(); return; }
+    if (b.dataset.mapPanel) {
+      if (b.dataset.mapPanel === 'scroll' && !planetLabScrollOpen()) return;
+      if (b.dataset.mapPanel === 'map') PM.atlasMiasma = ex.planet === 'flora' && (ex.region === 'fl_record' || floraFallen());
+      PM.panel = b.dataset.mapPanel; PM.helpers = false; PM.challenge = null; PM.story = null; PM.storyScroll = 0; renderField(); return;
+    }
+    if (b.hasAttribute('data-map-vortex') && PM.panel === 'map' && ex.planet === 'flora') { PM.atlasMiasma = !PM.atlasMiasma; renderField(); return; }
     if (b.dataset.mapStory && PM.panel === 'story') {
       var PStory = planetOf(ex.planet), storyIds = PStory.storyIds || PStory.sites || [], storyBody = $('pg-explore').querySelector('.planet-panel-story .planet-panel-body');
       if (storyIds.indexOf(b.dataset.mapStory) < 0) return;

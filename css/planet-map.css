@@ -44,6 +44,51 @@
 .planet-panel-body { flex: 1 1 0; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .planet-panel-body > * { min-width: 0; max-width: 100%; }
 .planet-panel-body p { overflow-wrap: anywhere; }
+.planet-panel > .planet-panel-atlas {
+  height: min(640px, var(--dialog-height), calc(66vw + 60px));
+  color: #eef4fa; background: #101b2a; border-color: #72899d;
+}
+.planet-panel-atlas > header .btn { color: #eef4fa; border-color: #9daec0; background: #19283dee; }
+.planet-panel-atlas > .planet-panel-body { display: flex; padding: 0; overflow: hidden; }
+.planet-atlas-fit { display: grid; flex: 1 1 0; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+.planet-atlas { position: relative; width: min(100%, 150cqh); aspect-ratio: 3 / 2; }
+.planet-atlas > img { display: block; width: 100%; height: 100%; border: 1px solid #72899d; border-radius: 9px; }
+.atlas-miasma > img { border-color: #ab87c5; }
+.planet-atlas-pin, .planet-atlas-vortex {
+  position: absolute; left: var(--pin-x); top: var(--pin-y); transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px;
+  padding: 3px 7px; color: #fff3d4; background: #131e30f7; border: 1px solid #92a4bc;
+  border-radius: 7px; cursor: pointer; white-space: nowrap; font: 600 clamp(11px, 1.6vw, 14px)/1.2 var(--f-body, sans-serif);
+}
+.planet-atlas-pin i { width: 9px; height: 9px; border: 1.5px solid #fdf2d3; border-radius: 50%; background: #ffcb60; box-shadow: 0 0 7px #ffcf77a8; }
+.planet-atlas-pin[aria-current] { color: #c2ecff; border-color: #83d6ff; }
+.planet-atlas-pin[aria-current] i { background: #83d6ff; }
+.planet-atlas-pin:disabled { color: #adbacb; background: #182232df; cursor: default; }
+.planet-atlas-pin:disabled i { background: #6f7a8b; border-color: #bbc0ce; box-shadow: none; }
+.planet-atlas :is(.planet-atlas-pin, .planet-atlas-vortex):not(:disabled):is(:hover, :focus-visible) { z-index: 1; background: #2b3a51; outline: 2px solid #f4d073; outline-offset: 1px; }
+.planet-atlas-vortex { flex-direction: column; min-width: 58px; gap: 3px; border-color: #c09fe0; background: #181024ed; color: #f3defe; }
+.planet-atlas-vortex i {
+  display: block; width: 27px; height: 27px; border: 1px solid #b797db; border-radius: 50%;
+  background: radial-gradient(circle, #050308 25%, #120d1b 33%, transparent 58%), conic-gradient(from 25deg, #0b0710 5%, #6d4897 16%, #1a1025 34%, #0b0710 48%, #9f75cd 62%, #241830 79%, #0b0710 96%);
+  box-shadow: 0 0 8px #c389e288, inset 0 0 4px #050308;
+  animation: planet-vortex 4s linear infinite;
+}
+@keyframes planet-vortex { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .planet-atlas-vortex i { animation: none; } }
+.planet-atlas-layer, .planet-atlas-depth span {
+  position: absolute; pointer-events: none; padding: 3px 6px; border: 1px solid #aeb8c880;
+  border-radius: 5px; color: #f5f4fb; background: #101929cf; font-size: clamp(10px, 1.5vw, 13px); line-height: 1.15;
+}
+.planet-atlas-layer { bottom: 3%; right: 3%; }
+.planet-atlas-depth span:first-child { top: 3%; left: 3%; }
+.planet-atlas-depth span:nth-child(2) { top: 32%; left: 3%; }
+.planet-atlas-depth span:last-child { top: 62%; left: 3%; }
+@media (max-width: 430px), (max-height: 420px) {
+  .planet-atlas-pin { min-height: 25px; padding: 2px 4px; gap: 3px; font-size: 10px; }
+  .planet-atlas-pin i { width: 7px; height: 7px; }
+  .planet-atlas-vortex { min-width: 55px; padding: 3px 4px; font-size: 10px; }
+  .planet-atlas-vortex i { width: 21px; height: 21px; }
+}
 
 /* 二级面板完整纵向展示，只滚动面板内容，保留地图的一屏布局。 */
 .planet-panel-body { touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 2px 5px 8px 2px; }
