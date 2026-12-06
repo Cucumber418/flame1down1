@@ -80,7 +80,7 @@
   border-radius: 5px; color: #f5f4fb; background: #101929cf; font-size: clamp(10px, 1.5vw, 13px); line-height: 1.15;
 }
 .planet-atlas-layer { bottom: 3%; right: 3%; }
-.planet-atlas-depth span:first-child { top: 3%; left: 3%; }
+.planet-atlas-depth span:first-child { top: 3%; right: 3%; }
 .planet-atlas-depth span:nth-child(2) { top: 32%; left: 3%; }
 .planet-atlas-depth span:last-child { top: 62%; left: 3%; }
 @media (max-width: 430px), (max-height: 420px) {

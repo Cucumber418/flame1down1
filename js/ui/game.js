@@ -4242,9 +4242,9 @@
   ];
   var FLORA_RECORD_PINS = [['fl_record', 0, 15, 36, '瘴气草甸'], ['fl_record', 1, 44, 39, '瘴气丛林']];
   var KAMBLE_ATLAS_PINS = [
-    ['kb_surf', 0, 14, 21], ['kb_surf', 1, 38, 22], ['kb_surf', 2, 62, 22], ['kb_surf', 3, 86, 21],
-    ['kb_sea', 0, 31, 47], ['kb_sea', 1, 67, 51],
-    ['kb_deep', 0, 22, 81], ['kb_deep', 1, 52, 86], ['kb_deep', 2, 84, 75]
+    ['kb_surf', 0, 14, 13], ['kb_surf', 1, 38, 22], ['kb_surf', 2, 62, 22], ['kb_surf', 3, 86, 21],
+    ['kb_sea', 0, 32, 40], ['kb_sea', 1, 69, 49],
+    ['kb_deep', 0, 22, 84], ['kb_deep', 1, 52, 88], ['kb_deep', 2, 84, 80]
   ];
   function hasPlanetAtlas(id) { return id === 'flora' || id === 'kamble'; }
   function planetAtlasHTML(P) {
@@ -4267,7 +4267,8 @@
     var controls = flora ? '<span class="planet-atlas-layer">' + (miasma ? '瘴气污染' : '原貌') + '</span>' +
       '<button type="button" class="planet-atlas-vortex" data-map-vortex style="--pin-x:87%;--pin-y:17%" aria-pressed="' + !!miasma + '"><i aria-hidden="true"></i><b>' + (miasma ? '返回原貌' : '瘴气漩涡') + '</b></button>' :
       '<div class="planet-atlas-depth" aria-hidden="true"><span>水面</span><span>浅水区</span><span>深海区</span></div>';
-    var alt = flora ? '草甸环绕中央丛林，白色盐碱地紧邻东侧林边' : '海洋剖面，从上到下依次为水面、浅水区和深海区';
+    var alt = flora ? (miasma ? '紫色瘴气从盐碱地蔓延到丛林和草甸湖畔' : '草甸和湖泊环绕丛林，红枫林边接着白色盐碱地') :
+      '水面有灯桥和喷出水柱的冰岛，浅水区有船影和鱼群，深海可见村落遗址、发光管道、信号塔和基站';
     return '<div class="planet-atlas-fit"><div class="planet-atlas' + (miasma ? ' atlas-miasma' : '') + '"><img src="' + BG[art] + '" alt="' + alt + '">' + controls + markers + '</div></div>';
   }
   function planetMiniMap(P) {
