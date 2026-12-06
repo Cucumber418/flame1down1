@@ -11,33 +11,34 @@ var HOTPOT = (function () {
     ['oxtail','牛尾',7,'#8e4a34'], ['tomato','番茄',8,'#c85530'], ['pickled','酸菜',7,'#94864b'],
     ['curry','咖喱',8,'#c08c32'], ['satay','沙爹',8,'#95603a'], ['tomyum','冬阴功',9,'#b74726']
   ];
-  // 每一项为编号、菜名、最佳秒数、图标，末尾可选煮熟后的图标。
+  // 每一项为编号、菜名、最佳秒数，末尾的 true 表示煮熟后会变色。
   var MENU = [
     ['冷菜', [
-      ['soyBeef','酱牛肉',0,'🥩'], ['chickenFeet','泡脚凤爪',0,'🍗'], ['teaEgg','茶叶蛋',0,'🥚']
+      ['soyBeef','酱牛肉',0], ['chickenFeet','泡脚凤爪',0], ['teaEgg','茶叶蛋',0],
+      ['swissRoll','瑞士卷',0], ['dumpling','煎饺',0]
     ]],
     ['蔬菜类', [
-      ['napa','大白菜',6,'🥬','🌿'], ['bokChoy','小白菜',4,'🥬','🌿'], ['spinach','菠菜',3,'🌿'], ['cauliflower','花菜',9,'🥦'],
-      ['lettuce','生菜',3,'🥬','🌿'], ['enoki','金针菇',8,'🍄'], ['potato','土豆',14,'🥔'], ['yam','红薯',16,'🍠'],
-      ['tofu','豆腐',10,'⬜'], ['kelp','海带',7,'🌱'], ['radish','白萝卜',13,'🥕'], ['lotus','藕片',11,'🪷'],
-      ['konjac','魔芋丝',5,'🪢'], ['shiitake','香菇',12,'🍄'], ['yuba','腐竹',8,'🟨'], ['woodEar','木耳',9,'🍄'],
-      ['frozenTofu','冻豆腐',12,'🧊','⬜'], ['friedTofu','油豆腐',7,'🟫']
+      ['napa','大白菜',6,true], ['bokChoy','小白菜',4,true], ['spinach','菠菜',3], ['cauliflower','花菜',9],
+      ['lettuce','生菜',3,true], ['enoki','金针菇',8], ['potato','土豆',14], ['yam','红薯',16],
+      ['tofu','豆腐',10], ['kelp','海带',7], ['radish','白萝卜',13], ['lotus','藕片',11],
+      ['konjac','魔芋丝',5], ['shiitake','香菇',12], ['yuba','腐竹',8], ['woodEar','木耳',9],
+      ['frozenTofu','冻豆腐',12,true], ['friedTofu','油豆腐',7]
     ]],
     ['海鲜类', [
-      ['clam','蛏子',8,'🐚','🦪'], ['crab','螃蟹',18,'🦀'], ['scallop','扇贝',10,'🐚','🦪'], ['prawn','大虾',9,'🦐','🍤'],
-      ['mussel','青口',11,'🐚','🦪'], ['squid','水臂乌贼',7,'🦑'], ['fishSlice','鱼片',6,'🐟'], ['cuttlefish','墨鱼仔',8,'🦑']
+      ['clam','蛏子',8,true], ['crab','螃蟹',18], ['scallop','扇贝',10,true], ['prawn','大虾',9,true],
+      ['mussel','青口',11,true], ['squid','乌贼',7], ['fishSlice','鱼片',6], ['cuttlefish','墨鱼仔',8]
     ]],
     ['丸滑类', [
-      ['shrimpPaste','虾滑',12,'🟠','🍤'], ['bambooFish','竹鱼烧',11,'🍢'], ['tofuFish','豆腐鱼',10,'🍢'],
-      ['fuzhouBall','福州鱼丸',15,'⚪'], ['fishBall','鱼丸',12,'⚪'], ['inkBall','墨鱼丸',13,'⚫'], ['crabStick','蟹肉棒',5,'🍥']
+      ['shrimpPaste','虾滑',12,true], ['bambooFish','竹鱼烧',11], ['tofuFish','豆腐鱼',10],
+      ['fuzhouBall','福州鱼丸',15], ['fishBall','鱼丸',12], ['inkBall','墨鱼丸',13], ['crabStick','蟹肉棒',5]
     ]],
     ['肉类', [
-      ['beef','牛肉片',5,'🥩','🍖'], ['lamb','羊肉片',6,'🥩','🍖'], ['pork','猪肉片',8,'🥩','🍖'],
-      ['tripe','牛百叶',4,'🥓'], ['luncheon','午餐肉',5,'🍖']
+      ['beef','牛肉片',5,true], ['lamb','羊肉片',6,true], ['pork','猪肉片',8,true],
+      ['tripe','牛百叶',4], ['luncheon','午餐肉',5], ['duckBlood','鸭血',12,true]
     ]],
     ['主食类', [
-      ['vermicelli','粉丝',7,'🍜'], ['wideNoodle','宽粉',14,'🍜'], ['riceCake','年糕',12,'🍡'],
-      ['noodle','挂面',11,'🍜'], ['instantNoodle','方便面',8,'🍜']
+      ['vermicelli','粉丝',7], ['wideNoodle','宽粉',14], ['riceCake','年糕',12],
+      ['noodle','挂面',11], ['instantNoodle','方便面',8]
     ]]
   ];
   function byId(rows) { var map = Object.create(null); rows.forEach(function (r) { map[r[0]] = r; }); return map; }
@@ -122,7 +123,7 @@ var HOTPOT = (function () {
     return changed;
   }
   function eatTime(k) {
-    var overrides = { teaEgg:2300, soyBeef:3000, chickenFeet:4700, crab:6500, prawn:3900, clam:3700, mussel:3900 };
+    var overrides = { teaEgg:2300, soyBeef:3000, chickenFeet:4700, swissRoll:2600, dumpling:2900, crab:6500, prawn:3900, clam:3700, mussel:3900 };
     return overrides[k] || 1500 + FOOD[k][2] * 200;
   }
   function drinkTime(p) { return BEVERAGE[p.drink][3] + (p.ice ? 400 : 0); }

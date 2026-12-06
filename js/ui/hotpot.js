@@ -155,26 +155,30 @@ var HSHOTPot = (function () {
   function typeMenu() {
     return '<h3>选锅型</h3><div class="hp-choices">' + H.TYPES.map(function (p) {
       var locked = p[0] === 'triple' && (!room.multiplayer || room.players.length <= 4);
-      return button('type', '<span class="hp-type-icon">🍲</span><strong>' + p[1] + '</strong><small>' +
+      return button('type', '<span class="hp-pot-sample" aria-hidden="true">' + ['mala','clear','tomato'].slice(0, p[2]).map(function (k) {
+        return '<span' + brothStyle(k) + '></span>';
+      }).join('') + '</span><strong>' + p[1] + '</strong><small>' +
         p[2] + ' 个锅底' + (locked ? ' · 需至少五人联机' : '') + '</small>', { value:p[0], disabled:locked });
     }).join('') + '</div>';
+  }
+  function brothStyle(k) {
+    return ' style="--soup:' + H.BROTH[k][3] + ';--soup-photo:url(../images/hotpot/broth-' + k + '.webp)"';
   }
   function brothMenu() {
     var cap = H.TYPE[room.pot][2], chosen = room.broths;
     return '<h3>选锅底 <small>' + chosen.length + ' / ' + cap + '</small></h3><div class="hp-choices">' +
       H.BROTHS.map(function (b) {
         var on = chosen.indexOf(b[0]) >= 0;
-        return button('broth', '<span class="hp-swatch" style="--soup:' + b[3] + '"></span><strong>' + b[1] +
+        return button('broth', '<span class="hp-swatch" aria-hidden="true"' + brothStyle(b[0]) + '></span><strong>' + b[1] +
           '</strong><small>预热约 ' + b[2] + ' 秒</small>', { value:b[0], pressed:on, disabled:!on && chosen.length >= cap });
       }).join('') + '</div>';
   }
   function foodName(k) { return H.FOOD[k][1]; }
   function icon(k, age) {
     var f = H.FOOD[k];
-    if (k === 'squid') {
-      return '<img class="hp-food-img" src="' + esc(formImg(SPMAP.squid, 0)) + '" alt="">';
-    }
-    return '<span class="hp-glyph" aria-hidden="true">' + (f[4] && age >= f[2] * 1000 ? f[4] : f[3]) + '</span>';
+    var src = k === 'squid' ? formImg(SPMAP.squid, 0) : 'images/hotpot/food-' + k + '.webp';
+    return '<img class="hp-food-img' + (f[3] && age >= f[2] * 1000 ? ' hp-cooked-art' : '') + '" data-hp-art="' + k +
+      '" src="' + esc(src) + '" alt="" draggable="false">';
   }
   function tasteHint(k) {
     var f = H.FOOD[k];
@@ -219,7 +223,7 @@ var HSHOTPot = (function () {
       '<div class="hp-table"><div class="hp-pot hp-pot-' + room.broths.length + '" aria-label="' + H.TYPE[room.pot][1] + '">' +
       room.broths.map(function (k, i) {
         var b = H.BROTH[k], r = room.ready[i];
-        return '<section class="hp-soup' + (zone === i ? ' hp-selected' : '') + '" data-hp-zone="' + i + '" style="--soup:' + b[3] + '">' +
+        return '<section class="hp-soup' + (zone === i ? ' hp-selected' : '') + '" data-hp-zone="' + i + '"' + brothStyle(k) + '>' +
           button('zone', '<b>' + b[1] + '</b><small data-hp-ready="' + r + '"></small>', { value:i, pressed:zone === i }) +
           '<div class="hp-soup-food" data-hp-scroll="pot-' + i + '">' + room.boiling.filter(function (f) { return f.zone === i; }).map(cookingFood).join('') + '</div></section>';
       }).join('') + '</div><p class="hp-help">拖菜下锅，熟了捞进盘里。点盘里的菜或饮料即可用餐。</p></div>' +
@@ -416,8 +420,7 @@ var HSHOTPot = (function () {
       el.querySelector('[data-hp-age]').textContent = (age / 1000).toFixed(1) + 's' + (q.points === 100 ? ' · 正好' : '');
       el.classList.toggle('hp-golden', q.points === 100);
       el.classList.toggle('hp-over', q.label === '煮过头了');
-      var glyph = el.querySelector('.hp-glyph');
-      if (glyph && f[4]) glyph.textContent = age >= f[2] * 1000 ? f[4] : f[3];
+      if (f[3]) el.querySelector('.hp-food-img').classList.toggle('hp-cooked-art', age >= f[2] * 1000);
     });
   }
   function receive(r) {

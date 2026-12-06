@@ -5843,6 +5843,7 @@
     var open = c.go !== 'boss-clementi' || bossOpen('clementi');
     if (c.go === 'myfarm') open = farmOpen();
     return '<article class="log-card wide log-topic"><span class="tape r"></span><span class="chip log-tag">' + esc(c.tag) + '</span><h3>' + esc(c.title) + '</h3>' +
+      (c.cover ? '<img class="log-topic-cover" src="' + esc(c.cover) + '" alt="' + esc(c.title) + '" loading="lazy">' : '') +
       (art ? '<div class="log-topic-art' + (c.icon ? ' items' : '') + '">' + art + '</div>' : '') +
       '<ul class="log-topic-list">' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       (c.go ? '<div class="soc-foot"><button type="button" class="btn primary" data-golog="' + esc(c.go) + '"' + (open ? '' : ' disabled') + '>' + esc(c.action) + '</button></div>' : '') +
@@ -6046,6 +6047,7 @@
     var lr = e.target.closest('[data-logroom]'); if (lr) { ui.logRoom = lr.dataset.logroom; var lv0 = document.querySelector('.log-view'), lsc = lv0 ? lv0.scrollTop : 0; renderLog(); var lv1 = document.querySelector('.log-view'); if (lv1) lv1.scrollTop = lsc; return; }   // 基地翻新：切换宣传图
     var g = e.target.closest('[data-golog]'); if (g) { if (g.dataset.golog === 'boss-barren') { ex.view = 'boss'; ex.boss = 'barren'; go('explore'); return; } if (g.dataset.golog === 'boss-odo') { ex.view = 'boss'; ex.boss = 'odo'; go('explore'); return; }
       if (g.dataset.golog === 'christmas') { go('christmas'); return; }
+      if (g.dataset.golog === 'hotpot') { HSACC.goHotpot(false); return; }
       if (g.dataset.golog === 'boss-clementi') { if (!bossOpen('clementi')) return; ex.view = 'boss'; ex.boss = ex.bossK = 'clementi'; ex.bossD = 0; ex.planet = 'pompeii'; go('explore'); return; }
       if (g.dataset.golog === 'boss-list') { ex.view = 'bosshub'; go('explore'); return; }
       if (g.dataset.golog === 'myfarm') { HSACC.goFarm(); return; }
