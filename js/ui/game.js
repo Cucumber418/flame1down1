@@ -1056,7 +1056,7 @@
     e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
     highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
     hotpotPound: ['在爱丁堡使用的英镑。', '香巴辣火锅每位收取 24 英镑，任选一杯饮料加收 3 英镑。', '地球 · 爱丁堡 · 王子街，用 20 能量兑换 1 英镑。'],
-    hotpotApproval: ['香巴辣老板给食客的用餐纪念。', '收藏在储存箱里，留作在香巴辣的用餐纪念。', '地球 · 爱丁堡 · 香巴辣火锅，按全桌吃完的食材与饮料得分结算。'],
+    hotpotApproval: ['香巴辣老板给食客的用餐纪念。', '在香巴辣火锅兑换茶叶蛋、瑞士卷、福州鱼丸摆件和火锅桌子。', '地球 · 爱丁堡 · 香巴辣火锅，按全桌吃完的食材与饮料得分结算。'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
     evilTouch: ['邪恶水臂一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '12月6日起在召唤代币商店兑换：100代币换100个'],
     phLeaf: ['叶粒魔种一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '召唤代币商店兑换：100代币换100个，精灵暂时绝版后仍可兑换'],
@@ -1241,7 +1241,7 @@
       else if (k === 'rename') act = '<button type="button" class="btn primary" data-ituse="rename">使用改名卡</button>';
       else if (k === 'ctShare') act = '<button type="button" class="btn primary" data-ituse="ctShare">分享给好友</button>';
       else if (k === 'ctTicket') act = '<button type="button" class="btn primary" data-ituse="ctTicket">兑换尖盔虫（LV10）+ 200 花剑圆弧</button>';
-      else if (k === 'hotpotPound' || k === 'hotpotApproval') act = '<button type="button" class="btn" data-itgo="' + (k === 'hotpotPound' ? 'princes' : 'hotpot') + '">' + (k === 'hotpotPound' ? '前往王子街' : '前往香巴辣火锅') + '</button>';
+      else if (k === 'hotpotPound' || k === 'hotpotApproval') act = '<button type="button" class="btn" data-itgo="' + (k === 'hotpotPound' ? 'princes' : 'hotpot') + '">' + (k === 'hotpotPound' ? '前往王子街' : '前往兑换摆件') + '</button>';
       else if (k === 'auto') act = '<button type="button" class="btn" data-itgo="home">去我的茶室装上</button>';
       else if (KEY_ITEMS[k] && KEY_ITEMS[k].img && ITEM_IMG[KEY_ITEMS[k].img]) act = '<img class="ib-big" src="' + ITEM_IMG[KEY_ITEMS[k].img] + '" alt="">';
       else if (SEEDS[k]) act = GROW.SEED_SHOP.indexOf(k) >= 0 ? '<button type="button" class="btn" data-itgo="seedshop">去种子商店</button>' : '';
@@ -1656,7 +1656,11 @@
     if (b.dataset.ituse) { var item = b.dataset.ituse; if (item === 'rename') closeItemDetail(); useBagItem(item); return; }
     if (b.dataset.itgo) { if (b.dataset.itgo === 'seedshop' && !farmOpen()) { toast('读完支线「伟大的种植园」后开放。'); return; } closeItemDetail(); }
     if (b.dataset.itgo === 'weekly') { ex.view = 'weekly'; go('explore'); return; }
-    if (b.dataset.itgo === 'princes' || b.dataset.itgo === 'hotpot') { HSACC.goHotpot(b.dataset.itgo === 'princes'); return; }
+    if (b.dataset.itgo === 'princes' || b.dataset.itgo === 'hotpot') {
+      HSACC.goHotpot(b.dataset.itgo === 'princes');
+      if (b.dataset.itgo === 'hotpot') HSHOTPot.rewards();
+      return;
+    }
     if (b.dataset.itgo === 'store') { go('store'); return; }
     if (b.dataset.itgo === 'summon') { ex.view = 'summon'; ex.planet = 'jingchu'; go('explore'); return; }
     if (b.dataset.itgo === 'home') { HSACC.goHome(); return; }
@@ -7353,6 +7357,14 @@
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
     else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);offer.give[x.k]=x.count||1;if(x.count){offer.unit='份';offer.note='每份'+x.count+'个，1个高地的认可兑换'+x.count+'个'+itemName(x.k);}Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
     else if (kind === 'christmas') { var x=CHRISTMAS.SHOP.find(function(x){return x.id===k;});if(!x)return null;if(x.room){offer.name=D.BASE_ROOMS[x.k].n;offer.icon='<img src="'+BASE_UI[x.k].img+'" alt="">';offer.desc='圣诞活动限定基地房型，兑换后可在编辑基地中切换';offer.owned=roomOwned(x.k)?1:0;offer.reason=roomOwned(x.k)?'已拥有此房型':'';}else if(x.deco){offer.name=TX.D.BASE_DECO[x.k].n;offer.icon='<img src="'+DECO_IMG[x.k]+'" alt="">';offer.desc=(TX.D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。')+'兑换后可在基地编辑中摆放。';offer.owned=decoOwn(x.k);}else item(x.k);pay(x.coin,x.price,I[x.coin]);offer.limit=x.room?(roomOwned(x.k)?0:1):999;op='christmas';args={a:'buy',id:k}; }
+    else if (kind === 'hotpotRewards') {
+      var price = HOTPOT.SHOP[k], deco = D.BASE_DECO[k];
+      if (typeof price !== 'number' || !deco) return null;
+      offer.name = deco.n; offer.icon = '<img src="' + DECO_IMG[k] + '" alt="">';
+      offer.desc = deco.desc; offer.note = '兑换后可在编辑基地中摆放。'; offer.owned = decoOwn(k);
+      pay('hotpotApproval', price, I.hotpotApproval); offer.limit = HOTPOT.SHOP_MAX;
+      op = 'hotpot'; args = { a:'redeem', k:k };
+    }
     else if (kind === 'seed') { op='seedShop';args.k=k;if(k==='plot'){var f=farm(),steps=GROW.PLOT_PRICE.slice(f.extra,GROW.FARM_EXTRA_MAX);offer.name='额外种植栏位';offer.icon=H.itemIcon('s_herb');offer.desc='增加一块种植田，价格随已购买栏位递增';offer.limit=steps.length;energy(0,steps);offer.owned=farmN();}else{if(GROW.SEED_SHOP.indexOf(k)<0)return null;item(k);offer.desc=SEEDS[k].d;offer.limit=GROW.SEED_SHOP_MAX;energy(GROW.SEED_PRICE);} }
     else if (kind === 'forge') { var x=forgeOf(k);if(!x)return null;var out=Object.keys(x.out)[0];item(out);offer.name=forgeOutText(x,1);offer.give=x.out;offer.limit=FORGE_Q;Object.keys(x.need).forEach(function(m){pay(m,x.need[m],I[m]);});op='forge';args.id=k; }
     else if (kind === 'gx') {
@@ -7380,6 +7392,7 @@
       renderRes();
       if(kind==='highland')HSHIGHLAND.refresh();
       else if(kind==='christmas')goChristmas('shop');
+      else if(kind==='hotpotRewards')HSHOTPot.refreshRewards();
       else if(kind==='token'){var d=$('tkshop');if(d)d.querySelector('.tkshop').innerHTML=tokenShopHTML();}
       else if(kind==='seed')seedShopRefresh();
       else if(kind==='forge'||kind==='gx'){if(kind==='gx'){ex.gxFrom=args.from;ex.gxTo=args.to;}renderForge();}
@@ -8270,7 +8283,11 @@
   var DECO_IMG = { d13: 'images/base/deco13.svg', d14: 'images/base/deco14.svg', d15: 'images/base/deco15.svg', d16: 'images/base/deco16.svg', d12: 'images/base/christmas_tree.png', d1: 'images/base/deco1.webp', d2: 'images/base/deco2.webp', d3: 'images/base/deco3.webp', d4: 'images/base/deco4.webp', d5: 'images/base/deco5.webp', d6: 'images/base/deco6.webp', d7: 'images/base/deco7.webp', d8: 'images/base/deco8.webp', d9: 'images/base/deco9.webp', d10: 'images/base/deco10.webp', d11: 'images/base/deco11.webp' };
   // 可以点的摆件（2026-11-01）：发现纪念弹出说明；精元转化仪打开孵化；留言板打开留言
   var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d8: 'nursery', d9: 'mm', d10: 'msg', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
-  var DECO_SIZE = { d8: 1.75, d12: 2.25 };   // 圣诞树在基地中更醒目；精元转化仪也保持放大
+  var DECO_SIZE = { d8: 1.75, d12: 2.25, d20: 2.4 };
+  Object.keys(HOTPOT.SHOP).forEach(function (k) {
+    DECO_IMG[k] = 'images/base/hotpot-' + k + '.webp';
+    DECO_ACT[k] = 'memorial';
+  });
   // 明明画像的面板：大图 + 荣誉（2026-11-01）
   var MM_HONORS = ['军衔：少校', '湖北理科高考优胜者', '华中科技大学光学与电子信息学院优秀毕业生', '荆楚号古城防卫部总教官'];
   function mmPortraitBody() {

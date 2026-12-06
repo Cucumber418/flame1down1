@@ -222,6 +222,22 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   assert.equal(read('host').items.hotpotPound,24);
   assert.equal(read('host').items.hotpotApproval,1);
   assert.equal((await a.rank()).me.best,195);
+  assert.equal((await a.tx({a:'redeem',k:'d17',n:1})).status,400);
+  const fundedHost = A.loadUser(a.user), fundedSave = read(a.user);
+  fundedSave.items.hotpotApproval = 22;
+  fundedHost.save.data['hs-account-v1'] = JSON.stringify(fundedSave);
+  A.saveUser(fundedHost);
+  assert.equal((await a.tx({a:'redeem',k:'d16',n:1})).status,400);
+  assert.equal((await a.tx({a:'redeem',k:'d17',n:21})).status,400);
+  assert.equal((await a.tx({a:'redeem',k:'d18',n:1.5})).status,400);
+  for (const [k,price] of Object.entries(H.SHOP)) {
+    const balance = read(a.user).items.hotpotApproval;
+    assert((await a.tx({a:'redeem',k,n:1})).ok);
+    assert.equal(read(a.user).baseInv.deco[k],1);
+    assert.equal(read(a.user).items.hotpotApproval,balance-price);
+  }
+  assert.equal(read(a.user).items.hotpotApproval,0);
+  assert.equal((await a.tx({a:'redeem',k:'d17',n:1})).status,400);
 
   const five = H.table('five','a','a',true,now,true);
   for (const user of ['b','c','d','e']) five.players.push({user,name:user,drink:''});

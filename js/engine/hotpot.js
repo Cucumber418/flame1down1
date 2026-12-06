@@ -3,6 +3,7 @@ var HOTPOT = (function () {
   'use strict';
   var RATE = 20, FEE = 24, DRINK = 3, MAX_DINERS = 6, ROUND = 180000, WAIT = 10000, DELIVERY = 15000, WAITER_BREAK = 20000;
   var ORDER_TIME = 20000, DRINK_POINTS = 20, WASTE_POINTS = 5;
+  var SHOP = { d17:3, d18:4, d19:5, d20:10 }, SHOP_MAX = 20;
   var TYPES = [['single', '单锅', 1], ['double', '鸳鸯锅', 2], ['triple', '奔驰锅', 3]];
   var DRINKS = [['cola','可乐','🥤',2800], ['apple','苹果汁','🧃',2300], ['milkTea','奶茶','🧋',4000],
     ['scottish','苏格兰汽水','🥤',3200], ['orange','橙汁','🍊',2500]];
@@ -237,6 +238,16 @@ var HOTPOT = (function () {
       acc.energy -= n * RATE; I.hotpotPound = (I.hotpotPound || 0) + n; acc.items = I;
       return { ok:true, n:n };
     }
+    if (args.a === 'redeem') {
+      var price = SHOP[args.k];
+      if (typeof price !== 'number' || !Number.isInteger(n) || n < 1 || n > SHOP_MAX) return { ok:false, err:'兑换的摆件或数量不正确' };
+      var cost = price * n;
+      if (!(I.hotpotApproval >= cost)) return { ok:false, err:'香巴辣老板的认可不足' };
+      var base = acc.baseInv || (acc.baseInv = {}), deco = base.deco || (base.deco = {});
+      deco[args.k] = (deco[args.k] || 0) + n;
+      I.hotpotApproval -= cost;
+      return { ok:true, n:n, cost:cost };
+    }
     if (args.a !== 'pay' && args.a !== 'treat' && args.a !== 'settle') return { ok:false, err:'无效的火锅结算' };
     var proof = env.fetch && env.fetch('hotpot', args);
     if (!proof || proof.err) return { ok:false, err:proof && proof.err || '找不到这桌火锅' };
@@ -269,7 +280,7 @@ var HOTPOT = (function () {
     if (sponsored) acc.hotpotGiftSettledAt = proof.giftAt;
     return { ok:true, reward:proof.reward || 0, refund:refund };
   }
-  return { RATE:RATE, FEE:FEE, DRINK:DRINK, ROUND:ROUND, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
+  return { RATE:RATE, FEE:FEE, DRINK:DRINK, ROUND:ROUND, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, SHOP:SHOP, SHOP_MAX:SHOP_MAX, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
     BROTHS:BROTHS, BROTH:BROTH, member:member, diners:diners, fee:fee, table:table, next:next, cancel:cancel,
     advance:advance, action:action, outcome:outcome, score:score, onPlate:onPlate, eatingDish:eatingDish,
     eatTime:eatTime, drinkTime:drinkTime, transaction:transaction };
