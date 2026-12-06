@@ -14,7 +14,7 @@ if (process.env.ELEMENTAL_HP_WORKER) {
   function account() {
     const a = { v: 1, name: '元素挑战测试', introDone: true, next: 1, mons: [], teams: [[]], active: 0,
       story: {}, bosses: {}, permit: { n: 24, t: now }, items: {}, exp: 0, energy: 0 };
-    for (const k of ['school', 'river', 'jiuquan', 'tiger', 'tiger2', 'flora1', 'flora6']) a.story[k] = { done: true };
+    for (const k of ['school', 'river', 'jiuquan', 'tiger', 'tiger2', 'flora1', 'flora6', 'flora7']) a.story[k] = { done: true };
     for (const k of Object.keys(P.BOSSES)) for (let d = 0; d < 3; d++) a.bosses[P.recKey(k, d)] = { wins: 1, tries: 1 };
     const m = E.ACC.newMon(a, 'barlow', 100, { now, rand: () => .5 });
     m.moves = ['纯净护盾', '能量弹']; a.teams[0] = [m.u];

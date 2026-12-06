@@ -3,8 +3,26 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('nod
 const root=path.resolve(__dirname,'..'),C=vm.createContext({console,window:{},atob:b=>Buffer.from(b,'base64').toString('binary'),TextDecoder});
 fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/'(js\/(?:data|engine)\/[^']+\.js)'/g,(_,f)=>{vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),C,{filename:f});return _;});
 const env={now:Date.UTC(2026,10,17),rand:()=>0},copy=x=>JSON.parse(JSON.stringify(x)),mode=C.PVE.MODES.boss;
-function account(){const a={mons:[],next:1,teams:[[]],active:0,items:{},exp:0,story:{flora1:{done:true},tiger:{done:true},tiger2:{done:true}},chal:{fl5:{s:[true]}}};const m=C.ACC.newMon(a,'leaf',70,env);a.teams[0]=[m.u];return a;}
+function account(){const a={mons:[],next:1,teams:[[]],active:0,items:{},exp:0,story:{flora1:{done:true},flora7:{done:true},tiger:{done:true},tiger2:{done:true}}};const m=C.ACC.newMon(a,'leaf',70,env);a.teams[0]=[m.u];return a;}
 function finish(a,k,d,res='win'){const st=mode.start(a,{k,d},env);assert(!st.err,st.err);return mode.end(a,st.ctx,{res,seen:[true],downs:res==='win'?[{lv:C.PVE.BOSSES[k].lv[d].lv}]:[]},env);}
+
+// Old battle records cannot reveal the rematch before the main story does.
+const early=account();
+delete early.story.flora7;
+early.story.flora6={done:true};
+early.chal={fl5:{s:[true]}};
+early.bosses={barren:{wins:1},'barren:2':{wins:1}};
+const barrenWeekly=C.PVE.WEEKLIES.find(W=>W.boss==='barren'&&W.d===2);
+assert(!C.PVE.bossVisible(early,'barren'));
+for(const d of [0,1,2]) assert.match(mode.start(early,{k:'barren',d},env).err,/没有开放/);
+assert(!C.PVE.wkOpen(early,barrenWeekly));
+early.story.flora7={done:true};
+assert(C.PVE.bossVisible(early,'barren'));
+assert(C.PVE.wkOpen(early,barrenWeekly));
+assert.equal(early.bosses.barren.wins,1);
+assert.equal(C.PVE.BOSSES.barren.bg,'fl_lab');
+assert.equal(C.PVE.BOSSES.barren.fieldScene,'fl_lab');
+
 for(const k of Object.keys(C.PVE.BOSSES)){
  const B=C.PVE.BOSSES[k],sid=B.sid;
  if(k==='tiger'){assert.equal(B.lv[0].reward.mon.sid,sid);assert.equal(B.lv[0].reward.mon.lv,10);const a=account();finish(a,k,0);assert.equal(a.mons.find(m=>m.sid===sid).lv,10);continue;}

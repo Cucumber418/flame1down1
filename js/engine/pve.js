@@ -199,15 +199,14 @@ var PVE = (function () {
         { diff: '普通', lv: 40, hp: 1500, only: ONLY3, boss: { feud: 1, ne: 1, pp: 99 }, bgm: 'boss2', open: function (a, now) { return done(a, 'tiger2'); }, lockText: '击败简单难度，再听泰戈尔介绍后开放', reward: { emblem: 'tagore', exp: 20000 } },
         { diff: '困难', lv: 60, hp: 5000, only: ONLY3, boss: { feud: 1, ne: 1, past: 1, pp: 99 }, bgm: 'boss3', open: function (a, now) { return bossWon(a, 'tiger', 1); }, lockText: '击败普通难度后开放', reward: { title: 'force', items: { tgPearl: 80, natTagore: 3 }, exp: 50000 } }
       ] },
-    barren: { name: '荒芜', sid: 'barren', planet: 'flora', region: 'salt', bg: 'fl_salt',
+    barren: { name: '荒芜', sid: 'barren', planet: 'flora', region: 'salt', bg: 'fl_lab', fieldScene: 'fl_lab', pos: [69, 79], revealAfter: 'flora7',
       d: '潜伏在芙罗拉星盐碱地地底的草系BOSS。盐碱地里的瘴气，就是从它身上散出来的。',
       lv: [
-        { diff: '简单', lv: 40, hp: 1000, boss: { dr: 0.15, mia: 1, pp: 99 }, bgm: 'boss3', open: function (a, now) { return done(a, 'flora1') && (chalStars(a, 'fl5') > 0 || bossWon(a, 'barren', 0)); }, lockText: '通过芙罗拉星挑战第五关「猎手的领地」后开放', reward: {} },
+        { diff: '简单', lv: 40, hp: 1000, boss: { dr: 0.15, mia: 1, pp: 99 }, bgm: 'boss3', open: function () { return true; }, lockText: '完成主线「盐碱地之下」后开放', reward: {} },
         { diff: '普通', lv: 65, hp: 3000, boss: { dr: 0.15, mia: 1, puppet: 1, pp: 99 }, bgm: 'boss3', open: function (a, now) { return bossWon(a, 'barren', 0); }, lockText: '击败简单难度后开放', reward: { mon: { sid: 'barren', lv: 10 }, items: { brTwig: 40 } } },
-        // 困难：完成主线「第十段 · 瘴气之源」后，2026-10-18 16:00（北京时间）解锁
         { diff: '困难', lv: 70, hp: 6000, boss: { dr: 0.15, mia: 1, immortal: 1, puppet: 1, puppetLv: 70, humus: 1, weed: 1, weedDmg: 30, rebirth: 1, pp: 99 }, bgm: 'boss3',   // 开场和困难泰戈尔第一形态同一首，蜕生后切 before the end（battle-ui 里的钩子）
-          open: function (a, now) { return done(a, 'flora6') && now >= Date.UTC(2026, 9, 18, 8, 0, 0); },
-          lockText: '完成主线「第十段 · 瘴气之源」后，2026-10-18 16:00 开放', reward: { title: 'guardian', exp: 50000, items: { brTwig: 80 } } }
+          open: function () { return true; },
+          lockText: '完成主线「盐碱地之下」后开放', reward: { title: 'guardian', exp: 50000, items: { brTwig: 80 } } }
       ] },
     // 2026-10-24：坎伯兰星深海区的BOSS。困难难度是三只：歼灭形态、护阵形态轮流登场（每 2 回合主动切换），都击败后化为虹霓暴走
     odo: { name: '奥多亚克', sid: 'odo', planet: 'kamble', region: 'kb_deep', bg: 'kb_abyss',
@@ -277,8 +276,9 @@ var PVE = (function () {
   function recKey(k, d) { return d ? k + ':' + d : k; }
   function bossRec(a, k, d) { if (!a.bosses) a.bosses = {}; var rk = recKey(k, d); if (!a.bosses[rk]) a.bosses[rk] = { wins: 0, tries: 0 }; return a.bosses[rk]; }
   function bossWon(a, k, d) { var r = a && a.bosses && a.bosses[recKey(k, d || 0)]; return !!(r && r.wins > 0); }
-  function levelOpen(a, k, d, now) { var L = BOSSES[k] && BOSSES[k].lv[d]; return !!(L && L.open(a, now)); }
-  function wkOpen(a, W) { return !!a && !!W && bossWon(a, W.boss, W.d); }
+  function bossVisible(a, k) { var B = BOSSES[k]; return !!(B && (!B.revealAfter || (a && done(a, B.revealAfter)))); }
+  function levelOpen(a, k, d, now) { var L = BOSSES[k] && BOSSES[k].lv[d]; return !!(L && bossVisible(a, k) && L.open(a, now)); }
+  function wkOpen(a, W) { return !!a && !!W && bossVisible(a, W.boss) && bossWon(a, W.boss, W.d); }
   function weeklyOpen(a) { return WEEKLIES.some(function (W) { return wkOpen(a, W); }); }
   function wkNum(t) { return Math.floor((ACC.dayNum(t) + 3) / 7); }   // 按北京时间的周一分周
   function ewkPool(t) {
@@ -349,7 +349,7 @@ var PVE = (function () {
   MODES.boss = {
     start: function (a, args, env) {
       var k = String(args.k || ''), d = args.d | 0, B = BOSSES[k], L = B && B.lv[d];
-      if (!L || !L.open(a, env.now)) return { err: '这一档难度还没有开放' };
+      if (!levelOpen(a, k, d, env.now)) return { err: '这一档难度还没有开放' };
       var x = bossStart(a, k, d, d, env, args); if (x.err) return { err: x.err };
       return { p: x.T.p, a: x.foes, ctx: { k: k, d: d, team: x.T.us, slots: x.T.slots }, dirty: true, opt: { foe: 'BOSS', diff: L.diff + '难度', bgm: L.bgm, bgmAt: L.bgmAt || null }, S: { bgmAt: L.bgmAt || null } };
     },
@@ -1130,7 +1130,7 @@ var PVE = (function () {
 
   return { MODES: MODES, RANK_EXP: RANK_EXP, RANK_EXP_N: RANK_EXP_N, RANK_TOKEN: RANK_TOKEN, rankState: rankState, rankApply: rankApply, newDraft: newDraft, readKey: readKey, regionById: regionById, regionOpen: regionOpen, helenaOpen: helenaOpen, floraFallen: floraFallen, regionFallen: regionFallen, sceneCount: sceneCount, sceneWild: sceneWild, rollShiny: rollShiny, rollWild: rollWild,
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_HOURS: NPC_HOURS, NPC_FROM: NPC_FROM, NPC_TO: NPC_TO, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
-    wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
+    wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,
     TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,
     PVE_XP_CAP: PVE_XP_CAP, foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, xpSplit: xpSplit, towerStart: towerStart, towerEnd: towerEnd, towerApply: towerApply };

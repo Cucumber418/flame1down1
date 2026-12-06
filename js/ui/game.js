@@ -2039,7 +2039,7 @@
     flora3: { name: '丛林边缘', planet: 'flora', chapter: '第七段 · 猎杀者', bg: 'fl_maple', d: '野外的精灵们「败下阵来」的消息传开了。傍晚，丛林边缘的草丛里，三人和卡罗屏住了呼吸……', after: 'flora2', need: function () { return spareN() >= SPARE_N; }, needText: '在芙罗拉星的丛林或草甸「假装击败」' + 5 + ' 只野生精灵，引出猎杀者' },
     flora4: { name: '丛林深处', planet: 'flora', chapter: '第八段 · 深入丛林', bg: 'fl_maple', d: 'Threego 循着点点的气味独自闯进了丛林，Vanber 又被头盔砸晕了。天快黑了，只能一个人进去找她……', after: 'flora3', need: function () { return prog('travelcat').done; }, needText: '完成世界任务「旅行猫」' },
     flora5: { name: '山毛榉林', planet: 'flora', chapter: '第九段 · 林中的猎手', bg: 'fl_beech', d: 'Vanber 也追进了丛林。大家会合之后，那些训练有素的卡莱，又出现了……', after: 'flora4' },
-    flora6: { name: '盐碱地边缘', planet: 'flora', chapter: '第十段 · 瘴气之源', bg: 'fl_salt', d: '一行人决定前往盐碱地，去看看瘴气真正的源头。注意：读完这一段后，芙罗拉星的野外环境会永久改变，野生精灵将无法捕捉。', after: 'flora5' },
+    flora6: { name: '盐碱地边缘', planet: 'flora', chapter: '第十段 · 瘴气之源', bg: 'fl_salt', d: '一行人决定前往盐碱地，去看看瘴气真正的源头。', after: 'flora5' },
     // 2026-10-24：全服瘴气驱逐战击破 500 只后开放；读完后芙罗拉星恢复（瘴气精灵移到「瘴气污染的记录」里），第一章完结
     flora7: { name: '盐碱地之下', planet: 'flora', chapter: '第十一段 · 盐碱地之下', bg: 'fl_salt', d: '芙罗拉星上的大多数精灵依然被瘴气缠着。必须从根源上解决问题——这一次，一行人决定真正踏上盐碱地。', after: 'flora6',
       need: function () { pwFetch(); return !!(PW.data && PW.data.total >= 500) && (miaK() >= 10 || prog('flora7').at > 0); },
@@ -2293,7 +2293,7 @@
     if (ex.view === 'earthPlace') { el.innerHTML = earthPlaceHTML(); return; }
     if (ex.view === 'sites' && planetOf(ex.planet) && planetOf(ex.planet).wild) {
       var wanted = ex.fpart; ex.fpart = null;
-      planetMapEnter(ex.planet, null, null, ['story', 'challenge', 'task'].indexOf(wanted) >= 0 ? wanted : null); return;
+      planetMapEnter(ex.planet, null, null, ['story', 'challenge', 'task', 'map'].indexOf(wanted) >= 0 ? wanted : null); return;
     }
     if (ex.view === 'field') { renderField(); return; }
     if (ex.view === 'area') { renderArea(); return; }
@@ -2416,13 +2416,13 @@
   // 舰体图右边（同一个黑框里）：空间站、太空竞技场、BOSS挑战、每周挑战（2026-10-31，从星际探索的星图页搬过来）
   function shipSide() {
     var item = function (attr, ic, t, sub, open) { return '<button type="button" class="sm-it mayar-tool' + (open ? '' : ' locked') + '" title="' + esc(t + (sub ? '：' + sub : '')) + '"' + (open ? ' ' + attr : ' disabled') + '><span class="sm-ic" aria-hidden="true">' + ic + '</span><span class="sm-t"><b>' + t + '</b></span></button>'; };
-    var st = planetOf('station'), bk = Object.keys(BOSSES), nOpen = bk.filter(bossOpen).length, wk = weeklyOpen();
+    var st = planetOf('station'), bk = Object.keys(BOSSES).filter(bossVisible), nOpen = bk.filter(bossOpen).length, wk = weeklyOpen();
     return '<div class="sm-side">' +
       item('data-planet="station"', '<img src="images/planets/station.webp" alt="">', '空间站', planetOpen(st) ? '先驱之塔 · 无尽作战 · 全息作战场地' : '读完「降临芙罗拉」后开放', planetOpen(st)) +
       item('data-goarena="1"', '⚔', '竞技对战', arenaOpen() ? '沙盒调试 · 平衡排位 · 精灵大乱斗 · 争霸赛' : '读完荆楚号 · 孝感大厅的支线后开放', arenaOpen()) +   // 2026-11-02：太空竞技场拆成两项
       item('data-summon="1"', '<img src="images/items/saint_quartz.webp" alt="">', '召唤', '圣晶石召唤 · 友情点召唤', true) +
       item('data-bosshub="1"', '<img src="' + SPRITES[BOSSES[bk[0]].sid] + '" alt="">', 'BOSS挑战', '已开放 ' + nOpen + ' / ' + bk.length, true) +
-      item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '每周挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败困难难度的泰戈尔或荒芜后开放', wk) +
+      item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '每周挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败首领后开放对应的每周挑战', wk) +
       item('data-shipareas="1"', '🗺', '舰内区域', '', true) +
       '</div>';
   }
@@ -2924,7 +2924,7 @@
     if (part === 'task') return head + planetTasks('flora');
     if (part === 'challenge') return head + chalPage('flora');
     var regs = REGIONS.filter(function (R) { return !R.record || regionOpen(R); }).map(function (R) {
-      var BK = Object.keys(BOSSES).filter(function (k) { return BOSSES[k].region === R.id; })[0], locked = !prog('flora1').done;
+      var BK = Object.keys(BOSSES).filter(function (k) { return BOSSES[k].region === R.id && bossVisible(k); })[0], locked = !prog('flora1').done;
       return '<article class="region' + (locked ? ' locked' : '') + '"><div class="rg-art">' + (R.bgs && BG[R.bgs[0]] ? '<img src="' + BG[R.bgs[0]] + '" alt="' + R.name + '">' + (R.bgs.length > 1 ? '<span class="rg-more">' + R.bgs.slice(1).map(function (k) { return '<img src="' + BG[k] + '" alt="">'; }).join('') + '</span>' : '') : regionArt(R.id)) + '</div><div class="rg-txt"><h4>' + R.name + ' <small>' + R.en + '</small></h4><p class="hint">' + R.d + '</p>' +
         (BK ? '<p class="rg-boss">BOSS · ' + BOSSES[BK].name + '　<span>' + (bossOpen(BK) ? BOSSES[BK].lv.filter(function (L, i) { return levelOpen(BK, i); }).map(function (L) { return L.diff; }).join(' / ') + ' 难度可挑战' : '暂未开放') + '</span></p>' +
           (prog('flora1').done ? '<button type="button" class="btn primary" data-field="' + R.id + '">进入' + R.name + '</button>' + (bossOpen(BK) ? '' : '<p class="hint">BOSS「' + BOSSES[BK].name + '」：' + BOSSES[BK].lv[0].lockText + '</p>') : '<button type="button" class="btn" disabled>读完主线「降临芙罗拉」后开放</button>') :
@@ -3136,8 +3136,9 @@
   function guideGo(id, part) {
     var S = SITES[id]; ex.planet = S.planet;
     if (S.dept) { go('explore'); teleport(S.dept); return; }
-    ex.view = 'sites'; if (S.planet === 'flora') { ex.fpart = part || 'story'; ex.flSt = 'main'; }
-    go('explore'); renderExplore();
+    ex.view = 'sites'; ex.fpart = part;
+    go('explore');
+    if (part === 'story' && ex.view === 'field') { PM.story = id; renderField(); }
   }
   function guidePop(step, title, html, btn, fn) {
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'guide-dlg';
@@ -3153,14 +3154,17 @@
     if (ex.baseEdit || !ready() || ex.fighting || ex.view === 'vn' || ex.mode || document.querySelector('.soc-dlg') || ($('battle') && !$('battle').hidden)) return;
     if (!acc.guide) acc.guide = {};
     var G = acc.guide, id = mainNext();
-    if (G.coach) return;   // 正在一步一步指引捕捉
+    if (G.coach || (page === 'explore' && ex.view === 'field' && ex.planet === 'flora' && !prog('flora1').done && floraMapHint())) return;
     if (id) {
       var S = SITES[id], ok = unlocked(id), key = id + (ok ? ':open' : ':need');
       if (G.main !== key && (ok || S.needText)) {
         G.main = key; save();
         var P = planetOf(S.planet), where = (P ? P.name : '') + (S.dept ? ' · ' + (DEPTS[S.dept] ? DEPTS[S.dept][0] : S.dept) : ' · ' + S.name);
-        if (ok) guidePop('主线指引', '继续主线：' + S.chapter, '<p class="hint">' + esc(where) + '</p><p>' + esc(S.d) + '</p>', '前往', function () { guideGo(id, 'story'); });
-        else guidePop('主线指引', '下一段主线：' + S.chapter, '<p>要继续主线，先完成这个任务：</p><p><b class="red">' + esc(S.needText) + '</b></p>', '去完成', function () { guideGo(id, S.planet === 'flora' ? 'catch' : 'story'); });
+        if (ok) guidePop('主线指引', '继续主线：' + S.chapter, '<p class="hint">' + esc(where) + '</p><p>' + esc(S.d) + '</p>', '前往', function () { guideGo(id, id === 'flora1' && floraMapHint() ? null : 'story'); });
+        else guidePop('主线指引', '下一段主线：' + S.chapter, '<p>要继续主线，先完成这个任务：</p><p><b class="red">' + esc(S.needText) + '</b></p>', '去完成', function () {
+          if (id === 'flora4') guideGo('travelcat', 'story');
+          else guideGo(id, id === 'flora3' ? 'map' : id === 'flora7' ? 'task' : 'story');
+        });
         return;
       }
     }
@@ -3170,7 +3174,7 @@
     }
   }
   setInterval(guideCheck, 4000);
-  /* 捕捉指引（2026-10-27）：一步一步高亮要点的按钮：星际探索 → 芙罗拉星 → 探索 → 进入丛林 → 点走动的精灵。按当前所在的页面决定提示哪一步 */
+  /* 捕捉指引：星际探索 → 芙罗拉星 → 小地图 → 草甸或丛林 → 点走动的精灵。 */
   function coachStart() { if (!acc.guide) acc.guide = {}; acc.guide.coach = 1; save(); coachTick(); }
   function coachEnd(msg) { if (acc.guide) { acc.guide.coach = 0; save(); } coachClear(); if (msg) toast(msg); }
   function coachClear() { var b = $('coach'); if (b) b.remove(); document.querySelectorAll('.coach-hl').forEach(function (x) { x.classList.remove('coach-hl'); }); }
@@ -3186,9 +3190,10 @@
     var t = null, step = '', txt = '', btn = '';
     if (page !== 'explore') { t = coachVis('#mainnav [data-page="explore"]'); step = '第 1 步'; txt = '打开「星际探索」'; }
     else if (ex.view === 'planets') { t = coachVis('#pg-explore [data-planet="flora"]'); if (ex.starMap === 'earth') { t = coachVis('#pg-explore [data-star-map="mayar"]'); step = '第 2 步'; txt = '切换到「马亚尔星系」'; } else { step = '第 2 步'; txt = '选择芙罗拉星'; } }
-    else if (ex.view === 'sites' && ex.planet === 'flora' && (ex.fpart || 'catch') !== 'catch') { t = coachVis('#pg-explore .flora-hero [data-fpart="catch"]'); step = '第 3 步'; txt = '切换到「探索」'; }
-    else if (ex.view === 'sites' && ex.planet === 'flora') { t = coachVis('#pg-explore [data-field]'); step = '第 4 步'; txt = '进入丛林（或草甸）'; }
-    else if (ex.view === 'field') { step = '最后一步'; txt = '点场景里走动的精灵和它对战。对战时打开「道具」页，投出捕捉装置就能收服它（把它打虚弱更容易成功）。'; }
+    else if (ex.view === 'field' && ex.planet === 'flora') {
+      if (!acc.guide.floraMap || (ex.region !== 'grass' && ex.region !== 'forest')) { t = coachVis('#pg-explore [data-map-panel="map"]'); step = '第 3 步'; txt = '打开「小地图」，选择丛林或草甸。'; }
+      else { step = '最后一步'; txt = '点场景里走动的精灵和它对战。对战时打开「道具」页，投出捕捉装置就能收服它（把它打虚弱更容易成功）。'; }
+    }
     else { step = '第 1 步'; txt = '先回到星际探索的星球列表'; btn = '<button type="button" class="btn primary" data-coachback="1">回到星球列表</button>'; }
     var key = page + '|' + ex.view + '|' + ex.planet + '|' + ex.fpart + '|' + step;
     document.querySelectorAll('.coach-hl').forEach(function (x) { if (x !== t) x.classList.remove('coach-hl'); });
@@ -3898,12 +3903,12 @@
   }
   function kbwRedraw() { var map = false; ['task', 'log'].forEach(function (w) { var el = $('kbw-card-' + w); if (el) { if (el.closest('.planet-panel')) map = true; else el.innerHTML = kbwInner(); } }); if (map) renderField(); }
   setInterval(function () { if ($('kbw-card-task') || $('kbw-card-log')) kbwFetch(); }, 30000);
-  // 区域里的BOSS（盐碱地的荒芜）：直接画在场景里，点它进BOSS页；没开放时显示开放条件
-  function fieldBossHTML(R, si) {
+  function fieldBossHTML(R, si, sc) {
     if (sceneCalm(R, si)) return '';
     var BK = Object.keys(BOSSES).filter(function (k) { return BOSSES[k].region === R.id; })[0]; if (!BK) return '';
-    var B = BOSSES[BK], open = bossOpen(BK);
-    return '<button type="button" class="wf-mon wf-boss' + (open ? '' : ' locked') + '" data-csid="' + B.sid + '" data-cst="' + (SPMAP[B.sid].evo.length - 1) + '"' + (open ? ' data-boss="' + BK + '" data-from="field"' : ' disabled') + ' title="BOSS · ' + esc(B.name) + '" style="left:58%;top:78%;z-index:78"><i class="wf-sh" aria-hidden="true"></i><img src="' + SPRITES[B.sid] + '" alt="' + esc(B.name) + '">' +
+    var B = BOSSES[BK], open = bossOpen(BK), pos = B.pos || [58, 78];
+    if (!bossVisible(BK) || (B.fieldScene && B.fieldScene !== sc.bgKey)) return '';
+    return '<button type="button" class="wf-mon wf-boss' + (open ? '' : ' locked') + '" data-csid="' + B.sid + '" data-cst="' + (SPMAP[B.sid].evo.length - 1) + '"' + (open ? ' data-boss="' + BK + '" data-from="field"' : ' disabled') + ' title="BOSS · ' + esc(B.name) + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;z-index:78"><i class="wf-sh" aria-hidden="true"></i><img src="' + SPRITES[B.sid] + '" alt="' + esc(B.name) + '">' +
       '<span class="wf-tag">' + (open ? 'BOSS · ' + esc(B.name) + '（点击挑战）' : 'BOSS · ' + esc(B.name) + ' · ' + esc(B.lv[0].lockText)) + '</span></button>';
   }
   function engageTravel(h) {
@@ -4184,6 +4189,13 @@
     if (!PM.preview || PM.preview.rid !== R.id) PM.preview = { rid: R.id, scene: 0, scenes: planetMapScenes(R) };
     return PM.preview;
   }
+  function floraMapHint() { return !(acc.guide && acc.guide.floraMap) && !prog('flora2').done; }
+  function planetAtlasOpen() {
+    PM.atlasMiasma = ex.region === 'fl_record';
+    if (ex.planet !== 'flora' || (acc.guide && acc.guide.floraMap)) return;
+    if (!acc.guide) acc.guide = {};
+    acc.guide.floraMap = 1; save();
+  }
   function planetMapEnter(pid, rid, index, panel) {
     if (rid === 'hl_cabin' || rid === 'hl_shop') { index = rid === 'hl_cabin' ? 1 : 2; rid = 'hl_castle'; }
     var P = planetOf(pid); if (!P || !P.wild || !planetOpen(P)) { ex.view = 'planets'; renderExplore(); return; }
@@ -4198,6 +4210,7 @@
     else if (!last) F.scene = 0;
     if (R.id === 'hl_castle' && !CHRISTMAS.sceneOpen(acc, F.scene) || R.id === 'hl_wonderland' && F.scene > 0 && !HIGHLAND.open(acc)) F.scene = 0;
     PM.panel = panel || null; PM.helpers = false; PM.challenge = null; PM.story = null;
+    if (PM.panel === 'map') planetAtlasOpen();
     renderField(); setTimeout(bgmScene, 0); setTimeout(cumberCheck, 400);
   }
   function planetMapName(sc, R, i) { return BG_NAME[sc.bgKey] || BG_NAME[(sc.bgKey || '').replace(/_mia$|_corrupt$/, '')] || R.name + ' · 场景 ' + (i + 1); }
@@ -4248,7 +4261,8 @@
   ];
   function hasPlanetAtlas(id) { return id === 'flora' || id === 'kamble'; }
   function planetAtlasHTML(P) {
-    var flora = P.id === 'flora', fallen = flora && floraFallen(), miasma = flora && PM.atlasMiasma;
+    var flora = P.id === 'flora', fallen = flora && floraFallen(), vortex = flora && prog('flora7').done;
+    var miasma = fallen || (vortex && PM.atlasMiasma);
     var pins = flora ? miasma && !fallen ? FLORA_RECORD_PINS : FLORA_ATLAS_PINS : KAMBLE_ATLAS_PINS;
     var art = flora ? miasma ? 'flora_atlas_miasma' : 'flora_atlas' : 'kamble_atlas';
     var current = PM.last[P.id], scenes = {};
@@ -4257,16 +4271,16 @@
       var sc = (scenes[R.id] || (scenes[R.id] = planetMapScenes(R)))[index];
       if (!sc) return '';   // 地下实验室随剧情追加到盐碱地。
       var on = current && current.rid === R.id && current.scene === index;
-      var preview = fallen && !miasma, locked = preview || !planetMapCan(R);
+      var locked = !planetMapCan(R);
       var name = pin[4] || planetMapName(sc, R, index);
-      var title = preview ? '原貌预览；芙罗拉星目前处于瘴气污染阶段' : R.record ? '净化芙罗拉星后开放瘴气污染的记录' : '完成主线后开放';
+      var title = '完成主线后开放';
       return '<button type="button" class="planet-atlas-pin" data-atlas-site="' + R.id + ':' + index + '" data-map-rid="' + R.id + '" data-map-scene="' + index + '"' +
         (locked ? ' disabled title="' + title + '"' : on ? ' aria-current="location"' : '') + ' aria-label="' + esc(locked ? name + ' · ' + title : '传送到' + name) +
         '" style="--pin-x:' + pin[2] + '%;--pin-y:' + pin[3] + '%"><i aria-hidden="true"></i><b>' + esc(name) + '</b></button>';
     }).join('');
-    var controls = flora ? '<span class="planet-atlas-layer">' + (miasma ? '瘴气污染' : '原貌') + '</span>' +
-      '<button type="button" class="planet-atlas-vortex" data-map-vortex style="--pin-x:87%;--pin-y:17%" aria-pressed="' + !!miasma + '"><i aria-hidden="true"></i><b>' + (miasma ? '返回原貌' : '瘴气漩涡') + '</b></button>' :
-      '<div class="planet-atlas-depth" aria-hidden="true"><span>水面</span><span>浅水区</span><span>深海区</span></div>';
+    var controls = !flora ? '<div class="planet-atlas-depth" aria-hidden="true"><span>水面</span><span>浅水区</span><span>深海区</span></div>' :
+      (miasma || vortex ? '<span class="planet-atlas-layer">' + (miasma ? '瘴气污染' : '原貌') + '</span>' : '') +
+      (vortex ? '<button type="button" class="planet-atlas-vortex" data-map-vortex style="--pin-x:87%;--pin-y:17%" aria-pressed="' + miasma + '"><i aria-hidden="true"></i><b>' + (miasma ? '返回原貌' : '瘴气漩涡') + '</b></button>' : '');
     var alt = flora ? (miasma ? '紫色瘴气从盐碱地蔓延到丛林和草甸湖畔' : '草甸和湖泊环绕丛林，红枫林边接着白色盐碱地') :
       '水面有灯桥和喷出水柱的冰岛，浅水区有船影和鱼群，深海可见村落遗址、发光管道、信号塔和基站';
     return '<div class="planet-atlas-fit"><div class="planet-atlas' + (miasma ? ' atlas-miasma' : '') + '"><img src="' + BG[art] + '" alt="' + alt + '">' + controls + markers + '</div></div>';
@@ -4335,10 +4349,20 @@
     else {
       var source = document.createElement('div'); source.innerHTML = planetTasks(P.id);
       source.querySelectorAll('[data-golog]').forEach(function (el) { el.removeAttribute('data-golog'); });
+      if (P.id === 'flora') source.querySelectorAll('[data-fpart="catch"]').forEach(function (el) {
+        el.removeAttribute('data-fpart');
+        el.dataset.mapPanel = 'map';
+        el.textContent = '打开小地图';
+      });
       html = source.innerHTML;
     }
     var atlas = kind === 'map' && hasPlanetAtlas(P.id) ? ' planet-panel-atlas' : '';
-    return '<div class="soc-dlg planet-panel" data-map-dialog="' + kind + '"><section class="soc-box planet-panel-box planet-panel-' + kind + atlas + '" role="dialog" aria-modal="true" aria-label="' + esc(P.name + ' · ' + title) + '"' + (PM.helpers || (kind === 'challenge' && PM.challenge) ? ' inert aria-hidden="true"' : '') + '><header><h2>' + esc(P.name + ' · ' + title) + '</h2><button type="button" class="btn ghost" data-map-close="1">关闭</button></header><div class="planet-panel-body">' + html + '</div></section>' + (challenge ? planetChallengeDialog(P, challenge) : '') + planetHelperDialog() + '</div>';
+    var hint = '';
+    if (kind === 'map' && P.id === 'flora') {
+      if (!prog('flora1').done) hint = '当前位置在盐碱地。关上小地图，点场景里的「降临芙罗拉」继续。';
+      else if (acc.guide && acc.guide.coach) hint = '选择草甸或丛林的地点，即可前往捕捉野生精灵。';
+    }
+    return '<div class="soc-dlg planet-panel" data-map-dialog="' + kind + '"><section class="soc-box planet-panel-box planet-panel-' + kind + atlas + '" role="dialog" aria-modal="true" aria-label="' + esc(P.name + ' · ' + title) + '"' + (PM.helpers || (kind === 'challenge' && PM.challenge) ? ' inert aria-hidden="true"' : '') + '><header><h2>' + esc(P.name + ' · ' + title) + '</h2><button type="button" class="btn ghost" data-map-close="1">关闭</button></header>' + (hint ? '<p class="planet-atlas-guide">' + hint + '</p>' : '') + '<div class="planet-panel-body">' + html + '</div></section>' + (challenge ? planetChallengeDialog(P, challenge) : '') + planetHelperDialog() + '</div>';
   }
   function planetMapRender(html) {
     var host = $('pg-explore'), old = host.querySelector('.planet-panel'), active = document.activeElement;
@@ -4387,8 +4411,9 @@
     var mons = open ? sc.slots.filter(function (sl) { return sl.mon; }).map(function (sl) { return fieldMonHTML(sl.mon); }).join('') : '';
     var nav = '<button type="button" class="wf-arrow l" data-wfnav="-1" aria-label="上一个小场景"' + (n > 1 ? '' : ' disabled') + '>‹</button><button type="button" class="wf-arrow r" data-wfnav="1" aria-label="下一个小场景"' + (n > 1 ? '' : ' disabled') + '>›</button><span class="wf-dots" aria-label="小场景 ' + (F.scene + 1) + ' / ' + n + '">' + F.scenes.map(function (x, i) { return '<i class="' + (i === F.scene ? 'on' : '') + '"></i>'; }).join('') + '</span>';
     var resources = open && !lab ? gatherNodesHTML(R.id, F.scene, n) + jadeHTML(R.id, F.scene) + riceBowlHTML(R, F.scene) + oreHTML(R, F, F.scene) + hornHTML(R, F, F.scene) + iceHTML(R, F, F.scene) + storyGatherHTML(R, F.scene) : '';
-    var objects = open ? christmasNpcHTML(sc) + (resources ? '<div class="planet-map-resources" role="group" aria-label="场景物品">' + resources + '</div>' : '') + (lab ? '' : travelHTML(R, F.scene) + kbwHTML(R, F.scene) + fmNpcHTML(F, F.scene) + fieldBossHTML(R, F.scene)) + planetLabObjects(lab) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
-    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + '</nav></div></div>' + planetMapPanel(P));
+    var objects = open ? christmasNpcHTML(sc) + (resources ? '<div class="planet-map-resources" role="group" aria-label="场景物品">' + resources + '</div>' : '') + (lab ? '' : travelHTML(R, F.scene) + kbwHTML(R, F.scene) + fmNpcHTML(F, F.scene)) + fieldBossHTML(R, F.scene, sc) + planetLabObjects(lab) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
+    var mapHint = P.id === 'flora' && floraMapHint() && !(acc.guide && acc.guide.coach) && !PM.panel;
+    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav></div></div>' + planetMapPanel(P));
     if (open) startFieldMove(); else stopField();
     if (R.planet === 'helena') HSCHRISTMAS.gate($('pg-explore'), '正在进入' + planetMapName(sc,R,F.scene) + '～', function () {
       if (page === 'explore' && ex.view === 'field' && ex.region === R.id && F.scenes[F.scene] === sc) HSCHRISTMAS.sceneEntered(sc.bgKey);
@@ -5244,7 +5269,7 @@
       '<p class="hint">' + (done ? '任务已完成。' : !open ? '读完主线「降临芙罗拉」后开始。' : floraFallen() ? '芙罗拉星上的精灵已经被腐化了。在丛林、草甸击败这些腐化精灵，也能祛除它们身上的瘴气。' : '在芙罗拉星的丛林、草甸作战时，有 10% 的概率遇到瘴气精灵。它们自带 5 层瘴气，无法捕捉，只能击败。') + '</p>' +
       '<div class="pt-bar"><i style="width:' + Math.min(100, P.n / PURGE.goal * 100) + '%"></i><em>已祛除 ' + Math.min(P.n, PURGE.goal) + ' / ' + PURGE.goal + '</em></div>' +
       '<ol class="pt-steps">' + steps + '</ol>' +
-      (open && !done ? '<p class="hint">去「探索」页的丛林或草甸作战即可。</p><button type="button" class="btn primary" data-fpart="catch">去丛林 / 草甸</button>' : '') + '</article>' +
+      (open && !done ? '<p class="hint">打开「小地图」，选择丛林或草甸前往作战。</p><button type="button" class="btn primary" data-fpart="catch">打开小地图</button>' : '') + '</article>' +
       (pwOpen() ? pwCardHTML('task') : '<article class="pt-card pw-card locked"><span class="tape l"></span><span class="chip log-tag pw-tag">全服任务</span><h3>瘴气驱逐战</h3><p class="hint">完成目前的主线（第十段）后解锁。</p></article>');
   }
 
@@ -6096,7 +6121,7 @@
       if (g.dataset.golog === 'endless') { ex.view = 'endless'; ex.planet = 'station'; go('explore'); return; }
       if (g.dataset.golog === 'summon') { ex.view = 'summon'; ex.planet = 'jingchu'; go('explore'); return; }
       if (g.dataset.golog === 'myhome') { ex.view = 'home'; ex.area = '天门'; ex.planet = 'jingchu'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-      if (g.dataset.golog === 'flora-catch') { ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'catch'; go('explore'); renderExplore(); return; }
+      if (g.dataset.golog === 'flora-catch') { ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'map'; go('explore'); return; }
       if (g.dataset.golog === 'travelcat') { ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'story'; ex.flSt = 'side'; go('explore'); renderExplore(); return; }
       if (g.dataset.golog === 'boss-tiger') { ex.view = 'boss'; ex.boss = 'tiger'; ex.bossK = 'tiger'; ex.bossD = 2; go('explore'); return; } go(g.dataset.golog); }
   });
@@ -6139,7 +6164,8 @@
   function recKey(k, d) { return PVE.recKey(k, d); }
   function bossRec(k, d) { return PVE.bossRec(acc, k, d); }
   function bossWon(k, d) { return PVE.bossWon(acc, k, d); }
-  function bossOpen(k) { var B = BOSSES[k]; return !!(B && B.lv[0].open(acc, Date.now())); }
+  function bossVisible(k) { return PVE.bossVisible(acc, k); }
+  function bossOpen(k) { return levelOpen(k, 0); }
   function levelOpen(k, d) { return PVE.levelOpen(acc, k, d, Date.now()); }
   // 默认选中：已开放的难度里第一档还没击败的；都击败了就选最高档
   function bossSel(k) {
@@ -6149,7 +6175,7 @@
     for (var j = B.lv.length - 1; j >= 0; j--) if (levelOpen(k, j)) return j;
     return 0;
   }
-  function bossWhere(B) { return B.dept ? DEPTS[B.dept][0] : planetOf(B.planet).name + ' · ' + WILD_REGIONS.filter(function (R) { return R.id === B.region; })[0].name; }
+  function bossWhere(B) { return B.dept ? DEPTS[B.dept][0] : planetOf(B.planet).name + ' · ' + regionById(B.region).name + (B.fieldScene ? ' · ' + BG_NAME[B.fieldScene] : ''); }
   function weeklyOpen() { return PVE.weeklyOpen(acc); }
   // 挑战许可：第一次开放每周挑战时送 1 枚，之后每 12 小时恢复 1 枚
   function permits() { var o = JSON.stringify(acc.permit || null), n = PVE.permits(acc, Date.now()); if (JSON.stringify(acc.permit || null) !== o) save(); return n; }
@@ -6198,7 +6224,7 @@
   }
   // 星际探索 · BOSS挑战：所有BOSS集中在这里，点进去就是各自的BOSS页
   function renderBossHub() {
-    var cards = Object.keys(BOSSES).map(function (k) {
+    var cards = Object.keys(BOSSES).filter(bossVisible).map(function (k) {
       var B = BOSSES[k], open = bossOpen(k);
       return challengeEntry('data-boss="' + k + '" data-from="hub"', B.name, bossWhere(B), [B.sid], !open, B.lv[0].lockText);
     }).join('');
@@ -6571,7 +6597,7 @@
   }
   function startBossRemote(k, d, weekly, tp) {
     var B = BOSSES[k], WK = weekly ? WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0] : null; if (weekly && !WK) return;
-    var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : L.open(acc, Date.now()))) return;
+    var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : levelOpen(k, d))) return;
     if (weekly && permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
     if (weekly && !tp) { openTeamPrep('每周挑战 · ' + B.name, function (t) { startBossRemote(k, d, true, t); }); return; }   // 2026-10-27：先选助战和出战顺序
     pveRemote(weekly ? 'weekly' : 'boss', tpArgs({ k: k, d: d }, tp), { bg: BG[floraBg(B.bg)], back: weekly ? '每周挑战' : bossWhere(B) }, function (e, res) {
@@ -6604,7 +6630,7 @@
   function startBoss(k, d, weekly) {
     if (srvMode()) return startBossRemote(k, d, weekly);
     var B = BOSSES[k], WK = weekly ? WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0] : null; if (weekly && !WK) return;
-    var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : L.open(acc, Date.now()))) return;
+    var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : levelOpen(k, d))) return;
     if (weekly && permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }   // 2026-10-18：只有打赢才消耗挑战许可
     seedSeenFx();
     var team = (acc.teams[acc.active] || []).map(mon).filter(Boolean);
@@ -6880,7 +6906,7 @@
     hauris: [{ text: '每天16:00–24:00切换探索场景时偶尔出现的神秘精灵「幽灵鱼」（LV10，可以捕捉）', go: 'mystery' }, SUM_RARE],
     phantom: [{ text: '圣晶石召唤：当期UP叶粒魔种的精元（每抽5%，第50抽必出），在精灵保育仓孵化', go: 'up|phantom' }],
     tagore: [{ text: '首次击败简单难度BOSS「泰戈尔」（荆楚号 · 襄阳 · 古城防卫部），获得LV10小胖虎', go: 'boss|tiger|0' }],
-    barren: [{ text: '首次击败普通难度BOSS「荒芜」（芙罗拉星 · 盐碱地），获得LV10枯叶灵', go: 'boss|barren|1' }],
+    barren: [{ text: '首次击败普通难度BOSS「荒芜」（芙罗拉星 · 盐碱地 · 地下实验室），获得LV10枯叶灵', go: 'boss|barren|1' }],
     glen: [{ text: '格伦高地 · 莫格伦处，用10个圣诞铃铛和1000个高地的认可兑换格伦的精元，再到精灵保育仓孵化', go: 'highland' }],
     clementi: [{ text: '首次击败普通难度BOSS「克莱门蒂」（庞贝星 · 饮火城），获得LV10克莱', go: 'boss|clementi|1' }],
     odo: [{ text: '首次击败普通难度BOSS「奥多亚克」（坎伯兰星 · 深海区），获得LV10奥多', go: 'boss|odo|1' }],
@@ -6927,7 +6953,7 @@
     if (kind === 'knight') return CHRISTMAS.knightOpen(acc);
     if (kind === 'christmas') return PVE.helenaOpen(acc) && (id === 'gifts' ? CHRISTMAS.sceneOpen(acc,1) : CHRISTMAS.sceneOpen(acc,2));
     if (kind === 'boss') return levelOpen(id, +q[2]) && !bossWon(id, +q[2]);
-    if (kind === 'weekly') return weeklyOpen() && WEEKLIES.some(function (w) { return w.boss === id && bossWon(id, w.d); });
+    if (kind === 'weekly') return WEEKLIES.some(function (w) { return w.boss === id && wkOpen(w); });
     if (kind === 'ewk') return weeklyOpen() && !!ewkType(id);
     if (kind === 'purge') return pwOpen();
     if (kind === 'quest') return !!S && unlocked(id) && !prog(id).done;
@@ -7002,7 +7028,7 @@
     if (kind === 'purge') { go('log'); ui.logSel = '全服任务-坎伯兰星保卫战'; ui.logWar = 'pw'; renderLog(); return true; }
     if (kind === 'ewk') { ex.view = 'ewk'; ex.ewkT = id; go('explore'); return true; }
     if (['field', 'rice', 'horn', 'ice', 'fmgift'].indexOf(kind) >= 0) { var R = regionById(id), i = q[2] ? fieldBgs(R).indexOf(q[2]) : 0; ex.planet = R.planet; ex.region = id; ex.view = 'field'; go('explore'); enterField(id, Math.max(0, i)); return true; }
-    if (kind === 'boss' || kind === 'weekly') { ex.boss = ex.bossK = id; if (kind === 'weekly') { ex.wk = WEEKLIES.findIndex(function (w) { return w.boss === id && wkOpen(w); }); ex.view = 'weekly'; } else { ex.view = 'boss'; ex.bossD = +q[2]; } go('explore'); return true; }
+    if (kind === 'boss' || kind === 'weekly') { ex.boss = ex.bossK = id; if (kind === 'weekly') { ex.wk = WEEKLIES.findIndex(function (w) { return w.boss === id && wkOpen(w); }); ex.view = 'weekly'; } else { ex.view = 'boss'; ex.bossFrom = null; ex.bossD = +q[2]; } go('explore'); return true; }
     ex.planet = kind === 'tower' ? 'tower' : 'jingchu';
     ex.view = kind === 'tower' ? 'sites' : kind === 'mmgacha' ? 'mmGacha' : kind === 'up' ? 'summon' : kind;
     if (kind === 'tower') ex.twTab = id || 'shop';
@@ -8757,7 +8783,7 @@
   }
   function wq(id) { for (var i = 0; i < WQ.length; i++) if (WQ[i].id === id) return WQ[i]; return null; }
   var QLAB = { lock: '未解锁', todo: '可进行', doing: '进行中', claim: '可领取', done: '已完成' };
-  function qList(tab) { return tab === 'main' ? MAIN_Q : tab === 'side' ? SIDE_Q : tab === 'event' ? EVENT_Q.filter(function (id) { return id !== 'mmTrial' || mmLive() || prog(id).done; }) : tab === 'daily' ? [] : WQ.map(function (w) { return w.id; }); }
+  function qList(tab) { return tab === 'main' ? MAIN_Q : tab === 'side' ? SIDE_Q : tab === 'event' ? EVENT_Q.filter(function (id) { return id !== 'mmTrial' || mmLive() || prog(id).done; }) : tab === 'daily' ? [] : WQ.filter(function (w) { return w.id !== 'w_barren' || bossVisible('barren'); }).map(function (w) { return w.id; }); }
   function qTodo(tab) { if (tab === 'daily') { var D = daily(); return D ? D.list.filter(function (t) { return !t.c; }).length + (!D.allClaimed && QST.dailyAllReady(acc, Date.now()) ? 1 : 0) : 0; } return qList(tab).filter(function (id) { var st = qState(id); return st === 'todo' || st === 'doing' || st === 'claim'; }).length; }
 
   function qName(id) { var W = wq(id); return W ? W.n : SITES[id].chapter.split(' · ')[1]; }
@@ -8781,7 +8807,8 @@
       if (id === 'tiger') { steps = [{ t: '在古城防卫部听舰载广播介绍泰戈尔', ok: pr.done }, { t: '挑战并击败BOSS「泰戈尔」（只有水、火、草系技能能命中它）', ok: bossWon('tiger') }]; R = { mon: '小胖虎 LV10（首次击败）' }; }
       if (id === 'draft') steps = [{ t: '在孝感大厅听 Dr.黄 介绍竞技征召', ok: pr.done }, { t: '和其他船员打一场竞技征召（社交 → 向在线玩家宣战 → 5v5 · 平衡模式 · 竞技征召，胜负都算）', ok: draftPlayed() }];
       if (id === 'tiger2') { steps = [{ t: '在古城防卫部听泰戈尔介绍普通难度', ok: pr.done }, { t: '挑战并击败普通难度的「泰戈尔」（LV40，体力 1500，东北的纷争：物攻永久提升 30%）', ok: bossWon('tiger', 1) }]; R = { mon: '普通拳纹章、累积经验 ×20,000（首次击败普通难度）' }; }
-      if (id === 'flora2') steps = [{ t: '前往 ' + qWhere(id), ok: pr.done || pr.at > 0 }, { t: '读完剧情「' + qName(id) + '」', ok: pr.done }, { t: '在芙罗拉星的丛林或草甸「假装击败」野生精灵（这个任务里野生精灵不会倒下，体力剩 1 点时就会逃走）', ok: spareN() >= SPARE_N, p: spareN() + ' / ' + SPARE_N }];
+      if (id === 'flora1') desc += ' 到达盐碱地后，可以先打开小地图确认着陆点。';
+      if (id === 'flora2') steps = [{ t: '前往 ' + qWhere(id), ok: pr.done || pr.at > 0 }, { t: '读完剧情「' + qName(id) + '」', ok: pr.done }, { t: '打开芙罗拉星的「小地图」，前往丛林或草甸「假装击败」野生精灵（对方体力剩 1 点时会逃走）', ok: spareN() >= SPARE_N, p: spareN() + ' / ' + SPARE_N }];
       if (id === 'fl_chal') steps = [{ t: '在古城防卫部听明明教官介绍挑战路线', ok: pr.done }, { t: '通过芙罗拉星挑战第二关（星际探索 → 芙罗拉星 → 挑战）', ok: chalStars('fl2') > 0 }, { t: '自己也挂一只助战精灵：社交 → 我的名片 → 助战精灵', ok: helperSet() }];
       if (id === 'rare') { var rr = prog('rare_r'); steps = [{ t: '在学院部听 Bttp 说明任务', ok: pr.done }, { t: '捕捉一种稀有精灵（芙罗拉星的丛林深处可能会有）', ok: rr.done || !!rareOwned() }, { t: '回到学院部，向 Bttp 汇报', ok: rr.done }]; R = SITES.rare_r.reward; desc = S.d; }
       if (st === 'lock') need = S.need && prog(S.after).done && !S.need() ? S.needText + (id === 'mingming' ? '（当前 ' + litCount() + ' / 10）' : id === 'brawl' ? '（当前持有 ' + acc.mons.length + ' 只）' : id === 'draft' ? '（当前 ' + speciesN() + ' / 10 种）' : id === 'flora3' ? '（当前 ' + spareN() + ' / ' + SPARE_N + '）' : '') + '。' : '先读完「' + SITES[S.after].chapter.split(' · ')[1] + '」。';
@@ -8837,10 +8864,11 @@
     var W = wq(id); closeQuests();
     if (W) {
       if (W.go === 'dex') { if (dexOpen()) go('dex'); return; }
-      ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || 'catch'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
+      ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || (W.go === 'flora' ? 'map' : 'catch'); go('explore'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
     }
     if (id === 'mmTrial' && prog(id).done && mmOpen()) { ex.planet = 'station'; ex.view = 'mmArena'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }   // 读完活动任务后直接去全息作战场地
     var S = SITES[id]; ex.planet = S.planet;
+    if (S.planet === 'flora') { guideGo(id, id === 'flora1' && floraMapHint() ? null : id === 'flora2' && prog(id).done && spareN() < SPARE_N ? 'map' : 'story'); return; }
     if (S.fpart === 'story' && planetOf(S.planet).wild) { ex.view = 'sites'; ex.fpart = 'story'; go('explore'); PM.story = id; renderField(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     go('explore');
     if (id === 'fl_chal' && prog('fl_chal').done) { if (chalStars('fl2') > 0 && !helperSet()) { go('social'); toast('在「我的名片」里选一只助战精灵，保存名片即可。'); return; } ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'challenge'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
@@ -8952,10 +8980,10 @@
     if (b.dataset.labScene != null && ex.region === 'salt' && prog('flora7').done) { enterField('salt', +b.dataset.labScene); return; }
     if (b.dataset.mapPanel) {
       if (b.dataset.mapPanel === 'scroll' && !planetLabScrollOpen()) return;
-      if (b.dataset.mapPanel === 'map') PM.atlasMiasma = ex.planet === 'flora' && (ex.region === 'fl_record' || floraFallen());
+      if (b.dataset.mapPanel === 'map') planetAtlasOpen();
       PM.panel = b.dataset.mapPanel; PM.helpers = false; PM.challenge = null; PM.story = null; PM.storyScroll = 0; renderField(); return;
     }
-    if (b.hasAttribute('data-map-vortex') && PM.panel === 'map' && ex.planet === 'flora') { PM.atlasMiasma = !PM.atlasMiasma; renderField(); return; }
+    if (b.hasAttribute('data-map-vortex') && PM.panel === 'map' && ex.planet === 'flora' && prog('flora7').done) { PM.atlasMiasma = !PM.atlasMiasma; renderField(); return; }
     if (b.dataset.mapStory && PM.panel === 'story') {
       var PStory = planetOf(ex.planet), storyIds = PStory.storyIds || PStory.sites || [], storyBody = $('pg-explore').querySelector('.planet-panel-story .planet-panel-body');
       if (storyIds.indexOf(b.dataset.mapStory) < 0) return;
@@ -9019,6 +9047,7 @@
       var BK2 = BOSSES[ex.boss];
       if (ex.view === 'weekly') ex.view = 'wkhub';
       else if (ex.bossFrom === 'hub') ex.view = 'bosshub';
+      else if (BK2.fieldScene) { enterField(BK2.region, planetMapScenes(regionById(BK2.region)).findIndex(function (sc) { return sc.bgKey === BK2.fieldScene; })); return; }
       else if (ex.bossFrom === 'field' && BK2.region) { enterField(BK2.region); return; }
       else if (BK2.dept) { ex.view = 'area'; ex.area = BK2.dept; }
       else { ex.view = 'sites'; ex.planet = BK2.planet; ex.fpart = 'catch'; }
