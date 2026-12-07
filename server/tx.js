@@ -94,7 +94,8 @@ A.use(function (req, res, url) {
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
     A.saveUser(u);
     if (op === 'farm') { try { require('./farm').activity(u.name, u.name, args.a, r); } catch (e) { console.error('种植园动态保存失败', e.message); } }
-    ledger(u.name, op, args, diff(before, wallet(acc)));
+    var audit = op === 'starflight' && args.a === 'finish' ? { a:args.a, id:args.id, frames:args.frames, score:r.result.score } : args;
+    ledger(u.name, op, audit, diff(before, wallet(acc)));
     A.reply(res, 200, { ok: true, rev: u.save.rev, now: now, rolls: rand.rolls.slice(), ext: ext });
   });
   return true;

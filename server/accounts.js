@@ -219,10 +219,11 @@ function handle(req, res) {
         if (loadUser(name)) return reply(res, 409, { error: '这个账号名已经被注册了' });
         var u = { name: name, salt: salt, hash: h, created: Date.now(), save: null };
         if (body.data && !cheatCheck(null, body.data, 0)) {
-          // 新账号不会继承另一桌的消费凭证或由服务器发放的火锅道具。
+          // 新账号不能继承火锅凭证、火锅道具或星战训练成绩。
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
-            if (imported && (imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
+            if (imported && (imported.starflight || imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
+              delete imported.starflight;
               delete imported.hotpotTicket;
               delete imported.hotpotRank;
               delete imported.hotpotGiftSettledAt;

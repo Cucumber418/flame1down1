@@ -83,7 +83,7 @@ function clean(c) {
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
   'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 野外每日产出（js/engine/world.js，2026-10-25）
-  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt',   // 任务与活动进度
+  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight',   // 任务与活动进度
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
   'spa.run', 'spa.got', 'spa.ms', 'spa.extra', 'spa.bgmOwn', 'spa.juice', 'home.cap', 'mm.g', 'pveXp', 'emblems', 'fmNpc', 'riceBowl', 'stealD', 'farmStealD'];   // 其他由交易、对战结算改的记录
@@ -327,12 +327,13 @@ function onUpload(u, list, oldData, newData, info) {
   var enforce = MODE === 'enforce' && (info.claims || now >= GRACE_UNTIL);
   // 先驱之塔的进度（层数、存档点、通关次数、死神代币次数、今天的塔内奖励）只由服务器推进（server/pve.js）：上传的存档改不了
   var twFix = enforce ? ownDiff(A, B) : [];
+  if (!enforce && JSON.stringify(A.starflight) !== JSON.stringify(B.starflight)) twFix.push('starflight');
   if (enforce && storyFix(A, B)) twFix.push('story');   // storyFix 已经把 B.story 改好了（twBack 遇到 story 跳过）
   if (enforce && mailFix(A, B)) twFix.push('mail', 'mailSeen', 'lastActive');   // 同上（mailFix 已经改好）
   if (!over.length && !notes.length && !twFix.length) return { data: newData, fixed: '', sync: info.sync || null };
   if (over.length) { stat.over++; stat.last.unshift({ t: new Date(now).toISOString(), old: !info.claims, over: over.map(function (x) { return x.f + ' +' + x.by; }) }); stat.last = stat.last.slice(0, 15); }
   if (over.length || notes.length) log({ t: new Date(now).toISOString(), u: u.name, mode: enforce ? 'enforce' : 'observe', oldClient: !info.claims, over: over, notes: notes });
-  if (twFix.length && !over.length) {   // 只有服务器管的字段对不上：悄悄改回服务器的（正常情况下是本机跨天重置了今天的计数，不弹窗）
+  if (twFix.length && (!enforce || !over.length)) {   // 只处理服务器管的字段时，同步回客户端即可
     twBack(A, B, twFix);
     var o2 = {}; for (var kk in newData) o2[kk] = newData[kk]; o2['hs-account-v1'] = JSON.stringify(B);
     return { data: o2, fixed: '', sync: (info.sync || []).concat(topKeys(twFix)) };
