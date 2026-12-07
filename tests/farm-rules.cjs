@@ -62,25 +62,42 @@ assert(!crop(care, 'fertilize', 500 * minute).ok); // Waiting request for a prev
 care = careAccount();
 assert(crop(care, 'plant', 0).ok);
 assert(action(care, 'home', { a:'in', u:1 }, 0).ok);
-assert.equal(care.farm.assist.u, 1);
-assert(action(care, 'home', { a:'in', u:2 }, 0).ok);
-assert(action(care, 'home', { a:'in', u:3 }, 0).ok);
-assert(!action(care, 'farm', { a:'helper', u:3 }, 0).ok);
+const assign = (acc, u, from, at) => action(acc, 'farm', { a:'helper', u, from }, at);
+assert.equal(G.farmView(care, now + hour).plots[0].waters, undefined);
+assert(!assign(care, 1, null, 0).ok); // Still at the base.
+assert(!assign(care, 3, null, 0).ok); // Not a Water creature.
+assert(action(care, 'home', { a:'out', u:1 }, 0).ok);
+assert(assign(care, 1, null, 0).ok);
+assert(G.inFarm(care, 1));
+assert(!action(care, 'home', { a:'in', u:1 }, 0).ok);
+assert(!assign(care, 2, null, 0).ok); // Occupied since the picker was opened.
 const view = G.farmView(care, now + 7 * hour);
 assert.equal(view.plots[0].waters, 10);
 assert.equal(view.plots[0].waterAt, now + 300 * minute);
 assert.equal(G.farmEnergy(view, 1, now + 7 * hour), 0);
 assert.equal(G.farmEnergy(view, 2, now + 7 * hour), 100);
 assert.equal(care.farm.plots[0].waters, undefined);
-assert(action(care, 'farm', { a:'helper', u:2 }, 7 * hour).ok);
-assert.equal(G.farmEnergy(care.farm, 1, now + 8 * hour), 0);
-assert(action(care, 'home', { a:'out', u:1 }, 8 * hour).ok);
-assert.equal(G.farmEnergy(care.farm, 1, now + 9 * hour - 1), 0);
-assert(action(care, 'home', { a:'in', u:1 }, 9 * hour).ok);
+assert(assign(care, 2, 1, 7 * hour).ok);
+assert.equal(G.farmEnergy(care.farm, 1, now + 8 * hour - 1), 0);
+assert(assign(care, 1, 2, 8 * hour).ok);
 assert.equal(G.farmEnergy(care.farm, 1, now + 20 * hour), 10);
-assert.equal(care.farm.assist.u, 2);
-assert(action(care, 'home', { a:'out', u:2 }, 20 * hour).ok);
-assert.equal(care.farm.assist.u, 1);
+assert(assign(care, null, 1, 20 * hour).ok);
+assert.equal(care.farm.assist.u, null);
+assert.equal(G.farmEnergy(care.farm, 1, now + 21 * hour), 20);
 assert.equal(G.farmEnergy(care.farm, 2, now + 50 * hour), 100);
+
+const legacy = careAccount();
+assert(crop(legacy, 'plant', 0).ok);
+assert(crop(legacy, 'water', 30 * minute).ok);
+legacy.home.mons.push({ u:1, t:now, slot:0 });
+legacy.farm.assist = { u:1, at:now, charge:{ 1:{ ms:hour, restAt:null } } };
+const updated = G.farmView(legacy, now + 2 * hour);
+assert.equal(updated.assist.u, null);
+assert.equal(updated.plots[0].waters, 1);
+assert.equal(G.farmEnergy(updated, 1, now + 2 * hour), 10);
+assert.equal(legacy.farm.assist.u, 1);
+assert(action(legacy, 'farm', { a:'care' }, 2 * hour).ok);
+assert.equal(G.farmEnergy(legacy.farm, 1, now + 3 * hour), 20);
+assert.equal(legacy.home.mons[0].u, 1);
 console.log('PASS garden care: price, fertilizer use at maturity, shared watering cooldown, offline projection, stamina and resting');
 console.log('PASS farm rules: maturity, once per round, half retained, conservation, seeds, quota, Beijing midnight, replay, invalid input');
