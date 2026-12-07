@@ -65,13 +65,19 @@ var STY = (function () {
   if (typeof STORY_SCRIPT !== 'undefined') Object.keys(STORY_SCRIPT).forEach(function (site) { (STORY_SCRIPT[site] || []).forEach(function (st) { if (st && st.check && st.needAnyType) (CHECK_OF[site] || (CHECK_OF[site] = {}))[st.check] = st.needAnyType; }); });
   var SITE_OF = {}; Object.keys(FIGHT_OF).forEach(function (s) { FIGHT_OF[s].forEach(function (k) { if (!SITE_OF[k]) SITE_OF[k] = s; }); });
 
-  var MAIN = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8', 'pp1', 'pp2', 'pp3'];
-  var CHAPTERS = [{ id: 'prologue', sites: ['school', 'river', 'jiuquan', 'board'] }, { id: 'ch1', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] }, { id: 'ch2', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] }];
+  var CHAPTERS = [
+    { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'] },
+    { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] },
+    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] },
+    { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷来到饮火城外，火鸡比进城许可更管用。', sites: ['pp1', 'pp2', 'pp3'], wip: true }
+  ];
+  var MAIN = CHAPTERS.reduce(function (ids, C) { return ids.concat(C.sites); }, []);
+  function chapterDone(a, C) { return !C.wip && C.sites.every(function (id) { return done(a, id); }); }
   function chapterPay(a, now) {   // 读完一整章、还没领过章节大奖的：发
     var out = [];
     CHAPTERS.forEach(function (C) {
       if (a.chapters && a.chapters[C.id]) return;
-      if (!C.sites.every(function (s) { return done(a, s); })) return;
+      if (!chapterDone(a, C)) return;
       if (!a.chapters) a.chapters = {}; a.chapters[C.id] = now;
       give(a, RW.CHAPTER[C.id]); a.chapters[C.id + '_gr'] = now; out.push(C.id);   // 章节大奖里的圣杯（2026-11-01 起）记在 _gr
     });
@@ -189,6 +195,6 @@ var STY = (function () {
     return no('不支持的操作');
   });
 
-  return { PAY_OF: PAY_OF, SITES: SITES, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS, STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
+  return { PAY_OF: PAY_OF, SITES: SITES, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS, chapterDone: chapterDone, STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
 })();
 if (typeof module !== 'undefined') module.exports = STY;

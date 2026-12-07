@@ -9,7 +9,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quest-path-'));
 process.env.DATA_DIR = dir;
 const A = require('../server/accounts');
 const T = require('../server/tx');
-const { QST, TX, ACC } = T.engine();
+const { QST, TX, ACC, STY } = T.engine();
 const env = { now: Date.UTC(2026, 11, 7), rand: () => .5 };
 const server = http.createServer((req, res) => {
   if (!A.handle(req, res)) { res.statusCode = 404; res.end(); }
@@ -34,8 +34,18 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert.equal(TX.run(a, 'pathSync', {}, env).challengeTasks, undefined);
   assert.equal(a.exp, exp);
   finishStories(a, ['board', 'storage', 'academy', 'flora1']);
+  assert.equal(QST.pathState(a)[0].done, false);
+  assert.equal(QST.pathState(a)[1].open, false);
+  finishStories(a, ['tea', 'plant']);
   a.quests.w_karo = 1;
-  a.stats = { wildWins: 10 };
+  a.stats = { wildWins: 3 };
+  const stages = QST.pathState(a);
+  assert(stages[0].steps.some(s => s.spec.id === 'tea'));
+  assert(stages[0].steps.some(s => s.spec.id === 'plant'));
+  assert(stages.every(stage => stage.steps.every(s => s.spec.id !== 'w_kaleo')));
+  assert(stages[1].open);
+  assert(stages[2].steps.some(s => s.spec.metric === 'chal:fl1'));
+  assert(stages[2].steps.some(s => s.spec.metric === 'level' && s.spec.target === 25));
   const moved = TX.run(a, 'pathSync', {}, env);
   assert(!moved.challengeTasks.includes('w_karo'));
   assert(moved.challengeTasks.includes('w_hunt'));
@@ -52,9 +62,45 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert(!b.challengePath?.ranked);
   QST.pveHits(b, 'rank', { res: 'draw', quit: false }, env.now);
   assert.equal(b.challengePath.ranked, 1);
+  // A previously collected stage prize keeps the following stage open.
+  b.challengePath.gifts['1'] = 1;
+  b.challengePath.steps.fl2 = 1;
+  b.challengePath.steps.lv30 = 1;
+  const legacy = QST.pathState(b);
+  assert.equal(legacy[0].done, false);
+  assert.equal(legacy[1].open, true);
+  assert(legacy[2].steps.filter(s => ['fl2', 'lv30'].includes(s.spec.id)).every(s => s.done && s.paid));
+
+  const veteran = account();
+  const pompeii = STY.CHAPTERS.find(C => C.id === 'ch3');
+  finishStories(veteran, pompeii.sites);
+  veteran.challengePath = { steps: {}, gifts: { 4: 1 } };
+  TX.run(veteran, 'pathSync', {}, env);
+  const lastStage = () => QST.pathState(veteran)[4];
+  const chapterTask = () => lastStage().steps.find(s => s.spec.metric === 'chapter:ch3');
+  lastStage().steps.filter(s => s.spec.id !== 'pp3').forEach(s => { veteran.challengePath.steps[s.spec.id] = 1; });
+  assert(lastStage().open);
+  assert(!lastStage().done);
+  assert(chapterTask().unavailable);
+  assert.equal(TX.run(veteran, 'pathSync', {}, env).challengeTasks, undefined);
+  assert.equal(TX.run(veteran, 'pathClaim', { n: 5 }, env).ok, false);
+  veteran.challengePath.steps.pp3 = 1;
+  assert(chapterTask().paid);
+  assert(!chapterTask().done);
+  pompeii.wip = false;
+  pompeii.sites.push('ppFinale');
+  try {
+    assert(!chapterTask().done);
+    finishStories(veteran, ['ppFinale']);
+    assert(chapterTask().done);
+    assert.equal(TX.run(veteran, 'pathSync', {}, env).challengeTasks, undefined);
+  } finally {
+    pompeii.sites.pop();
+    pompeii.wip = true;
+  }
 
   const profile = account();
-  finishStories(profile, ['board', 'storage', 'academy']);
+  finishStories(profile, ['board', 'storage', 'academy', 'flora1', 'tea', 'plant']);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
   let token;

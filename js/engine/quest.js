@@ -144,23 +144,23 @@ var QST = (function () {
       objective('board', '完成主线「登上荆楚号」', 'story:board', 1, 'story:board', { energy: 500 }),
       objective('storage', '完成支线「物资仓储」', 'story:storage', 1, 'story:storage', { items: { cap1: 5 } }),
       objective('academy', '开启黄冈秘鉴', 'story:academy', 1, 'story:academy', { exp: 3000 }),
-      objective('lv10', '任意一只精灵达到 LV10', 'level', 10, 'bag', { exp: 5000 })
+      objective('lv10', '任意一只精灵达到 LV10', 'level', 10, 'bag', { exp: 5000 }),
+      objective('arrival', '完成主线「降临芙罗拉」', 'story:flora1', 1, 'story:flora1', { items: { cap1: 5 } }),
+      objective('tea', '完成「陆羽茶室」，解锁基地', 'story:tea', 1, 'story:tea', { energy: 1500 }),
+      objective('plant', '完成「伟大的种植园」，解锁种植', 'story:plant', 1, 'story:plant', { items: { s_herb: 4 } })
     ]),
     level(2, '初探芙罗拉', 15, [
-      objective('arrival', '完成主线「降临芙罗拉」', 'story:flora1', 1, 'story:flora1', { items: { cap1: 5 } }),
       objective('w_first', '击败 1 只野生精灵', 'wins', 1, 'flora:grass', RW.QUEST.w_first),
       objective('capture', '捕捉野生精灵', 'capture', 1, 'flora:grass', { items: { cap1: 5 } }),
       objective('w_karo', '获得卡罗一系精灵', 'own:wind', 1, 'flora:grass', RW.QUEST.w_karo),
       objective('w_mush', '获得玛西一系精灵', 'own:mush', 1, 'flora:forest', RW.QUEST.w_mush),
-      objective('w_hunt', '累计击败 10 只野生精灵', 'wins', 10, 'flora:grass', RW.QUEST.w_hunt),
-      objective('w_kaleo', '获得卡莱一系精灵', 'own:kaleo', 1, 'flora:forest', RW.QUEST.w_kaleo)
+      objective('w_hunt', '累计击败 3 只野生精灵', 'wins', 3, 'flora:grass', RW.QUEST.w_hunt)
     ]),
-    level(3, '基地与实战', 20, [
-      objective('tea', '完成「陆羽茶室」，解锁基地', 'story:tea', 1, 'story:tea', { energy: 1500 }),
-      objective('plant', '完成「伟大的种植园」，解锁种植', 'story:plant', 1, 'story:plant', { items: { s_herb: 4 } }),
+    level(3, '初次实战', 20, [
       objective('tiger', '击败简单难度的泰戈尔', 'boss:tiger:0', 1, 'boss:tiger:0', { exp: 8000 }),
-      objective('fl2', '通过芙罗拉星挑战第 2 关', 'chal:fl2', 1, 'challenge:flora', { energy: 1500 }),
-      objective('lv30', '任意一只精灵达到 LV30', 'level', 30, 'bag', { exp: 12000 }),
+      // 保留旧目标的领奖键，降低要求后无需重新完成或重复发奖。
+      objective('fl2', '通过芙罗拉星挑战第 1 关', 'chal:fl1', 1, 'challenge:flora', { energy: 1500 }),
+      objective('lv30', '任意一只精灵达到 LV25', 'level', 25, 'bag', { exp: 12000 }),
       objective('arena', '完成「孝感大厅」，解锁竞技对战', 'story:xiaogan', 1, 'story:xiaogan', { energy: 1500 })
     ]),
     level(4, '星海远征', 25, [
@@ -176,7 +176,7 @@ var QST = (function () {
       objective('fl5', '通过芙罗拉星挑战第 5 关', 'chal:fl5', 1, 'challenge:flora', { energy: 3000 }),
       objective('odo', '击败普通难度的奥多亚克', 'boss:odo:1', 1, 'boss:odo:1', { exp: 35000 }),
       objective('weekly', '通关任意一场每周挑战', 'weekly', 1, 'weekly', { items: { g_core: 5 } }),
-      objective('pp3', '读完庞贝星（上）', 'story:pp3', 1, 'story:pp3', { energy: 5000 })
+      objective('pp3', '完成第三章 · 庞贝星', 'chapter:ch3', 1, 'chapter:ch3', { energy: 5000 })
     ])
   ];
   function pathRec(a) {
@@ -212,12 +212,16 @@ var QST = (function () {
     var open = true, P = a.challengePath || {};
     return PATH.map(function (L) {
       var steps = L.steps.map(function (S) {
-        var value = Math.min(S.target, pathValue(a, S, data));
-        return { spec: S, value: value, done: value >= S.target, paid: !!((P.steps && P.steps[S.id]) || (RW.QUEST[S.id] && a.quests && a.quests[S.id])) };
+        var chapterId = S.metric.indexOf('chapter:') === 0 && S.metric.slice(8);
+        var C = chapterId && STY.CHAPTERS.find(function (ch) { return ch.id === chapterId; });
+        var unavailable = !!(chapterId && (!C || C.wip));
+        // 旧目标若已经发奖，保留记录。章节仍要按完结状态重新判定。
+        var value = unavailable ? 0 : C ? Number(STY.chapterDone(a, C)) : Math.min(S.target, pathValue(a, S, data));
+        return { spec: S, value: value, done: value >= S.target, unavailable: unavailable, paid: !!((P.steps && P.steps[S.id]) || (RW.QUEST[S.id] && a.quests && a.quests[S.id])) };
       });
       var n = steps.filter(function (S) { return S.done; }).length;
       var result = { level: L, open: open, steps: steps, n: n, done: n === steps.length, claimed: !!(P.gifts && P.gifts[L.n]) };
-      open = open && result.done;
+      open = result.claimed || (open && result.done);
       return result;
     });
   }

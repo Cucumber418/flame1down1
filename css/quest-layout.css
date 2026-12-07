@@ -12,7 +12,7 @@
 .quest-box .quest-head h2 { margin: 0; font-size: clamp(23px, 3vw, 32px); line-height: 1.1; }
 .quest-box .quest-head .btn { padding: 4px 10px; }
 #quest-body { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; gap: 8px; }
-.q-groups { flex: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.q-groups { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .q-groups button {
   min-width: 0;
   border: 1px solid var(--rule);
@@ -48,15 +48,37 @@
 .q-tree { --q-line: #7491a6; padding: 4px 4px 4px 20px; }
 .q-tree > section { position: relative; border-left: 2px solid var(--q-line); padding: 0 0 12px 14px; }
 .q-tree > section:last-child { padding-bottom: 4px; }
-.q-tree h3 { margin: 0 0 7px; font-size: 15px; color: #233850; }
+.q-tree-heading, .q-tree-row { display: flex; align-items: center; gap: 5px; }
+.q-tree-heading { justify-content: space-between; margin-bottom: 7px; }
+.q-tree h3 { margin: 0; font-size: 15px; color: #233850; }
+.q-tree-row > .q-item { flex: 1 1 auto; }
+.q-story-tree .q-spine > .q-tree-point > .q-tree-row > .q-item { border: 2.5px solid #233850; }
+.q-tree-title { margin: 0 0 7px; font-size: 16px; font-weight: 700; color: #233850; }
+.q-branches .q-item { border-width: 1px; border-color: #8b9baa; }
+.q-tree-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  min-height: 29px;
+  padding: 0;
+  border: 1px solid #8b9baa;
+  border-radius: 7px;
+  color: #233850;
+  background: var(--paper-2);
+  cursor: pointer;
+}
+.q-tree-toggle::before { content: "▾"; font-size: 16px; line-height: 1; }
+.q-tree-toggle[aria-expanded="false"]::before { content: "▸"; }
+.q-tree-toggle:hover { background: #e9f2fa; border-color: #233850; }
 .q-tree h3::before, .q-spine > .q-tree-point::before {
   position: absolute; content: ""; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--q-line);
 }
-.q-tree h3::before { top: 4px; left: -6px; width: 11px; height: 11px; background: #233850; }
+.q-tree h3::before { top: 9px; left: -6px; width: 11px; height: 11px; background: #233850; }
 .q-spine, .q-branches { list-style: none; margin: 0; padding: 0; }
 .q-tree-point { position: relative; padding-bottom: 6px; }
 .q-spine > .q-tree-point::before { top: 15px; left: -19px; }
-.q-spine > .q-tree-point:has(> .q-item.done)::before { background: #387660; }
+.q-spine > .q-tree-point:has(> .q-tree-row > .q-item.done)::before { background: #387660; }
 .q-branches { margin: 5px 0 0 6px; padding-left: 12px; border-left: 1px solid var(--q-line); }
 .q-branches > .q-tree-point::after { content: ""; position: absolute; top: 15px; left: -12px; width: 12px; border-top: 1px solid var(--q-line); }
 .q-branches .qi-w { color: #346087; font-weight: 600; }

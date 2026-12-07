@@ -2159,15 +2159,8 @@
   function arenaOpen() { return !!(acc && acc.story && acc.story.xiaogan && acc.story.xiaogan.done); }
   /* 主线章节：一个章节的剧情全部读完后，额外发一份章节大奖（每个存档一次，记在 acc.chapters）
    * wip 表示这一章还没写完（未完待续），写完之前不算通关 */
-  var CHAPTERS = [
-    { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'] },
-    { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] },
-    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] },
-    { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷来到饮火城外，火鸡比进城许可更管用。', sites: ['pp1', 'pp2', 'pp3'], wip: true }   // 2026-11-01：第十九段完结；章节大奖和第一章一样，另加 10 个圣晶石   // 2026-10-31：未完待续   // 2026-10-17：茶室音乐「芙罗拉星」移除，章节大奖改为经验和能量
-  ];
-  CHAPTERS.forEach(function (x) { x.reward = RW.CHAPTER[x.id] || x.reward || {}; });   // 奖励数额在 js/engine/rewards.js（服务器按它核对）
+  var CHAPTERS = STY.CHAPTERS.map(function (C) { return Object.assign({ reward: RW.CHAPTER[C.id] || {} }, C); });
   function chapterOf(site) { return CHAPTERS.filter(function (C) { return C.sites.indexOf(site) >= 0; })[0] || null; }
-  function chapterDone(C) { return !C.wip && C.sites.every(function (id) { return prog(id).done; }); }
   function chapterGot(id) { return !!(acc && acc.chapters && acc.chapters[id]); }
   // 剧情里拿到的东西（如 Threego 的封口费），每个存档只给一次
   function storyGive(site, g, tries) {   // 走交易（js/engine/story.js）：每个存档只给一次
@@ -8986,21 +8979,43 @@
     return '<button type="button" class="q-item ' + st + (on ? ' sel' : '') + '" data-q="' + id + '" aria-pressed="' + on + '"><span class="qi-n">' + esc(qName(id)) + '</span>' +
       '<span class="qi-w">' + esc(tree && qCategory(id) !== 'main' ? qCategoryName(id) : qWhere(id)) + '</span><span class="q-st ' + st + '">' + QLAB[st] + '</span></button>';
   }
-  function storyTree() {
+  function questTreeBranches(ids, roots) {
     var branches = {};
-    ['side', 'world', 'event'].forEach(function (type) { qList(type).forEach(function (id) {
+    ids.forEach(function (id) {
       var after = qSite(id).after;
       var parent = WQ.find(function (W) { return W.site === after; });
       if (parent) after = parent.id;
+      if (roots && ids.indexOf(after) < 0) { roots.push(id); return; }
       (branches[after] || (branches[after] = [])).push(id);
-    }); });
-    function leaf(id) {
-      var child = branches[id];
-      return '<li class="q-tree-point">' + questNode(id, true) + (child ? '<ul class="q-branches">' + child.map(leaf).join('') + '</ul>' : '') + '</li>';
+    });
+    return branches;
+  }
+  function questTree(sections, branches, story) {
+    var folds = ex.qFolds || (ex.qFolds = {});
+    function toggle(key, label) {
+      return '<button type="button" class="q-tree-toggle" data-qfold="' + key + '" aria-controls="' + key +
+        '" aria-expanded="' + !folds[key] + '" aria-label="' + esc(label + '的下级任务') + '" title="展开或折叠下级任务"></button>';
     }
-    return '<div class="q-tree">' + CHAPTERS.map(function (C) {
-      return '<section><h3>' + esc(C.n) + '</h3><ol class="q-spine">' + C.sites.map(leaf).join('') + '</ol></section>';
+    function leaf(id) {
+      var child = branches[id], key = 'q-branch-' + id;
+      return '<li class="q-tree-point"><div class="q-tree-row">' + questNode(id, true) + (child ? toggle(key, qName(id)) : '') + '</div>' +
+        (child ? '<ul class="q-branches" id="' + key + '"' + (folds[key] ? ' hidden' : '') + '>' + child.map(leaf).join('') + '</ul>' : '') + '</li>';
+    }
+    return '<div class="q-tree' + (story ? ' q-story-tree' : '') + '">' + (story ? '' : '<div class="q-tree-title">活动树</div>') + sections.map(function (C) {
+      var key = 'q-chapter-' + C.id;
+      return '<section><header class="q-tree-heading"><h3>' + esc(C.n) + '</h3>' + toggle(key, C.n) + '</header><ol class="q-spine" id="' +
+        key + '"' + (folds[key] ? ' hidden' : '') + '>' + C.sites.map(leaf).join('') + '</ol></section>';
     }).join('') + '</div>';
+  }
+  function activityTree(ids) {
+    var roots = [], branches = questTreeBranches(ids, roots);
+    var inChristmas = function (id) { return id === 'helenaArrival' || !!XMAS_Q[id]; };
+    var sections = roots.filter(function (id) { return !inChristmas(id); }).map(function (id) {
+      return { id: 'activity-' + id, n: qName(id), sites: [id] };
+    });
+    var christmas = roots.filter(inChristmas);
+    if (christmas.length) sections.push({ id: 'christmas-activity', n: '海伦娜星 · 圣诞活动', sites: christmas });
+    return questTree(sections, branches, false);
   }
   function questRows(tab, ids) {
     var last;
@@ -9026,8 +9041,8 @@
     var steps = current.steps.map(function (S) {
       return '<li class="q-objective' + (S.done ? ' done' : '') + '"><span class="qs-dot" aria-hidden="true">' + (S.done ? '✓' : '') + '</span><div><b>' + esc(S.spec.label) +
         '</b><small>' + esc(rwList(S.spec.reward).join(' · ')) + '</small></div><span class="q-objective-progress">' +
-        (S.paid ? '已发放' : S.done && !current.open ? '已达成' : S.value + ' / ' + S.spec.target) + '</span>' +
-        (current.open && !S.done ? qArrow('qpathgo', S.spec.to, S.spec.label) : '') + '</li>';
+        (S.unavailable ? '章节未完结' : S.paid ? '已发放' : S.done && !current.open ? '已达成' : S.value + ' / ' + S.spec.target) + '</span>' +
+        (current.open && !S.done && !S.unavailable ? qArrow('qpathgo', S.spec.to, S.spec.label) : '') + '</li>';
     }).join('');
     return '<div class="q-path"><nav class="q-level-nav" aria-label="挑战阶段">' + nav + '</nav><div class="q-path-body" data-qscroll="path"><div class="q-stage-head"><div><small>LEVEL ' +
       stage.n + '</small><h3>' + esc(stage.name) + '</h3></div><b>' + current.n + ' / ' + total + '</b></div><progress value="' + current.n + '" max="' + total + '" aria-label="本阶段目标进度"></progress>' +
@@ -9037,27 +9052,30 @@
   }
   function renderQuests() {
     var body = $('quest-body'); if (!body) return;
-    var tab = ex.qtab || 'tree', challenge = tab === 'path' || tab === 'daily';
-    var groups = '<nav class="q-groups" aria-label="任务分类"><button type="button" data-qtab="tree" aria-pressed="' + !challenge + '">剧情任务</button><button type="button" data-qtab="path" aria-pressed="' + challenge + '">挑战任务' +
-      (qTodo('path') ? ' <i class="q-badge">' + qTodo('path') + '</i>' : '') + '</button></nav>';
-    var tabs = (challenge ? [['path','成长挑战'], ['daily','每日任务']] : STORY_TABS).map(function (t) {
+    var tab = ex.qtab || 'tree', story = tab !== 'path' && tab !== 'daily';
+    var groups = [['tree', '剧情任务', story, 0], ['path', '挑战任务', tab === 'path', qTodo('path')], ['daily', '每日任务', tab === 'daily', qTodo('daily')]].map(function (t) {
+      return '<button type="button" data-qtab="' + t[0] + '" aria-pressed="' + t[2] + '">' + t[1] + (t[3] ? ' <i class="q-badge">' + t[3] + '</i>' : '') + '</button>';
+    }).join('');
+    var tabs = story ? STORY_TABS.map(function (t) {
       var n = t[0] === 'tree' ? 0 : qTodo(t[0]);
       return '<button type="button" class="tab' + (tab === t[0] ? ' on' : '') + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-qtab="' + t[0] + '">' +
         t[1] + (n ? ' <i class="q-badge">' + n + '</i>' : '') + '</button>';
-    }).join('');
+    }).join('') : '';
     var scroll = ex.qScroll || (ex.qScroll = {});
     body.querySelectorAll('[data-qscroll]').forEach(function (el) { if (el.offsetParent) scroll[el.dataset.qscroll] = el.scrollTop; });
     var content;
     if (tab === 'path') content = questPath();
     else if (tab === 'daily') content = '<div class="q-daily" data-qscroll="daily">' + dailyHTML(true) + '</div>';
     else {
-      var ids = tab === 'tree' ? MAIN_Q.concat(qList('side'), qList('world'), qList('event')) : qList(tab);
+      var storyBranches = tab === 'tree' ? qList('side').concat(qList('world')) : [];
+      var ids = tab === 'tree' ? MAIN_Q.concat(storyBranches) : qList(tab);
       if (ids.indexOf(ex.qsel) < 0) ex.qsel = tab === 'tree' ? MAIN_Q[0] : questPick(ids);
       content = '<div class="q-wrap' + (ex.qmobile ? ' q-mobile-detail' : '') + '"><div class="q-list" data-qscroll="' + tab + '" tabindex="0" aria-label="任务列表">' +
-        (tab === 'tree' ? storyTree() : questRows(tab, ids)) + '</div><article class="detail q-detail" id="q-detail" data-qscroll="detail">' +
+        (tab === 'tree' ? questTree(CHAPTERS, questTreeBranches(storyBranches), true) : tab === 'event' ? activityTree(ids) : questRows(tab, ids)) +
+        '</div><article class="detail q-detail" id="q-detail" data-qscroll="detail">' +
         '<button type="button" class="btn ghost q-detail-back" data-qback>‹ 返回列表</button>' + qDetail(ex.qsel) + '</article></div>';
     }
-    body.innerHTML = groups + '<div class="fparts q-tabs" role="tablist">' + tabs + '</div>' + content;
+    body.innerHTML = '<nav class="q-groups" aria-label="任务分类">' + groups + '</nav>' + (story ? '<div class="fparts q-tabs" role="tablist">' + tabs + '</div>' : '') + content;
     body.querySelectorAll('[data-qscroll]').forEach(function (el) {
       if (el.dataset.qscroll !== 'detail' && !(el.dataset.qscroll === 'path' && ex.qresetPath)) el.scrollTop = scroll[el.dataset.qscroll] || 0;
     });
@@ -9075,8 +9093,13 @@
   function questPathGo(to) {
     closeQuests();
     var q = to.split(':');
-    if (q[0] === 'story') {
-      var id = q[1], target = MAIN_Q.indexOf(id);
+    if (q[0] === 'chapter') {
+      var C = CHAPTERS.find(function (ch) { return ch.id === q[1]; });
+      if (C && !C.wip) questPathGo('story:' + C.sites[C.sites.length - 1]);
+    } else if (q[0] === 'story') {
+      var id = q[1];
+      while (SITES[id].after && !prog(SITES[id].after).done) id = SITES[id].after;
+      var target = MAIN_Q.indexOf(id);
       if (target >= 0) id = MAIN_Q.slice(0, target + 1).find(function (k) { return !prog(k).done; }) || id;
       if (SITES[id].need && !unlocked(id) && prog(SITES[id].after).done) { questNeed(id); return; }
       if (SITES[id].planet === 'earth') openEarthStoryPlace(id);
@@ -9168,8 +9191,16 @@
     if (e.target === d || e.target.closest('[data-qx]')) { closeQuests(); return; }
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.qtab) {
+      var primary = b.closest('.q-groups');
       ex.qtab = b.dataset.qtab; ex.qsel = null; ex.qmobile = false; renderQuests();
-      d.querySelector('.q-tabs .on').focus({ preventScroll: true }); return;
+      d.querySelector(primary ? '.q-groups [aria-pressed="true"]' : '.q-tabs .on').focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.qfold) {
+      var branch = $(b.dataset.qfold);
+      branch.hidden = !branch.hidden;
+      ex.qFolds[b.dataset.qfold] = branch.hidden;
+      b.setAttribute('aria-expanded', !branch.hidden);
+      return;
     }
     if (b.dataset.qlevel) {
       ex.qlevel = +b.dataset.qlevel; ex.qresetPath = true; renderQuests();
@@ -9227,7 +9258,7 @@
     if (!ready() || acc.guide && acc.guide.taskUpdate || ex.mode || ex.fighting || destinationLoad || !$('battle').hidden || document.querySelector('.soc-dlg,.cloud-dlg:not([hidden])')) return;
     var d = document.createElement('div'); d.id = 'quest-update'; d.className = 'soc-dlg';
     d.innerHTML = '<section class="soc-box quest-update-box" role="dialog" aria-modal="true" aria-labelledby="quest-update-title"><h2 id="quest-update-title">任务面板更新了</h2>' +
-      '<ul><li><b>剧情树</b>沿主线查看各章节和解锁的支线、世界任务与圣诞活动。</li>' +
+      '<ul><li><b>剧情树与活动树</b>沿主线查看各章节和解锁的支线、世界任务。在「活动任务」里查看圣诞活动的解锁顺序。</li>' +
       '<li><b>成长挑战</b>野外、培养和对战目标归入分级挑战。子任务奖励自动发放，整级完成后可领圣晶石。</li>' +
       '<li><b>旧进度已计入</b>原来的芙罗拉探索目标并入挑战，「见习做题家」现归入支线。</li></ul>' +
       '<div class="soc-foot"><button type="button" class="btn ghost" data-qu-close>知道了</button><button type="button" class="btn primary" data-qu-open>查看任务</button></div></section>';
