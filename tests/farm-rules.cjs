@@ -29,4 +29,58 @@ assert.equal(G.farmStealLeft(thief,now+1000),3000); // 北京时间零点
 let local={items:{}};assert.equal(T.run(local,'farmSteal',{owner:'owner',i:0},env).ok,false);assert.equal(local.farmStealD,undefined);
 for(const i of[null,'0',NaN,-1,0.5]){const r=T.run({items:{}},'farmSteal',{owner:'owner',i},{...env,fetch:()=>null});assert.equal(r.ok,false);}
 assert.equal(G.farmOpen({farm:{plots:[{seed:'s_rice',t:1}]}}),true); // 老存档
+const minute = 60000, hour = 60 * minute;
+function careAccount() {
+  const acc = { story:{ plant:{ done:true }, tea:{ done:true } }, energy:1000, items:{ s_herb:6 }, next:1,
+    mons:[], teams:[[]], active:0, home:{ mons:[] } };
+  ['squid', 'odo', 'leaf'].forEach(sid => ctx.ACC.newMon(acc, sid, 5, env));
+  return acc;
+}
+const action = (acc, op, args, at) => T.run(acc, op, args, { ...env, now:now + at });
+const crop = (acc, a, at, i=0) => action(acc, 'farm', { a, i, seed:'s_herb', t:now }, at);
+let care = careAccount();
+assert(crop(care, 'plant', 0).ok);
+assert(!crop(care, 'water', 30 * minute - 1).ok);
+assert(crop(care, 'water', 30 * minute).ok);
+assert(!crop(care, 'water', 59 * minute).ok);
+assert(crop(care, 'water', hour).ok);
+assert(!crop(care, 'fertilize', hour).ok);
+assert(action(care, 'seedShop', { k:'fertilizer' }, hour).ok);
+assert.equal(care.energy, 0);
+assert.equal(care.items.fertilizer, 10);
+assert.equal(G.farmMatures(care.farm.plots[0]), now + 460 * minute);
+assert(!crop(care, 'harvest', 460 * minute - 1).ok);
+assert(!crop(care, 'water', 460 * minute).ok);
+assert.equal(crop(care, 'fertilize', 460 * minute).n, 75);
+assert(!crop(care, 'fertilize', 460 * minute).ok);
+assert.equal(care.items.fertilizer, 9);
+assert.equal(G.farmStealFrom(care, 0, 'visitor', 20, now + 460 * minute).n, 7);
+assert.equal(crop(care, 'harvest', 460 * minute).n, 68);
+assert(crop(care, 'plant', 500 * minute).ok);
+assert(!crop(care, 'fertilize', 500 * minute).ok); // Waiting request for a previous crop.
+
+care = careAccount();
+assert(crop(care, 'plant', 0).ok);
+assert(action(care, 'home', { a:'in', u:1 }, 0).ok);
+assert.equal(care.farm.assist.u, 1);
+assert(action(care, 'home', { a:'in', u:2 }, 0).ok);
+assert(action(care, 'home', { a:'in', u:3 }, 0).ok);
+assert(!action(care, 'farm', { a:'helper', u:3 }, 0).ok);
+const view = G.farmView(care, now + 7 * hour);
+assert.equal(view.plots[0].waters, 10);
+assert.equal(view.plots[0].waterAt, now + 300 * minute);
+assert.equal(G.farmEnergy(view, 1, now + 7 * hour), 0);
+assert.equal(G.farmEnergy(view, 2, now + 7 * hour), 100);
+assert.equal(care.farm.plots[0].waters, undefined);
+assert(action(care, 'farm', { a:'helper', u:2 }, 7 * hour).ok);
+assert.equal(G.farmEnergy(care.farm, 1, now + 8 * hour), 0);
+assert(action(care, 'home', { a:'out', u:1 }, 8 * hour).ok);
+assert.equal(G.farmEnergy(care.farm, 1, now + 9 * hour - 1), 0);
+assert(action(care, 'home', { a:'in', u:1 }, 9 * hour).ok);
+assert.equal(G.farmEnergy(care.farm, 1, now + 20 * hour), 10);
+assert.equal(care.farm.assist.u, 2);
+assert(action(care, 'home', { a:'out', u:2 }, 20 * hour).ok);
+assert.equal(care.farm.assist.u, 1);
+assert.equal(G.farmEnergy(care.farm, 2, now + 50 * hour), 100);
+console.log('PASS garden care: price, fertilizer use at maturity, shared watering cooldown, offline projection, stamina and resting');
 console.log('PASS farm rules: maturity, once per round, half retained, conservation, seeds, quota, Beijing midnight, replay, invalid input');

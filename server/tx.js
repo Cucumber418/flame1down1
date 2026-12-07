@@ -87,13 +87,18 @@ A.use(function (req, res, url) {
     var before = wallet(acc), now = Date.now(), rand = TX.recorder(), r, ext = {};
     // fetch：交易要用的、只有服务器知道的资料（比如助战被借用了几次、大乱斗的结果）；结果一起发给浏览器重放用
     var fetch = function (k, arg) { var v = HOOKS[k] ? HOOKS[k](u, arg) : null; ext[k] = v === undefined ? null : v; return ext[k]; };
-    if (op === 'farm') ext.farmBefore = JSON.parse(JSON.stringify(acc.farm || { plots: [] }));
+    if (['farm', 'home', 'release', 'seedShop'].indexOf(op) >= 0) {
+      ext.farmBefore = acc.farm ? JSON.parse(JSON.stringify(acc.farm)) : null;
+      if (acc.home && Array.isArray(acc.home.mons)) ext.homeMonsBefore = JSON.parse(JSON.stringify(acc.home.mons));
+    }
     try { r = TX.run(acc, op, args, { now: now, rand: rand, data: u.save.data, user: u.name, fetch: fetch }); } catch (e) { console.error('交易出错', op, e); return A.reply(res, 500, { error: '服务器出错了，这次没有扣费。' }); }
     if (!r || !r.ok) return A.reply(res, 400, { error: (r && r.err) || '没能完成' });
     u.save.data['hs-account-v1'] = JSON.stringify(acc);
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
     A.saveUser(u);
-    if (op === 'farm') { try { require('./farm').activity(u.name, u.name, args.a, r); } catch (e) { console.error('种植园动态保存失败', e.message); } }
+    if (op === 'farm' && (args.a === 'plant' || args.a === 'harvest')) {
+      try { require('./farm').activity(u.name, u.name, args.a, r); } catch (e) { console.error('种植园动态保存失败', e.message); }
+    }
     var audit = op === 'starflight' && args.a === 'finish' ? { a:args.a, id:args.id, frames:args.frames, score:r.result.score } : args;
     ledger(u.name, op, audit, diff(before, wallet(acc)));
     A.reply(res, 200, { ok: true, rev: u.save.rev, now: now, rolls: rand.rolls.slice(), ext: ext });

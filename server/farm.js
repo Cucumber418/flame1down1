@@ -55,9 +55,10 @@ A.use(function (req, res, url) {
   if (!E || !E.GROW) { A.reply(res, 503, { error: '种植园暂时不可用' }); return true; }
   if (!oa || !oa.introDone) { A.reply(res, 200, { user: owner.name, noChar: true }); return true; }
   var open = E.GROW.farmOpen(oa), now = Date.now(), n = E.GROW.farmN(oa), cap = E.GROW.farmStealLeft(ma, now), plots = [];
+  var view = E.GROW.farmView(oa, now);
   for (var i = 0; i < n; i++) {
-    var p = oa.farm && oa.farm.plots && oa.farm.plots[i], seed = p && E.GROW.SEEDS[p.seed];
-    plots.push(open && seed ? { seed: p.seed, t: p.t, st: Math.max(0, p.st | 0), remaining: E.GROW.farmNet(p), steal: friend ? E.GROW.farmStealView(p, me.name, cap, now) : { n: 0 } } : null);
+    var p = view.plots[i], seed = p && E.GROW.SEEDS[p.seed];
+    plots.push(open && seed ? { seed:p.seed, t:p.t, waterAt:p.waterAt, waters:p.waters, st:Math.max(0, p.st | 0), remaining:E.GROW.farmNet(p), steal:friend ? E.GROW.farmStealView(p, me.name, cap, now) : { n:0 } } : null);
   }
   if (open && friend) activity(owner.name, me.name, 'visit');
   A.reply(res, 200, { user: owner.name, name: String(oa.name || owner.name).slice(0, 20), me: mine, friend: friend, open: open, homeOpen: !!(oa.story && oa.story.tea && oa.story.tea.done), n: n, plots: plots, now: now, stealLeft: cap, stealDay: E.GROW.FARM_STEAL_DAY });
