@@ -105,7 +105,7 @@ function finish(name, sess) {
     var env = { now: now, rand: Math.random, data: u.save.data, pw: function () { return require('./purgewar').hit(name); }, kbw: function () { return require('./kbwar').hit(name); } };
     var rep = E.PVE.MODES[sess.kind].end(acc, sess.ctx, { res: S.over, quit: !!S.quit, seen: seen, downs: downs, S: S }, env);
     end = { kind: sess.kind, res: S.over, quit: !!S.quit, rep: rep };
-    if (E.QST) { var rr = {}; for (var kk in rep || {}) rr[kk] = rep[kk]; if (rr.res == null) rr.res = S.over; var dh = E.QST.pveHits(acc, sess.kind, rr, now); if (rep && dh.length) rep.daily = dh; }   // 每日任务的进度（js/engine/quest.js）
+    if (E.QST) { var rr = {}; for (var kk in rep || {}) rr[kk] = rep[kk]; if (rr.res == null) rr.res = S.over; rr.quit = !!S.quit; var dh = E.QST.pveHits(acc, sess.kind, rr, now); if (rep && dh.length) rep.daily = dh; }   // 每日任务的进度（js/engine/quest.js）
   }
   // 战斗中领悟的隐藏技能：记到这只精灵身上（以前由浏览器记）
   S.sides[0].team.forEach(function (t) {
@@ -117,6 +117,7 @@ function finish(name, sess) {
   // 战斗里用掉的道具：存档里的数量不超过「开打时 − 用掉的」
   if (!acc.items) acc.items = {};
   Object.keys(sess.used).forEach(function (k) { var cap = Math.max(0, (sess.items0[k] || 0) - sess.used[k]); if ((acc.items[k] || 0) > cap) acc.items[k] = cap; });
+  if (!sess.legacy && E.QST) E.QST.syncPath(acc, u.save.data);
   u.save.data['hs-account-v1'] = JSON.stringify(acc);
   u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
   A.saveUser(u);

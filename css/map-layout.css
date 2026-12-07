@@ -243,3 +243,16 @@ body.scene-page-active #pg-explore:has(> .station-page) {
 @media (max-width:450px) and (orientation:portrait) {
   .station-page > .planets { grid-template-columns:minmax(0,1fr); }
 }
+
+.ship-interior { display: flex; flex-direction: column; gap: 7px; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.ship-interior > .crumb { flex: none; margin: 0; }
+.ship-interior > :is(.area, .home-room, .spa-hall) { flex: 1 1 0; height: auto; min-height: 0; max-height: none; margin: 0; aspect-ratio: auto; }
+.ship-area-page .area-scene { height: 100%; max-height: none; aspect-ratio: auto; }
+.ship-room-page .npc-bar { flex: 0 1 auto; min-height: 0; max-height: 27%; margin: 0; overflow-y: auto; }
+.ship-spa-page .ship-spa-controls { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; overscroll-behavior: contain; }
+.ship-spa-controls .spa-ctl { margin-top: 0; }
+@media (max-height: 480px) {
+  .ship-interior > .crumb .hint { display: none; }
+  .ship-area-page .mk-dot { width: 30px; height: 30px; font-size: 16px; }
+  .ship-area-page .mk-lab small { display: none; }
+}

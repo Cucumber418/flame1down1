@@ -126,6 +126,7 @@
   }
   function ready() { return !!(acc && acc.introDone); }
   function save() {
+    if (acc && acc.introDone && typeof QST !== 'undefined' && !srvMode()) QST.syncPath(acc);
     if (claimBuf.length) { if (window.CLOUD && CLOUD.claim) CLOUD.claim(claimBuf); claimBuf = []; }   // 进账申报和存档一起交给 cloud.js 上传
     try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch (e) {}
     if (window.HSACQUIRE) HSACQUIRE.observe(acc);
@@ -163,7 +164,7 @@
     p.then(function (r) {
       txBusy = false; setTimeout(txNext, 0);
       if (!r.local && !r.ok) { if (fail) fail(r.err || '没能完成'); else if (r.err) toast(r.err); return; }
-      var data = {}; try { data['hs-rank-v1'] = localStorage.getItem('hs-rank-v1'); } catch (e) {}
+      var data = questRankData();
       var user = C && C.user ? C.user() : null;
       var ext = r.ext || {}, fetch = function (k) { return r.local ? null : ext[k] === undefined ? null : ext[k]; };   // 服务器查到的资料（助战次数、大乱斗结果等）
       if (!r.local && op === 'farm' && ext.farmBefore) acc.farm = JSON.parse(JSON.stringify(ext.farmBefore));
@@ -746,7 +747,7 @@
   function createAccount(name) {
     var contentErr = CONTENT.error(name, '做题家名字');
     if (contentErr) { var msg = $('ob-msg'); if (msg) msg.textContent = contentErr; return; }
-    acc = { v: 1, name: name, gender: ui.ob.gender === 'f' ? 'f' : 'm', created: Date.now(), starter: null, rival: null, next: 1, mons: [], teams: [[], []], active: 0, introDone: false, story: {}, exp: 0, energy: 0, items: {}, expV: expV(), matsV: 1, milV: 3, split8: 1, titles: [] };
+    acc = { v: 1, name: name, gender: ui.ob.gender === 'f' ? 'f' : 'm', created: Date.now(), starter: null, rival: null, next: 1, mons: [], teams: [[], []], active: 0, introDone: false, story: {}, exp: 0, energy: 0, items: {}, expV: expV(), matsV: 1, milV: 3, split8: 1, titles: [], guide: { taskUpdate: 1 } };
     save(); renderTop(); HSVIEW.to(0, 0);
   }
   // 序章里选定初始精灵；Vanber 选克制主角的那只
@@ -2038,6 +2039,7 @@
     jiuquan: { name: '酒泉卫星发射中心', planet: 'earth', chapter: '第三段 · 准备发射', bg: 'jslc', d: '穿过戈壁和沙丘，大巴终于抵达发射中心。在这里，你们遇见了要去太空寻找奶弟的女孩 Threego。', after: 'river' },
     board: { name: '鄂州港', planet: 'jingchu', dept: '鄂州', chapter: '第四段 · 登上荆楚号', bg: 'orbit', d: '火箭升空，进入轨道。等在那里的，是一艘和湖北省地图一模一样的飞船。', after: 'jiuquan', pos: [22, 70] },
     academy: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 黄冈秘鉴', side: true, bg: 'pod_p', d: '学院部里收着一本记录所有精灵的「黄冈秘鉴」。读完后开放「黄冈秘鉴」。', after: 'board', pos: [50, 72] },
+    dexApprentice: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 见习做题家', side: true, bg: 'pod_p', d: '黄冈秘鉴里亮起了新的记录，回学院部找 Bttp 盖章。', after: 'academy', pos: [77, 78], need: function () { return qClaimed('w_dex') || litCount() >= 3; }, needText: '在黄冈秘鉴中点亮 3 类精灵', endText: '可以在任务面板领取「见习做题家」的支线奖励。' },
     flora1: { name: '盐碱地', planet: 'flora', chapter: '第五段 · 降临芙罗拉', bg: 'fl_salt', d: '第一支地面探索小队降落在了芙罗拉星。可着陆舱偏离了坐标，落进了弥漫着瘴气的盐碱地……', after: 'board' },
     flora2: { name: '卡罗聚集地', planet: 'flora', chapter: '第六段 · 卡罗的不安', bg: 'fl_meadow', d: '小队回到草甸上的卡罗聚集地，却听说有不知名的生物在猎杀被瘴气侵染的精灵。', after: 'flora1' },
     flora3: { name: '丛林边缘', planet: 'flora', chapter: '第七段 · 猎杀者', bg: 'fl_maple', d: '野外的精灵们「败下阵来」的消息传开了。傍晚，丛林边缘的草丛里，三人和卡罗屏住了呼吸……', after: 'flora2', need: function () { return spareN() >= SPARE_N; }, needText: '在芙罗拉星的丛林或草甸「假装击败」' + 5 + ' 只野生精灵，引出猎杀者' },
@@ -2462,8 +2464,7 @@
       return '<button type="button" class="mk' + (S.side ? ' side' : '') + (pr.done ? ' done' : '') + (open ? '' : ' locked') + '"' + (open ? ' data-go="' + id + '" data-from="' + (started ? 'cont' : '0') + '"' : ' disabled') + ' style="left:' + pos[0] + '%;top:' + pos[1] + '%">' +
         '<span class="mk-dot">' + (pr.done ? '✓' : open ? '!' : '锁') + '</span><span class="mk-lab"><b>' + S.chapter + '</b><small>' + st + '</small></span></button>';
     }).join('');
-    var rw = ids.map(function (id) { var S = SITES[id], R = S.reward; return R ? '<li><b>' + S.chapter + '</b>：' + S.d + '<br><span class="hint">首次读完奖励：' + rwList(R).filter(Boolean).join('、') + (UNLOCK[id] ? '，并开放' + UNLOCK[id] : '') + (prog(id).rewarded ? '（已领取）' : '') + '</span></li>' : '<li><b>' + S.chapter + '</b>：' + S.d + '</li>'; }).join('');
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b><span class="hint">' + n + ' · ' + d[1] + '</span></div>' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b><span class="hint">' + n + ' · ' + d[1] + '</span></div>' +
       '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene">' +
       (bg ? '<img src="' + BG[bg] + '" alt="' + d[0] + '">' : '<div class="area-ph"><img src="' + CHARS.ship_icon + '" alt=""><b>' + d[0] + '</b><span>这片区域的具体样子还在建造中</span></div>') +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
@@ -2475,9 +2476,7 @@
       (n === '黄冈' ? '<button type="button" class="mk shop' + (medalOpen() ? '' : ' locked') + '"' + (medalOpen() ? ' data-medal="1"' : ' disabled') + ' style="left:50%;top:18%"><span class="mk-dot">' + (medalOpen() ? '勋' : '锁') + '</span><span class="mk-lab"><b>授勋馆</b><small>' + (medalOpen() ? '所有称号和获得方式' : '读完支线「授勋馆」后开放') + '</small></span></button>' : '') +
       (n === '宜昌' ? '<button type="button" class="mk shop' + (coreOpen() ? '' : ' locked') + '"' + (coreOpen() ? ' data-core="1"' : ' disabled') + ' style="left:66%;top:50%"><span class="mk-dot">' + (coreOpen() ? '电' : '锁') + '</span><span class="mk-lab"><b>星球采矿 · 日透骨消</b><small>' + (coreOpen() ? '领钻头、修钻头、换能量' : '读完支线「三峡能源核心」后开放') + '</small></span></button>' : '') +
       (n === '神农架' ? '<button type="button" class="mk shop" data-nursery="1" style="left:50%;top:58%"><span class="mk-dot">育</span><span class="mk-lab"><b>精灵保育仓</b><small>孵化精灵的精元</small></span></button>' : '') +
-      (ids.length || n === '黄石' || n === '恩施' || n === '神农架' || n === '咸宁' || n === '宜昌' ? '' : '<p class="area-empty">这里暂时没有剧情。</p>') +
-      '<div class="tp-fx" aria-hidden="true"><span>传送至 ' + d[0] + '……</span></div></div>' +
-      (ids.length ? '<ul class="area-list">' + rw + '</ul>' : '') + '</div>';
+      '<div class="tp-fx" aria-hidden="true"><span>传送至 ' + d[0] + '……</span></div></div></div></section>';
     ex.tp = false;
   }
   // 星图上的一张星球卡（荆楚号、空间站、地球、先驱之塔）
@@ -5660,7 +5659,7 @@
   // 每日任务的进度：用服务器网址玩时由服务器加（对战结算、交易），这里只提示刚完成的；本地双击打开时在本机加
   function dailyHit(kind, n) {
     if (!ready()) return;
-    if (!srvMode()) { QST.hit(acc, kind, n, Date.now()); save(); }
+    if (!srvMode()) { if (kind === 'catch') QST.pathHit(acc, 'caught'); QST.hit(acc, kind, n, Date.now()); save(); }
     dailyNote(kind);
   }
   function dailyNote(kind) {
@@ -5696,7 +5695,7 @@
     if (type === 'bossfx') { if (!acc.seenFx) acc.seenFx = {}; if (!acc.seenFx[d.k]) { acc.seenFx[d.k] = Date.now(); save(); } return; }   // 隐藏的BOSS特效第一次发动（之后在BOSS页显示）
     if (type !== 'arena') return;
     dailyHit('arena');
-    if (d.rank) { dailyHit('rankPlay'); if (d.result === 'win') dailyHit('rankWin'); } else dailyHit('sandbox');
+    if (d.rank) { if (!d.srv && !d.quit && !srvMode()) QST.pathHit(acc, 'ranked'); dailyHit('rankPlay'); if (d.result === 'win') dailyHit('rankWin'); } else dailyHit('sandbox');
     if (d.srv) {   // 服务器结算的（2026-10-25）：奖励服务器已经发了，这里只写提示
       var rx = d.srv.rexp, messages = []; renderRes();
       if (rx && !rx.full) messages.push('平衡排位奖励：累积经验 +' + fmt(rx.exp) + '，竞技代币 +' + rx.tok + '（今天第 ' + rx.n + ' / ' + rx.max + ' 局）');
@@ -5716,7 +5715,7 @@
   // 2026-10-14 起每局 1000 经验（每天 10 局共 10000）并掉落 20 竞技代币；RANK_EXP_OLD 用来给当天已经打过的局补差额
   var RANK_EXP = 1000, RANK_EXP_N = 10, RANK_TOKEN = 20, RANK_EXP_OLD = 600;
   function rankToday() { return acc && acc.rankExp && acc.rankExp.d === bjDay() ? acc.rankExp.n || 0 : 0; }
-  function dailyHTML() {
+  function dailyHTML(inQuest) {
     var D = daily(); if (!D) return '';
     var complete = D.list.filter(function (t) { return DAILY[t.id] && t.p >= DAILY[t.id].n; }).length, all = QST.dailyAllReady(acc, Date.now());
     return '<section class="daily-all' + (D.allClaimed ? ' claimed' : all ? ' ready' : '') + '"><div><b>每日任务全部完成奖励</b><p>累积经验 ×10,000　圣晶石 ×2</p><small>今日完成 ' + complete + ' / ' + D.list.length + ' 项</small></div><button type="button" class="btn' + (all && !D.allClaimed ? ' primary' : '') + '" data-daily-all' + (!all || D.allClaimed || dailyAllBusy ? ' disabled' : '') + '>' + (D.allClaimed ? '已领取' : all ? '领取额外奖励' : '全部完成后领取') + '</button></section><ul class="daily">' + D.list.map(function (t, i) {
@@ -5724,7 +5723,7 @@
       return '<li class="dl' + (t.c ? ' done' : ok ? ' ok' : '') + '">' + (d.brawl ? '<span class="chip dl-tag bw">大乱斗</span>' : d.arena ? '<span class="chip dl-tag">竞技</span>' : '<span class="chip dl-tag ex">探索</span>') +
         '<span class="dl-t"><b>' + esc(d.t) + '</b><small>奖励：累积经验 ×' + fmt(d.rw.exp) + '、能量 ×' + fmt(d.rw.energy) + (lock ? ' · 完成孝感大厅支线后才能进行竞技对战' : '') + '</small></span>' +
         '<span class="dl-p"><i style="width:' + Math.round(t.p / d.n * 100) + '%"></i><em>' + t.p + ' / ' + d.n + '</em></span>' +
-        (t.c ? '<span class="dl-st">已领取</span>' : ok ? '<button type="button" class="btn primary" data-dclaim="' + i + '">领取</button>' : '<span class="dl-st">进行中</span>') + '</li>';
+        (t.c ? '<span class="dl-st">已领取</span>' : ok ? '<button type="button" class="btn primary" data-dclaim="' + i + '">领取</button>' : inQuest ? qArrow('qpathgo', questActivityRoute(d.kind), d.t) : '<span class="dl-st">进行中</span>') + '</li>';
     }).join('') + '</ul><p class="hint">每天 0:00 刷新。每天 7 个：必定有 3 个竞技对战任务，开放精灵大乱斗后经常会有 1 个大乱斗任务，其余从探索类任务里抽取。</p>';
   }
 
@@ -7742,14 +7741,14 @@
         return '<button type="button" class="spa-it' + (inS ? ' on' : '') + '" data-spain="' + m.u + '"' + (tea ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + (tea ? ' · 茶室展示中' : inS ? ' · 泡着呢' : ' · 每小时 +' + fmt(spaRate(m))) + '</small></button>';
       }).join('') + '</div></div>';
     }
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="spa-back">‹ 返回温泉生活区</button><b>咸宁 · 温泉大厅</b></div>' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page"><div class="crumb"><button type="button" class="btn ghost" id="spa-back">‹ 返回温泉生活区</button><b>咸宁 · 温泉大厅</b></div>' +
       '<div class="spa-hall' + (on ? ' soaking' : '') + '" style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' + hud +
         '<div class="spa-steam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<div class="spa-pool"><div class="spa-wave" aria-hidden="true"></div>' + floats +
         (on ? '<img class="spa-player" src="images/characters/spa_' + gender() + '.webp" alt="' + esc(acc.name) + '">' : '') + '</div></div>' +
-      '<div class="spa-ctl">' + (on ? '<button type="button" class="btn" data-spaend="1">起身离开</button>' : '<button type="button" class="btn primary big" data-spastart="1"' + (L.length ? '' : ' disabled') + '>开始泡温泉</button>') +
+      '<div class="ship-spa-controls"><div class="spa-ctl">' + (on ? '<button type="button" class="btn" data-spaend="1">起身离开</button>' : '<button type="button" class="btn primary big" data-spastart="1"' + (L.length ? '' : ' disabled') + '>开始泡温泉</button>') +
         '<button type="button" class="btn" data-sparoom="1">去休息室</button><span class="hint">泡温泉的精灵会持续获得经验，等级越高涨得越快，直接加给精灵，不占每日战斗经验上限。' + (juiceOn() ? '<b class="red">经验翻倍橘子汁生效中！</b>' : '') + '</span></div>' +
-      '<div class="spa-cards">' + cards + '</div>' + list;
+      '<div class="spa-cards">' + cards + '</div>' + list + '</div></section>';
   }
   // 休息室：在温泉页面里打开的面板（不算离开温泉），用能量买东西
   function openSpaRoom() {
@@ -8801,15 +8800,14 @@
       return '<div class="hm-fig" data-csid="' + x.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" style="left:' + p[0] + '%;top:' + p[1] + '%"><button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tag">' + esc(f.name) + ' · LV' + x.lv + '</span></div>';
     }).join('');
     var N = NPC[R.k], inside = N && npcHome(R.k), won = N && npcWon(R.k);
-    $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="home-back">‹ 返回大厅</button><b class="home-name">' + R.n + '</b></div>' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="crumb"><button type="button" class="btn ghost" id="home-back">‹ 返回大厅</button><b class="home-name">' + R.n + '</b></div>' +
       '<div class="home-room"><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' + figs +
       (inside ? '<button type="button" class="npc-stand" data-npctalk="' + R.k + '" aria-label="和 ' + esc(N.name) + ' 对话"><img src="' + npcArt(R.k) + '" alt=""><span class="npc-bubble">！</span></button>' : '') +
       (list.length || inside ? '' : '<p class="home-empty">房间的主人不在，这里还没有展示精灵。</p>') + '</div>' +
       (N ? '<div class="tea-bar npc-bar"><span class="tape l"></span><div class="tea-txt"><b>' + (inside ? esc(N.name) + ' 在家' : esc(N.name) + ' 不在房间里') + '</b>' +
-        '<p class="hint">' + (inside ? '点房间里的 ' + esc(N.name) + ' 或右边的按钮和 TA 说话，会进入对战。胜利奖励 ' + fmt(NPC_WIN_EXP) + ' 累积经验，每天一次。快去通知其他船员来拜访' + N.pron + '吧！' : esc(N.away) + N.pron + '会在什么时候回来呢？不妨问问其他船员吧。') + '</p>' +
-        '<p class="tea-left">今天的胜利奖励：<b>' + (won ? '已领取' : '未领取') + '</b></p></div>' +
+        (inside ? '<p class="tea-left">今天的胜利奖励：<b>' + (won ? '已领取' : '未领取') + '</b></p>' : '<p class="hint">' + esc(N.away) + '</p>') + '</div>' +
         '<button type="button" class="btn primary" data-npctalk="' + R.k + '"' + (inside ? '' : ' disabled') + '>' + (inside ? '对话' : '不在家') + '</button></div>' : '') +
-      (list.length ? '<p class="hint" style="margin-top:8px">' + (N ? esc(N.name) : '主人') + ' 在房间里展示着' + (R.k === 't' ? '她' : '他') + '的伙伴。点它们可以摸摸。</p>' : '');
+      '</section>';
   }
   function saveHomeName() {
     var ip = $('home-name'); if (!ip) return;
@@ -8839,139 +8837,295 @@
   $('pg-explore').addEventListener('keydown', function (e) { if (e.target.id === 'home-name') { if (e.key === 'Enter') { e.preventDefault(); saveHomeName(); } else if (e.key === 'Escape') { ex.homeEdit = false; renderHome(); } } });
 
   /* ---------- 任务：主线 / 支线 / 世界 ---------- */
-  var MAIN_Q = ['school', 'river', 'jiuquan', 'board', 'flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8', 'pp1', 'pp2', 'pp3'], EVENT_Q = ['mmTrial'], SIDE_Q = ['academy', 'xiaogan', 'brawl', 'draft', 'storage', 'tiger', 'tiger2', 'tea', 'rare', 'mingming', 'medal', 'spa', 'fl_chal', 'hiddenSk'];
-  // 世界任务（奖励暂定）
+  var MAIN_Q = CHAPTERS.reduce(function (ids, C) { return ids.concat(C.sites); }, []);
+  var SIDE_Q = Object.keys(SITES).filter(function (id) { var S = SITES[id]; return S.side && !S.event && S.chapter.indexOf('世界任务') !== 0 && id !== 'dexApprentice' && id !== 'rare_r'; }).concat('w_dex');
   var WQ = [
-    { id: 'w_first', n: '初到芙罗拉', d: '荆楚号已经抵达芙罗拉星。去丛林或草甸，和那里的野生精灵过过招吧。', where: '芙罗拉星 · 丛林 / 草甸', steps: [{ t: '在芙罗拉星击败 1 只野生精灵', k: 'wins', n: 1 }], after: 'flora1', go: 'flora' },
-    { id: 'w_karo', n: '草甸上的奔跑者', d: '卡罗成群地在草甸上奔跑，捕捉率很高，很适合用来练习捕捉。', where: '芙罗拉星 · 草甸', steps: [{ t: '捕捉 1 只卡罗', k: 'own:wind', n: 1 }], after: 'flora1', go: 'flora' },
-    { id: 'w_mush', n: '林下的蘑菇', d: '丛林的树荫下，常能看到玛西的身影。', where: '芙罗拉星 · 丛林', steps: [{ t: '捕捉 1 只玛西', k: 'own:mush', n: 1 }], after: 'flora1', go: 'flora' },
-    { id: 'w_hunt', n: '荒野试炼', d: '多和野生精灵交手，伙伴们才会变强。', where: '芙罗拉星 · 丛林 / 草甸', steps: [{ t: '在芙罗拉星击败 10 只野生精灵', k: 'wins', n: 10 }], after: 'flora1', go: 'flora' },
-    { id: 'w_kaleo', n: '丛林里的掠食者', d: '有人在丛林深处见过一只卡莱。它只在丛林出现，而且很少露面。', where: '芙罗拉星 · 丛林', steps: [{ t: '捕捉 1 只卡莱', k: 'own:kaleo', n: 1 }], after: 'flora1', go: 'flora' },
-    { id: 'w_travel', n: '旅行猫', d: '叶子喵是芙罗拉星上很少见的精灵。听说最近有人在山毛榉林里见过一只……', where: '芙罗拉星 · 剧情', steps: [{ t: '读完芙罗拉星的剧情「旅行猫」', k: 'story:travelcat', n: 1 }], after: 'flora2', go: 'flora', fpart: 'story' },
-    { id: 'w_yado', n: '冰封深处的小精灵？', d: '白之星的冰层深处，好像有精灵的信号……', where: '白之星 · 剧情', steps: [{ t: '读完白之星的世界任务「冰封深处的小精灵？」', k: 'story:iceYado', n: 1 }], after: 'flora7', go: 'white', fpart: 'story' },
-    { id: 'w_barren', n: '荒芜的谜团？', d: 'Cumber 说，芙罗拉星的瘴气是莠去津的变种。那只荒芜，到底是什么？', where: '芙罗拉星 · 剧情', steps: [{ t: '读完芙罗拉星的世界任务「荒芜的谜团？」', k: 'story:barrenMys', n: 1 }], after: 'kb8', go: 'flora', fpart: 'story' },
-    { id: 'w_dex', n: '见习做题家', d: '黄冈秘鉴里亮起的页数越多，做题家就越受人尊敬。', where: '黄冈秘鉴', steps: [{ t: '在黄冈秘鉴中点亮 3 类精灵', k: 'lit', n: 3 }], after: 'academy', go: 'dex' }
+    { id: 'w_travel', site: 'travelcat' },
+    { id: 'w_yado', site: 'iceYado' },
+    { id: 'w_barren', site: 'barrenMys' },
+    { id: 'w_dex', site: 'dexApprentice' }
   ];
-  WQ.forEach(function (x) { x.reward = RW.QUEST[x.id] || x.reward; });   // 奖励数额在 js/engine/rewards.js（服务器按它核对）
-  function qStat(k) {
-    if (!acc.stats) acc.stats = {};
-    if (k === 'wins') return acc.stats.wildWins || 0;
-    if (k === 'lit') return litCount();
-    if (k.indexOf('story:') === 0) return prog(k.slice(6)).done ? 1 : 0;
-    if (k.indexOf('own:') === 0) { var sid = k.slice(4); return acc.mons.filter(function (m) { return m.sid === sid; }).length; }
-    return 0;
-  }
-  function qClaimed(id) { return !!(acc.quests && acc.quests[id]); }
-  // 状态：lock 未解锁 / todo 可进行 / doing 进行中 / claim 可领取 / done 已完成
-  function qState(id) {
-    var W = wq(id);
-    if (W) {
-      if (W.after && !prog(W.after).done) return 'lock';
-      if (qClaimed(id)) return 'done';
-      return W.steps.every(function (x) { return qStat(x.k) >= x.n; }) ? 'claim' : 'doing';
-    }
-    var pr = prog(id); if (!unlocked(id)) return 'lock';
-    if (id === 'tiger') return bossWon('tiger') ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'tiger2') return bossWon('tiger', 1) ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'brawl') return brawlPlayed() ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'draft') return pr.done && draftPlayed() ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'rare') return prog('rare_r').done ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'fl_chal') return pr.done && chalStars('fl2') > 0 && helperSet() ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    if (id === 'flora2') return pr.done && spareN() >= SPARE_N ? 'done' : pr.done || pr.at > 0 ? 'doing' : 'todo';
-    return pr.done ? 'done' : pr.at > 0 ? 'doing' : 'todo';
-  }
-  function wq(id) { for (var i = 0; i < WQ.length; i++) if (WQ[i].id === id) return WQ[i]; return null; }
+  var XMAS_Q = {
+    x_cabin: { n: '敲响城堡大门', after: 'helenaArrival', where: '圣诞城堡', d: '带上巴洛，去敲一敲海伦娜星城堡的大门。', done: function () { return CHRISTMAS.sceneOpen(acc, 1); }, go: function () { HSACC.goHelena(0); } },
+    x_gifts: { n: 'Vanber 的圣诞任务', after: 'x_cabin', where: '秘密小屋', d: '完成 Vanber 交给你的每日任务，领取圣诞铃铛、拐杖糖和全部完成礼包。', open: function () { return CHRISTMAS.sceneOpen(acc, 1); }, done: function () { return CHRISTMAS.read(acc, Date.now()).all; }, go: function () { goChristmas('gifts'); } },
+    x_shop: { n: '杂货铺角落的管道', after: 'x_gifts', where: 'Threego 的杂货铺', d: '先完成 Vanber 的一项任务，再去杂货铺解开管道谜题。', open: function () { return CHRISTMAS.sceneOpen(acc, 2); }, done: function () { return CHRISTMAS.wonderOpen(acc); }, go: function () { HSACC.goHelena(2); } },
+    x_knight: { n: '讨伐鲁普雷希特骑士', after: 'x_shop', where: '圣诞仙境', d: '击败骑士的召唤精灵，初次获胜后听听四位伙伴的建议。', open: function () { return CHRISTMAS.wonderOpen(acc); }, done: function () { return HIGHLAND.ready(acc); }, go: function () { HSACC.goWonderland(); } },
+    x_highland: { n: '高地之王', after: 'x_knight', where: '格伦高地', d: '和四位伙伴交谈后前往格伦高地。累计对莫格伦造成 5,000 点伤害，继续调查命运的线索。', open: function () { return HIGHLAND.ready(acc); }, done: function () { return HIGHLAND.snowOpen(acc); }, go: function () { if (HIGHLAND.open(acc)) HSACC.goHighland(); else HSACC.goWonderland(); } },
+    x_rank: { n: '排位赛季 · 圣诞奖励', after: 'xiaogan', where: '竞技对战', d: '圣诞活动期间参加平衡排位，胜利可获 20 个拐杖糖，失败或平局可获 10 个。', open: function () { return arenaOpen(); }, done: function () { return false; }, go: function () { HSACC.goRank(); } },
+    x_snow: { n: '来堆雪人吧！', after: 'x_highland', where: '格伦高地', d: '完成命运线索的剧情后，在限时拼图中堆出雪人，收集雪晶石。', open: function () { return HIGHLAND.snowOpen(acc); }, done: function () { return HIGHLAND.snowDone(acc, Date.now()); }, go: function () { goChristmas('snow'); } }
+  };
+  var STORY_TABS = [['tree', '剧情树'], ['main', '主线任务'], ['side', '支线任务'], ['world', '世界任务'], ['event', '活动任务']];
   var QLAB = { lock: '未解锁', todo: '可进行', doing: '进行中', claim: '可领取', done: '已完成' };
-  function qList(tab) { return tab === 'main' ? MAIN_Q : tab === 'side' ? SIDE_Q : tab === 'event' ? EVENT_Q.filter(function (id) { return id !== 'mmTrial' || mmLive() || prog(id).done; }) : tab === 'daily' ? [] : WQ.filter(function (w) { return w.id !== 'w_barren' || bossVisible('barren'); }).map(function (w) { return w.id; }); }
-  function qTodo(tab) { if (tab === 'daily') { var D = daily(); return D ? D.list.filter(function (t) { return !t.c; }).length + (!D.allClaimed && QST.dailyAllReady(acc, Date.now()) ? 1 : 0) : 0; } return qList(tab).filter(function (id) { var st = qState(id); return st === 'todo' || st === 'doing' || st === 'claim'; }).length; }
 
-  function qName(id) { var W = wq(id); return W ? W.n : SITES[id].chapter.split(' · ')[1]; }
+  function questRankData() {
+    var data = {};
+    try { ['hs-rank-v1', 'hs-rank-history-v1'].forEach(function (k) { data[k] = localStorage.getItem(k); }); } catch (e) {}
+    return data;
+  }
+  function wq(id) { return WQ.find(function (W) { return W.id === id; }); }
+  function qClaimed(id) { return !!(acc.quests && acc.quests[id]); }
+  function qSite(id) { var W = wq(id); return XMAS_Q[id] || SITES[W ? W.site : id]; }
+  function qCategory(id) { return XMAS_Q[id] || SITES[id] && SITES[id].event ? 'event' : id === 'w_dex' ? 'side' : wq(id) ? 'world' : SITES[id].side ? 'side' : 'main'; }
+  function qCategoryName(id) { return STORY_TABS.find(function (T) { return T[0] === qCategory(id); })[1]; }
+  function qState(id) {
+    var W = wq(id), E = XMAS_Q[id];
+    if (E) {
+      if (!prog('helenaArrival').done || (E.open && !E.open())) return 'lock';
+      if (E.done()) return 'done';
+      if (id === 'x_gifts' && CHRISTMAS.claimable(acc, Date.now())) return 'claim';
+      return 'doing';
+    }
+    var site = W ? W.site : id, pr = prog(site);
+    if (pr.done) {
+      if (W) return qClaimed(id) ? 'done' : 'claim';
+      if (id === 'rare' && !prog('rare_r').done || id === 'flora2' && spareN() < SPARE_N) return 'doing';
+      return 'done';
+    }
+    if (!unlocked(site)) return 'lock';
+    return pr.at > 0 ? 'doing' : 'todo';
+  }
+  function qList(tab) {
+    if (tab === 'main') return MAIN_Q;
+    if (tab === 'side') return SIDE_Q;
+    if (tab === 'event') return (mmLive() || prog('mmTrial').done ? ['mmTrial'] : []).concat('helenaArrival', Object.keys(XMAS_Q).filter(function (id) { return id !== 'x_rank' || CHRISTMAS.RANK_EVENT.enabled; }));
+    if (tab === 'world') return WQ.filter(function (W) { return W.id !== 'w_dex' && (W.id !== 'w_barren' || bossVisible('barren')); }).map(function (W) { return W.id; });
+    return [];
+  }
+  function qTodo(tab) {
+    if (tab === 'daily') return dailyClaimable();
+    if (tab === 'path') return QST.pathState(acc, questRankData()).filter(function (L) { return L.open && L.done && !L.claimed; }).length;
+    return qList(tab).filter(function (id) { var st = qState(id); return st === 'todo' || st === 'doing' || st === 'claim'; }).length;
+  }
+  function qName(id) { var E = XMAS_Q[id]; return E ? E.n : qSite(id).chapter.split(' · ')[1]; }
   function qWhere(id) {
-    var W = wq(id); if (W) return W.where;
-    var S = SITES[id], P = PLANETS.filter(function (p) { return p.id === S.planet; })[0];
-    return P.name + ' · ' + (S.dept ? S.dept + ' · ' + DEPTS[S.dept][0] : S.name);
+    var E = XMAS_Q[id]; if (E) return '海伦娜星 · ' + E.where;
+    var S = qSite(id);
+    return planetOf(S.planet).name + ' · ' + (S.dept ? DEPTS[S.dept][0] : S.name);
+  }
+  function qArrow(action, target, label) {
+    return '<button type="button" class="btn ghost q-arrow" data-' + action + '="' + esc(target) + '" aria-label="指引：' + esc(label) + '" title="前往">→</button>';
+  }
+  function questActivityRoute(kind) {
+    var routes = { signin: 'signin', rankPlay: 'rank', rankWin: 'rank', arena: 'arena', sandbox: 'sandbox', brawl: 'brawl', brawlWin: 'brawl', home: 'home', boss: 'bosshub' };
+    return routes[kind] || (prog('flora1').done ? 'flora:grass' : PVE.helenaOpen(acc) ? 'helena' : 'story:board');
   }
   // 一个任务的完整信息：状态、步骤（ok 已完成，p 进度文字）、奖励、介绍、未开放原因
   function qInfo(id) {
-    var W = wq(id), st = qState(id), steps, R, desc, need = '';
-    if (W) {
-      desc = W.d; R = W.reward;
-      steps = W.steps.map(function (x) { var v = Math.min(qStat(x.k), x.n); return { t: x.t, ok: v >= x.n, p: v + ' / ' + x.n }; });
-      if (st === 'lock') need = '读完「' + SITES[W.after].chapter.split(' · ')[1] + '」后开放。';
-    } else {
-      var S = SITES[id], pr = prog(id); desc = S.d; R = S.reward;
-      steps = [{ t: '前往 ' + qWhere(id), ok: pr.done || pr.at > 0 }, { t: '读完剧情「' + qName(id) + '」', ok: pr.done }];
-      if (S.chapter.indexOf('准备发射') >= 0) steps.splice(1, 0, { t: '和 Threego 进行剧情对战', ok: pr.done || !!pr.bt });
-      if (id === 'brawl') steps = [{ t: '在孝感大厅听 Dr.黄 介绍精灵大乱斗', ok: pr.done }, { t: '打一场精灵大乱斗（竞技对战 → 精灵大乱斗，需要有其他船员在线）', ok: brawlPlayed() }];
-      if (id === 'tiger') { steps = [{ t: '在古城防卫部听舰载广播介绍泰戈尔', ok: pr.done }, { t: '挑战并击败BOSS「泰戈尔」（只有水、火、草系技能能命中它）', ok: bossWon('tiger') }]; R = { mon: '小胖虎 LV10（首次击败）' }; }
-      if (id === 'draft') steps = [{ t: '在孝感大厅听 Dr.黄 介绍竞技征召', ok: pr.done }, { t: '和其他船员打一场竞技征召（社交 → 向在线玩家宣战 → 5v5 · 平衡模式 · 竞技征召，胜负都算）', ok: draftPlayed() }];
-      if (id === 'tiger2') { steps = [{ t: '在古城防卫部听泰戈尔介绍普通难度', ok: pr.done }, { t: '挑战并击败普通难度的「泰戈尔」（LV40，体力 1500，东北的纷争：物攻永久提升 30%）', ok: bossWon('tiger', 1) }]; R = { mon: '普通拳纹章、累积经验 ×20,000（首次击败普通难度）' }; }
-      if (id === 'flora1') desc += ' 到达盐碱地后，可以先打开小地图确认着陆点。';
-      if (id === 'flora2') steps = [{ t: '前往 ' + qWhere(id), ok: pr.done || pr.at > 0 }, { t: '读完剧情「' + qName(id) + '」', ok: pr.done }, { t: '打开芙罗拉星的「小地图」，前往丛林或草甸「假装击败」野生精灵（对方体力剩 1 点时会逃走）', ok: spareN() >= SPARE_N, p: spareN() + ' / ' + SPARE_N }];
-      if (id === 'fl_chal') steps = [{ t: '在古城防卫部听明明教官介绍挑战路线', ok: pr.done }, { t: '通过芙罗拉星挑战第二关（星际探索 → 芙罗拉星 → 挑战）', ok: chalStars('fl2') > 0 }, { t: '自己也挂一只助战精灵：社交 → 我的名片 → 助战精灵', ok: helperSet() }];
-      if (id === 'rare') { var rr = prog('rare_r'); steps = [{ t: '在学院部听 Bttp 说明任务', ok: pr.done }, { t: '捕捉一种稀有精灵（芙罗拉星的丛林深处可能会有）', ok: rr.done || !!rareOwned() }, { t: '回到学院部，向 Bttp 汇报', ok: rr.done }]; R = SITES.rare_r.reward; desc = S.d; }
-      if (st === 'lock') need = S.need && prog(S.after).done && !S.need() ? S.needText + (id === 'mingming' ? '（当前 ' + litCount() + ' / 10）' : id === 'brawl' ? '（当前持有 ' + acc.mons.length + ' 只）' : id === 'draft' ? '（当前 ' + speciesN() + ' / 10 种）' : id === 'flora3' ? '（当前 ' + spareN() + ' / ' + SPARE_N + '）' : '') + '。' : '先读完「' + SITES[S.after].chapter.split(' · ')[1] + '」。';
+    var W = wq(id), E = XMAS_Q[id], st = qState(id), site = W ? W.site : id, S = qSite(id);
+    if (E) {
+      var prior = E.after;
+      while (XMAS_Q[prior] && qState(prior) === 'lock') prior = XMAS_Q[prior].after;
+      var eventSteps = [{ t: E.d, ok: st === 'done', quest: st === 'lock' && XMAS_Q[prior] ? prior : st === 'lock' ? null : id,
+        go: st === 'lock' && !XMAS_Q[prior] ? 'story:' + prior : null }];
+      if (id === 'x_gifts' && st !== 'lock') {
+        var r = CHRISTMAS.read(acc, Date.now());
+        eventSteps = CHRISTMAS.TASKS.map(function (t) {
+          var n = Math.min(t.n, r.progress[t.id] || 0);
+          return { t: t.t, ok: n >= t.n, p: n + ' / ' + t.n, go: questActivityRoute(t.kind) };
+        });
+      }
+      if (id === 'x_highland' && st !== 'lock') {
+        var h = HIGHLAND.read(acc), damage = Math.min(h.total || 0, HIGHLAND.FATE_DAMAGE);
+        eventSteps = [
+          { t: '听完四位伙伴的对话，打开前往格伦高地的路', ok: HIGHLAND.open(acc), quest: id },
+          { t: '在高地试炼中累计造成 5,000 点伤害', ok: damage >= HIGHLAND.FATE_DAMAGE, p: fmt(damage) + ' / 5,000', quest: HIGHLAND.open(acc) ? id : null },
+          { t: '邀请高地之王同行，读完命运线索的剧情', ok: HIGHLAND.snowOpen(acc), quest: HIGHLAND.fateReady(acc) ? id : null }
+        ];
+      }
+      return { st: st, steps: eventSteps, desc: E.d, need: st === 'lock' ? '沿剧情树推进圣诞活动。' : '' };
+    }
+    var pr = prog(site), desc = S.d, R = W ? RW.QUEST[id] : S.reward, need = '';
+    var steps = [{ t: '读完剧情「' + qName(id) + '」', ok: pr.done, quest: st === 'lock' ? null : id }];
+    if (id === 'flora1') desc += ' 到达盐碱地后，打开小地图确认着陆点。';
+    if (id === 'flora2') steps.push({ t: '打开小地图，在丛林或草甸把野生精灵打到只剩 1 点体力', ok: spareN() >= SPARE_N, p: Math.min(spareN(), SPARE_N) + ' / ' + SPARE_N, go: pr.done ? 'flora:map' : null });
+    if (id === 'rare') {
+      steps = [{ t: '在学院部听 Bttp 说明任务', ok: pr.done, quest: st === 'lock' ? null : id }, { t: '去野外寻找一种稀有精灵', ok: prog('rare_r').done || !!rareOwned(), go: pr.done ? 'flora:forest' : null }, { t: '回到学院部向 Bttp 汇报', ok: prog('rare_r').done, go: pr.done && rareOwned() ? 'story:rare_r' : null }];
+      R = SITES.rare_r.reward;
+    }
+    if (id === 'w_dex') steps.unshift({ t: '在黄冈秘鉴中点亮 3 类精灵', ok: pr.done || qClaimed(id) || litCount() >= 3, p: Math.min(3, litCount()) + ' / 3', go: prog('academy').done ? 'dex' : null });
+    if (st === 'lock') {
+      var prior = S.after && !prog(S.after).done;
+      need = prior ? '先读完「' + SITES[S.after].chapter.split(' · ')[1] + '」。' : S.needText;
+      var prereq = { flora3: 'flora:map', flora4: 'story:travelcat', flora7: 'task:flora', kb7: 'task:kamble', tiger2: 'boss:tiger:0', fl_chal2: 'challenge:flora', hiddenSk: 'bag', mingming: 'dex', brawl: 'flora:grass', draft: 'flora:map' };
+      if (need && (id !== 'w_dex' || prior)) steps.unshift({ t: need, ok: false, go: prior ? 'story:' + S.after : prereq[id] });
     }
     return { W: W, st: st, steps: steps, R: R, desc: desc, need: need };
   }
   function qDetail(id) {
-    if (!id) return '<p class="empty-note">点击左边的任务，查看需要做什么。</p>';
-    var I = qInfo(id), W = I.W, st = I.st, steps = I.steps, R = I.R, desc = I.desc, need = I.need;
-    var rw = R ? rwList(R) : []; if (!W && UNLOCK[id]) rw.push('开放「' + UNLOCK[id] + '」');
-    var cur = steps.filter(function (x) { return !x.ok; })[0];
-    var act = st === 'lock' ? '' : st === 'claim' ? '<button type="button" class="btn primary" data-qclaim="' + id + '">领取奖励</button>'
-      : st === 'done' ? (W ? '' : '<button type="button" class="btn" data-qgo="' + id + '">前往重温</button>')
-      : '<button type="button" class="btn primary" data-qgo="' + id + '">' + (W ? '前往' : st === 'doing' ? '前往继续' : '前往') + ' ' + esc(qWhere(id).split(' · ').slice(-1)[0]) + '</button>';
-    var CHd = !W && chapterOf(id);
-    return '<span class="tape r"></span><span class="q-kind">' + (W ? '世界任务' : SITES[id].side ? '支线任务' : '主线任务' + (CHd ? ' · ' + esc(CHd.n) : '')) + '</span><h3 class="q-title">' + esc(qName(id)) + '</h3>' +
-      '<p class="q-st ' + st + '">' + QLAB[st] + '</p><p>' + esc(desc) + '</p>' +
-      '<h4>需要做什么</h4><ol class="q-steps">' + steps.map(function (x) { return '<li class="' + (x.ok ? 'ok' : x === cur && st !== 'lock' ? 'cur' : '') + '"><span class="qs-dot">' + (x.ok ? '✓' : '') + '</span>' + esc(x.t) + (x.p ? '<b class="qs-p">' + x.p + '</b>' : '') + '</li>'; }).join('') + '</ol>' +
-      (need ? '<p class="hint red">' + need + '</p>' : '') +
-      '<p class="q-where"><b>地点</b>　' + esc(qWhere(id)) + '</p>' +
-      (rw.length ? '<p class="q-rw"><b>奖励</b>　' + rw.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ') + (st === 'done' && (W || prog(id).rewarded) ? '<span class="hint">（已领取）</span>' : '') + '</p>' : '') +
-      '<div class="q-act">' + act + '</div>';
+    if (!id) return '<p class="empty-note">点选一项任务，查看剧情和前往方式。</p>';
+    var I = qInfo(id), W = I.W, E = XMAS_Q[id], st = I.st, steps = I.steps;
+    var rw = I.R ? rwList(I.R) : [];
+    if (UNLOCK[id]) rw.push('开放「' + UNLOCK[id] + '」');
+    var cur = steps.find(function (x) { return !x.ok; });
+    var action = st === 'claim' && W ? '<button type="button" class="btn primary" data-qclaim="' + id + '">领取奖励</button>' :
+      E && (st === 'claim' || id === 'x_gifts' && st === 'doing') ? '<button type="button" class="btn primary" data-qgo="' + id + '">查看圣诞奖励</button>' :
+      st === 'done' && !W && !E ? '<button type="button" class="btn ghost" data-qgo="' + id + '">前往重温</button>' : '';
+    var CH = chapterOf(id);
+    return '<div class="q-detail-head"><span class="q-kind">' + esc(qCategoryName(id) + (CH ? ' · ' + CH.n : '')) + '</span><span class="q-st ' + st + '">' + QLAB[st] + '</span></div>' +
+      '<h3 class="q-title">' + esc(qName(id)) + '</h3><p class="q-place">' + esc(qWhere(id)) + '</p><p>' + esc(I.desc) + '</p>' +
+      '<ol class="q-steps">' + steps.map(function (x) {
+        return '<li class="' + (x.ok ? 'ok' : x === cur && st !== 'lock' ? 'cur' : '') + '"><span class="qs-dot">' + (x.ok ? '✓' : '') + '</span><span>' + esc(x.t) + '</span>' +
+          (x.p ? '<b class="qs-p">' + esc(x.p) + '</b>' : '') + (!x.ok && x.go ? qArrow('qpathgo', x.go, x.t) : !x.ok && x.quest ? qArrow('qgo', x.quest, x.t) : '') + '</li>';
+      }).join('') + '</ol>' +
+      (E && I.need ? '<p class="hint red">' + esc(I.need) + '</p>' : '') +
+      (rw.length ? '<p class="q-rw">' + rw.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join(' ') + (st === 'done' && (W || prog(id).rewarded) ? '<span class="hint">（已领取）</span>' : '') + '</p>' : '') +
+      '<div class="q-act">' + action + '</div>';
+  }
+  function questPick(ids) {
+    var pick = null;
+    ['claim', 'doing', 'todo', 'done'].some(function (st) {
+      var matches = ids.filter(function (id) { return qState(id) === st; });
+      if (!matches.length) return false;
+      pick = st === 'done' ? matches[matches.length - 1] : matches[0];
+      return true;
+    });
+    return pick;
+  }
+  function questNode(id, tree) {
+    var st = qState(id), on = id === ex.qsel;
+    return '<button type="button" class="q-item ' + st + (on ? ' sel' : '') + '" data-q="' + id + '" aria-pressed="' + on + '"><span class="qi-n">' + esc(qName(id)) + '</span>' +
+      '<span class="qi-w">' + esc(tree && qCategory(id) !== 'main' ? qCategoryName(id) : qWhere(id)) + '</span><span class="q-st ' + st + '">' + QLAB[st] + '</span></button>';
+  }
+  function storyTree() {
+    var branches = {};
+    ['side', 'world', 'event'].forEach(function (type) { qList(type).forEach(function (id) {
+      var after = qSite(id).after;
+      var parent = WQ.find(function (W) { return W.site === after; });
+      if (parent) after = parent.id;
+      (branches[after] || (branches[after] = [])).push(id);
+    }); });
+    function leaf(id) {
+      var child = branches[id];
+      return '<li class="q-tree-point">' + questNode(id, true) + (child ? '<ul class="q-branches">' + child.map(leaf).join('') + '</ul>' : '') + '</li>';
+    }
+    return '<div class="q-tree">' + CHAPTERS.map(function (C) {
+      return '<section><h3>' + esc(C.n) + '</h3><ol class="q-spine">' + C.sites.map(leaf).join('') + '</ol></section>';
+    }).join('') + '</div>';
+  }
+  function questRows(tab, ids) {
+    var last;
+    return ids.map(function (id) {
+      var C = tab === 'main' && chapterOf(id), head = '';
+      if (C && C !== last) {
+        last = C;
+        head = '<div class="q-chap"><b>' + esc(C.n) + '</b><span>' + (chapterGot(C.id) ? '已通关' : C.wip ? '未完待续' : '') + '</span><small>' + esc(rwList(C.reward).join(' · ')) + '</small></div>';
+      }
+      return head + questNode(id, false);
+    }).join('');
+  }
+  function questPath() {
+    var levels = QST.pathState(acc, questRankData());
+    var current = levels.find(function (L) { return L.level.n === ex.qlevel; }) ||
+      levels.find(function (L) { return L.open && !L.claimed; }) || levels[levels.length - 1];
+    ex.qlevel = current.level.n;
+    var stage = current.level, total = current.steps.length;
+    var nav = levels.map(function (L) {
+      return '<button type="button" class="q-level' + (L === current ? ' on' : '') + '" data-qlevel="' + L.level.n + '" aria-pressed="' + (L === current) + '"><small>LEVEL ' + L.level.n + '</small><b>' +
+        esc(L.level.name) + '</b><span>' + (L.claimed ? '已领大奖' : !L.open ? '未解锁' : L.done ? '大奖可领' : L.n + ' / ' + L.steps.length) + '</span></button>';
+    }).join('');
+    var steps = current.steps.map(function (S) {
+      return '<li class="q-objective' + (S.done ? ' done' : '') + '"><span class="qs-dot" aria-hidden="true">' + (S.done ? '✓' : '') + '</span><div><b>' + esc(S.spec.label) +
+        '</b><small>' + esc(rwList(S.spec.reward).join(' · ')) + '</small></div><span class="q-objective-progress">' +
+        (S.paid ? '已发放' : S.done && !current.open ? '已达成' : S.value + ' / ' + S.spec.target) + '</span>' +
+        (current.open && !S.done ? qArrow('qpathgo', S.spec.to, S.spec.label) : '') + '</li>';
+    }).join('');
+    return '<div class="q-path"><nav class="q-level-nav" aria-label="挑战阶段">' + nav + '</nav><div class="q-path-body" data-qscroll="path"><div class="q-stage-head"><div><small>LEVEL ' +
+      stage.n + '</small><h3>' + esc(stage.name) + '</h3></div><b>' + current.n + ' / ' + total + '</b></div><progress value="' + current.n + '" max="' + total + '" aria-label="本阶段目标进度"></progress>' +
+      (!current.open ? '<p class="hint">完成上一阶段的所有目标后开放。已达成的目标会计入。</p>' : '') + '<ul class="q-objectives">' + steps + '</ul></div>' +
+      '<footer class="q-stage-prize"><span>' + H.itemIcon('g_core') + '<b>阶段大奖 · 圣晶石 ×' + stage.reward.items.g_core + '</b></span><button type="button" class="btn primary" data-qstageclaim="' +
+      stage.n + '"' + (!current.open || !current.done || current.claimed ? ' disabled' : '') + '>' + (current.claimed ? '已领取' : '领取阶段大奖') + '</button></footer></div>';
   }
   function renderQuests() {
-    var tab = ex.qtab || 'main', ids = qList(tab);
-    if (!ex.qsel || ids.indexOf(ex.qsel) < 0) {
-      var pick = null; ['claim', 'doing', 'todo', 'done'].some(function (k) { var f = ids.filter(function (id) { return qState(id) === k; }); if (f.length) { pick = k === 'done' ? f[f.length - 1] : f[0]; return true; } });
-      ex.qsel = pick;
-    }
-    var tabs = [['main', '主线任务'], ['side', '支线任务'], ['event', '活动任务'], ['world', '世界任务'], ['daily', '每日任务']].map(function (t) { var n = qTodo(t[0]); return '<button type="button" role="tab" class="tab' + (tab === t[0] ? ' on' : '') + '" aria-selected="' + (tab === t[0]) + '" data-qtab="' + t[0] + '">' + t[1] + (n ? '<i class="q-badge">' + n + '</i>' : '') + '</button>'; }).join('');
     var body = $('quest-body'); if (!body) return;
-    renderQBadge();
-    if (tab === 'daily') {
-      body.innerHTML = '<div class="fparts q-tabs" role="tablist">' + tabs + '</div>' +
-        '<article class="detail log-card wide">' + dailyHTML() + '</article>';
-      return;
-    }
-    var lastCh = null;
-    var list = ids.map(function (id) {
-      var st = qState(id), CH = tab === 'main' ? chapterOf(id) : null, head = '';
-      if (CH && CH !== lastCh) {   // 主线按章节分组，章节标题上写通关状态和章节大奖
-        lastCh = CH;
-        var got = chapterGot(CH.id);
-        head = '<p class="q-chap"><b>' + esc(CH.n) + '</b><span class="' + (got ? 'ok' : '') + '">' + (got ? '已通关' : CH.wip ? '未完待续' : '进行中') + '</span><small>章节大奖：' + (rwList(CH.reward).filter(Boolean).join('、') || '待定') + (got ? '（已领取）' : '') + '</small></p>';
-      }
-      return head + '<button type="button" class="q-item ' + st + (ex.qsel === id ? ' sel' : '') + '" data-q="' + id + '"><span class="qi-n">' + esc(qName(id)) + '</span><span class="qi-w">' + esc(qWhere(id)) + '</span><span class="q-st ' + st + '">' + QLAB[st] + '</span></button>';
+    var tab = ex.qtab || 'tree', challenge = tab === 'path' || tab === 'daily';
+    var groups = '<nav class="q-groups" aria-label="任务分类"><button type="button" data-qtab="tree" aria-pressed="' + !challenge + '">剧情任务</button><button type="button" data-qtab="path" aria-pressed="' + challenge + '">挑战任务' +
+      (qTodo('path') ? ' <i class="q-badge">' + qTodo('path') + '</i>' : '') + '</button></nav>';
+    var tabs = (challenge ? [['path','成长挑战'], ['daily','每日任务']] : STORY_TABS).map(function (t) {
+      var n = t[0] === 'tree' ? 0 : qTodo(t[0]);
+      return '<button type="button" class="tab' + (tab === t[0] ? ' on' : '') + '" role="tab" aria-selected="' + (tab === t[0]) + '" data-qtab="' + t[0] + '">' +
+        t[1] + (n ? ' <i class="q-badge">' + n + '</i>' : '') + '</button>';
     }).join('');
-    if (tab === 'main' && ids.every(function (id) { return qState(id) === 'done'; })) list += '<p class="hint q-more">后续主线正在制作中（未完待续）。</p>';
-    body.innerHTML = '<div class="fparts q-tabs" role="tablist">' + tabs + '</div>' +
-      '<div class="q-wrap"><div class="q-list">' + list + '</div><article class="detail q-detail" id="q-detail">' + qDetail(ex.qsel) + '</article></div>';
+    var scroll = ex.qScroll || (ex.qScroll = {});
+    body.querySelectorAll('[data-qscroll]').forEach(function (el) { if (el.offsetParent) scroll[el.dataset.qscroll] = el.scrollTop; });
+    var content;
+    if (tab === 'path') content = questPath();
+    else if (tab === 'daily') content = '<div class="q-daily" data-qscroll="daily">' + dailyHTML(true) + '</div>';
+    else {
+      var ids = tab === 'tree' ? MAIN_Q.concat(qList('side'), qList('world'), qList('event')) : qList(tab);
+      if (ids.indexOf(ex.qsel) < 0) ex.qsel = tab === 'tree' ? MAIN_Q[0] : questPick(ids);
+      content = '<div class="q-wrap' + (ex.qmobile ? ' q-mobile-detail' : '') + '"><div class="q-list" data-qscroll="' + tab + '" tabindex="0" aria-label="任务列表">' +
+        (tab === 'tree' ? storyTree() : questRows(tab, ids)) + '</div><article class="detail q-detail" id="q-detail" data-qscroll="detail">' +
+        '<button type="button" class="btn ghost q-detail-back" data-qback>‹ 返回列表</button>' + qDetail(ex.qsel) + '</article></div>';
+    }
+    body.innerHTML = groups + '<div class="fparts q-tabs" role="tablist">' + tabs + '</div>' + content;
+    body.querySelectorAll('[data-qscroll]').forEach(function (el) {
+      if (el.dataset.qscroll !== 'detail' && !(el.dataset.qscroll === 'path' && ex.qresetPath)) el.scrollTop = scroll[el.dataset.qscroll] || 0;
+    });
+    ex.qresetPath = false;
+    renderQBadge();
+  }
+  function questNeed(id) {
+    closeQuests();
+    if (id === 'flora3') planetMapEnter('flora', null, null, 'map');
+    else if (id === 'flora4') guideGo('travelcat', 'story');
+    else if (id === 'flora7') planetMapEnter('flora', null, null, 'task');
+    else if (id === 'kb7') planetMapEnter('kamble', null, null, 'task');
+    else if (id === 'hiddenSk') go('bag');
+  }
+  function questPathGo(to) {
+    closeQuests();
+    var q = to.split(':');
+    if (q[0] === 'story') {
+      var id = q[1], target = MAIN_Q.indexOf(id);
+      if (target >= 0) id = MAIN_Q.slice(0, target + 1).find(function (k) { return !prog(k).done; }) || id;
+      if (SITES[id].need && !unlocked(id) && prog(SITES[id].after).done) { questNeed(id); return; }
+      if (SITES[id].planet === 'earth') openEarthStoryPlace(id);
+      else guideGo(id, 'story');
+    } else if (q[0] === 'flora') {
+      if (prog('flora1').done && q[1] === 'map') planetMapEnter('flora', null, null, 'map');
+      else if (prog('flora1').done) enterField(q[1], 0);
+      else guideGo('flora1', 'story');
+    } else if (q[0] === 'boss') {
+      var k = q[1], d = +q[2];
+      if (!levelOpen(k, d)) {
+        if (k === 'tiger') guideGo('tiger', 'story');
+        else if (k === 'barren') questPathGo('story:flora7');
+        else if (k === 'odo' && levelOpen(k, 0)) questPathGo('boss:odo:0');
+        else questPathGo('story:kb8');
+        return;
+      }
+      ex.view = 'boss'; ex.boss = ex.bossK = k; ex.bossD = d; ex.bossFrom = 'hub'; go('explore');
+    } else if (q[0] === 'challenge') {
+      if (chalOpen()) planetMapEnter(q[1], null, null, 'challenge');
+      else guideGo('fl_chal', 'story');
+    } else if (q[0] === 'weekly') {
+      if (weeklyOpen()) { ex.view = 'wkhub'; go('explore'); }
+      else if (levelOpen('tiger', 2)) questPathGo('boss:tiger:2');
+      else if (levelOpen('tiger', 1)) questPathGo('boss:tiger:1');
+      else if (bossWon('tiger', 0)) guideGo('tiger2', 'story');
+      else questPathGo('boss:tiger:0');
+    } else if (q[0] === 'tower') { ex.view = 'sites'; ex.planet = 'tower'; go('explore'); }
+    else if (q[0] === 'task') planetMapEnter(q[1], null, null, 'task');
+    else if (q[0] === 'signin') $('checkin-btn').click();
+    else if (q[0] === 'home') HSACC.goHome();
+    else if (q[0] === 'helena') HSACC.goHelena(0);
+    else if (q[0] === 'bosshub') { ex.view = 'bosshub'; go('explore'); }
+    else if (['rank', 'arena', 'brawl', 'sandbox'].indexOf(q[0]) >= 0) {
+      if (!arenaOpen()) guideGo('xiaogan', 'story');
+      else if (q[0] === 'rank') HSACC.goRank();
+      else { go('arena'); if (q[0] !== 'arena') $('mode-' + q[0]).click(); }
+    } else go(q[0]);
   }
   function questGo(id) {
-    var W = wq(id); closeQuests();
-    if (W) {
-      if (W.go === 'dex') { if (dexOpen()) go('dex'); return; }
-      if (planetOf(W.go).wild) { planetMapEnter(W.go, null, null, W.fpart || 'map'); return; }
-      ex.planet = W.go; ex.view = 'sites'; ex.fpart = W.fpart || 'catch'; go('explore'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return;
-    }
+    var W = wq(id), E = XMAS_Q[id]; closeQuests();
+    if (E) { E.go(); return; }
+    if (W) { guideGo(W.site, 'story'); return; }
     if (id === 'mmTrial' && prog(id).done && mmOpen()) { ex.planet = 'station'; ex.view = 'mmArena'; go('explore'); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }   // 读完活动任务后直接去全息作战场地
     var S = SITES[id]; ex.planet = S.planet;
+    if (id === 'fl_chal2') { planetMapEnter('flora', null, null, 'challenge'); return; }
     if (S.planet === 'flora') { guideGo(id, id === 'flora1' && floraMapHint() ? null : id === 'flora2' && prog(id).done && spareN() < SPARE_N ? 'map' : 'story'); return; }
     if (S.fpart === 'story' && planetOf(S.planet).wild) { guideGo(id, 'story'); return; }
     go('explore');
-    if (id === 'fl_chal' && prog('fl_chal').done) { if (chalStars('fl2') > 0 && !helperSet()) { go('social'); toast('在「我的名片」里选一只助战精灵，保存名片即可。'); return; } ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'challenge'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (S.dept) { teleport(S.dept); return; }
     if (S.planet === 'earth') {
       if (prog(id).done) { ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
@@ -8982,38 +9136,62 @@
   }
   function claimQuest(id) {
     var W = wq(id); if (!W || qState(id) !== 'claim') return;
-    var R = W.reward;
+    var R = RW.QUEST[id];
     txRun('quest', { id: id }, function () {   // 服务器按它的存档判断（js/engine/quest.js）
       renderRes(); renderQuests();
-      toast('完成世界任务「' + W.n + '」！获得 ' + rwList(R).join('、') + '。');
+      toast('完成「' + qName(id) + '」！获得 ' + rwList(R).join('、') + '。');
     });
   }
 
   /* ---------- 顶栏「任务」：在名字旁边。鼠标移上去看进行中任务的进度，点开是完整的任务面板 ---------- */
-  function qAllTodo() { try { return qTodo('main') + qTodo('side') + qTodo('event') + qTodo('world') + dailyClaimable(); } catch (e) { return 0; } }
+  function qAllTodo() { try { return qTodo('main') + qTodo('side') + qTodo('event') + qTodo('world') + qTodo('path') + dailyClaimable(); } catch (e) { return 0; } }
   function renderQBadge() { var b = $('qtop-badge'); if (!b || !ready()) return; var n = qAllTodo(); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
   function openQuests(tab) {
     if (!ready()) return;
     hideQPeek();
     if (tab) { ex.qtab = tab; ex.qsel = null; }
+    ex.qmobile = false;
     var d = $('quest-dlg');
     if (!d) {
       d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'quest-dlg';
-      d.innerHTML = '<div class="soc-box quest-box" role="dialog" aria-modal="true" aria-label="任务"><span class="tape l"></span><span class="tape r"></span>' +
-        '<div class="quest-head"><div><span class="step">任务</span><h2>任务面板</h2></div><button type="button" class="btn ghost" data-qx="1">关闭</button></div>' +
-        '<p class="hint">主线、支线、活动、世界任务和每日任务。点一个任务，查看需要做什么，并可以一键前往。</p><div id="quest-body"></div></div>';
+      d.innerHTML = '<div class="soc-box quest-box" role="dialog" aria-modal="true" aria-labelledby="quest-title">' +
+        '<header class="quest-head"><h2 id="quest-title">任务</h2><button type="button" class="btn ghost" data-qx="1">关闭</button></header><div id="quest-body"></div></div>';
       document.body.appendChild(d);
       d.addEventListener('click', questClick);
     }
     renderQuests();
+    syncQuestPath();
   }
   function closeQuests() { var d = $('quest-dlg'); if (d) d.remove(); }
   function questClick(e) {
     var d = $('quest-dlg');
     if (e.target === d || e.target.closest('[data-qx]')) { closeQuests(); return; }
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.qtab) { ex.qtab = b.dataset.qtab; ex.qsel = null; renderQuests(); return; }
-    if (b.dataset.q) { ex.qsel = b.dataset.q; renderQuests(); var q = $('q-detail'); if (q && window.innerWidth < 760) q.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (b.dataset.qtab) {
+      ex.qtab = b.dataset.qtab; ex.qsel = null; ex.qmobile = false; renderQuests();
+      d.querySelector('.q-tabs .on').focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.qlevel) {
+      ex.qlevel = +b.dataset.qlevel; ex.qresetPath = true; renderQuests();
+      d.querySelector('[data-qlevel="' + ex.qlevel + '"]').focus({ preventScroll: true }); return;
+    }
+    if (b.hasAttribute('data-qback')) {
+      var wrap = d.querySelector('.q-wrap'); ex.qmobile = false; wrap.classList.remove('q-mobile-detail');
+      wrap.querySelector('.q-list').scrollTop = ex.qScroll[ex.qtab || 'tree'] || 0;
+      wrap.querySelector('[data-q="' + ex.qsel + '"]').focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.q) {
+      ex.qsel = b.dataset.q; ex.qmobile = true; renderQuests();
+      var back = d.querySelector('[data-qback]'), node = d.querySelector('[data-q="' + ex.qsel + '"]');
+      (back.offsetParent ? back : node).focus({ preventScroll: true }); return;
+    }
+    if (b.dataset.qpathgo) { questPathGo(b.dataset.qpathgo); return; }
+    if (b.dataset.qstageclaim) {
+      b.disabled = true;
+      txRun('pathClaim', { n: +b.dataset.qstageclaim }, function (r) {
+        renderRes(); renderQuests(); toast('领取了阶段大奖，' + rwList(r.rw).join('、') + '。');
+      }, function (err) { b.disabled = false; toast(err || '请稍后重试'); }); return;
+    }
     if (b.dataset.qgo) { questGo(b.dataset.qgo); return; }
     if (b.dataset.dclaim) { claimDaily(+b.dataset.dclaim, function () { renderQuests(); if (page === 'log') renderLog(); }); return; }
     if (b.dataset.qclaim) { claimQuest(b.dataset.qclaim); return; }
@@ -9033,6 +9211,8 @@
           '<span class="qp-bar"><i style="width:' + Math.round((st === 'claim' ? 1 : pct) * 100) + '%"></i></span><em>' + (st === 'claim' ? '可领取' : cur && cur.p ? cur.p : '第 ' + (done + 1) + ' / ' + n + ' 步') + '</em></li>');
       });
     });
+    var prizes = qTodo('path');
+    if (prizes) rows.unshift('<li class="qp-row claim" data-qpeek="path"><span class="qp-k">挑战</span><b>成长挑战</b><span class="qp-step">' + prizes + ' 份阶段大奖可领取</span></li>');
     var D = daily(), dl = '';
     if (D) {
       var c = D.list.filter(function (t) { return t.c; }).length, ok = D.list.filter(function (t) { return !t.c && t.p >= DAILY[t.id].n; }).length, allBonus = !D.allClaimed && QST.dailyAllReady(acc, Date.now());
@@ -9042,6 +9222,36 @@
     return '<p class="qp-h"><b>进行中的任务</b><span class="hint">点击打开任务面板</span></p>' +
       (rows.length ? '<ul class="qp-list">' + rows.join('') + dl + '</ul>' : '<ul class="qp-list">' + dl + '</ul><p class="hint qp-none">没有进行中的主线、支线或世界任务。</p>');
   }
+  function questUpdateNotice() {
+    if (ready() && !ex.mode && !ex.fighting) syncQuestPath();
+    if (!ready() || acc.guide && acc.guide.taskUpdate || ex.mode || ex.fighting || destinationLoad || !$('battle').hidden || document.querySelector('.soc-dlg,.cloud-dlg:not([hidden])')) return;
+    var d = document.createElement('div'); d.id = 'quest-update'; d.className = 'soc-dlg';
+    d.innerHTML = '<section class="soc-box quest-update-box" role="dialog" aria-modal="true" aria-labelledby="quest-update-title"><h2 id="quest-update-title">任务面板更新了</h2>' +
+      '<ul><li><b>剧情树</b>沿主线查看各章节和解锁的支线、世界任务与圣诞活动。</li>' +
+      '<li><b>成长挑战</b>野外、培养和对战目标归入分级挑战。子任务奖励自动发放，整级完成后可领圣晶石。</li>' +
+      '<li><b>旧进度已计入</b>原来的芙罗拉探索目标并入挑战，「见习做题家」现归入支线。</li></ul>' +
+      '<div class="soc-foot"><button type="button" class="btn ghost" data-qu-close>知道了</button><button type="button" class="btn primary" data-qu-open>查看任务</button></div></section>';
+    document.body.appendChild(d);
+    function close(tab) {
+      if (!acc.guide) acc.guide = {};
+      acc.guide.taskUpdate = 1; save(); d.remove();
+      if (tab) openQuests('tree');
+    }
+    d.addEventListener('click', function (e) { if (e.target.closest('[data-qu-open]')) close(true); else if (e.target.closest('[data-qu-close]')) close(false); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(false); } });
+    d.querySelector('[data-qu-open]').focus();
+  }
+  var questPathSyncAt = 0;
+  function syncQuestPath() {
+    var now = Date.now();
+    if (txBusy || now < questPathSyncAt) return;
+    questPathSyncAt = now + 15000;
+    if (!QST.pathState(acc, questRankData()).some(function (L) {
+      return L.open && L.steps.some(function (S) { return S.done && !S.paid; });
+    })) return;
+    txRun('pathSync', {}, function () { renderRes(); renderQuests(); }, function () {});
+  }
+  setInterval(questUpdateNotice, 1100);
   var qPeekT = 0;
   function showQPeek() {
     if (!ready() || $('quest-dlg')) return;
@@ -9057,8 +9267,8 @@
     $('qtop-pop').addEventListener('click', function (e) {
       var r = e.target.closest('[data-qpeek]'); if (!r) { openQuests(); return; }
       var id = r.dataset.qpeek;
-      if (id === 'daily') { openQuests('daily'); return; }
-      ex.qtab = wq(id) ? 'world' : SITES[id].event ? 'event' : SITES[id].side ? 'side' : 'main'; ex.qsel = id; openQuests();
+      if (id === 'daily' || id === 'path') { openQuests(id); return; }
+      ex.qtab = qCategory(id); ex.qsel = id; openQuests();
     });
   }
 
@@ -9752,7 +9962,7 @@
     var first = !brawlPlayed();
     var fin = function (r) {
       if (!noReward) { dailyNote('brawl'); dailyNote('brawlWin'); }   // 进度由交易加（grow.js）
-      if (!noReward && first && brawlPlayed()) setTimeout(function () { toast('支线「精灵大乱斗」完成！随时可以再来和其他船员打大乱斗。'); }, 4200);
+      if (!noReward && first && brawlPlayed()) setTimeout(function () { toast('完成了第一场精灵大乱斗！随时可以再来和其他船员对战。'); }, 4200);
       renderRes(); if (cb) cb(r);
     };
     txRun('brawlRw', { id: String(id || '') }, function (r) { fin({ want: r.want, give: r.give, today: r.today, cap: r.cap }); }, function () { fin({ want: 0, give: 0, today: brawlToday(), cap: BRAWL_CAP }); });

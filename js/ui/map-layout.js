@@ -9,12 +9,12 @@
     frame = 0;
     var visitingEstate = !social.hidden && social.querySelector('.visit-farm-page, .visit-home-page');
     var star = page.querySelector('.star-map-page'), home = visitingEstate || page.querySelector('.home-page'), ship = page.querySelector('.ship-map-page'), planet = page.querySelector('.planet-map-page'), forge = page.querySelector('.forge-page');
-    var challenges = page.querySelector('.challenge-page');
+    var challenges = page.querySelector('.challenge-page'), interior = page.querySelector('.ship-interior');
     var arena = document.getElementById('pg-arena'), competitive = arena && !arena.hidden;
     var activity = !!christmas && !christmas.hidden;
     var items = !inventory.hidden, journal = !log.hidden, socialMain = !social.hidden && !visitingEstate, exploring = !page.hidden;
     var target = competitive ? arena : activity ? christmas : journal ? log : !social.hidden ? social : items ? inventory : page;
-    var on = !body.classList.contains('no-acc') && (competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || forge || challenges))) && !body.classList.contains('battle-active');
+    var on = !body.classList.contains('no-acc') && (competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || forge || challenges || interior))) && !body.classList.contains('battle-active');
     flag('scene-page-active', on);
     flag('arena-page-active', on && competitive);
     flag('challenge-page-active', on && exploring && !!challenges);
@@ -38,7 +38,7 @@
     prop('--scene-full-height', full + 'px');
     var height = estate ? full : Math.max(0, full - HSVIEW.top(target) - 10);
     prop('--scene-view-height', height + 'px');
-    if (competitive || activity || journal || socialMain || exploring && !!(forge || challenges)) { flag('home-compact', false); flag('ship-paired', false); return; }
+    if (competitive || activity || journal || socialMain || exploring && !!(forge || challenges || interior)) { flag('home-compact', false); flag('ship-paired', false); return; }
     if (items) {
       var grid = inventory.querySelector('.ib-grid');
       if (grid && window.HSACC) {

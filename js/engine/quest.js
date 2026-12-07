@@ -10,7 +10,7 @@ var QST = (function () {
   function no(err) { return { ok: false, err: err }; }
   function done(a, site) { return !!(a.story && a.story[site] && a.story[site].done); }
   function items(a) { if (!a.items || typeof a.items !== 'object') a.items = {}; return a.items; }
-  function bossOpen(a, k, now) { var B = PVE.BOSSES[k]; return !!(B && B.lv[0].open(a, now)); }
+  function bossOpen(a, k, now) { return PVE.levelOpen(a, k, 0, now); }
 
   /* ---------- 每日任务：每天 0:00（北京时间）刷新，一共 7 个：3 个竞技对战任务，开放了精灵大乱斗的话大概率有 1 个大乱斗任务，其余从探索类里抽 ---------- */
   var DAILY_N = 7, DAILY_BRAWL = 0.7;
@@ -67,10 +67,10 @@ var QST = (function () {
     var out = [], h = function (k, n) { out = out.concat(hit(a, k, n, now)); };
     rep = rep || {};
     if (kind === 'story') { if (rep.own) h('pve'); }
-    else if (kind === 'wild') { if (rep.downs) h('wildWin', rep.downs); if (rep.caught) h('catch'); h('pve'); }
+    else if (kind === 'wild') { if (rep.downs) h('wildWin', rep.downs); if (rep.caught) { h('catch'); pathHit(a, 'caught'); } h('pve'); }
     else if (kind === 'boss' || kind === 'weekly' || kind === 'ewk') { h('boss'); h('pve'); }
     else if (kind === 'cumber' || kind === 'chal' || kind === 'tower' || kind === 'mm') h('pve');
-    else if (kind === 'rank') { h('arena'); h('rankPlay'); if (rep.res === 'win') h('rankWin'); }
+    else if (kind === 'rank') { if (!rep.quit && ['win', 'lose', 'draw'].indexOf(rep.res) >= 0) pathHit(a, 'ranked'); h('arena'); h('rankPlay'); if (rep.res === 'win') h('rankWin'); }
     else if (kind === 'sandbox') { h('arena'); h('sandbox'); }
     return out;
   }
@@ -99,15 +99,10 @@ var QST = (function () {
 
   /* ---------- 世界任务 ---------- */
   var WQ = [
-    { id: 'w_first', steps: [{ k: 'wins', n: 1 }], after: 'flora1' },
-    { id: 'w_karo', steps: [{ k: 'own:wind', n: 1 }], after: 'flora1' },
-    { id: 'w_mush', steps: [{ k: 'own:mush', n: 1 }], after: 'flora1' },
-    { id: 'w_hunt', steps: [{ k: 'wins', n: 10 }], after: 'flora1' },
-    { id: 'w_kaleo', steps: [{ k: 'own:kaleo', n: 1 }], after: 'flora1' },
     { id: 'w_travel', steps: [{ k: 'story:travelcat', n: 1 }], after: 'flora2' },
     { id: 'w_yado', steps: [{ k: 'story:iceYado', n: 1 }], after: 'flora7' },
     { id: 'w_barren', steps: [{ k: 'story:barrenMys', n: 1 }], after: 'kb8' },
-    { id: 'w_dex', steps: [{ k: 'lit', n: 3 }], after: 'academy' }
+    { id: 'w_dex', steps: [{ k: 'story:dexApprentice', n: 1 }], after: 'academy' }
   ];
   function wq(id) { for (var i = 0; i < WQ.length; i++) if (WQ[i].id === id) return WQ[i]; return null; }
   function litCount(a) { var have = {}; (a.mons || []).forEach(function (m) { if (m && SPMAP[m.sid]) have[m.sid] = 1; }); return SP.concat(EXTRA_SP).filter(function (s) { return have[s.id]; }).length; }
@@ -126,11 +121,131 @@ var QST = (function () {
     if (!qReady(a, id)) return no('这个任务还没完成');
     if (!a.quests) a.quests = {};
     a.quests[id] = env.now;
-    a.exp = (a.exp || 0) + (R.exp || 0); a.energy = (a.energy || 0) + (R.energy || 0);
-    var I = items(a); for (var k in R.items || {}) I[k] = (I[k] || 0) + R.items[k];
+    give(a, R);
     return { ok: true, id: id, rw: R };
   });
 
-  return { DAILY: DAILY, DAILY_N: DAILY_N, dailyAllReady: dailyAllReady, daily: daily, dailyPick: dailyPick, hit: hit, pveHits: pveHits, seededRng: seededRng, WQ: WQ, qStat: qStat, qReady: qReady, litCount: litCount };
+  function give(a, R) {
+    a.exp = (a.exp || 0) + (R.exp || 0);
+    a.energy = (a.energy || 0) + (R.energy || 0);
+    var I = items(a);
+    Object.keys(R.items || {}).forEach(function (k) { I[k] = (I[k] || 0) + R.items[k]; });
+  }
+
+  /* 挑战进度与子任务奖励一起记账。旧世界任务的领奖记录仍可抵扣已发奖励。 */
+  function objective(id, label, metric, target, to, reward) {
+    return { id: id, label: label, metric: metric, target: target, to: to, reward: reward };
+  }
+  function level(n, name, core, steps) {
+    return { n: n, name: name, steps: steps, reward: { items: { g_core: core } } };
+  }
+  var PATH = [
+    level(1, '登舰报到', 10, [
+      objective('board', '完成主线「登上荆楚号」', 'story:board', 1, 'story:board', { energy: 500 }),
+      objective('storage', '完成支线「物资仓储」', 'story:storage', 1, 'story:storage', { items: { cap1: 5 } }),
+      objective('academy', '开启黄冈秘鉴', 'story:academy', 1, 'story:academy', { exp: 3000 }),
+      objective('lv10', '任意一只精灵达到 LV10', 'level', 10, 'bag', { exp: 5000 })
+    ]),
+    level(2, '初探芙罗拉', 15, [
+      objective('arrival', '完成主线「降临芙罗拉」', 'story:flora1', 1, 'story:flora1', { items: { cap1: 5 } }),
+      objective('w_first', '击败 1 只野生精灵', 'wins', 1, 'flora:grass', RW.QUEST.w_first),
+      objective('capture', '捕捉野生精灵', 'capture', 1, 'flora:grass', { items: { cap1: 5 } }),
+      objective('w_karo', '获得卡罗一系精灵', 'own:wind', 1, 'flora:grass', RW.QUEST.w_karo),
+      objective('w_mush', '获得玛西一系精灵', 'own:mush', 1, 'flora:forest', RW.QUEST.w_mush),
+      objective('w_hunt', '累计击败 10 只野生精灵', 'wins', 10, 'flora:grass', RW.QUEST.w_hunt),
+      objective('w_kaleo', '获得卡莱一系精灵', 'own:kaleo', 1, 'flora:forest', RW.QUEST.w_kaleo)
+    ]),
+    level(3, '基地与实战', 20, [
+      objective('tea', '完成「陆羽茶室」，解锁基地', 'story:tea', 1, 'story:tea', { energy: 1500 }),
+      objective('plant', '完成「伟大的种植园」，解锁种植', 'story:plant', 1, 'story:plant', { items: { s_herb: 4 } }),
+      objective('tiger', '击败简单难度的泰戈尔', 'boss:tiger:0', 1, 'boss:tiger:0', { exp: 8000 }),
+      objective('fl2', '通过芙罗拉星挑战第 2 关', 'chal:fl2', 1, 'challenge:flora', { energy: 1500 }),
+      objective('lv30', '任意一只精灵达到 LV30', 'level', 30, 'bag', { exp: 12000 }),
+      objective('arena', '完成「孝感大厅」，解锁竞技对战', 'story:xiaogan', 1, 'story:xiaogan', { energy: 1500 })
+    ]),
+    level(4, '星海远征', 25, [
+      objective('flora7', '完成第一章「芙罗拉星」', 'story:flora7', 1, 'story:flora7', { exp: 15000 }),
+      objective('hidden', '完成支线「隐藏技能」', 'story:hiddenSk', 1, 'story:hiddenSk', { items: { earthShard: 200 } }),
+      objective('barren', '击败简单难度的荒芜', 'boss:barren:0', 1, 'boss:barren:0', { energy: 2500 }),
+      objective('tower', '通过先驱之塔第 10 层', 'tower', 10, 'tower', { exp: 20000 }),
+      objective('kb8', '完成第二章「坎伯兰星」', 'story:kb8', 1, 'story:kb8', { exp: 20000 }),
+      objective('rank', '完成 1 场平衡排位', 'rank', 1, 'rank', { items: { g_core: 3 } })
+    ]),
+    level(5, '深入星域', 30, [
+      objective('lv60', '任意一只精灵达到 LV60', 'level', 60, 'bag', { exp: 30000 }),
+      objective('fl5', '通过芙罗拉星挑战第 5 关', 'chal:fl5', 1, 'challenge:flora', { energy: 3000 }),
+      objective('odo', '击败普通难度的奥多亚克', 'boss:odo:1', 1, 'boss:odo:1', { exp: 35000 }),
+      objective('weekly', '通关任意一场每周挑战', 'weekly', 1, 'weekly', { items: { g_core: 5 } }),
+      objective('pp3', '读完庞贝星（上）', 'story:pp3', 1, 'story:pp3', { energy: 5000 })
+    ])
+  ];
+  function pathRec(a) {
+    if (!a.challengePath) a.challengePath = { steps: {}, gifts: {} };
+    return a.challengePath;
+  }
+  function pathHit(a, kind) {
+    var P = pathRec(a);
+    P[kind] = 1;
+  }
+  function rankPlayed(data) {
+    if (!data) return false;
+    var r = PVE.readKey(data, 'hs-rank-v1');
+    return !!(r && (r.w > 0 || r.l > 0)) || RANK_SEASON.badges(data).some(function (b) { return b.w > 0 || b.l > 0; });
+  }
+  function pathValue(a, S, data) {
+    var P = a.challengePath || {}, k = S.metric.split(':'), mons = a.mons || [];
+    if ((P.steps && P.steps[S.id]) || (RW.QUEST[S.id] && a.quests && a.quests[S.id])) return S.target;
+    if (k[0] === 'level') return mons.reduce(function (max, m) { return Math.max(max, m && m.lv || 0); }, 0);
+    if (k[0] === 'boss') return Number(PVE.bossWon(a, k[1], +k[2]));
+    if (k[0] === 'chal') return PVE.chalStars(a, k[1]);
+    if (k[0] === 'tower') return (a.tower && a.tower.best) || 0;
+    if (k[0] === 'rank') return Number(!!P.ranked || rankPlayed(data));
+    if (k[0] === 'capture') return Number(!!P.caught || ['wind', 'mush', 'kaleo'].some(function (sid) {
+      return qStat(a, 'own:' + sid) > 0 || (a.quests && a.quests[{ wind: 'w_karo', mush: 'w_mush', kaleo: 'w_kaleo' }[sid]]);
+    }));
+    if (k[0] === 'weekly') return Number(Object.keys(a.bosses || {}).some(function (id) {
+      return (/^ewk_/.test(id) || /:w[01]?$/.test(id)) && a.bosses[id] && a.bosses[id].wins > 0;
+    }));
+    return qStat(a, S.metric);
+  }
+  function pathState(a, data) {
+    var open = true, P = a.challengePath || {};
+    return PATH.map(function (L) {
+      var steps = L.steps.map(function (S) {
+        var value = Math.min(S.target, pathValue(a, S, data));
+        return { spec: S, value: value, done: value >= S.target, paid: !!((P.steps && P.steps[S.id]) || (RW.QUEST[S.id] && a.quests && a.quests[S.id])) };
+      });
+      var n = steps.filter(function (S) { return S.done; }).length;
+      var result = { level: L, open: open, steps: steps, n: n, done: n === steps.length, claimed: !!(P.gifts && P.gifts[L.n]) };
+      open = open && result.done;
+      return result;
+    });
+  }
+  function syncPath(a, data) {
+    if (!a.introDone) return [];
+    var out = [];
+    pathState(a, data).forEach(function (L) {
+      if (!L.open) return;
+      L.steps.forEach(function (S) {
+        if (!S.done || S.paid) return;
+        var spec = S.spec;
+        pathRec(a).steps[spec.id] = 1;
+        give(a, spec.reward);
+        out.push(spec.id);
+      });
+    });
+    return out;
+  }
+  TX.add('pathSync', function () { return { ok: true }; });
+  TX.add('pathClaim', function (a, args, env) {
+    var L = pathState(a, env.data).find(function (S) { return S.level.n === args.n; });
+    if (!L || !L.open || !L.done) return no('先完成这一阶段的所有挑战');
+    if (L.claimed) return no('这份阶段大奖已经领过了');
+    pathRec(a).gifts[L.level.n] = 1;
+    give(a, L.level.reward);
+    return { ok: true, rw: L.level.reward };
+  });
+
+  return { DAILY: DAILY, DAILY_N: DAILY_N, dailyAllReady: dailyAllReady, daily: daily, dailyPick: dailyPick, hit: hit, pveHits: pveHits, seededRng: seededRng, WQ: WQ, qStat: qStat, qReady: qReady, litCount: litCount, pathState: pathState, syncPath: syncPath, pathHit: pathHit };
 })();
 if (typeof module !== 'undefined') module.exports = QST;

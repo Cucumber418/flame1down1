@@ -248,7 +248,13 @@ var TX = (function () {
   // 结算一笔交易：acc 是存档对象（会被直接修改），env = { now: 时间戳, rand: 随机数函数 }
   function run(acc, op, args, env) {
     if (!acc || typeof acc !== 'object' || !OPS.hasOwnProperty(op)) return no('不支持的操作');
-    return OPS[op](acc, args || {}, env || { now: Date.now(), rand: Math.random });
+    env = env || { now: Date.now(), rand: Math.random };
+    var result = OPS[op](acc, args || {}, env);
+    if (result && result.ok && typeof QST !== 'undefined' && ['story', 'feed', 'mitem', 'gift', 'hatch', 'loginVisit', 'pathSync', 'pathClaim'].indexOf(op) >= 0) {
+      var cleared = QST.syncPath(acc, env.data);
+      if (cleared.length) result.challengeTasks = cleared;
+    }
+    return result;
   }
   // 服务器用：记下用到的随机数，发给浏览器
   function recorder() { var rolls = [], f = function () { var r = Math.random(); rolls.push(r); return r; }; f.rolls = rolls; return f; }

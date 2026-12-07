@@ -29,7 +29,8 @@ var STY = (function () {
   var SITES = {
     helenaArrival: { after: 'jiuquan', need: function (a) { return PVE.helenaOpen(a); } },
     school: {}, river: { after: 'school' }, jiuquan: { after: 'river' }, board: { after: 'jiuquan' },
-    academy: { after: 'board' }, flora1: { after: 'board' }, flora2: { after: 'flora1' },
+    academy: { after: 'board' }, dexApprentice: { after: 'academy', need: function (a) { return (a.quests && a.quests.w_dex) || QST.litCount(a) >= 3; } },
+    flora1: { after: 'board' }, flora2: { after: 'flora1' },
     flora3: { after: 'flora2', need: function (a) { return ((a.story && a.story.flora2 && a.story.flora2.spare) || 0) >= PVE.SPARE_N; } },
     flora4: { after: 'flora3', need: function (a) { return done(a, 'travelcat'); } },
     flora5: { after: 'flora4' }, flora6: { after: 'flora5' },
