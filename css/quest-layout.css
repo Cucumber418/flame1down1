@@ -71,14 +71,34 @@
 .q-tree-toggle::before { content: "▾"; font-size: 16px; line-height: 1; }
 .q-tree-toggle[aria-expanded="false"]::before { content: "▸"; }
 .q-tree-toggle:hover { background: #e9f2fa; border-color: #233850; }
-.q-tree h3::before, .q-spine > .q-tree-point::before {
+.q-tree h3::before, .q-spine > .q-tree-point > .q-tree-row::before {
   position: absolute; content: ""; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--q-line);
 }
 .q-tree h3::before { top: 9px; left: -6px; width: 11px; height: 11px; background: #233850; }
 .q-spine, .q-branches { list-style: none; margin: 0; padding: 0; }
 .q-tree-point { position: relative; padding-bottom: 6px; }
-.q-spine > .q-tree-point::before { top: 15px; left: -19px; }
-.q-spine > .q-tree-point:has(> .q-tree-row > .q-item.done)::before { background: #387660; }
+.q-spine > .q-tree-point > .q-tree-row { position: relative; }
+.q-spine > .q-tree-point > .q-tree-row::before { top: 15px; left: -19px; }
+.q-spine > .q-tree-point > .q-tree-row:has(> .q-item.done)::before { background: #387660; }
+.q-story-tree { --q-story-indent: 22px; }
+.q-story-tree > section { padding-left: var(--q-story-indent); }
+.q-story-tree .q-tree-heading { position: relative; }
+.q-story-tree h3::before,
+.q-story-tree .q-spine > .q-tree-point > .q-tree-row:has(> .q-tree-toggle)::before { content: none; }
+.q-story-tree .q-tree-heading > .q-tree-toggle,
+.q-story-tree .q-spine > .q-tree-point > .q-tree-row > .q-tree-toggle,
+.q-story-tree .q-spine > .q-tree-point > .q-tree-row::before {
+  position: absolute;
+  top: 50%;
+  left: calc(-1px - var(--q-story-indent));
+  transform: translate(-50%, -50%);
+}
+.q-story-tree .q-tree-heading > .q-tree-toggle,
+.q-story-tree .q-spine > .q-tree-point > .q-tree-row > .q-tree-toggle {
+  width: 26px;
+  min-height: 26px;
+  border-radius: 50%;
+}
 .q-branches { margin: 5px 0 0 6px; padding-left: 12px; border-left: 1px solid var(--q-line); }
 .q-branches > .q-tree-point::after { content: ""; position: absolute; top: 15px; left: -12px; width: 12px; border-top: 1px solid var(--q-line); }
 .q-branches .qi-w { color: #346087; font-weight: 600; }
