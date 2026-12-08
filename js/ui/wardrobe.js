@@ -28,6 +28,7 @@ var HSWARDROBE = (function () {
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
     var figure = 'full-' + gender +
       (preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
+    var figureSrc = root + figure + '.webp';
     var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
     var clothes = ['shoes', 'pants', 'top'].map(function (slot) {
       var part = WARDROBE.MONT.find(function (item) { return item.slot === slot && item.id === preferences[slot]; });
@@ -35,10 +36,12 @@ var HSWARDROBE = (function () {
     }).join('');
     if (montPants && !montTop) clothes += '<img class="wardrobe-garment school-shirt-hem" src="' +
       root + 'school-shirt-hem-' + gender + '.webp" alt="" draggable="false">';
+    if (montTop) clothes += '<img class="wardrobe-head wardrobe-head-' + gender + '" src="' + figureSrc +
+      '" alt="" draggable="false">';
     return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
       '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
       (montPants ? ' in-mont-pants' : '') + (montTop ? ' in-mont-top' : '') +
-      '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + root + figure + '.webp" alt="" draggable="false"></div>' +
+      '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + figureSrc + '" alt="" draggable="false"></div>' +
       clothes + '</div></div></div>' +
       (showName ? '<figcaption>' + esc(a.name) + '</figcaption>' : '') + '</figure>';
   }

@@ -29,6 +29,15 @@
 .wardrobe-figure .mont-pants { left: 26.562%; top: 48.731%; width: 46.788%; height: 47.557%; }
 .wardrobe-figure .school-shirt-hem { left: 26.562%; top: 48.731%; width: 46.788%; height: 3.902%; }
 .wardrobe-figure .mont-top { left: 14.497%; top: 21.478%; width: 71.354%; height: 31.885%; }
+/* 从原立绘把与外套重叠的下巴和发尾叠到领口前面。 */
+.wardrobe-head-m {
+  clip-path: polygon(0 21%, 100% 21%, 100% 21.193%, 61.806% 21.193%, 56.944% 22.081%,
+    43.056% 22.081%, 38.194% 21.193%, 0 21.193%);
+}
+.wardrobe-head-f {
+  clip-path: polygon(0 21%, 100% 21%, 100% 24.619%, 57.639% 24.619%, 54.861% 24.239%,
+    44.097% 24.239%, 41.319% 24.619%, 0 24.619%);
+}
 /* 长裤替换原短裤及腿部，露出左右两侧的手和脚下的鞋。 */
 .wardrobe-figure.in-mont-pants .wardrobe-body {
   clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
