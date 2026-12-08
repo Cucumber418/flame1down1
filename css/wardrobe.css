@@ -15,7 +15,7 @@
   box-shadow: inset 0 0 0 4px #f1f8e55c, 0 5px 24px #426b682a;
 }
 .wardrobe-scene > .wardrobe-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.wardrobe-backdrop + .wardrobe-avatar .wardrobe-figure img { filter: drop-shadow(0 2px 3px #162b3299); }
+.wardrobe-backdrop + .wardrobe-avatar .wardrobe-figure { filter: drop-shadow(0 2px 3px #162b3299); }
 .wardrobe-avatar { position: absolute; inset: 3% 4% 5%; display: grid; place-items: center; container-type: size; }
 .wardrobe-figure { position: relative; width: min(100%, 36.55cqh); aspect-ratio: 288 / 788; }
 .wardrobe-figure::before {
@@ -26,7 +26,8 @@
 .wardrobe-underlay { position: absolute; inset: 0; }
 .wardrobe-figure .wardrobe-garment { right: auto; bottom: auto; }
 .wardrobe-figure .mont-shoes { left: 14.149%; top: 90.641%; width: 73.524%; height: 7.551%; }
-.wardrobe-figure .mont-pants { left: 26.562%; top: 50.254%; width: 46.788%; height: 46.034%; }
+.wardrobe-figure .mont-pants { left: 26.562%; top: 48.731%; width: 46.788%; height: 47.557%; }
+.wardrobe-figure .school-shirt-hem { left: 26.562%; top: 48.731%; width: 46.788%; height: 3.902%; }
 .wardrobe-figure .mont-top { left: 14.497%; top: 21.478%; width: 71.354%; height: 31.885%; }
 /* 长裤替换原短裤及腿部，露出左右两侧的手和脚下的鞋。 */
 .wardrobe-figure.in-mont-pants .wardrobe-body {
