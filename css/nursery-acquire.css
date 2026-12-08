@@ -37,7 +37,7 @@ body.nursery-active .sheet { height: var(--nursery-full-height, var(--game-view-
 .mon-get-glow { position: absolute; inset: 8%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #f6dfa2, transparent 70%); }
 .mon-get-box.shiny .mon-get-glow { background: conic-gradient(#ffbdbd, #ffec8e, #b0e8ce, #adc9f2, #d3a4ee, #ffbdbd); filter: blur(22px); opacity: .6; }
 .mon-get-profile { min-width: 0; min-height: 0; }.mon-get-profile > .bag-detail { height: 100%; min-height: 0; padding: 10px; }
-.mon-get-profile .bag-detail-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mon-get-profile .bag-detail-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mon-get-profile .bag-detail-body { padding-right: 3px; }.mon-get-profile .bag-detail-body .mon-get-basic { display: block; }
 .mon-get-profile .mon-get-basic h3 { margin-top: 0; }.mon-get-nature { font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
 .mon-get-profile .bag-current-skills { height: auto; min-height: 0; }.mon-get-profile .bag-ability { max-height: none; overflow: visible; }

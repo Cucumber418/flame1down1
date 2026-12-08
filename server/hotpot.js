@@ -56,7 +56,13 @@ function notify(room) {
 function progress(room, now) {
   var r = JSON.parse(JSON.stringify(room));
   if (!H.advance(r, now)) return room;
-  store(r); notify(r); return r;
+  store(r); notify(r);
+  if (r.phase === 'done') {
+    var host = r.players.find(function (p) { return p.user === r.host; });
+    require('./activity').notify([{ id:'hotpot:' + r.id, at:now, kind:'arcade', game:'hotpot',
+      name:host && host.name || r.host, diners:H.diners(r).length, score:r.result.points }]);
+  }
+  return r;
 }
 function current(user, now) {
   var a = acc(A.loadUser(user)), t = a && a.hotpotTicket;

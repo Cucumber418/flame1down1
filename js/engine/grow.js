@@ -240,7 +240,7 @@ var GROW = (function () {
   function spaRec(a) { if (!a.spa || !Array.isArray(a.spa.u)) a.spa = { u: [], got: {} }; if (!a.spa.got) a.spa.got = {}; return a.spa; }
   function spaN(a) { return SPA_BASE + Math.min(TX.D.SPA_EXTRA_MAX, (a.spa && a.spa.extra) || 0); }
   function inHome(a, u) { return !!(a.home && Array.isArray(a.home.mons) && a.home.mons.some(function (x) { return (typeof x === 'number' ? x : x && x.u) === u; })); }
-  function spaMons(a) { var S = spaRec(a), seen = {}; return S.u.slice(0, spaN(a)).map(function (u) { if (u == null || seen[u] || inHome(a, u) || inFarm(a, u)) return null; seen[u] = 1; return ACC.mon(a, u); }).filter(Boolean); }
+  function spaMons(a) { var S = spaRec(a), seen = {}; return S.u.slice(0, spaN(a)).map(function (u) { if (u == null || seen[u] || inHome(a, u) || inFarm(a, u) || inNursery(a, u)) return null; seen[u] = 1; return ACC.mon(a, u); }).filter(Boolean); }
   function spaRate(a, m, now) { return (120 + m.lv * 24) * 4 * (a.spa && a.spa.juice > now ? 2 : 1); }
   function spaSettle(a, now) {
     var S = spaRec(a), R = S.run, out = { gains: [], total: 0, ms: 0 };
@@ -300,20 +300,37 @@ var GROW = (function () {
    * 被偷走的记在主人那边的 x.st（这一轮一直扣着，经验最多累计 24 小时，所以收获前补不回来），x.sb 是这一轮偷过的人；收获、收回后清零。
    * 一只精灵这一轮最多被偷走一半（按它现在累计的经验算）；每人每天最多偷 30000（a.stealD = { d: 北京日期, n: 今天偷了多少 }）。 */
   var STEAL_PCT = 0.1, STEAL_HALF = 0.5, STEAL_DAY = 30000, STEAL_MIN = 60;
-  function homeGross(x, mo, now) { return Math.floor(homeMins(x, now) * homeRate(mo) / 60); }
-  function homeNet(x, mo, now) { return Math.max(0, homeGross(x, mo, now) - (x.st | 0)); }
+  function homeWatch(a) {
+    return (a.home && a.home.mons || []).reduce(function (level, x) {
+      return Math.max(level, LIFE.level(x && Array.isArray(a.mons) && ACC.mon(a, typeof x === 'number' ? x : x.u), 'watch'));
+    }, 0);
+  }
+  function homeBonus(x, minutes, level) { return (x.watchWork || 0) + Math.max(0, minutes - (x.watchMin || 0)) * (level || 0); }
+  function homeWatchChange(a, previous, now) {
+    if (homeWatch(a) === previous) return;
+    a.home.mons.forEach(function (x) {
+      if (!x || typeof x !== 'object') return;
+      var minutes = homeMins(x, now);
+      x.watchWork = homeBonus(x, minutes, previous); x.watchMin = minutes;
+    });
+  }
+  function homeGross(x, mo, now, level) {
+    var min = homeMins(x, now);
+    return Math.floor((min * 10 + homeBonus(x, min, level)) * homeRate(mo) / 600);
+  }
+  function homeNet(x, mo, now, level) { return Math.max(0, homeGross(x, mo, now, level) - (x.st | 0)); }
   function homeReap(a, x, now) {
-    var m = ACC.mon(a, x.u), min = homeMins(x, now), amt = homeNet(x, m, now);
-    x.t = now; delete x.st; delete x.sb;
+    var m = ACC.mon(a, x.u), min = homeMins(x, now), amt = homeNet(x, m, now, homeWatch(a));
+    x.t = now; delete x.st; delete x.sb; delete x.watchWork; delete x.watchMin;
     return { u:x.u, min:min, g:ACC.gainExp(a, m, amt), daily:typeof QST !== 'undefined' ? QST.hit(a, 'home', 1, now) : [] };
   }
   function stealLeft(a, now) { var S = a && a.stealD; return Math.max(0, STEAL_DAY - (S && S.d === TX.bjDay(now) ? S.n | 0 : 0)); }
   // 现在 thief 能从这只精灵身上偷多少：{ n, why }（n = 0 时 why 说明原因）
-  function stealView(x, mo, thief, cap, now) {
+  function stealView(x, mo, thief, cap, now, level) {
     if (!x || !mo || x.auto) return { n: 0, why: 'auto' };
     if (homeMins(x, now) < STEAL_MIN) return { n: 0, why: 'young' };
     if (Array.isArray(x.sb) && x.sb.indexOf(thief) >= 0) return { n: 0, why: 'done' };
-    var g = homeGross(x, mo, now), st = x.st | 0, room = Math.floor(g * STEAL_HALF) - st;
+    var g = homeGross(x, mo, now, level), st = x.st | 0, room = Math.floor(g * STEAL_HALF) - st;
     if (room <= 0) return { n: 0, why: 'half' };
     if (!(cap > 0)) return { n: 0, why: 'cap' };
     var n = Math.min(Math.floor((g - st) * STEAL_PCT), room, cap);
@@ -325,7 +342,7 @@ var GROW = (function () {
     var H = oa && oa.home, x = null;
     if (H && Array.isArray(H.mons)) H.mons.forEach(function (y) { if (y && typeof y === 'object' && y.u === u) x = y; });
     var mo = x && ACC.mon(oa, u); if (!mo) return { err: '这只精灵已经不在基地里了' };
-    var r = stealView(x, mo, thief, cap, now); if (!r.n) return { err: STEAL_WHY[r.why] || '偷不了' };
+    var r = stealView(x, mo, thief, cap, now, homeWatch(oa)); if (!r.n) return { err: STEAL_WHY[r.why] || '偷不了' };
     x.st = (x.st | 0) + r.n; x.sb = (Array.isArray(x.sb) ? x.sb : []).concat([thief]).slice(-100);
     return { n: r.n, sid: mo.sid, lv: mo.lv };
   }
@@ -352,11 +369,14 @@ var GROW = (function () {
       if (args.from !== (previous ? previous.u : null)) return no('槽位中的精灵已变化，请重新选择。');
       if (i >= 0) return no('它已经在基地里展示了');
       if (inFarm(a, u)) return no('它正在种植园展示，请先从种植园收回。');
+      if (inNursery(a, u)) return no('它正在保育仓工作。');
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       // 所有条件检查后，在同一笔交易中结算并替换，防止两次点击重复收获。
       keepHomeSlots(a);
       var settled = TX.run(a, 'home', { a: 'settle' }, env), removed = previous ? TX.run(a, 'home', { a: 'out', u: previous.u }, env) : null;
+      var watch = homeWatch(a);
       H.mons.push({ u: u, t: env.now, slot: slot });
+      homeWatchChange(a, watch, env.now);
       return { ok: true, slot: slot, u: u, previous: previous ? previous.u : null, g: removed && removed.g, min: removed ? removed.min : 0, settled: settled.list || [] };
     }
     if (act === 'in') {
@@ -364,16 +384,23 @@ var GROW = (function () {
       if (i >= 0) return no('它已经在茶室里了');
       if (H.mons.length >= homeMax(a)) return no('茶室已经满了');
       if (inFarm(a, u)) return no('它正在种植园展示，请先从种植园收回。');
+      if (inNursery(a, u)) return no('它正在保育仓工作。');
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       keepHomeSlots(a);
+      TX.run(a, 'home', { a:'settle' }, env);
+      var oldWatch = homeWatch(a);
       H.mons.push({ u: u, t: env.now, slot: homeSlots(a).indexOf(null) });
+      homeWatchChange(a, oldWatch, env.now);
       return { ok: true };
     }
     if (act === 'out') {
       if (i < 0) return no('它不在茶室里');
-      var x = H.mons[i], mo = ACC.mon(a, x.u), min = homeMins(x, env.now), amt = homeNet(x, mo, env.now);
+      TX.run(a, 'home', { a:'settle' }, env);
+      var oldLevel = homeWatch(a);
+      var x = H.mons[i], mo = ACC.mon(a, x.u), min = homeMins(x, env.now), amt = homeNet(x, mo, env.now, oldLevel);
       keepHomeSlots(a);
       H.mons.splice(i, 1);
+      homeWatchChange(a, oldLevel, env.now);
       var dh = min >= 60 && typeof QST !== 'undefined' ? QST.hit(a, 'home', 1, env.now) : [];   // 每日任务（js/engine/quest.js）
       return { ok: true, min: min, g: amt > 0 ? ACC.gainExp(a, mo, amt) : null, daily: dh };
     }
@@ -397,14 +424,15 @@ var GROW = (function () {
       return { ok: true };
     }
     if (act === 'settle') {   // 自律训练装置：每满 1 天结算一次
-      var out = [];
+      var out = [], level = homeWatch(a);
       H.mons.forEach(function (x) {
         if (!x.auto || !(x.auto.left > 0)) return;
         var m2 = ACC.mon(a, x.u), days = 0, got = 0, last = null;
         while (x.auto.left > 0 && env.now - x.t >= DAY_MS) {
-          var amt2 = homeRate(m2) * HOME_CAP_H, g = ACC.gainExp(a, m2, amt2);
+          var amt2 = homeGross(x, m2, x.t + DAY_MS, level), g = ACC.gainExp(a, m2, amt2);
           if (g) last = g;
           got += amt2; x.t += DAY_MS; x.auto.left--; days++;
+          delete x.watchWork; delete x.watchMin;
         }
         if (!days) return;
         x.auto.got = (x.auto.got || 0) + got;
@@ -451,11 +479,20 @@ var GROW = (function () {
     var exp = 0, pt = 0;
     ms.forEach(function (m) { exp += relExp(m.lv); pt += relPt(m); });
     farmCare(a, env.now);
+    if (us.some(function (u) { return inHome(a, u); })) TX.run(a, 'home', { a:'settle' }, env);
+    var watchBefore = homeWatch(a);
+    if (a.nursery && us.indexOf(a.nursery.keeper) >= 0) {
+      nurseryCheckpoint(a, env.now); a.nursery.keeper = null;
+    }
     a.mons = a.mons.filter(function (m) { return us.indexOf(m.u) < 0; });
     if (a.home && Array.isArray(a.home.mons)) a.home.mons = a.home.mons.filter(function (x) { return us.indexOf(typeof x === 'number' ? x : x && x.u) < 0; });
+    homeWatchChange(a, watchBefore, env.now);
     if (a.farm && a.farm.assist) {
       var assist = a.farm.assist;
-      us.forEach(function (u) { delete assist.charge[u]; });
+      us.forEach(function (u) {
+        delete assist.charge[u];
+        ['sow', 'fertilize'].forEach(function (job) { if (assist[job] && assist[job].u === u) delete assist[job]; });
+      });
       if (us.indexOf(assist.u) >= 0) assist.u = null;
     }
     if (a.spa && Array.isArray(a.spa.u)) a.spa.u = a.spa.u.map(function (u) { return us.indexOf(u) >= 0 ? null : u; });
@@ -471,9 +508,39 @@ var GROW = (function () {
   HATCH.e_phantom = { sid: 'phantom', lv: 1, min: 480, sum: 'up' };
   ['kaleo', 'leaf', 'squid', 'shroom', 'turkey', 'siren', 'hauris'].forEach(function (s) { HATCH['e_' + s] = { sid: s, lv: 1, min: 480, sum: 'rare' }; });
   function nurseryRec(a) { if (!a.nursery || !Array.isArray(a.nursery.slots)) a.nursery = { slots: [] }; while (a.nursery.slots.length < NURSERY_N) a.nursery.slots.push(null); return a.nursery; }
+  function inNursery(a, u) { return u != null && !!(a.nursery && a.nursery.keeper === u); }
+  function nurseryRank(a) {
+    return a.nursery && a.nursery.keeper != null ? LIFE.level(ACC.mon(a, a.nursery.keeper), 'nurse') : 0;
+  }
+  function hatchWork(a, x, now) {
+    var total = HATCH[x.k].min * 60000;
+    return Math.min(total, (x.work || 0) + Math.max(0, now - (x.at || x.t)) * (10 + nurseryRank(a)) / 10);
+  }
+  function hatchLeft(a, x, now) { return Math.ceil((HATCH[x.k].min * 60000 - hatchWork(a, x, now)) * 10 / (10 + nurseryRank(a))); }
+  function nurseryCheckpoint(a, now) {
+    a.nursery.slots.forEach(function (x) {
+      if (x && HATCH[x.k]) { x.work = hatchWork(a, x, now); x.at = now; }
+    });
+  }
+  function nurseryBlock(a, m) {
+    if (!LIFE.level(m, 'nurse')) return '这只精灵没有保育技能。';
+    if (inHome(a, m.u) || inFarm(a, m.u) || (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0)) return '请先从目前的场景收回这只精灵。';
+    return '';
+  }
   // { a: 'put', i, k } / { a: 'hatch', i }
   TX.add('hatch', function (a, args, env) {
     var N = nurseryRec(a), i = int(args.i), act = String(args.a || '');
+    if (act === 'keeper') {
+      var keeper = N.keeper == null ? null : N.keeper;
+      if (args.from !== keeper) return no('保育精灵已变化，请重新选择。');
+      if (args.u !== null) {
+        var why = nurseryBlock(a, ACC.mon(a, args.u));
+        if (why) return no(why);
+      }
+      nurseryCheckpoint(a, env.now);
+      N.keeper = args.u;
+      return { ok:true, rank:nurseryRank(a) };
+    }
     if (!(i >= 0 && i < NURSERY_N)) return no('没有这个孵化槽');
     if (act === 'put') {
       var k = String(args.k || ''), I = items(a);
@@ -484,7 +551,7 @@ var GROW = (function () {
     }
     if (act === 'hatch') {
       var x = N.slots[i], H = x && HATCH[x.k]; if (!H) return no('孵化槽是空的');
-      if (env.now - x.t < H.min * 60000) return no('还没到孵化的时候');
+      if (hatchLeft(a, x, env.now)) return no('还没到孵化的时候');
       var sh = H.shiny && env.rand() < H.shiny ? 1 : 0;
       var gm = ACC.giveMon(a, H.sid, H.lv, env, sh); N.slots[i] = null;
       return { ok: true, u: gm.m.u, added: gm.added, shiny: !!sh };
@@ -615,18 +682,22 @@ var GROW = (function () {
   function farmReady(p, now) { return !!(p && SEEDS[p.seed] && p.t > 0 && now >= farmMatures(p)); }
   function farmNextWater(p) { return (p.waterAt || p.t) + WATER.gap; }
   function farmWater(p, at) { p.waterAt = at; p.waters = (p.waters || 0) + 1; }
-  function waterType(m) {
-    var s = m && SPMAP[m.sid];
-    return !!s && s.types.indexOf('水') >= 0;
+  var FARM_JOBS = ['sow', 'water', 'fertilize'];
+  function farmJob(F, job) {
+    var A = F && F.assist;
+    if (!A || !A.garden) return null;
+    return job === 'water' ? (A.u != null ? A : null) : A[job] || null;
   }
   function inFarm(a, u) {
-    var A = a.farm && a.farm.assist;
-    return !!(u != null && A && A.garden && A.u === u);
+    return u != null && FARM_JOBS.some(function (job) { var slot = farmJob(a.farm, job); return !!slot && slot.u === u; });
   }
-  function farmHelperBlock(a, m) {
-    if (!waterType(m)) return '请选择一只水系精灵。';
+  function farmHelperBlock(a, m, job) {
+    if (!LIFE.level(m, job)) return '这只精灵没有' + LIFE.SKILLS[job].name + '技能。';
     if (inHome(a, m.u)) return '请先从基地收回这只精灵。';
     if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0) return '请先从温泉收回这只精灵。';
+    if (inNursery(a, m.u)) return '请先从保育仓收回这只精灵。';
+    var current = farmJob(a.farm, job);
+    if (inFarm(a, m.u) && (!current || current.u !== m.u)) return '这只精灵正在代理其他工作。';
     return '';
   }
   function farmAssist(F, now) {
@@ -672,9 +743,42 @@ var GROW = (function () {
   function farmView(a, now) {
     var F = a.farm || { plots:[] };
     var view = { extra:F.extra | 0, plots:(Array.isArray(F.plots) ? F.plots : []).slice(0, farmN(a)).map(function (p) { return p && Object.assign({}, p); }),
-      assist:F.assist ? { garden:F.assist.garden, u:F.assist.u, at:F.assist.at, charge:Object.assign({}, F.assist.charge) } : null };
+      assist:F.assist ? Object.assign({}, F.assist, { charge:Object.assign({}, F.assist.charge) }) : null };
     farmCare({ farm:view, mons:a.mons, story:a.story }, now);
     return view;
+  }
+  function farmCanSupply(a, now, job) {
+    var F = a.farm, slot = farmJob(F, job), stock = a.items || {};
+    if (!slot || !Array.isArray(F.plots) || !ACC.mon(a, slot.u) || farmEnergy(F, slot.u, now) < WATER.cost) return false;
+    if (job === 'sow') return (stock[slot.seed] > 0 || slot.buy && SEED_SHOP.indexOf(slot.seed) >= 0 && a.energy >= SEED_PRICE) &&
+      Array.from({ length:farmN(a) }).some(function (_, i) { return !F.plots[i]; });
+    return stock.fertilizer > 0 && F.plots.slice(0, farmN(a)).some(function (p) { return p && SEEDS[p.seed] && !p.fertilized; });
+  }
+  function farmSupply(a, now) {
+    if (!farmOpen(a) || !a.farm || !a.farm.assist) return;
+    var F = a.farm, I = items(a);
+    ['sow', 'fertilize'].forEach(function (job) {
+      var slot = farmJob(F, job);
+      if (!farmCanSupply(a, now, job)) return;
+      var available = farmChargeMs(F, slot.u, now);
+      for (var i = 0; i < farmN(a) && available >= WATER.restHour; i++) {
+        var p = F.plots[i];
+        if (job === 'sow') {
+          if (p) continue;
+          if (!(I[slot.seed] > 0)) {
+            if (!slot.buy || SEED_SHOP.indexOf(slot.seed) < 0 || !(a.energy >= SEED_PRICE)) break;
+            a.energy -= SEED_PRICE;
+          } else I[slot.seed]--;
+          F.plots[i] = { seed:slot.seed, t:now };
+        } else {
+          if (!p || !SEEDS[p.seed] || p.fertilized) continue;
+          if (!(I.fertilizer > 0)) break;
+          I.fertilizer--; p.fertilized = true;
+        }
+        available -= WATER.restHour;
+      }
+      F.assist.charge[slot.u] = { ms:available, restAt:null };
+    });
   }
   var FARM_STEAL_DAY = 3000;
   function farmStealLeft(a, now) { var d = a && a.farmStealD; return Math.max(0, FARM_STEAL_DAY - (d && d.d === TX.bjDay(now) ? d.n | 0 : 0)); }
@@ -718,22 +822,29 @@ var GROW = (function () {
   TX.add('farm', function (a, args, env) {
     var F = farmRec(a), i = int(args.i), I = items(a);
     var cared = farmCare(a, env.now);
-    if (args.a === 'care') return { ok:true, watered:cared };
+    if (args.a === 'care') { farmSupply(a, env.now); return { ok:true, watered:cared }; }
     if (args.a === 'helper') {
       if (!farmOpen(a)) return no('种植园还没有开放。');
-      var current = F.assist ? F.assist.u : null;
+      var job = args.job === undefined ? 'water' : args.job;
+      if (FARM_JOBS.indexOf(job) < 0) return no('没有这个代理职位。');
+      var slot = farmJob(F, job), current = slot ? slot.u : null;
       if (args.from !== current) return no('展示位里的精灵已变化，请重新选择。');
       if (args.u !== null) {
         var m = Number.isInteger(args.u) && Array.isArray(a.mons) ? ACC.mon(a, args.u) : null;
-        var why = farmHelperBlock(a, m);
+        var why = farmHelperBlock(a, m, job);
         if (why) return no(why);
+        if (job === 'sow' && !Object.prototype.hasOwnProperty.call(SEEDS, args.seed)) return no('请先选择播种用的种子。');
       }
       if (current !== args.u) {
         var A = F.assist || (F.assist = { garden:true, u:null, at:env.now, charge:{} });
         farmHelperPlacement(F, current, false, env.now);
         farmHelperPlacement(F, args.u, true, env.now);
-        A.u = args.u; A.at = env.now;
+        if (job === 'water') { A.u = args.u; A.at = env.now; }
       }
+      if (job === 'sow' && args.u != null) F.assist.sow = { u:args.u, seed:args.seed, buy:args.buy === true && SEED_SHOP.indexOf(args.seed) >= 0 };
+      if (job === 'fertilize' && args.u != null) F.assist.fertilize = { u:args.u };
+      if (job !== 'water' && args.u === null && F.assist) delete F.assist[job];
+      farmSupply(a, env.now);
       return { ok:true, watered:cared + farmCare(a, env.now) };
     }
     if (!(i >= 0 && i < farmN(a))) return no('没有这块田');
@@ -742,6 +853,7 @@ var GROW = (function () {
       if (F.plots[i]) return no('这块田已经种上了');
       if (!SEEDS[sd] || !(I[sd] > 0)) return no('没有这种种子了');
       I[sd]--; F.plots[i] = { seed: sd, t: env.now };
+      farmSupply(a, env.now);
       return { ok: true, i: i, seed: sd, plantedAt: env.now };
     }
     var p = F.plots[i], S = p && SEEDS[p.seed];
@@ -763,16 +875,18 @@ var GROW = (function () {
       var back = S.back >= 1 || env.rand() < S.back ? 1 : 0;
       var n = farmNet(p);
       I[S.crop] = (I[S.crop] || 0) + n; if (back) I[p.seed] = (I[p.seed] || 0) + back; F.plots[i] = null;
+      farmSupply(a, env.now);
       return { ok: true, i: i, crop: S.crop, n: n, seed: p.seed, back: back, stolen: p.st | 0, plantedAt: p.t };
     }
     return no('不支持的操作');
   });
   // 种子商店：{ k: 种子, n } 买种子；{ k: 'plot' } 买一块额外的田
-  TX.add('seedShop', function (a, args) {
+  TX.add('seedShop', function (a, args, env) {
     var F = farmRec(a), I = items(a);
     if (args.k === 'fertilizer') {
       if ((a.energy || 0) < FERTILIZER.price) return no('能量不足');
       a.energy -= FERTILIZER.price; I.fertilizer = (I.fertilizer || 0) + FERTILIZER.size;
+      farmSupply(a, env.now);
       return { ok:true, k:'fertilizer', cost:FERTILIZER.price, n:FERTILIZER.size };
     }
     if (args.k === 'plot') {
@@ -782,6 +896,7 @@ var GROW = (function () {
       if (!(e < FARM_EXTRA_MAX) || !price) return no('田已经扩到最多了');
       if ((a.energy || 0) < price) return no('能量不足');
       a.energy -= price; F.extra = e + n; farmRec(a);
+      farmSupply(a, env.now);
       return { ok: true, k: 'plot', cost: price, n: farmN(a) };
     }
     var k = String(args.k || ''), n = int(args.n);
@@ -789,6 +904,7 @@ var GROW = (function () {
     if (!(n >= 1 && n <= SEED_SHOP_MAX)) return no('数量不对');
     var cost = SEED_PRICE * n; if ((a.energy || 0) < cost) return no('能量不足');
     a.energy -= cost; I[k] = (I[k] || 0) + n;
+    farmSupply(a, env.now);
     return { ok: true, k: k, n: n, cost: cost };
   });
 
@@ -817,7 +933,7 @@ var GROW = (function () {
     return { ok: true, want: want, give: give, today: had + give, cap: BRAWL_CAP, none: !!rec.none, r: rec.r, daily: dh };
   });
 
-  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU, FORGE: FORGE, FORGE_Q: FORGE_Q, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut, farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmWaterType: waterType, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom, FARM_N: FARM_N, FARM_EXTRA_MAX: FARM_EXTRA_MAX, PLOT_PRICE: PLOT_PRICE, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
+  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU, FORGE: FORGE, FORGE_Q: FORGE_Q, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut, farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom, FARM_N: FARM_N, FARM_EXTRA_MAX: FARM_EXTRA_MAX, PLOT_PRICE: PLOT_PRICE, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

@@ -96,6 +96,7 @@ function monOut(m, acc) {
 function monByU(acc, u) { for (var i = 0; i < acc.mons.length; i++) if (acc.mons[i] && acc.mons[i].u === u) return acc.mons[i]; return null; }
 function profileMon(m, acc) {
   var out = monOut(m, acc), E = require('./tx').engine();
+  out.life = E.LIFE.skills(m);
   out.evFree = int(m.evFree, 0, 750); out.lvCap = int(Math.max(m.lv, m.lvCap || 60), 1, 100);
   out.ins = [0, 1, 2].map(function (i) { var k = Array.isArray(m.ins) && m.ins[i]; return typeof k === 'string' && E.SUMMON.INS[k] ? k : null; });
   out.insX = !!m.insX; out.got = int(m.got, 0, 9e15);
@@ -242,7 +243,7 @@ require('./activity').onPublish(function (events) {
   var E = require('./tx').engine(), activity = require('./activity');
   events.forEach(function (e) {
     if (e.kind === 'mon') { var rarity = activity.monClass(E, e.mon, e.gift); if (rarity) announce(Object.assign({}, e, { rarity: rarity })); }
-    else if (e.kind === 'defeat' || e.kind === 'battle' && e.result === 'lose') announce(e);
+    else if (e.kind === 'arcade' || e.kind === 'defeat' || e.kind === 'battle' && e.result === 'lose') announce(e);
     else if (e.kind === 'boss') { var info = activity.bossMeta(E, e.boss); if (info) announce(Object.assign({}, e, { bossInfo: info })); }
   });
 });
@@ -884,7 +885,8 @@ A.use(function (req, res, url) {
     var steal = null, stealLeft = 0, isFriend = A.areFriends(me, hu), E = require('./tx').engine();
     if (isFriend && E && E.GROW) {
       var ma = parseSave(me).acc, now = Date.now(); stealLeft = E.GROW.stealLeft(ma, now);
-      steal = hm.raw.map(function (r) { var v = E.GROW.stealView(r.x, r.m, me.name, stealLeft, now); return { u: r.m.u, n: v.n, why: v.why || null }; });
+      var watch = E.GROW.homeWatch(ha);
+      steal = hm.raw.map(function (r) { var v = E.GROW.stealView(r.x, r.m, me.name, stealLeft, now, watch); return { u: r.m.u, n: v.n, why: v.why || null }; });
     }
     A.reply(res, 200, { user: hu.name, name: str(ha.name, 20), me: hu.name === me.name, open: hm.open, homeName: hm.name, bgm: hm.bgm, layout: hm.layout, mons: hm.mons.map(function (m, i) { var out = monOut(m, ha), slots = E && E.GROW ? E.GROW.homeSlots(ha) : []; out.homeSlot = slots.length ? slots.findIndex(function (x) { return x && x.u === m.u; }) : i; return out; }), online: isOnline(hu.name), friend: isFriend, farmOpen: !!(E && E.GROW && E.GROW.farmOpen(ha)), steal: steal, stealLeft: stealLeft, stealDay: E && E.GROW ? E.GROW.STEAL_DAY : 0 });
     return true;

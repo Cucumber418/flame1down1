@@ -85,6 +85,7 @@ A.use(function (req, res, url) {
     if (!acc || typeof acc !== 'object') return A.reply(res, 409, { error: '存档还没同步到服务器，请稍后再试。' });
     var op = String(body.op || ''), args = body.args && typeof body.args === 'object' && !Array.isArray(body.args) ? body.args : {};
     var before = wallet(acc), now = Date.now(), rand = TX.recorder(), r, ext = {};
+    var flightBefore = acc.starflight && acc.starflight.last && acc.starflight.last.id;
     // fetch：交易要用的、只有服务器知道的资料（比如助战被借用了几次、大乱斗的结果）；结果一起发给浏览器重放用
     var fetch = function (k, arg) { var v = HOOKS[k] ? HOOKS[k](u, arg) : null; ext[k] = v === undefined ? null : v; return ext[k]; };
     if (['farm', 'home', 'release', 'seedShop'].indexOf(op) >= 0) {
@@ -96,6 +97,10 @@ A.use(function (req, res, url) {
     u.save.data['hs-account-v1'] = JSON.stringify(acc);
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
     A.saveUser(u);
+    if (op === 'starflight' && args.a === 'finish' && args.id !== flightBefore) {
+      require('./activity').notify([{ id:'starflight:' + u.name + ':' + args.id, at:now, kind:'arcade', game:'starflight',
+        name:String(acc.name || u.name).slice(0, 20), score:r.result.score }]);
+    }
     if (op === 'farm' && (args.a === 'plant' || args.a === 'harvest')) {
       try { require('./farm').activity(u.name, u.name, args.a, r); } catch (e) { console.error('种植园动态保存失败', e.message); }
     }

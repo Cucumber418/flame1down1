@@ -36,7 +36,7 @@
   function show(m) {
     var a = HSACC.acc(), f = ACC.form(m), s = SPMAP[m.sid], tab = 'base', prev = document.activeElement;
     var d = document.createElement('div'); d.className = 'soc-dlg mon-get-dialog'; d.id = 'mon-get-dlg';
-    var tabs = [['base', '信息'], ['stats', '能力'], ['moves', '技能'], ['ins', '刻印']];
+    var tabs = [['base', '信息'], ['stats', '能力'], ['moves', '技能'], ['life', '生活技能'], ['ins', '刻印']];
     function close(reset) {
       if (!d.isConnected) return;
       d.remove(); active = null;
@@ -55,6 +55,7 @@
         note.insertAdjacentHTML('afterend', HSACC.talentsHTML(m, true));
         var ability = document.createElement('p'); ability.className = 'bag-mon-lore';
         ability.innerHTML = '<b>特性 · ' + esc(s.ability && s.ability.n || '暂无') + '</b><br>' + esc(s.ability && s.ability.d || ''); detail.appendChild(ability);
+        detail.insertAdjacentHTML('beforeend', '<h4>生活技能</h4>' + HSACC.lifeHTML(m));
       }
       var inTeam = (a.teams || []).some(function (t) { return t.indexOf(m.u) >= 0; });
       d.innerHTML = '<section class="soc-box mon-get-box' + (m.shiny ? ' shiny' : '') + '" role="dialog" aria-modal="true" aria-labelledby="mon-get-title"><header class="mon-get-header"><div><small>新的旅伴 · 精灵资料</small><h2 id="mon-get-title">获得' + (m.shiny ? '异色' : '') + esc(f.name) + '！</h2></div><span class="mon-get-count">' + (queue.length ? '另有 ' + queue.length + ' 只待查看' : '欢迎加入旅程') + '</span></header><div class="mon-get-main"><figure class="mon-get-art"><i class="mon-get-glow"></i><img src="' + esc(f.img) + '" alt="' + esc(f.name) + '"></figure><div class="mon-get-profile store-profile-dialog"><section class="bag-detail"><nav class="bag-detail-tabs" role="tablist" aria-label="新精灵资料">' + tabs.map(function (t) { return '<button type="button" role="tab" data-mon-get-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>' + detail.outerHTML + '</section></div></div><footer class="mon-get-footer"><p>' + (inTeam ? '已加入配队，随时可以一起出发。' : '已收入精灵仓库，可在精灵一览中编入配队。') + '</p><button type="button" class="btn primary" data-mon-get-close>' + (queue.length ? '下一只' : '好的') + '</button></footer></section>';

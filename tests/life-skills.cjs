@@ -1,0 +1,86 @@
+'use strict';
+const assert = require('node:assert/strict');
+const E = require('../server/tx').engine();
+const { ACC, GROW, LIFE, TX } = E;
+const start = Date.UTC(2026, 11, 8);
+const hour = 3600000;
+const tick = (offset = 0) => ({ now:start + offset, rand:()=>0.5 });
+const tx = (a, op, args, offset) => TX.run(a, op, args, tick(offset));
+function account(...species) {
+  const a = { story:{ plant:{ done:true }, tea:{ done:true } }, items:{}, energy:1500,
+    next:1, mons:[], teams:[[]], active:0 };
+  species.forEach(sid => ACC.newMon(a, sid, 50, tick()));
+  return a;
+}
+
+let varied = false;
+for (const s of E.SP.concat(E.EXTRA_SP)) {
+  const variations = new Set();
+  for (const e of s.evo) {
+    for (let u = 1; u <= 50; u++) {
+      const L = LIFE.skills({ sid:s.id, lv:e.lv, u });
+      assert(Object.keys(L).length >= 1 && Object.keys(L).length <= 3, s.id);
+      assert((L.watch || 0) + (L.nurse || 0) <= 5, s.id);
+      if (s.types.includes('草')) assert(L.sow, s.id);
+      if (s.types.includes('水')) assert(L.water, s.id);
+      if (e === s.evo.at(-1)) variations.add(JSON.stringify(L));
+    }
+  }
+  varied ||= variations.size > 1;
+}
+assert(varied);
+assert(LIFE.skills({ sid:'glen', lv:50 }).sow);
+assert(LIFE.skills({ sid:'cooper', lv:50 }).water);
+assert(!LIFE.skills({ sid:'cooper', lv:1 }).water);
+
+const a = account('leaf', 'tagore', 'faraday', 'siren');
+assert(tx(a, 'home', { a:'in', u:1 }).ok);
+assert(tx(a, 'home', { a:'in', u:2 }, hour).ok);
+const watch = LIFE.level(a.mons[1], 'watch');
+assert.equal(GROW.homeWatch(a), watch);
+assert(tx(a, 'home', { a:'out', u:2 }, 2 * hour).ok);
+assert.equal(GROW.homeWatch(a), 0);
+const gain = tx(a, 'home', { a:'reapAll' }, 3 * hour);
+assert.equal(gain.list[0].g.amt, Math.floor((30 + 50 * 6) * (3 + watch / 10)));
+
+a.items.e_glen = 2;
+assert(tx(a, 'hatch', { a:'put', i:0, k:'e_glen' }).ok);
+assert(tx(a, 'hatch', { a:'put', i:1, k:'e_glen' }, hour).ok);
+assert(tx(a, 'hatch', { a:'keeper', from:null, u:4 }, 2 * hour).ok);
+const rank = LIFE.level(a.mons[3], 'nurse');
+assert(rank);
+assert.equal(GROW.hatchWork(a, a.nursery.slots[0], start + 3 * hour), hour * (3 + rank / 10));
+assert.equal(GROW.hatchWork(a, a.nursery.slots[1], start + 3 * hour), hour * (2 + rank / 10));
+assert(!tx(a, 'home', { a:'in', u:4 }, 3 * hour).ok);
+assert(!tx(a, 'farm', { a:'helper', job:'water', u:4, from:null }, 3 * hour).ok);
+assert(tx(a, 'hatch', { a:'keeper', from:4, u:null }, 3 * hour).ok);
+assert.equal(GROW.hatchLeft(a, a.nursery.slots[0], start + 4 * hour), hour * (4 - rank / 10));
+const left = GROW.hatchLeft(a, a.nursery.slots[0], start + 4 * hour);
+assert(!tx(a, 'hatch', { a:'hatch', i:0 }, 4 * hour + left - 1).ok);
+assert(tx(a, 'hatch', { a:'hatch', i:0 }, 4 * hour + left).ok);
+
+const garden = account('leaf','squid','glen','cooper');
+garden.items.s_herb = 2;
+const hire = (job, u, from, extra, offset) => tx(garden, 'farm', { a:'helper', job, u, from, ...extra }, offset);
+assert(hire('sow', 1, null, { seed:'s_herb' }).ok);
+assert.equal(garden.farm.plots.filter(Boolean).length, 2);
+assert.equal(garden.items.s_herb, 0);
+assert.equal(GROW.farmEnergy(garden.farm, 1, start), 80);
+assert(hire('sow', 1, 1, { seed:'s_herb', buy:true }).ok);
+assert.equal(garden.energy, 1300);
+assert.equal(garden.farm.plots.filter(Boolean).length, 4);
+assert(hire('fertilize', 3, null).ok);
+assert(!hire('sow', 3, 1, { seed:'s_herb' }).ok);
+assert(tx(garden, 'seedShop', { k:'fertilizer' }).ok);
+assert.equal(garden.items.fertilizer, 6);
+assert(garden.farm.plots.every(p => p.fertilized));
+assert.equal(GROW.farmEnergy(garden.farm, 3, start), 60);
+assert(hire('water', 4, null).ok);
+const view = GROW.farmView(garden, start + 30 * 60000);
+assert(view.plots.every(p => p.waters === 1));
+assert.equal(GROW.farmEnergy(view, 4, start + hour / 2), 60);
+assert(hire('sow', 1, 1, { seed:'s_rice', buy:true }, hour).ok);
+assert.equal(garden.farm.assist.sow.buy, false);
+assert(hire('water', null, 4, {}, hour).ok);
+assert.equal(GROW.farmEnergy(garden.farm, 4, start + 2 * hour), 30);
+console.log('PASS life skills, individual ranks, timed supervision, all-slot incubation, and three garden jobs');

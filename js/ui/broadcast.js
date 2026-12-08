@@ -8,6 +8,11 @@
     if (!name) return '';
     if ((e.kind === 'defeat' || e.kind === 'battle' && e.result === 'lose') && typeof e.opponent === 'string' && e.opponent) return '玩家「' + name + '」被「' + e.opponent.slice(0, 60) + '」击败了！';
     if (e.kind === 'online') return '船员「' + name + '」上线了！';
+    if (e.kind === 'arcade' && Number.isSafeInteger(e.score) && e.score >= 0) {
+      var game = { starflight:'星战训练', hotpot:'香巴辣火锅' }[e.game];
+      if (game) return '「' + name + '」' + (e.game === 'hotpot' && e.diners > 1 ? '一桌' : '') +
+        '完成了「' + game + '」，获得 ' + e.score.toLocaleString('zh-CN') + ' 分！';
+    }
     if (e.kind === 'mon' && e.mon && SPMAP[e.mon.sid] && (e.rarity === 'rare' || e.rarity === 'special')) {
       var v = HSACC.view(e.mon);
       return '恭喜「' + name + '」获得' + (e.rarity === 'rare' ? '稀有精灵' : '特殊精灵') + '「' + (e.mon.shiny ? '异色·' : '') + v.name + '」！';

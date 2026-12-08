@@ -1,0 +1,37 @@
+.life-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 6px; }
+.life-skill { display: flex; align-items: flex-start; gap: 8px; padding: 7px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-2); }
+.life-skill > span { flex: none; font-size: 17px; }
+.life-skill b { font-size: 13px; }
+.life-skill p { margin: 2px 0 0; color: var(--pencil); font-size: 12px; line-height: 1.35; }
+.mon-get-profile .bag-detail-body > h4 { margin: 8px 0 4px; }
+.home-page .base-side.estate-right { left: auto; right: 0; flex-direction: row-reverse; }
+.home-page .estate-right .bs-list { padding-left: 0; padding-right: 10px; }
+.home-page .estate-right .bs-tog { margin-left: 0; margin-right: 4px; border-radius: 10px 0 0 10px; }
+.home-page .estate-right.hid .bs-list { transform: translateX(110%); }
+.home-page .estate-right.hid .bs-tog { margin-left: 0; margin-right: -150px; }
+.home-page .estate-right .bs-it:hover { transform: translateX(-2px); }
+.fp-care { position: absolute; z-index: 6; transform: translate(-50%, -55%); display: flex; gap: 2px; pointer-events: none; }
+.fp-care button {
+  pointer-events: auto; display: grid; place-items: center; width: clamp(21px, 3.8cqw, 34px); aspect-ratio: 1;
+  padding: 0; border: 1.5px solid #fff; border-radius: 50%; background: #e9f5fd; color: #224259;
+  font: inherit; font-size: clamp(12px, 2.15cqw, 19px); cursor: pointer; box-shadow: 0 1px 4px #142c568a;
+}
+.fp-care button[data-fcare="fertilize"] { background: #eff8d7; }
+.fp-care button:hover, .fp-care button:focus-visible { outline: 2px solid #4e81ac; outline-offset: 1px; }
+.fp-care button:disabled { opacity: .5; cursor: default; }
+.farm-sow-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+.farm-sow-settings select, #nursery-staff select { max-width: 100%; font: inherit; color: var(--ink); background: var(--paper); }
+.nursery-summary [data-nursery-staff] { padding: 3px 7px; min-height: 26px; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .home-page .estate-right .bs-list { padding-right: 6px; }
+  .home-page .estate-right.hid .bs-tog { margin-right: 6px; }
+}
+body.home-compact .home-page .estate-right .bs-list { padding-right: 6px; }
+body.home-compact .home-page .estate-right.hid .bs-tog { margin-right: 6px; }
+@media (max-width: 900px) and (orientation: portrait) {
+  body.home-compact .home-page .base-stage .estate-right { top: 45px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .home-page .base-stage .base-side.estate-right { top: 45px; transform: none; }
+}

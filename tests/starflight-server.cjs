@@ -12,6 +12,8 @@ const A = require('../server/accounts');
 const T = require('../server/tx');
 const G = require('../js/engine/starflight');
 require('../server/starflight');
+const announced = [];
+require('../server/activity').onPublish(events => announced.push(...events.filter(e => e.kind === 'arcade')));
 
 const server = http.createServer((req, res) => {
   if (!A.handle(req, res)) { res.statusCode = 404; res.end(); }
@@ -107,6 +109,9 @@ function fly(ticket, steer) {
   assert.equal(saved('captain').starflight.best.score, result.score);
   assert((await a.tx(run.args)).ok);
   assert.equal(saved('captain').exp, 200 + result.exp);
+  assert.equal(announced.length, 1);
+  assert.equal(announced[0].game, 'starflight');
+  assert.equal(announced[0].score, result.score);
   const board = await a.rank();
   assert.equal(board.me.rank, 1);
   assert.equal(board.rows[0].score, result.score);
