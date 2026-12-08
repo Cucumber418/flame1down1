@@ -31,7 +31,6 @@
   padding: 3px 6px 6px 3px; touch-action: pan-y; overscroll-behavior: contain; cursor: grab; user-select: none;
 }
 .estate-choice-scroll .farm-helper:disabled { pointer-events: none; }
-.farm-helpers:has(.chat-bub, .hm-poke[aria-expanded="true"]) { z-index: 8; }
 .estate-walker > .hm-tip { z-index: 31; }
 .bs-it[data-fatigue="low"] small { color: #ffd383; }
 .bs-it[data-fatigue="empty"] small { color: #ffaba7; }

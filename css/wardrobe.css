@@ -23,8 +23,9 @@
   content: ''; position: absolute; z-index: -1; left: 25%; right: 25%; bottom: 8%; height: 8%;
   border-radius: 50%; background: #34565855; filter: blur(7px);
 }
-.wardrobe-avatar { position: absolute; inset: 3% 3% 5%; }
-.wardrobe-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.wardrobe-avatar { position: absolute; inset: 3% 3% 5%; display: grid; place-items: end center; container-type: size; }
+.wardrobe-figure { position: relative; width: min(100%, 36.55cqh); aspect-ratio: 288 / 788; }
+.wardrobe-figure img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .wardrobe-preview figcaption {
   flex: 0 0 auto; padding: 7px 8px; border-top: 1px solid #6d8b8b; text-align: center;
   font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere;

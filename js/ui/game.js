@@ -8261,8 +8261,8 @@
       '</span></button>' + farmBubbles(p, i) + '</div>';
   }
   var FARM_JOB_NAME = { sow:'代理种植', water:'代理浇水', fertilize:'代理施肥', harvest:'代理收获' };
-  // 巡走中心与横纵半径，分别沿左侧、右侧和田前的过道。
-  var FARM_WALK = { sow:[10, 81, 3.5, 5], water:[91, 77, 3.5, 5], fertilize:[55, 97, 10, 1.5], harvest:[12, 62, 4, 4] };
+  // 巡走路线覆盖田地；田块不参与精灵的地形限制。
+  var FARM_WALK = { sow:[34, 65, 26, 17], water:[66, 62, 26, 14], fertilize:[50, 76, 33, 16], harvest:[49, 64, 34, 17] };
   function farmHelper(F, job) {
     var slot = GROW.farmJob(F, job), m = slot && mon(slot.u);
     return m ? Object.assign({ u:m.u, sid:m.sid }, form(m)) : null;

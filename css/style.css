@@ -3730,7 +3730,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .farm-helper-current .it-ic { width: 42px; height: 42px; object-fit: contain; }
 .farm-helper-current div { display: grid; gap: 1px; }
 .farm-helper-current .btn { margin-left: auto; }
-.farm-helpers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.farm-helpers { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .estate-walker.hm-fig { width: max(30px, calc(var(--fw, 7) * 1%)); }
 .estate-walker .hm-poke img { display: block; max-height: none; }
 .estate-walker > .hm-tip {

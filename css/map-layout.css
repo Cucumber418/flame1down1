@@ -154,8 +154,12 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .home-page .home-edit .btn { padding: 4px 6px; font-size: 12px; }
 .home-page .base-stage { flex: 1 1 0; min-height: 0; min-width: 0; display: grid; place-items: center; isolation: isolate; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 14px; background: #121a2a; }
 .home-page .base-stage::before { content: ''; position: absolute; inset: -24px; z-index: 0; background: var(--home-backdrop) center / cover; filter: blur(18px) brightness(.45); pointer-events: none; }
-.home-page .home-room.base-room { z-index: 1; flex: none; width: var(--home-room-width); height: var(--home-room-height); aspect-ratio: 1400 / 817; }
-.home-page .home-room.farm-room { z-index: 1; width: var(--home-room-width); height: var(--home-room-height); aspect-ratio: 1672 / 941; }
+.home-page .base-stage > :is(.base-room, .farm-room) {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; aspect-ratio: auto;
+  border: 0; border-radius: 0;
+}
+.home-page .base-room > .home-bg { object-fit: fill; }
+.home-page .farm-room > .home-bg { object-position: center bottom; }
 .home-page .home-crumb > .hint { flex: 0 0 auto; font-size: 11px; }
 .farm-page .fp-soil:disabled, .farm-page .fp-bub:disabled { cursor: default; }
 .farm-page .fp-bub:disabled { filter: saturate(.5); }
