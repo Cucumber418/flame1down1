@@ -9,7 +9,7 @@
     frame = 0;
     var visitingEstate = !social.hidden && social.querySelector('.visit-farm-page, .visit-home-page');
     var star = page.querySelector('.star-map-page'), home = visitingEstate || page.querySelector('.home-page'), ship = page.querySelector('.ship-map-page'), planet = page.querySelector('.planet-map-page');
-    var challenges = page.querySelector('.challenge-page'), interior = page.querySelector('.ship-interior');
+    var challenges = page.querySelector('.challenge-page'), interior = page.querySelector('.ship-interior, .trade-page');
     var arena = document.getElementById('pg-arena'), competitive = arena && !arena.hidden;
     var activity = !!christmas && !christmas.hidden;
     var items = !inventory.hidden, journal = !log.hidden, socialMain = !social.hidden && !visitingEstate, exploring = !page.hidden;

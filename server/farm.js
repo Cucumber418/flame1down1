@@ -13,7 +13,7 @@ function activity(owner, user, kind, info) {
     for (var j = list.length - 1; j >= 0; j--) if (list[j].user === user && list[j].kind === kind && now - list[j].t < 30 * 60000) return;
   }
   e = { id: crypto.randomBytes(6).toString('hex'), t: now, user: user, kind: kind };
-  ['i', 'seed', 'crop', 'n', 'plantedAt', 'stolen', 'remaining'].forEach(function (k) { if (info && info[k] != null) e[k] = info[k]; });
+  ['i', 'seed', 'crop', 'n', 'plantedAt', 'stolen', 'remaining', 'auto'].forEach(function (k) { if (info && info[k] != null) e[k] = info[k]; });
   list.push(e); d.logs[owner] = list.slice(-KEEP); store(d);
   try { social().toUser(owner, Object.assign({ type: 'farm-ev', name: social().gameName(user) }, e)); } catch (err) {}
 }
@@ -55,7 +55,7 @@ A.use(function (req, res, url) {
   if (!E || !E.GROW) { A.reply(res, 503, { error: '种植园暂时不可用' }); return true; }
   if (!oa || !oa.introDone) { A.reply(res, 200, { user: owner.name, noChar: true }); return true; }
   var open = E.GROW.farmOpen(oa), now = Date.now(), n = E.GROW.farmN(oa), cap = E.GROW.farmStealLeft(ma, now), plots = [];
-  var view = E.GROW.farmView(oa, now);
+  var view = E.GROW.farmView(oa, now), queued = new Set(E.GROW.farmHarvestTargets(oa, view, now));
   var helpers = {};
   if (open) E.GROW.FARM_JOBS.forEach(function (job) {
     var slot = E.GROW.farmJob(view, job), m = slot && E.ACC.mon(oa, slot.u);
@@ -66,7 +66,8 @@ A.use(function (req, res, url) {
   var water = helpers.water;
   for (var i = 0; i < n; i++) {
     var p = view.plots[i], seed = p && E.GROW.SEEDS[p.seed];
-    plots.push(open && seed ? { seed:p.seed, t:p.t, waterAt:p.waterAt, waters:p.waters, st:Math.max(0, p.st | 0), remaining:E.GROW.farmNet(p), steal:friend ? E.GROW.farmStealView(p, me.name, cap, now) : { n:0 } } : null);
+    var steal = queued.has(i) ? { n:0, why:'delegate' } : friend ? E.GROW.farmStealView(p, me.name, cap, now) : { n:0 };
+    plots.push(open && seed ? { seed:p.seed, t:p.t, waterAt:p.waterAt, waters:p.waters, st:Math.max(0, p.st | 0), remaining:E.GROW.farmNet(p), steal:steal } : null);
   }
   if (open && friend) activity(owner.name, me.name, 'visit');
   A.reply(res, 200, { user: owner.name, name: String(oa.name || owner.name).slice(0, 20), me: mine, friend: friend, open: open, homeOpen: !!(oa.story && oa.story.tea && oa.story.tea.done), n: n, plots: plots,

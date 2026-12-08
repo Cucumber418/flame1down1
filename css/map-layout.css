@@ -144,9 +144,10 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
   .mayar-tool { width: 54px; min-height: 54px; padding: 4px 3px; }
 }
 
-.home-page { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.home-page .home-crumb { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: 6px; }
-.home-page .home-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; }
+.home-page, .ship-map-page { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#pg-explore > :is(.home-page, .ship-map-page) { padding: 0 4px 4px 0; }
+:is(.home-page, .ship-map-page) .home-crumb { flex: 0 0 36px; min-height: 0; flex-wrap: nowrap; margin: 0; gap: 6px; }
+:is(.home-page, .ship-map-page) .home-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; }
 .home-page .home-crumb > .btn { flex: 0 0 auto; padding: 4px 8px; font-size: 12px; min-height: 30px; }
 .home-page .home-edit { flex: 1; min-width: 0; gap: 4px; }
 .home-page .home-edit input { flex: 1; min-width: 70px; width: 8em; font-size: 14px; padding: 4px 6px; }
@@ -182,14 +183,13 @@ body.home-compact .home-page .bs-t { display: none; }
 body.home-compact .home-page .bs-ic { width: 24px; height: 24px; font-size: 15px; }
 body.home-compact .home-page .home-empty { bottom: 28%; max-width: calc(100% - 20px); padding: 5px 8px; font-size: 11px; }
 @media (max-width: 640px) {
-  .home-page .home-name { font-size: 22px; }
+  :is(.home-page, .ship-map-page) .home-name { font-size: 22px; }
   .home-page .home-edit .hint { display: none; }
   .home-page .home-friends-btn { right: 6px; }
 }
 
 /* 飞船和星系共用深色画框与图标按钮；所有舰内区域仍可从面板进入。 */
-.ship-map-page { height: 100%; min-height: 0; padding: 0 4px 4px 0; }
-.ship-map-page .shipmap { height: 100%; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 16px; background: #0d0e16; box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
+.ship-map-page .shipmap { flex: 1 1 0; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 14px; background: #0d0e16; box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
 .ship-scene { position: relative; height: 100%; min-height: 0; isolation: isolate; }
 .ship-space-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.35); opacity: .65; z-index: -1; }
 .ship-map-page .sm-quick { position: absolute; top: 10px; left: 10px; right: 10px; max-width: 540px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; border: 0; z-index: 2; }
@@ -218,6 +218,10 @@ body.ship-paired .ship-map-page .sm-wrap { right: 132px; }
   .ship-map-page .sm-q { flex-direction: column; gap: 2px; min-height: 46px; }
   .ship-map-page .sm-q b { font-size: 11px; }
   .ship-map-page .sm-q span { font-size: 18px; }
+}
+@media (max-height: 410px) {
+  .ship-map-page .sm-side { top: 57px; }
+  body.ship-paired .ship-map-page .sm-it { min-height: 38px; gap: 0; padding-block: 2px; }
 }
 
 .visit-challenge-btn { left: 50%; right: auto; transform: translateX(-50%); }

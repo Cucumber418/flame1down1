@@ -8,7 +8,7 @@ body.estate-landscape { overflow: hidden; --game-view-width: var(--estate-width)
 body.estate-landscape .sheet { position: fixed; top: 0; left: 0; width: var(--estate-width); max-width: none; height: var(--estate-height); min-height: 0; margin: 0; padding: 0; overflow: hidden; }
 body.estate-rotated .sheet { left: var(--estate-physical-width); transform-origin: 0 0; transform: rotate(90deg); }
 body.estate-landscape .topbar, body.estate-landscape .home-crumb { display: none; }
-body.estate-landscape .home-page { height: 100%; gap: 0; }
+body.estate-landscape #pg-explore > .home-page { height: 100%; gap: 0; padding: 0; }
 body.estate-landscape .home-page > .base-stage { border: 0; border-radius: 0; }
 body.estate-landscape #pg-explore, body.estate-landscape #pg-social { position: relative; width: 100%; height: var(--estate-height); min-height: 0; }
 body.estate-visit-home #pg-social { background: #121a2a; }

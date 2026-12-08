@@ -1705,7 +1705,7 @@
     if (!fl.data) return '<p class="hint">正在读取种植园动态……</p>';
     var logs = fl.data.logs || [];
     return '<div class="soc-foot"><button type="button" class="btn ghost" data-farmlogrefresh="1">刷新动态</button></div>' + (logs.length ? '<ul class="hb-list">' + logs.map(function (e) {
-      var what = e.kind === 'visit' ? '来访了种植园' : e.kind === 'steal' ? '从田 ' + (e.i + 1) + ' 偷走「' + A.itemName(e.crop) + '」×' + e.n : e.kind === 'plant' ? '在田 ' + (e.i + 1) + ' 种下「' + A.itemName(e.seed) + '」' : '从田 ' + (e.i + 1) + ' 收获「' + A.itemName(e.crop) + '」×' + e.n + (e.stolen ? '（本轮被偷走 ' + e.stolen + '）' : '');
+      var what = e.kind === 'visit' ? '来访了种植园' : e.kind === 'steal' ? '从田 ' + (e.i + 1) + ' 偷走「' + A.itemName(e.crop) + '」×' + e.n : e.kind === 'plant' ? '在田 ' + (e.i + 1) + ' 种下「' + A.itemName(e.seed) + '」' : (e.auto ? '委托精灵从田 ' : '从田 ') + (e.i + 1) + ' 收获「' + A.itemName(e.crop) + '」×' + e.n + (e.stolen ? '（本轮被偷走 ' + e.stolen + '）' : '');
       return '<li class="hb-ev' + (e.user !== meUser() && e.t > (fl.data.seen || 0) ? ' new' : '') + '">' + hbAv(e) + '<div><p><b>' + esc(e.name || e.user) + '</b> ' + esc(what) + '</p><small>' + hbClock(e.t) + '</small></div></li>';
     }).join('') + '</ul>' : '<p class="hint">还没有种植园动态。</p>');
   }

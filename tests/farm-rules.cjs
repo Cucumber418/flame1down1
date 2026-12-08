@@ -116,6 +116,21 @@ assert(planted.list.every(p => p.seed === 's_herb'));
 assert.equal(bulk.items.s_herb, 0);
 assert(!action(bulk, 'farm', { a:'harvestAll' }, 20 * hour).ok);
 
+const collector = careAccount();
+collector.farm = { plots:[{ seed:'s_herb', t:now - 8 * hour }, { seed:'s_herb', t:now - 9 * hour, fertilized:true, st:5 }],
+  assist:{ garden:true, charge:{ 3:{ ms:6 * minute, restAt:null } } } };
+assert.equal(G.farmHelperBlock(collector, collector.mons[2], 'harvest'), '');
+assert(action(collector, 'farm', { a:'helper', job:'harvest', u:3, from:null }, 0).ok);
+assert(G.inFarm(collector, 3));
+assert.equal(collector.items.c_herb, 70);
+assert.equal(collector.farm.plots[1], null);
+assert(collector.farm.plots[0]);
+assert.equal(G.farmEnergy(collector.farm, collector.mons[2], now), 0);
+assert.equal(action(collector, 'farm', { a:'care' }, hour).harvested.length, 0);
+assert(action(collector, 'farm', { a:'helper', job:'harvest', u:null, from:3 }, hour).ok);
+assert(!G.inFarm(collector, 3));
+assert.equal(G.farmEnergy(collector.farm, collector.mons[2], now + 2 * hour), 10);
+
 const expansion = owner();
 expansion.energy = 200000;
 expansion.items.g_core = 50;

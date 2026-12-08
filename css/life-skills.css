@@ -42,6 +42,7 @@
 }
 body.home-compact .home-page .estate-right .bs-list { padding-right: 6px; }
 body.home-compact .home-page .estate-right.hid .bs-tog { margin-right: 6px; }
+body.home-compact .farm-page .base-stage .estate-right { top: 45px; }
 @media (max-width: 900px) and (orientation: portrait) {
   body.home-compact .home-page .base-stage .estate-right { top: 45px; }
 }

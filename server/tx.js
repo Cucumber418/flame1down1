@@ -102,10 +102,15 @@ A.use(function (req, res, url) {
       require('./activity').notify([{ id:'starflight:' + u.name + ':' + args.id, at:now, kind:'arcade', game:'starflight',
         name:String(acc.name || u.name).slice(0, 20), score:r.result.score }]);
     }
-    if (op === 'farm' && ['plant', 'harvest', 'plantAll', 'harvestAll'].indexOf(args.a) >= 0) {
-      var kind = args.a.replace(/All$/, '');
-      try { (r.list || [r]).forEach(function (row) { require('./farm').activity(u.name, u.name, kind, row); }); }
-      catch (e) { console.error('种植园动态保存失败', e.message); }
+    if (op === 'farm') {
+      try {
+        var activity = require('./farm').activity;
+        if (['plant', 'harvest', 'plantAll', 'harvestAll'].indexOf(args.a) >= 0) {
+          var kind = args.a.replace(/All$/, '');
+          (r.list || [r]).forEach(function (row) { activity(u.name, u.name, kind, row); });
+        }
+        (r.harvested || []).forEach(function (row) { activity(u.name, u.name, 'harvest', Object.assign({ auto:true }, row)); });
+      } catch (e) { console.error('种植园动态保存失败', e.message); }
     }
     var audit = op === 'starflight' && args.a === 'finish' ? { a:args.a, id:args.id, frames:args.frames, score:r.result.score } : args;
     ledger(u.name, op, audit, diff(before, wallet(acc)));
