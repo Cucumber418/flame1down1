@@ -11,7 +11,7 @@
  *   POST /api/register   { user, pass, data? }  注册；data 是可选的初始存档（把本机旧存档带上来）
  *   POST /api/login      { user, pass }         登录，返回 token 和存档
  *   GET  /api/me                                用 token 取回账号和存档
- *   PUT  /api/save       { data, rev, claims }  上传存档；rev 是这份存档基于的版本号，对不上返回 409；claims 是进账申报（见 claims.js）
+ *   PUT  /api/save       { owner, data, rev, claims }  上传当前账号的存档；rev 是这份存档基于的版本号，对不上返回 409
  *   POST /api/password   { old, pass }          修改密码（会让其他设备上的登录失效）
  *   POST /api/logout                            退出登录
  */
@@ -89,10 +89,10 @@ function dayCheck(u, oldData, newData) {
 function cheatLog(name, why) { try { fs.appendFileSync(path.join(DATA_DIR, 'cheat.log'), new Date().toISOString() + '\t' + name + '\t' + why + '\n'); } catch (e) {} }
 function loadUser(name) { var u = readJSON(userFile(name), null); if (u && u.save && require('../js/data/rank-season').migrate(u.save.data)) { u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = Date.now(); saveUser(u); } return u; }
 function saveUser(u) {
-  var f = userFile(u.name), events = [];
-  try { events = require('./activity').prepare(readJSON(f, null), u, Date.now()); } catch (err) { console.error('动态生成失败', err.message); }
-  // 存档每次覆盖前留一份上一版，万一出问题还能找回
-  if (fs.existsSync(f)) { try { fs.copyFileSync(f, f + '.prev'); } catch (e) {} }
+  var f = userFile(u.name), prior = readJSON(f, null), events = [];
+  try { events = require('./activity').prepare(prior, u, Date.now()); } catch (err) { console.error('动态生成失败', err.message); }
+  // 仅在存档版本变动时保留上一版，上线记录等账号元数据不会覆盖它。
+  if (prior && prior.save && (!u.save || prior.save.rev !== u.save.rev)) { try { fs.copyFileSync(f, f + '.prev'); } catch (e) {} }
   writeJSON(f, u);
   try { require('./activity').publish(DATA_DIR, events); } catch (err) { console.error('动态写入失败', err.message); }
 }
@@ -254,6 +254,10 @@ function handle(req, res) {
     if (!me) return reply(res, 401, { error: '登录已失效，请重新登录' });
 
     if (url === '/api/save' && req.method === 'PUT') {
+      // 旧网页的共享缓存不能再上传。旧版网页也总会携带 v（离线时为 null）。
+      if ((body.v !== undefined || body.owner !== undefined || req.headers.origin) && body.owner !== me.name) {
+        return reply(res, 426, { error: '请刷新游戏后再同步这个账号的存档', update: true });
+      }
       if (!validData(body.data)) return reply(res, 400, { error: '存档格式不对' });
       var contentErr = CONTENT.saveError(body.data, me.save && me.save.data);
       if (contentErr) return reply(res, 400, { error: contentErr });

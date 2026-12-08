@@ -2,7 +2,7 @@
  * 账号登录与云存档
  *
  * 用服务器打开（http://服务器IP...）时：先登录，再从服务器取回存档放进浏览器本地，然后才加载游戏。
- * 游戏照旧读写浏览器本地存档；这里盯着那几个存档键，一有改动就在 2 秒后自动上传。
+ * 游戏仍按原来的键读写；这里按登录账号隔离存档，改动在 2 秒后自动上传。
  * 双击 index.html 本地打开时：不需要登录，和以前完全一样。
  *
  * 必须是 index.html 里第一个加载的脚本，游戏的其他脚本由 CLOUD.boot() 在登录后按顺序加载。
@@ -14,14 +14,23 @@
   // 进账申报（2026-10-24）：game.js 的 earn() 记下的申报先放这里，随下一次存档上传一起发给服务器，服务器收下后删掉
   var CLAIMS = 'hs-claims-v1';
   var TOK = 'hs-cloud-token', OWNER = 'hs-cloud-owner', REV = 'hs-cloud-rev', DIRTY = 'hs-cloud-dirty', LEGACY = 'hs-legacy-backup', LAST = 'hs-cloud-lastuser';
+  var MANUAL_LOGIN = 'hs-cloud-manual-login';
   var LS = window.localStorage;
-  // 登录凭证：勾了「自动登录」存在 localStorage（关掉浏览器也记得，60 天内免登录）；
-  // 没勾就存在 sessionStorage（关掉浏览器就要重新登录，适合在别人的电脑上玩）
+  var rawGet = LS.getItem, rawSet = LS.setItem, rawDel = LS.removeItem;
+  // 每个标签页先用自己的凭证。自动登录只给尚未登录的标签页提供默认凭证。
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
-  function setToken(t, remember) { st.token = t; st.remember = remember; if (remember) { lsSet(TOK, t); ssDel(TOK); } else { ssSet(TOK, t); lsDel(TOK); } }
-  function clearToken() { st.token = null; lsDel(TOK); ssDel(TOK); }
+  function setToken(t, remember, previous) {
+    var auto = lsGet(TOK);
+    if (remember) lsSet(TOK, t);
+    else if (auto && (auto === t || auto === previous || auto === st.token)) lsDel(TOK);
+    st.token = t; st.remember = remember; ssSet(TOK, t);
+  }
+  function clearToken() {
+    if (st.token && lsGet(TOK) === st.token) lsDel(TOK);
+    ssDel(TOK); ssDel(OWNER); st.token = null;
+  }
 
   /* ---------- 这台设备记住的账号（2026-11-03，参考赛尔号的登录：最多 10 个，登录时点头像选一个） ----------
    * hs-cloud-accts = [{ user 账号名, tok 登录凭证, name 做题家名字, av 头像, t 最近使用时间 }]，最近用过的排在前面。
@@ -61,7 +70,7 @@
   }
   function saveLogin(user, tok, remember, auto) {
     var old = acctFind(user);
-    setToken(tok, remember && auto);
+    setToken(tok, remember && auto, old && old.tok);
     if (remember) { lsSet(LAST, user); acctPut(user, { tok: tok }); }
     else { lsDel(LAST); acctPatch(user, { tok: null }); }
     if (old && old.tok !== tok) revoke(old.tok);
@@ -87,9 +96,13 @@
   var $ = function (id) { return document.getElementById(id); };
   var st = { user: null, token: null, remember: true, rev: 0, applying: false, pushing: false, changeNo: 0, timer: null, retry: 0, scripts: [], status: '', ver: null, rules: null, txing: false, txq: false, updShown: false };
 
-  function lsGet(k) { try { return LS.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { LS.setItem(k, v); } catch (e) {} }
-  function lsDel(k) { try { LS.removeItem(k); } catch (e) {} }
+  function storageKey(k, owner) {
+    owner = owner || st.user;
+    return owner && (KEYS.indexOf(k) >= 0 || k === CLAIMS || k === REV || k === DIRTY) ? 'hs-save:' + owner + ':' + k : k;
+  }
+  function lsGet(k, owner) { try { return rawGet.call(LS, storageKey(k, owner)); } catch (e) { return null; } }
+  function lsSet(k, v) { try { rawSet.call(LS, storageKey(k), v); } catch (e) {} }
+  function lsDel(k) { try { rawDel.call(LS, storageKey(k)); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ---------- 和服务器通信 ---------- */
@@ -111,7 +124,8 @@
 
   /* ---------- 本地存档 ⇄ 服务器存档 ---------- */
   function sameData(data) { var c = collect(); data = data || {}; return KEYS.every(function (k) { return (c[k] == null ? null : String(c[k])) === (data[k] == null ? null : String(data[k])); }); }
-  function collect() { var d = {}; KEYS.forEach(function (k) { var v = lsGet(k); if (v != null) d[k] = v; }); return d; }
+  function collect(read) { var d = {}; KEYS.forEach(function (k) { var v = (read || lsGet)(k); if (v != null) d[k] = v; }); return d; }
+  function saveBody() { return { owner:st.user, data:collect(), rev:st.rev, claims:claimsGet(), v:st.ver }; }
   function claimsGet() { try { var q = JSON.parse(lsGet(CLAIMS) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
   function claimsDrop(sent) {   // 服务器收下了这些申报：从队列里删掉（按编号删，期间新加的留着）
     if (!sent || !sent.length) return;
@@ -126,26 +140,28 @@
     KEYS.forEach(function (k) { if (data && data[k] != null) lsSet(k, data[k]); else lsDel(k); });
     st.applying = false;
   }
-  // 这台设备上有没有「还没绑定账号」的旧存档（账号系统上线前玩的）
-  function legacySave() {
-    if (lsGet(OWNER)) return null;
-    try { var a = JSON.parse(lsGet('hs-account-v1') || 'null'); if (a && typeof a.name === 'string' && Array.isArray(a.mons)) return a; } catch (e) {}
-    return null;
+  // 保留旧版共享缓存供人工找回。账号归属无法确认，因此从不拿它上传。
+  function backupLegacy() {
+    if (lsGet(LEGACY)) return;
+    try {
+      var d = collect(function (k) { return rawGet.call(LS, k); });
+      if (Object.keys(d).length) lsSet(LEGACY, JSON.stringify({ at:Date.now(), owner:lsGet(OWNER), data:d }));
+    } catch (e) {}
   }
-  function backupLegacy() { var d = collect(); if (Object.keys(d).length) lsSet(LEGACY, JSON.stringify({ at: Date.now(), data: d })); }
 
   // 登录成功后：决定用服务器上的存档还是本机的
   function adopt(user, save, then) {
-    var owner = lsGet(OWNER), dirty = lsGet(DIRTY) === '1', localRev = +lsGet(REV) || 0;
+    backupLegacy();
     st.user = user;
-    function done() { lsSet(OWNER, user); lsSet(REV, String(st.rev)); then(); }
-    if (owner === user && dirty) {
+    ssSet(TOK, st.token); ssSet(OWNER, user); ssDel(MANUAL_LOGIN);
+    var dirty = lsGet(DIRTY) === '1', localRev = +lsGet(REV) || 0;
+    function done() { lsSet(REV, String(st.rev)); then(); }
+    if (dirty) {
       // 本机有这个账号还没上传的进度
       // 关页面时用 keepalive 传上去的那一份，服务器收到了但本机没来得及记下新版本号：内容一样就不算冲突
       if (!save || save.rev === localRev || sameData(save.data)) { st.rev = save ? save.rev : 0; done(); schedule(0); return; }
       // 2026-10-22：存档一律以服务器为准，本机和服务器对不上时直接用服务器的
     }
-    if (!owner && legacySave()) backupLegacy();   // 本机没绑定账号的旧存档不再上传，只另存一份备用
     apply(save ? save.data : null);
     st.rev = save ? save.rev : 0;
     lsDel(DIRTY);
@@ -161,7 +177,7 @@
     if (lsGet(DIRTY) !== '1' && !force) return;
     st.pushing = true; setStatus('saving');
     var no = st.changeNo, sent = claimsGet();
-    api('PUT', '/api/save', { data: collect(), rev: st.rev, force: force === true, claims: sent, v: st.ver })
+    api('PUT', '/api/save', saveBody())
       .then(function (r) {
         st.pushing = false;
         if (r._code === 200) {
@@ -169,7 +185,8 @@
           if (r.fixed && r.save) { takeCloud(r.save, '有些数值和服务器的记录对不上（' + (r.fixed || '') + '），已按服务器的记录修正。'); return; }
           if (r.fix && st.changeNo === no && window.HSACC && HSACC.patch) { st.applying = true; try { HSACC.patch(r.fix); } finally { st.applying = false; } }   // 服务器悄悄改回了它管的数值（精灵、塔进度、每日记录等）：只换这几项，不弹窗
           if (st.changeNo === no) { lsDel(DIRTY); setStatus('ok'); syncProfile(); } else schedule(1000);
-        } else if (r._code === 409) { setStatus('conflict'); takeCloud(r.save, r.cheat ? r.error : '这个账号在别的设备上保存过新的进度，已切换成服务器上的进度。'); }
+        } else if (r.update) { showUpdate(true); }
+        else if (r._code === 409) { setStatus('conflict'); takeCloud(r.save, r.cheat ? r.error : '这个账号在别的设备上保存过新的进度，已切换成服务器上的进度。'); }
         else if (r._code === 401) { setStatus('expired'); }
         else { setStatus('err', r.error); retryLater(); }
       })
@@ -179,16 +196,31 @@
   // 关页面、切到后台时，有没传完的就立刻传
   function flushNow() {
     if (!st.user || st.reloading || lsGet(DIRTY) !== '1') return;
-    var body = { data: collect(), rev: st.rev, claims: claimsGet(), v: st.ver };   // 申报留在队列里，下次上传再带一遍，服务器按编号去重
+    var body = saveBody();   // 申报留在队列里，下次上传再带一遍，服务器按编号去重
     if (JSON.stringify(body).length < 60000) api('PUT', '/api/save', body, { keepalive: true }).catch(function () {});
     else push();
   }
 
   // 盯住游戏对本地存档的读写：游戏代码不用改，调用 localStorage.setItem 时这里会知道
   function watchStorage() {
-    var P = Storage.prototype, set = P.setItem, del = P.removeItem;
-    P.setItem = function (k, v) { if (this === LS && st.reloading && KEYS.indexOf(k) >= 0) return; var old = this === LS ? this.getItem(k) : null; set.call(this, k, v); if (this === LS && !st.applying && KEYS.indexOf(k) >= 0 && old !== String(v)) markDirty(); };
-    P.removeItem = function (k) { var had = this === LS && this.getItem(k) != null; del.call(this, k); if (had && !st.applying && KEYS.indexOf(k) >= 0) markDirty(); };
+    var P = Storage.prototype;
+    P.getItem = function (k) { return rawGet.call(this, this === LS ? storageKey(k) : k); };
+    P.setItem = function (k, v) {
+      if (this !== LS) return rawSet.call(this, k, v);
+      var gameKey = KEYS.indexOf(k) >= 0;
+      if (gameKey && st.reloading) return;
+      var old = gameKey ? lsGet(k) : null;
+      rawSet.call(this, storageKey(k), v);
+      if (gameKey && !st.applying && old !== String(v)) markDirty();
+    };
+    P.removeItem = function (k) {
+      if (this !== LS) return rawDel.call(this, k);
+      var gameKey = KEYS.indexOf(k) >= 0;
+      if (gameKey && st.reloading) return;
+      var had = gameKey && lsGet(k) != null;
+      rawDel.call(this, storageKey(k));
+      if (had && !st.applying) markDirty();
+    };
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushNow(); });
     window.addEventListener('pagehide', flushNow);
     window.addEventListener('online', function () { schedule(0); });
@@ -240,21 +272,23 @@
 
   // 退出登录（forget = true：这台设备忘掉这个账号的密码）/ 切换账号（forget = false：记住的密码留着，回到登录界面选别的账号）
   function leave(forget) {
-    function bye() {
+    function bye(discard) {
       var e = acctFind(st.user), keep = !forget && e && e.tok && e.tok === st.token;
       (keep ? Promise.resolve() : api('POST', '/api/logout', {}).catch(function () {})).then(function () {
         if (forget) acctPatch(st.user, { tok: null });
-        clearToken(); lsDel(OWNER); lsDel(REV); lsDel(DIRTY); apply(null); location.reload();
+        clearToken(); ssSet(MANUAL_LOGIN, '1');
+        if (!keep || discard) { lsDel(REV); lsDel(DIRTY); apply(null); }
+        location.reload();
       });
     }
     if (lsGet(DIRTY) !== '1') return bye();
     // 还有没上传的进度：先试着传一次
     setStatus('saving');
-    api('PUT', '/api/save', { data: collect(), rev: st.rev, claims: claimsGet(), v: st.ver }).then(function (r) {
+    api('PUT', '/api/save', saveBody()).then(function (r) {
       if (r._code === 200) { lsDel(DIRTY); bye(); }
-      else if (confirm('还有进度没能保存到服务器（' + (r.error || '未知原因') + '）。现在退出会丢掉这部分进度，确定退出吗？')) bye();
+      else if (confirm('还有进度没能保存到服务器（' + (r.error || '未知原因') + '）。现在退出会丢掉这部分进度，确定退出吗？')) bye(true);
     }).catch(function () {
-      if (confirm('连不上服务器，最近的进度还没保存。现在退出会丢掉这部分进度，确定退出吗？')) bye();
+      if (confirm('连不上服务器，最近的进度还没保存。现在退出会丢掉这部分进度，确定退出吗？')) bye(true);
     });
   }
 
@@ -270,7 +304,8 @@
   function takeCloud(save, msg) {
     if (st.reloading) return;
     apply(save ? save.data : null);
-    st.reloading = true;   // 从现在到页面重新加载：游戏内存里还是旧数据，不许它再写回本机存档、也不再上传 st.rev = save ? save.rev : 0; lsSet(REV, String(st.rev)); lsDel(DIRTY);
+    st.reloading = true;   // 游戏内存里仍是旧数据，等刷新后再写入。
+    st.rev = save ? save.rev : 0; lsSet(REV, String(st.rev)); lsDel(DIRTY);
     dialog('<span class="step">存档</span><h2>已使用服务器上的进度</h2><p>' + esc(msg || '') + '</p><div class="ob-foot"><button class="btn primary" id="cf-ok">好的</button></div>',
       function (d, close) { d.querySelector('#cf-ok').addEventListener('click', function () { close(); location.reload(); }); });
   }
@@ -389,9 +424,6 @@
         if (r._code !== 200) { err.textContent = r.error || '出错了'; return; }
         saveLogin(r.user, r.token, rem, auto);
         rememberPassword(user, pass, rem);
-        // 新账号从空白进度开始；未绑定的本机旧存档只留备份，不写入新账号。
-        if (reg && legacySave()) backupLegacy();
-        if (reg) { lsSet(OWNER, r.user); lsDel(DIRTY); }
         finish(r.user, r.save);
       }).catch(function () { busy(false); err.textContent = '连不上服务器，请检查网络后再试'; });
     }
@@ -435,7 +467,8 @@
   function boot(scripts) {
     st.scripts = scripts;
     if (location.protocol === 'file:') return loadGame();   // 本地双击打开：不登录
-    st.token = lsGet(TOK) || ssGet(TOK); st.remember = !!lsGet(TOK);
+    st.token = ssGet(TOK) || (!ssGet(MANUAL_LOGIN) && lsGet(TOK)) || null;
+    st.remember = !!st.token && st.token === lsGet(TOK);
     if (!st.token) {
       // 先确认这个服务器有账号功能（放在别的静态网站上时没有，就按本地模式玩）
       return api('GET', '/api/me').then(function () { showLogin('', start); })
@@ -447,7 +480,11 @@
     }).catch(function (e) {
       if (e.noapi) return loadGame();
       // 连不上服务器但之前登录过：先用本机缓存的进度玩，网络恢复后自动上传
-      if (lsGet(OWNER)) { st.user = lsGet(OWNER); st.rev = +lsGet(REV) || 0; start(); setStatus('offline'); retryLater(); }
+      var saved = acctsGet().find(function (x) { return x.tok === st.token; });
+      var owner = ssGet(TOK) === st.token ? ssGet(OWNER) : saved && saved.user;
+      if (USER_RE.test(owner || '') && lsGet('hs-account-v1', owner)) {
+        st.user = owner; st.rev = +lsGet(REV) || 0; start(); setStatus('offline'); retryLater();
+      }
       else showLogin('连不上服务器，请检查网络后刷新页面。', start);
     });
   }

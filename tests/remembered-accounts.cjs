@@ -18,7 +18,7 @@ values.set('hs-cloud-accts',JSON.stringify([1,2,3].map(i=>({user:'legacy'+i,tok:
 A.login('modeUser',token(21),true,false);
 assert.equal(values.has('hs-cloud-token'),false);assert.equal(sessions.get('hs-cloud-token'),token(21));assert.equal(A.get().find(x=>x.user==='modeUser').tok,token(21));
 A.login('modeUser',token(21),true,true);
-assert.equal(values.get('hs-cloud-token'),token(21));assert.equal(sessions.has('hs-cloud-token'),false);
+assert.equal(values.get('hs-cloud-token'),token(21));assert.equal(sessions.get('hs-cloud-token'),token(21));
 A.login('modeUser',token(21),false,true); // also covers unchecking remember before a saved-token login
 assert.equal(values.has('hs-cloud-token'),false);assert.equal(sessions.get('hs-cloud-token'),token(21));assert(!A.get().find(x=>x.user==='modeUser').tok);assert.equal(values.has('hs-cloud-lastuser'),false);
 A.clear();assert.equal(values.has('hs-cloud-token'),false);assert.equal(sessions.has('hs-cloud-token'),false);
