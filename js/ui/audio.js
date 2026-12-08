@@ -85,6 +85,27 @@
 
   var el = new Audio(); el.loop = true; el.preload = 'none';
   var ctx = null, gain = null, level = 0, fadeT = null, unlocked = false;
+  var workVoices = new Map();
+  function workVoice(name, stillHere) {
+    if (!cfg.ui || !cfg.vol || !ctx || ctx.state !== 'running' || document.hidden) return;
+    if (!workVoices.has(name)) {
+      var file = 'audio/estate/' + name + '.mp3';
+      var clip = fetch(window.HSASSETS ? HSASSETS.url(file) : file).then(function (r) {
+        if (!r.ok) throw new Error('Voice clip unavailable');
+        return r.arrayBuffer();
+      }).then(function (b) { return ctx.decodeAudioData(b); });
+      workVoices.set(name, clip);
+      clip.catch(function () { workVoices.delete(name); });
+    }
+    workVoices.get(name).then(function (buffer) {
+      if (!stillHere() || !cfg.ui || !cfg.vol || document.hidden) return;
+      var source = ctx.createBufferSource(), volume = ctx.createGain();
+      source.buffer = buffer; volume.gain.value = cfg.vol / 100 * .8;
+      source.connect(volume); volume.connect(ctx.destination);
+      source.onended = function () { source.disconnect(); volume.disconnect(); };
+      source.start();
+    }).catch(function () {});
+  }
   var battle = null, scene = null, cur = null, pos = {}, switching;   // switching：正在淡出、准备换成的曲目（undefined 表示没有在换）
   var hotpotDeadline = 0, HOTPOT_FINAL = 30000, BEIJING_FADE = 2000;
   var chainNext = null;   // 当前是不循环的一次性曲目时，播完了要自动接上的下一首
@@ -276,5 +297,5 @@
     });
   }
 
-  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
+  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, workVoice: workVoice, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
 })();

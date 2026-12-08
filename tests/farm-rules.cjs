@@ -72,19 +72,19 @@ assert(G.inFarm(care, 1));
 assert(!action(care, 'home', { a:'in', u:1 }, 0).ok);
 assert(!assign(care, 2, null, 0).ok); // Occupied since the picker was opened.
 const view = G.farmView(care, now + 7 * hour);
-assert.equal(view.plots[0].waters, 10);
-assert.equal(view.plots[0].waterAt, now + 300 * minute);
-assert.equal(G.farmEnergy(view, 1, now + 7 * hour), 0);
-assert.equal(G.farmEnergy(view, 2, now + 7 * hour), 100);
+assert.equal(view.plots[0].waters, 12);
+assert.equal(view.plots[0].waterAt, now + 360 * minute);
+assert.equal(G.farmEnergy(view, care.mons[0], now + 7 * hour), 28);
+assert.equal(G.farmEnergy(view, care.mons[1], now + 7 * hour), 40);
 assert.equal(care.farm.plots[0].waters, undefined);
 assert(assign(care, 2, 1, 7 * hour).ok);
-assert.equal(G.farmEnergy(care.farm, 1, now + 8 * hour - 1), 0);
+assert.equal(G.farmEnergy(care.farm, care.mons[0], now + 8 * hour - 1), 37);
 assert(assign(care, 1, 2, 8 * hour).ok);
-assert.equal(G.farmEnergy(care.farm, 1, now + 20 * hour), 10);
+assert.equal(G.farmEnergy(care.farm, care.mons[0], now + 20 * hour), 38);
 assert(assign(care, null, 1, 20 * hour).ok);
 assert.equal(care.farm.assist.u, null);
-assert.equal(G.farmEnergy(care.farm, 1, now + 21 * hour), 20);
-assert.equal(G.farmEnergy(care.farm, 2, now + 50 * hour), 100);
+assert.equal(G.farmEnergy(care.farm, care.mons[0], now + 21 * hour), 40);
+assert.equal(G.farmEnergy(care.farm, care.mons[1], now + 50 * hour), 40);
 
 const legacy = careAccount();
 assert(crop(legacy, 'plant', 0).ok);
@@ -94,12 +94,27 @@ legacy.farm.assist = { u:1, at:now, charge:{ 1:{ ms:hour, restAt:null } } };
 const updated = G.farmView(legacy, now + 2 * hour);
 assert.equal(updated.assist.u, null);
 assert.equal(updated.plots[0].waters, 1);
-assert.equal(G.farmEnergy(updated, 1, now + 2 * hour), 10);
+assert.equal(G.farmEnergy(updated, legacy.mons[0], now + 2 * hour), 10);
 assert.equal(legacy.farm.assist.u, 1);
 assert(action(legacy, 'farm', { a:'care' }, 2 * hour).ok);
-assert.equal(G.farmEnergy(legacy.farm, 1, now + 3 * hour), 20);
+assert.equal(G.farmEnergy(legacy.farm, legacy.mons[0], now + 3 * hour), 20);
 assert.equal(legacy.home.mons[0].u, 1);
 console.log('PASS garden care: price, fertilizer use at maturity, shared watering cooldown, offline projection, stamina and resting');
+
+const bulk = careAccount();
+bulk.items = { s_herb:4, s_flower:4 };
+assert(crop(bulk, 'plant', 0).ok);
+assert(action(bulk, 'farm', { a:'helper', job:'sow', u:3, from:null, seed:'s_flower' }, 0).ok);
+// The bulk harvest empties every mature plot before the delegate replants.
+const picked = T.run(bulk, 'farm', { a:'harvestAll' }, { ...env, now:now + 20 * hour, rand:()=>.99 });
+assert.equal(picked.list.length, 4);
+assert.equal(picked.list[0].seed, 's_herb');
+assert.equal(bulk.farm.plots.filter(Boolean).length, 1);
+const planted = action(bulk, 'farm', { a:'plantAll', seed:'s_herb' }, 20 * hour);
+assert.equal(planted.list.length, 3);
+assert(planted.list.every(p => p.seed === 's_herb'));
+assert.equal(bulk.items.s_herb, 0);
+assert(!action(bulk, 'farm', { a:'harvestAll' }, 20 * hour).ok);
 
 const expansion = owner();
 expansion.energy = 200000;

@@ -61,7 +61,7 @@ A.use(function (req, res, url) {
     var slot = E.GROW.farmJob(view, job), m = slot && E.ACC.mon(oa, slot.u);
     if (!m) return;
     var f = E.ACC.form(m);
-    helpers[job] = { sid:m.sid, stage:f.stage, name:f.name, img:f.img, energy:E.GROW.farmEnergy(view, m.u, now) };
+    helpers[job] = { sid:m.sid, stage:f.stage, name:f.name, img:f.img, energy:E.GROW.farmEnergy(view, m, now), maxEnergy:E.GROW.staffEnergyMax(m) };
   });
   var water = helpers.water;
   for (var i = 0; i < n; i++) {

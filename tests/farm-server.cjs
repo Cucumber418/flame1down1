@@ -35,21 +35,22 @@ own.farm.assist = { garden:true, u:helper.u, at:plantedAt, charge:{},
   sow:{ u:sower.u, seed:'s_exp', buy:false, at:plantedAt }, fertilize:{ u:feeder.u, at:plantedAt } };
 write('owner', own);
 visit = await api(tokens.bobby, '/api/farm?user=owner');
-assert.equal(visit.plots[0].waters, 10);
+assert.equal(visit.plots[0].waters, 12);
 assert.equal(visit.plots[0].remaining, 75);
 assert.equal(visit.plots[0].steal.n, 7);
 assert.equal(visit.helper.name, '水臂乌贼');
 assert.deepEqual(Object.keys(visit.helpers), ['sow','water','fertilize']);
 for (const [job, m] of Object.entries({ sow:sower, water:helper, fertilize:feeder })) {
   const { name, img, stage } = E.ACC.form(m);
-  assert.deepEqual(visit.helpers[job], { sid:m.sid, name, img, stage, energy:job === 'water' ? 0 : 100 });
+  const maxEnergy = E.GROW.staffEnergyMax(m);
+  assert.deepEqual(visit.helpers[job], { sid:m.sid, name, img, stage, maxEnergy, energy:job === 'water' ? maxEnergy - 12 : maxEnergy });
 }
 assert.equal(read('owner').farm.plots[0].waters, undefined);
 assert.equal((await tx('bobby', 'farmSteal', { owner:'owner', i:0 })).status, 200);
 const watered = read('owner');
-assert.equal(watered.farm.plots[0].waters, 10);
+assert.equal(watered.farm.plots[0].waters, 12);
 assert.equal(watered.farm.plots[0].st, 7);
-assert.equal(E.GROW.farmEnergy(watered.farm, helper.u, Date.now()), 0);
+assert.equal(E.GROW.farmEnergy(watered.farm, helper, Date.now()), 28);
 const released = await tx('owner', 'farm', { a:'helper', u:null, from:helper.u });
 assert.equal(released.status,200);
 const afterRelease = await api(tokens.bobby, '/api/farm?user=owner');
@@ -57,5 +58,8 @@ assert.equal(afterRelease.helper,null);
 assert.deepEqual(Object.keys(afterRelease.helpers), ['sow','fertilize']);
 assert.equal((await tx('owner', 'home', { a:'in', u:helper.u })).status,200);
 assert.equal((await tx('owner', 'farm', { a:'helper', u:helper.u, from:null })).status,400);
+const batch = await Promise.all([tx('owner', 'farm', { a:'harvestAll' }), tx('owner', 'farm', { a:'harvestAll' })]);
+assert.deepEqual(batch.map(x => x.status).sort(), [200, 400]);
+assert((await api(tokens.owner, '/api/farm-log')).logs.some(e => e.kind === 'harvest' && e.plantedAt === plantedAt && e.n === 68));
 console.log('PASS farm API: auth, all-server friendship, concurrent duplicate theft, quota protection, stale uploads/replay, conservation, private logs and seeds');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

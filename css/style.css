@@ -3741,7 +3741,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
   .estate-walker:hover > .hm-tip { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .estate-walker .hm-poke img { animation: none; }
+  .estate-walker.hm-fig .hm-poke img { animation: none; }
 }
 .farm-helper-spot {
   position: absolute; z-index: 8; left: 89%; top: 91%; transform: translate(-50%, -100%);
