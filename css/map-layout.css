@@ -111,12 +111,16 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-teacher > span { position: absolute; bottom: -8px; padding: 3px 8px; border: 1px solid #dae1eb; border-radius: 6px; background: #182237ed; color: #fff; font: 600 12px/1.3 var(--f-body, sans-serif); white-space: nowrap; }
 .earth-teacher:focus-visible { outline: 2px solid #f4d073; outline-offset: 3px; border-radius: 8px; }
 .earth-outfit-pick {
-  position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center;
-  width: clamp(42px, 7vw, 82px); height: clamp(42px, 7vw, 82px);
-  padding: 4px; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  position: absolute; z-index: 2; left: 48%; top: 81%; transform: translate(-50%, -50%);
+  width: clamp(52px, 8vw, 94px); height: clamp(46px, 7vw, 82px);
+  padding: 0; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  filter: drop-shadow(0 3px 2px #131c2acc) drop-shadow(0 0 3px #f4d073);
 }
-.earth-outfit-pick img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 2px #131c2acc) drop-shadow(0 0 3px #f4d073); }
-.earth-outfit-pick:hover img, .earth-outfit-pick:focus-visible img { transform: scale(1.09); }
+.earth-outfit-pick img { position: absolute; object-fit: contain; pointer-events: none; }
+.earth-outfit-pick .pile-pants { z-index: 0; top: 0; left: 19%; width: 56%; height: 84%; transform: rotate(66deg); }
+.earth-outfit-pick .pile-top { z-index: 1; top: 15%; left: 1%; width: 72%; height: 70%; transform: rotate(-17deg); }
+.earth-outfit-pick .pile-shoes { z-index: 2; bottom: 10%; left: 29%; width: 64%; height: 37%; transform: rotate(9deg); }
+.earth-outfit-pick:hover, .earth-outfit-pick:focus-visible { transform: translate(-50%, -50%) scale(1.09); }
 .earth-outfit-pick:focus-visible { outline: 2px solid #f4d073; }
 .teacher-gift { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .teacher-gift .it-ic { flex: 0 0 40px; width: 40px; height: 40px; object-fit: contain; }
@@ -168,6 +172,11 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 }
 .home-page .base-room > .home-bg { object-fit: fill; }
 .home-page .farm-room > .home-bg { object-position: center bottom; }
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .home-page .base-stage > :is(.base-room, .farm-room) {
+    width: var(--home-room-width); height: var(--home-room-height); margin: auto;
+  }
+}
 .home-page .home-crumb > .hint { flex: 0 0 auto; font-size: 11px; }
 .farm-page .fp-soil:disabled, .farm-page .fp-bub:disabled { cursor: default; }
 .farm-page .fp-bub:disabled { filter: saturate(.5); }

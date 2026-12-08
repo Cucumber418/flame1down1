@@ -43,16 +43,16 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  edited.outfit={top:'montShirt',pants:'montPants',shoes:'montShoes'};
  u.save.data['hs-account-v1']=JSON.stringify(edited);A.saveUser(u);
  assert.deepEqual((await api('/api/card?user=owner',viewer.token)).outfit,{});
- const pick=(id,scene='edinburgh_the_mont')=>api('/api/tx',owner.token,{op:'wardrobe',args:{a:'pick',id,scene}});
- assert.equal((await pick('montShirt','gate')).status,400);
- assert.equal((await pick('__proto__')).status,400);
- for(const {id,slot} of E.WARDROBE.MONT) {
-   const results=await Promise.all([pick(id),pick(id)]);
-   assert(results.every(r=>r.status===200));
-   const current=await api('/api/card?user=owner',viewer.token);
-   assert.equal(current.outfit[slot],id);
-   assert(!('wardrobeFound' in current));
- }
+ const pick=(scene='edinburgh_the_mont')=>api('/api/tx',owner.token,{op:'wardrobe',args:{a:'pickSet',scene}});
+ assert.equal((await pick('gate')).status,400);
+ edited.wardrobeFound={montShirt:true};
+ u.save.data['hs-account-v1']=JSON.stringify(edited);A.saveUser(u);
+ assert.deepEqual((await api('/api/card?user=owner',viewer.token)).outfit,{top:'montShirt'});
+ const results=await Promise.all([pick(),pick()]);
+ assert(results.every(r=>r.status===200));
+ const current=await api('/api/card?user=owner',viewer.token);
+ assert.deepEqual(current.outfit,edited.outfit);
+ assert(!('wardrobeFound' in current));
  assert.deepEqual(JSON.parse(A.loadUser('owner').save.data['hs-account-v1']).wardrobeFound,{montShirt:true,montPants:true,montShoes:true});
  console.log('PASS public cards: badges, displayed monster profiles, outfit and chapter backgrounds, auth and privacy');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

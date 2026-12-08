@@ -2810,10 +2810,11 @@
     var mini = '<nav class="planet-map-tools earth-map-tools" aria-label="场景导航"><button type="button" data-earth-mini-open><span aria-hidden="true">🗺</span><b>小地图</b></button></nav>';
     var hotpot = scene[0] === 'edinburgh_hotpot' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-open>🍲 煮火锅</button>' :
       scene[0] === 'edinburgh_princes_street' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-exchange>£ 兑换英镑</button>' : '';
-    var clothing = scene[0] === WARDROBE.MONT_SCENE ? WARDROBE.MONT.filter(function (item) { return !WARDROBE.owns(acc, item.id); }).map(function (item) {
-      return '<button type="button" class="earth-outfit-pick" data-mont-outfit="' + item.id + '" style="left:' + item.x + '%;top:' + item.y +
-        '%" aria-label="捡起' + esc(item.name) + '" title="捡起' + esc(item.name) + '"><img src="images/wardrobe/icon-' + item.icon + '.webp" alt=""></button>';
-    }).join('') : '';
+    var clothing = scene[0] === WARDROBE.MONT_SCENE && !WARDROBE.montComplete(acc) ?
+      '<button type="button" class="earth-outfit-pick" data-mont-outfit aria-haspopup="dialog" aria-label="捡起牛尉的衣服" title="捡起牛尉的衣服">' +
+      WARDROBE.MONT.map(function (item) {
+        return '<img class="pile-' + item.slot + '" src="images/wardrobe/icon-' + item.icon + '.webp" alt="" draggable="false">';
+      }).join('') + '</button>' : '';
     return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
@@ -2845,19 +2846,17 @@
   function pickMontOutfit(button) {
     var scene = button.closest('[data-earth-scene]');
     if (!scene || scene.dataset.earthScene !== WARDROBE.MONT_SCENE || ex.earthMiniMap || ex.montPickupBusy) return;
-    var item = WARDROBE.MONT.find(function (part) { return part.id === button.dataset.montOutfit; });
-    if (!item) return;
-    var first = !WARDROBE.MONT.some(function (part) { return WARDROBE.owns(acc, part.id); });
     ex.montPickupBusy = button.disabled = true;
-    txRun('wardrobe', { a:'pick', id:item.id, scene:WARDROBE.MONT_SCENE }, function (result) {
+    txRun('wardrobe', { a:'pickSet', scene:WARDROBE.MONT_SCENE }, function (result) {
       ex.montPickupBusy = false;
-      if (button.isConnected) button.remove();
+      var pickup = $('pg-explore').querySelector('[data-mont-outfit]');
+      if (pickup) pickup.remove();
       if (result.again) return;
-      if (scene.isConnected) npcDlg({ name:item.name, sub:'牛尉之家', img:'images/wardrobe/icon-' + item.icon + '.webp', face:'mon',
-        trigger:scene.querySelector('[data-mont-outfit]') || scene.querySelector('[data-earth-mini-open]'),
-        lines:[first ? '牛尉不知跑哪儿去了，衣服倒还在地上。先替他收着吧。' : '这一件也是牛尉的，放在一起吧。', '已放入储存箱的「玩家装扮」。'],
+      if (scene.isConnected) npcDlg({ name:'牛尉的衣服', sub:'牛尉之家', img:'images/wardrobe/icon-mont-top.webp', face:'mon',
+        trigger:scene.querySelector('[data-earth-mini-open]'),
+        lines:['牛尉不知跑哪儿去了，地上还落着一摞衣服。先替他收好吧。', '上衣、裤子和鞋子都收进了「玩家装扮」。'],
         btns:[['收好'], ['查看装扮', function () { ui.itTab = 'wardrobe'; ui.itSel = null; ui.itMsg = ''; go('items'); }]] });
-      else toast('捡到了「' + item.name + '」。');
+      else toast('捡到了牛尉的整套衣服。');
     }, function (err) { ex.montPickupBusy = button.disabled = false; if (err) toast(err); });
   }
   var TEACHER_LINES = [
@@ -10253,7 +10252,7 @@
     }
     if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
     if (ex.view === 'earthPlace') {
-      if (b.dataset.montOutfit) { pickMontOutfit(b); return; }
+      if (b.hasAttribute('data-mont-outfit')) { pickMontOutfit(b); return; }
       if (b.hasAttribute('data-earth-mini-open')) { setEarthMiniMap(true); return; }
       if (b.hasAttribute('data-earth-mini-close')) { setEarthMiniMap(false); return; }
       if (b.dataset.earthJump && ex.earthMiniMap) {
