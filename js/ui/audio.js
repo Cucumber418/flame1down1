@@ -40,7 +40,7 @@
     hotpotBeijing: 'audio/bgm_beijing.mp3', hotpotKing: 'audio/bgm_hotpot_king.mp3',
     flora: 'audio/bgm_flora.mp3', floraGrass: 'audio/bgm_flora_grass.mp3', floraForest: 'audio/bgm_flora_forest.mp3', floraFallen: 'audio/bgm_flora_fallen.mp3',
     ngc2237: 'audio/bgm_ngc2237.mp3',
-    base: 'audio/bgm_base.mp3', summon: 'audio/bgm_summon.mp3',   // summon：召唤（2026-11-01）   // 2026-11-01：基地的默认音乐   // 2026-11-01：玫瑰星云的战斗曲
+    base: 'audio/bgm_base.mp3', garden:'audio/bgm_garden.mp3', summon: 'audio/bgm_summon.mp3',
     finalStar: 'audio/bgm_final_star.mp3', decision: 'audio/bgm_decision.mp3',   // 2026-10-31：FinalStar（第十二段开头）、Decision（主角下定决心的时候）
     beforeEnd: 'audio/bgm_before_end.mp3', spa: 'audio/bgm_spa.mp3', temple: 'audio/bgm_temple.mp3', kb: 'audio/bgm_kb.mp3', kbShallow: 'audio/bgm_kb_shallow.mp3', kbSurface: 'audio/bgm_kb_surface.mp3', kbDeep: 'audio/bgm_kb_deep.mp3', vitalVoyage: 'audio/bgm_vital_voyage.mp3', kbDeep2: 'audio/bgm_kb_deep2.mp3', kbDeep3: 'audio/bgm_kb_deep3.mp3',   // kb：坎伯兰星界面；kbShallow：坎伯兰星浅水区   // temple：坎伯兰星 · 古代神殿场景   // spa：温泉的默认音乐（2026-10-18）
     // 剧情里逐行切换的曲目（剧本行写 bgm: '键名'，见 game.js 的 sceneNowRaw）
@@ -52,7 +52,7 @@
     pompeii: 'audio/bgm_pompeii.mp3', pompeiiField: 'audio/bgm_pompeii_field.mp3', warriorsCity: 'audio/bgm_warriors_city.mp3'   // 2026-11-03：庞贝星主界面、熔岩原、庞贝星标题画面
   };
   // 曲名（2026-11-03 统一）：所有地方显示的曲名都从这里取（音乐鉴赏、基地音乐、温泉音乐、设置），统一格式：英文单词首字母大写、用空格分开，数字单独一节，不用连字符和下划线
-  var NAMES = { christmasDay: 'Christmas Day', christmasEve: 'Christmas Eve', ui: 'HMS JC', uiOld: 'Lobby', base: 'Base', summon: 'Summon', arena: 'Arena', earth: 'Earth', faceEnemy: 'Face The Enemy', faceEnemyScene: 'Face The Enemy',
+  var NAMES = { christmasDay: 'Christmas Day', christmasEve: 'Christmas Eve', ui: 'HMS JC', uiOld: 'Lobby', base: 'Base', garden:'Garden', summon: 'Summon', arena: 'Arena', earth: 'Earth', faceEnemy: 'Face The Enemy', faceEnemyScene: 'Face The Enemy',
     scotlandTheBrave: 'Scotland the Brave', cityOfRome: 'City of Rome', sanctify: 'Sanctify',
     glory1: 'Glory 1', glory2: 'Glory 2', glory3: 'Glory 3',
     hotpotBeijing: 'Beijing', hotpotKing: 'Hotpot King',
@@ -67,6 +67,7 @@
   // silence：剧情里「音乐突然停止」，没有曲子
   var SCENES = { christmasDay: 1, christmasEve: 1, base: 1, summon: 1, finalStar: 1, decision: 1, vitalVoyage: 1, kbDeep: 1, kbDeep2: 1, kbDeep3: 1, floraLab: 1, pompeiiCity: 1, pompeii: 1, pompeiiField: 1, warriorsCity: 1, mingTheme: 1, kb: 1, kbShallow: 1, kbSurface: 1, temple: 1, spa: 1, ui: 1, arena: 1, earth: 1, flora: 1, floraGrass: 1, floraForest: 1, floraFallen: 1, grassTalk: 1, memory: 1, saver: 1, disComScene: 1, faceEnemyScene: 1, silence: 1 };
   var ONESHOT = { faceEnemy: 1 };
+  SCENES.garden = 1;
   SCENES.scotlandTheBrave = SCENES.cityOfRome = SCENES.sanctify = 1;
   SCENES.glory1 = SCENES.glory2 = SCENES.glory3 = 1;
   SCENES.hotpotBeijing = SCENES.hotpotKing = 1;

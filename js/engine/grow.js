@@ -483,9 +483,7 @@ var GROW = (function () {
     farmCare(a, env.now);
     if (us.some(function (u) { return inHome(a, u); })) TX.run(a, 'home', { a:'settle' }, env);
     var watchBefore = homeWatch(a);
-    if (a.nursery && us.indexOf(a.nursery.keeper) >= 0) {
-      nurseryCheckpoint(a, env.now); a.nursery.keeper = null;
-    }
+    if (a.nursery && us.indexOf(a.nursery.keeper) >= 0) nurseryAssign(a, null, env.now);
     if (a.forge && us.indexOf(a.forge.staff) >= 0) forgeAssign(a, null, env.now);
     a.mons = a.mons.filter(function (m) { return us.indexOf(m.u) < 0; });
     if (a.home && Array.isArray(a.home.mons)) a.home.mons = a.home.mons.filter(function (x) { return us.indexOf(typeof x === 'number' ? x : x && x.u) < 0; });
@@ -515,15 +513,24 @@ var GROW = (function () {
   function nurseryRank(a) {
     return a.nursery && a.nursery.keeper != null ? LIFE.level(ACC.mon(a, a.nursery.keeper), 'nurse') : 0;
   }
+  function hatchRate(a, x) { return x.rate == null ? nurseryRank(a) : x.rate; }
   function hatchWork(a, x, now) {
     var total = HATCH[x.k].min * 60000;
-    return Math.min(total, (x.work || 0) + Math.max(0, now - (x.at || x.t)) * (10 + nurseryRank(a)) / 10);
+    return Math.min(total, (x.work || 0) + Math.max(0, now - (x.at || x.t)) * (10 + hatchRate(a, x)) / 10);
   }
-  function hatchLeft(a, x, now) { return Math.ceil((HATCH[x.k].min * 60000 - hatchWork(a, x, now)) * 10 / (10 + nurseryRank(a))); }
-  function nurseryCheckpoint(a, now) {
-    a.nursery.slots.forEach(function (x) {
-      if (x && HATCH[x.k]) { x.work = hatchWork(a, x, now); x.at = now; }
-    });
+  function hatchLeft(a, x, now) { return Math.ceil((HATCH[x.k].min * 60000 - hatchWork(a, x, now)) * 10 / (10 + hatchRate(a, x))); }
+  function nurseryAssist(a, now) {
+    var rank = nurseryRank(a);
+    return rank && staffSpend(a, a.nursery.keeper, now) ? rank : 0;
+  }
+  function nurseryAssign(a, u, now) {
+    var N = nurseryRec(a), previous = N.keeper;
+    if (previous === u) return;
+    var slots = N.slots.filter(function (x) { return x && HATCH[x.k]; });
+    slots.forEach(function (x) { x.work = hatchWork(a, x, now); x.at = now; });
+    staffPlacement(a, previous, false, now); staffPlacement(a, u, true, now);
+    N.keeper = u;
+    slots.forEach(function (x) { x.rate = x.work < HATCH[x.k].min * 60000 ? nurseryAssist(a, now) : 0; });
   }
   function nurseryBlock(a, m) {
     if (!LIFE.level(m, 'nurse')) return '这只精灵没有保育技能。';
@@ -540,8 +547,7 @@ var GROW = (function () {
         var why = nurseryBlock(a, ACC.mon(a, args.u));
         if (why) return no(why);
       }
-      nurseryCheckpoint(a, env.now);
-      N.keeper = args.u;
+      nurseryAssign(a, args.u, env.now);
       return { ok:true, rank:nurseryRank(a) };
     }
     if (!(i >= 0 && i < NURSERY_N)) return no('没有这个孵化槽');
@@ -549,7 +555,7 @@ var GROW = (function () {
       var k = String(args.k || ''), I = items(a);
       if (N.slots[i]) return no('这个孵化槽里已经有精元了');
       if (!HATCH[k] || !(I[k] > 0)) return no('没有这种精元了');
-      I[k]--; N.slots[i] = { k: k, t: env.now };
+      I[k]--; N.slots[i] = { k: k, t: env.now, rate:nurseryAssist(a, env.now) };
       return { ok: true };
     }
     if (act === 'hatch') {
@@ -657,22 +663,46 @@ var GROW = (function () {
     return '';
   }
   function forgeDuration(work, speed) { return Math.ceil(work * 10 / (10 + speed)); }
-  function forgeSchedule(job, from, ranks) {
+  function forgeSchedule(job, from, ranks, worker) {
     job.from = from;
     job.until = from + forgeDuration(job.work, ranks.speed);
-    job.speed = ranks.speed; job.luck = ranks.luck;
+    job.speed = ranks.speed; job.luck = ranks.luck; job.worker = worker;
   }
-  function forgeReschedule(a, now) {
-    var next = now, ranks = forgeRanks(a);
-    forgeState(a).jobs.forEach(function (job) {
+  var FORGE_BASELINE = { speed:0, luck:0 };
+  // worker 只在这批尚未扣除精力时保留。等待中的订单为预计开炉预留额度。
+  function forgeReservations(F, u, cutoff) {
+    return u == null ? 0 : F.jobs.filter(function (j) { return j.worker === u && j.from <= cutoff; }).length;
+  }
+  function forgeCapacity(a, F, now) {
+    return F.staff == null ? 0 : Math.floor(farmChargeMs(a.farm || {}, F.staff, now) / WATER.restHour);
+  }
+  function forgeNextRanks(a, now) {
+    var F = forgeState(a);
+    return forgeCapacity(a, F, now) > forgeReservations(F, F.staff, Infinity) ? forgeRanks(a) : FORGE_BASELINE;
+  }
+  function forgeSettle(a, now) {
+    forgeState(a).jobs.forEach(function (j) {
+      if (j.worker != null && j.from <= now) { staffSpend(a, j.worker, now); j.worker = null; }
+    });
+  }
+  function forgeReschedule(a, now, keepActive) {
+    var F = forgeState(a), next = now, ranks = forgeRanks(a), slots = forgeCapacity(a, F, now);
+    F.jobs.forEach(function (job) {
       if (job.until <= now) return;
+      if (keepActive && job.from <= now) { next = job.until; return; }
       job.work -= Math.max(0, now - job.from) * (10 + job.speed) / 10;
-      forgeSchedule(job, next, ranks);
+      var assisted = slots > 0 && (ranks.speed || ranks.luck);
+      if (assisted) slots--;
+      forgeSchedule(job, next, assisted ? ranks : FORGE_BASELINE, assisted ? F.staff : null);
       next = job.until;
     });
   }
   function forgeAssign(a, u, now) {
-    a.forge = forgeState(a);
+    var F = forgeState(a);
+    if (F.staff === u) return;
+    forgeSettle(a, now);
+    staffPlacement(a, F.staff, false, now); staffPlacement(a, u, true, now);
+    a.forge = F;
     a.forge.staff = u;
     forgeReschedule(a, now);
   }
@@ -693,6 +723,7 @@ var GROW = (function () {
       var through = int(args.through);
       var done = F.jobs.filter(function (job) { return job.until <= now && job.seq <= through; });
       if (!done.length) return no('还没有可以收获的产出。');
+      forgeSettle(a, now);
       var gain = {}, bonus = 0, I = items(a);
       done.forEach(function (job) {
         var out = forgeRecipe(job.id).out, doubled = job.luck > 0 && env.rand() < job.luck / 10;
@@ -706,9 +737,10 @@ var GROW = (function () {
     if (act === 'cancel') {
       var index = F.jobs.findIndex(function (job) { return job.seq === args.seq && job.from > now; });
       if (index < 0) return no('只能取消尚未开炉的订单。');
+      forgeSettle(a, now);
       var canceled = F.jobs.splice(index, 1)[0], need = forgeRecipe(canceled.id).need, refund = items(a);
       Object.keys(need).forEach(function (k) { refund[k] = (refund[k] || 0) + need[k] * canceled.n; });
-      forgeReschedule(a, now);
+      forgeReschedule(a, now, true);
       return { ok:true };
     }
     if (act !== 'queue') return no('没有这项冶炼操作。');
@@ -718,10 +750,12 @@ var GROW = (function () {
     if (!r) return no('没有这个配方');
     if (!(n >= 1 && n <= FORGE_Q)) return no('数量不对');
     for (var k in r.need) if ((stock[k] || 0) < r.need[k] * n) return no('材料不够');
+    forgeSettle(a, now);
     for (var k2 in r.need) stock[k2] -= r.need[k2] * n;
     var last = F.jobs[F.jobs.length - 1], job = { seq:++F.seq, id:r.id, n:n, work:r.sec * n * 1000 };
-    forgeSchedule(job, last ? Math.max(now, last.until) : now, forgeRanks(a));
-    F.jobs.push(job); a.forge = F;
+    var ranks = forgeNextRanks(a, now);
+    forgeSchedule(job, last ? Math.max(now, last.until) : now, ranks, ranks.speed || ranks.luck ? F.staff : null);
+    F.jobs.push(job); a.forge = F; forgeSettle(a, now);
     return { ok:true, job:job };
   });
   // { from, to, n }
@@ -733,10 +767,10 @@ var GROW = (function () {
     return { ok: true, out: gxOut(f) * n };
   });
 
-  /* ---------- 太空种植园：种下种子，到时间收获 ----------
-   * 药草、活力花卉、经验原果收获时有 20% 的概率掉 1 颗种子（back），水稻种子一定退回。种子在生态舱的种子商店用能量买（seedShop），
-   * 商店还卖额外的种植栏位：基础 4 块田，最多再加 2 块（a.farm.extra；2026-11-04 起一共 6 块，原来最多 8 块，多买的由 award.js 退还） */
-  var FARM_N = 4, FARM_EXTRA_MAX = 2, PLOT_PRICE = [2000, 4000, 8000, 16000], SEED_PRICE = 100, SEED_SHOP = ['s_herb', 's_flower', 's_exp'], SEED_SHOP_MAX = 99;
+  /* ---------- 太空种植园：基础 4 块田，按编号购买其余开放田块 ---------- */
+  var FARM_N = 4, FARM_MAX = 20, PLOT_PRICE = [2000, 4000, 8000, 16000, 24000, 32000, 40000, 50000];
+  var PLOT_GEMS = [0, 0, 0, 0, 5, 10, 15, 20], FARM_EXTRA_MAX = PLOT_PRICE.length;
+  var SEED_PRICE = 100, SEED_SHOP = ['s_herb', 's_flower', 's_exp'], SEED_SHOP_MAX = 99;
   var SEEDS = {
     s_herb: { name: '药草种子', d: '绿色的药草籽，在恩施 · 生态舱的种子商店出售。种下去要 8 小时，收获药草；收获时有 20% 的概率掉落 1 颗药草种子。', crop: 'c_herb', min: 480, yield: 50, back: 0.2 },
     s_flower: { name: '活力花种子', d: '蓝色的花籽，在恩施 · 生态舱的种子商店出售。种下去要 8 小时，收获活力花卉；收获时有 20% 的概率掉落 1 颗活力花种子。', crop: 'c_flower', min: 480, yield: 50, back: 0.2 },
@@ -775,7 +809,9 @@ var GROW = (function () {
   }
   function farmAssist(F, now) {
     var A = F.assist;
-    if (!A || A.garden) return A;
+    if (!A) return A;
+    if (!A.charge) A.charge = {};
+    if (A.garden) return A;
     // 旧版基地安排清空。保留已结算的浇水和每只精灵的精力。
     A.garden = true; A.u = null; A.at = now;
     Object.keys(A.charge).forEach(function (u) {
@@ -786,12 +822,29 @@ var GROW = (function () {
   }
   // 每份精力以一小时休息量记录，换人时仍保留未满一小时的休息进度。
   function farmChargeMs(F, u, now) {
-    var C = F.assist && F.assist.charge[u], full = WATER.restHour * WATER.max / WATER.cost;
+    var C = F.assist && F.assist.charge && F.assist.charge[u], full = WATER.restHour * WATER.max / WATER.cost;
     return C ? Math.min(full, C.ms + (C.restAt != null ? Math.max(0, now - C.restAt) : 0)) : full;
   }
   function farmEnergy(F, u, now) { return Math.floor(farmChargeMs(F, u, now) / WATER.restHour) * WATER.cost; }
   function farmHelperPlacement(F, u, placed, now) {
     if (u != null && F.assist.charge[u]) F.assist.charge[u] = { ms:farmChargeMs(F, u, now), restAt:placed ? null : now };
+  }
+  function staffPlacement(a, u, placed, now) {
+    if (u == null || !a.farm || !a.farm.assist) return;
+    farmAssist(a.farm, now);
+    farmHelperPlacement(a.farm, u, placed, now);
+  }
+  function staffSpend(a, u, now) {
+    var ms = farmChargeMs(a.farm || {}, u, now);
+    if (ms < WATER.restHour) return false;
+    var F = farmRec(a), A = farmAssist(F, now);
+    if (!A) A = F.assist = { garden:true, u:null, at:now, charge:{} };
+    A.charge[u] = { ms:ms - WATER.restHour, restAt:null };
+    return true;
+  }
+  function staffEnergy(a, u, now) {
+    var ms = farmChargeMs(a.farm || {}, u, now);
+    return Math.max(0, Math.floor(ms / WATER.restHour) - forgeReservations(forgeState(a), u, now)) * WATER.cost;
   }
   // 只结算已到点且仍在生长的田，离线期间也按实际到点顺序结算。
   function farmCare(a, now) {
@@ -963,14 +1016,17 @@ var GROW = (function () {
       return { ok:true, k:'fertilizer', cost:FERTILIZER.price, n:FERTILIZER.size };
     }
     if (args.k === 'plot') {
-      var e = (F.extra | 0), n = args.n === undefined ? 1 : int(args.n), price = 0;
-      if (!(n >= 1 && n <= FARM_EXTRA_MAX-e)) return no('田已经扩到最多了');
-      for (var j=0;j<n;j++) price += PLOT_PRICE[e+j];
-      if (!(e < FARM_EXTRA_MAX) || !price) return no('田已经扩到最多了');
+      var e = farmN(a) - FARM_N, n = args.n === undefined ? 1 : int(args.n), price = 0, crystals = 0;
+      if (args.from != null && args.from !== FARM_N + e) return no('田块已经变化，请重新确认扩建数量。');
+      if (!(n >= 1 && n <= FARM_EXTRA_MAX - e)) return no('目前最多开放 ' + (FARM_N + FARM_EXTRA_MAX) + ' 块田。');
+      for (var j = 0; j < n; j++) { price += PLOT_PRICE[e + j]; crystals += PLOT_GEMS[e + j]; }
       if ((a.energy || 0) < price) return no('能量不足');
-      a.energy -= price; F.extra = e + n; farmRec(a);
+      if ((I.g_core || 0) < crystals) return no('圣晶石不足');
+      a.energy -= price;
+      if (crystals) I.g_core -= crystals;
+      F.extra = e + n; farmRec(a);
       farmSupply(a, env.now);
-      return { ok: true, k: 'plot', cost: price, n: farmN(a) };
+      return { ok: true, k: 'plot', cost: price, crystals:crystals, n: farmN(a) };
     }
     var k = String(args.k || ''), n = int(args.n);
     if (SEED_SHOP.indexOf(k) < 0) return no('没有这种种子');
@@ -1007,8 +1063,9 @@ var GROW = (function () {
   });
 
   return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU,
-    FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
-    farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom, FARM_N: FARM_N, FARM_EXTRA_MAX: FARM_EXTRA_MAX, PLOT_PRICE: PLOT_PRICE, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
+    FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
+    farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
+    FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

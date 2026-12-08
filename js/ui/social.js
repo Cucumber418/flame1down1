@@ -332,7 +332,7 @@
     if (!d) return back + '</div><p class="hint">' + esc(v.err || '正在前往种植园……') + '</p><button type="button" class="btn" data-vfarmrefresh="1">重试</button>';
     if (!d.open) return back + '</div><p class="hint">这名好友的种植园还没有开放。</p>';
     return '<div class="home-page farm-page visit-farm-page">' + back + '<b class="home-name">' + esc(d.name) + '的种植园</b></div>' +
-      '<div class="base-stage" style="--home-backdrop:url(' + new URL('images/base/farm.jpg', document.baseURI).href + ')">' + A.farmVisitorRoom(d) +
+      '<div class="base-stage" style="--home-backdrop:url(' + new URL(A.farmBackground, document.baseURI).href + ')">' + A.farmVisitorRoom(d) +
       '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vfarmrefresh="1" title="刷新种植园"><span class="bs-ic" aria-hidden="true">↻</span><span class="bs-t"><b>刷新</b></span></button><button type="button" class="bs-it" data-vfarmrules="1" title="偷菜规则"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>偷菜规则</b><small>今天还能偷 ' + A.fmt(d.stealLeft) + ' 份</small></span></button></div></div>' +
       '<button type="button" class="scene-go" data-visithome="' + esc(d.user) + '"' + (d.homeOpen ? '' : ' disabled title="对方基地还没有开放"') + '><span class="sg-ic" aria-hidden="true">🏠</span>前往基地</button><button type="button" class="scene-go home-friends-btn" data-vfriends="farm" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>切换好友</button></div></div>';
   }
@@ -1744,7 +1744,7 @@
   window.HSBRAWL = { render: renderBrawl };
   window.HSSOCIAL = { render: function () { load(); render(); },
     // 正在拜访的基地的主人选的基地音乐（game.js 选界面音乐时用）
-    visitBgm: function () { var d = st.view && st.view.data; return d && d.open && !d.noChar ? d.bgm || 'base' : null; },
+    visitBgm: function () { var d = st.view && st.view.data; return d && d.open && !d.noChar ? st.view.kind === 'farm' ? 'garden' : d.bgm || 'base' : null; },
     // 基地信息栏与留言板（game.js 的「我的基地」页面调用，不传参数就是自己的基地）
     homeBoard: function (owner, kind) { return hbSlot(owner || meUser(), kind); },
     homeNew: function () { return hb.newN || 0; }, friendBases: friendBases, friendFarms: function () { return friendBases('farm'); }, online: function () { return !!online; },

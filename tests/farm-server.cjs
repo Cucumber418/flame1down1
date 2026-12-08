@@ -42,7 +42,7 @@ assert.equal(visit.helper.name, '水臂乌贼');
 assert.deepEqual(Object.keys(visit.helpers), ['sow','water','fertilize']);
 for (const [job, m] of Object.entries({ sow:sower, water:helper, fertilize:feeder })) {
   const { name, img, stage } = E.ACC.form(m);
-  assert.deepEqual(visit.helpers[job], { sid:m.sid, name, img, stage });
+  assert.deepEqual(visit.helpers[job], { sid:m.sid, name, img, stage, energy:job === 'water' ? 0 : 100 });
 }
 assert.equal(read('owner').farm.plots[0].waters, undefined);
 assert.equal((await tx('bobby', 'farmSteal', { owner:'owner', i:0 })).status, 200);

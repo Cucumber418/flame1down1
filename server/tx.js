@@ -88,7 +88,7 @@ A.use(function (req, res, url) {
     var flightBefore = acc.starflight && acc.starflight.last && acc.starflight.last.id;
     // fetch：交易要用的、只有服务器知道的资料（比如助战被借用了几次、大乱斗的结果）；结果一起发给浏览器重放用
     var fetch = function (k, arg) { var v = HOOKS[k] ? HOOKS[k](u, arg) : null; ext[k] = v === undefined ? null : v; return ext[k]; };
-    if (['farm', 'home', 'release', 'seedShop'].indexOf(op) >= 0) {
+    if (['farm', 'home', 'release', 'seedShop', 'forge', 'hatch'].indexOf(op) >= 0) {
       ext.farmBefore = acc.farm ? JSON.parse(JSON.stringify(acc.farm)) : null;
       if (acc.home && Array.isArray(acc.home.mons)) ext.homeMonsBefore = JSON.parse(JSON.stringify(acc.home.mons));
     }

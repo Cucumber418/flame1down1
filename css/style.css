@@ -3657,28 +3657,40 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .ch-line { margin: 8px 0 0; font-size: 14px; line-height: 1.65; }
 .hm-ready.steal { background: #ffd9e1; }
 .hm-ready.steal:hover, .hm-ready.steal:focus-visible { background: #ffbccb; }
-/* ============ 太空种植园场景（2026-11-04）：和基地一样的场景，背景 images/base/farm.jpg ============ */
-.home-room.farm-room { aspect-ratio: 1192 / 697; container-type: inline-size; touch-action: pan-y; }
+/* ============ 太空种植园 ============ */
+.home-room.farm-room { aspect-ratio: 1672 / 941; container-type: inline-size; touch-action: pan-y; }
 .fp { display: contents; }
-.fp-soil { position: absolute; transform: translate(-50%, -50%); width: 15.5%; height: 10.5%; padding: 0; border: 0; border-radius: 40%; background: none; cursor: pointer; z-index: 3; }
-.fp-soil:hover, .fp-soil:focus-visible { background: radial-gradient(ellipse at center, rgba(255, 255, 255, .32), transparent 70%); outline: none; }
-.fp-lock .fp-soil { cursor: default; background: rgba(20, 30, 45, .38); border-radius: 30%; }
+.fp-soil {
+  position: absolute; transform: translate(-50%, -50%); width: var(--plot-w, 11%); height: 9.5%;
+  padding: 0; border: clamp(2px, .36cqw, 5px) solid #7ea5a9; border-radius: 24% / 42%;
+  background: radial-gradient(ellipse at 52% 40%, #99704b, #614132 82%);
+  box-shadow: 0 0 0 1px #284b5b, 0 3px #244457, inset 0 2px 4px #241813c2;
+  cursor: pointer; z-index: 3;
+}
+.fp-soil:hover, .fp-soil:focus-visible { border-color: #a7e1db; outline: none; }
+.fp-lock .fp-soil, .fp-future .fp-soil { background: linear-gradient(170deg, #466373, #274558); }
+.fp-future .fp-soil { opacity: .77; }
+.fp-no {
+  position: absolute; left: 8%; bottom: 7%; color: #fff4e0; font-size: clamp(8px, 1.1cqw, 12px);
+  font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #193649;
+}
 .fp-crop { position: absolute; left: 50%; bottom: 35%; transform: translateX(-50%); width: 30%; aspect-ratio: 1; display: grid; place-items: end center; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
 .fp-crop .it-ic { width: 100%; height: 100%; }
 .fp-crop.ripe { width: 36%; animation: fpSway 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 .fp-soil.pop .fp-crop, .fp-soil.pop { animation: fpPop .5s ease-out; }
-.fp-bub { position: absolute; transform: translate(-50%, -50%); width: 6.8%; aspect-ratio: 1; padding: 0; border: 2px solid rgba(255, 255, 255, .95); border-radius: 50%;
+.fp-bub { position: absolute; transform: translate(-50%, -50%); width: max(13px, 3.35%); aspect-ratio: 1; padding: 0; border: 2px solid rgba(255, 255, 255, .95); border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffffff, #e3f3ff 55%, #b8dcf5); box-shadow: 0 0 0 2px rgba(80, 170, 230, .35), 0 3px 8px rgba(0, 40, 80, .35); display: grid; place-items: center; cursor: pointer; z-index: 4; transition: filter .15s; }
 .fp-bub:hover, .fp-bub:focus-visible { filter: brightness(1.08); outline: none; box-shadow: 0 0 0 3px #8fd3ff, 0 3px 8px rgba(0, 40, 80, .35); }
 .fp-ic { width: 64%; height: 64%; display: grid; place-items: center; }
 .fp-ic .it-ic { width: 100%; height: 100%; }
-.fp-sym { font-size: 2.6cqw; font-weight: 800; color: #2a6fa8; line-height: 1; }
-.fp-lab { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 3px); white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: rgba(18, 40, 74, .86); color: #e8f4ff; font-size: clamp(9px, 1.15cqw, 13px); font-weight: 700; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.fp-sym { font-size: clamp(9px, 1.65cqw, 19px); font-weight: 800; color: #2a6fa8; line-height: 1; }
+.fp-lab { position: absolute; top: 100%; left: 50%; transform: translate(-56%, 1px); white-space: nowrap; padding: 1px 4px; border-radius: 999px; background: rgba(18, 40, 74, .93); color: #e8f4ff; font-size: clamp(8px, 1cqw, 12px); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .fp-ready .fp-bub { background: radial-gradient(circle at 35% 30%, #fffef0, #fff1b8 55%, #ffd65a); box-shadow: 0 0 0 3px rgba(255, 210, 90, .55), 0 3px 10px rgba(0, 40, 80, .35); animation: fpBob 1.4s ease-in-out infinite; }
 .fp-ready .fp-lab { background: var(--red); color: #fff; }
 .fp-empty .fp-lab { background: rgba(40, 120, 70, .9); }
-.fp-lock .fp-bub { filter: grayscale(.7); opacity: .8; }
-.fp-lock .fp-lab { background: rgba(60, 60, 70, .82); }
+.fp-lock .fp-bub, .fp-future .fp-bub { filter: grayscale(.55); }
+.fp-future .fp-bub { opacity: .82; }
+.fp-lock .fp-lab, .fp-future .fp-lab { background: #294352; }
 @keyframes fpBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -62%); } }
 @keyframes fpSway { 0%, 100% { transform: translateX(-50%) rotate(-4deg); } 50% { transform: translateX(-50%) rotate(4deg); } }
 @keyframes fpPop { 0% { transform: translate(-50%, -50%) scale(1); } 40% { transform: translate(-50%, -50%) scale(1.12); } 100% { transform: translate(-50%, -50%) scale(1); } }
@@ -3711,18 +3723,28 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .farm-helpers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .estate-walker.hm-fig { width: max(30px, calc(var(--fw, 7) * 1%)); }
 .estate-walker .hm-poke img { display: block; max-height: none; }
-.estate-walker .hm-tag {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-  max-width: min(23cqw, 120px); padding: 1px 4px; overflow: hidden; text-overflow: ellipsis;
-  font-size: clamp(8px, 1.5cqw, 12px); color: #eaf7ff; background: #19344aee; border-color: #6cacc7;
+.estate-walker > .hm-tip {
+  max-width: min(34cqw, 140px); overflow: hidden; text-overflow: ellipsis;
 }
-.farm-helper-fig button.hm-poke, .farm-helper-spot { pointer-events: auto; }
-.estate-walker span.hm-poke { cursor: inherit; }
+.estate-walker > .hm-poke, .farm-helper-spot { pointer-events: auto; }
+.estate-walker:hover > .hm-tip { display: none; }
+.estate-walker > .hm-poke:focus-visible + .hm-tip,
+.estate-walker > .hm-poke[aria-expanded="true"] + .hm-tip { display: block; }
+.estate-walker:focus-within { z-index: 150 !important; }
+.estate-tired {
+  position: absolute; right: 1%; top: 13%; transform: translate(38%, -75%); pointer-events: none;
+  display: grid; place-items: center; width: clamp(19px, 3cqw, 32px); aspect-ratio: 1;
+  border-radius: 50% 50% 50% 18%; border: 1px solid #96d5e9; background: #e8faff;
+  font-size: clamp(12px, 1.8cqw, 21px); line-height: 1; box-shadow: 0 2px 5px #18344a70;
+}
+@media (hover: hover) {
+  .estate-walker:hover > .hm-tip { display: block; }
+}
 @media (prefers-reduced-motion: reduce) {
   .estate-walker .hm-poke img { animation: none; }
 }
 .farm-helper-spot {
-  position: absolute; z-index: 8; left: 86.5%; top: 78%; transform: translate(-50%, -100%);
+  position: absolute; z-index: 8; left: 89%; top: 91%; transform: translate(-50%, -100%);
   width: max-content; max-width: 19%; display: grid; justify-items: center; gap: 1px;
   padding: 4px; border: 1px solid #82cde7; border-radius: 8px; background: #19344ad9; color: #eaf7ff;
   font: inherit; font-size: clamp(9px, 2cqw, 14px); line-height: 1.13; text-align: center;
@@ -3737,11 +3759,9 @@ button.farm-helper-spot:hover, button.farm-helper-spot:focus-visible { border-co
 .sg-dot { position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
 .base-room.editing .scene-go { display: none; }
 @media (max-width: 560px) { .scene-go { left: 6px; bottom: 6px; padding: 4px 8px; font-size: 11.5px; gap: 4px; } .sg-ic { font-size: 14px; } .fp-bub { border-width: 1.5px; } }
-@container (max-width: 620px) {   /* 手机：两排气泡离得近，上排的文字挪到气泡上面，免得压住下排的气泡；气泡大一点好点 */
-  .fp-bub { width: 8.4%; border-width: 1.5px; }
-  .fp-sym { font-size: 3.6cqw; }
-  .fp-lab { font-size: 9px; padding: 0 4px; line-height: 1.45; }
-  .fp-bub.up .fp-lab { top: auto; bottom: 100%; transform: translate(-50%, -2px); }
+@container (max-width: 620px) {
+  .fp-bub { border-width: 1px; }
+  .fp-lab { padding-inline: 2px; }
 }
 
 /* 显示适配：普通窗口、浏览器全屏及手机旋转横屏共用逻辑画面高度。

@@ -33,7 +33,7 @@
 }
 .nursery-slot-action .btn.primary { color: #fff; }
 .nursery-arrange {
-  position: absolute; top: 10px; right: 10px; z-index: 4; display: grid; align-items: center;
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%); z-index: 4; display: grid; align-items: center;
   grid-template-columns: auto minmax(0, 1fr); gap: 2px 7px; max-width: 45%;
   padding: 6px 10px; border: 1px solid #8acdea; border-radius: 9px;
   background: #19344aee; color: #eaf7ff; text-align: left; font: inherit; font-size: 13px; cursor: pointer;
@@ -41,8 +41,6 @@
 .nursery-arrange:hover, .nursery-arrange:focus-visible { background: #214967; border-color: #d9f7ff; }
 .nursery-arrange > span { grid-row: span 2; font-size: 18px; }
 .nursery-arrange small { color: #c4ebf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(.nursery-stage, .forge-stage):has(.estate-toggle:not([hidden])) .nursery-arrange,
-body.estate-landscape .nursery-arrange { top: 48px; }
 .nursery-keeper-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .mon-get-dialog, #nursery-pick { z-index: 1450; }
 .soc-dlg > .nursery-picker { width: min(700px, 100%); max-width: 700px; max-height: var(--dialog-height, 90dvh); display: flex; flex-direction: column; overflow: hidden; }

@@ -12,9 +12,9 @@
 .home-page .estate-right .bs-it:hover { transform: translateX(-2px); }
 .fp-care { position: absolute; z-index: 6; transform: translate(-50%, -55%); display: flex; gap: 2px; pointer-events: none; }
 .fp-care button {
-  pointer-events: auto; display: grid; place-items: center; width: clamp(21px, 3.8cqw, 34px); aspect-ratio: 1;
+  pointer-events: auto; display: grid; place-items: center; width: clamp(13px, 2.4cqw, 28px); aspect-ratio: 1;
   padding: 0; border: 1.5px solid #fff; border-radius: 50%; background: #e9f5fd; color: #224259;
-  font: inherit; font-size: clamp(12px, 2.15cqw, 19px); cursor: pointer; box-shadow: 0 1px 4px #142c568a;
+  font: inherit; font-size: clamp(9px, 1.55cqw, 17px); cursor: pointer; box-shadow: 0 1px 4px #142c568a;
 }
 .fp-care button[data-fcare="fertilize"] { background: #eff8d7; }
 .fp-care button:hover, .fp-care button:focus-visible { outline: 2px solid #4e81ac; outline-offset: 1px; }

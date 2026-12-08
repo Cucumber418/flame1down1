@@ -1,4 +1,4 @@
-/* 新伙伴统一展示：只观察当前会话新增个体，排队等待剧情、战斗和奖励面板结束。 */
+/* 新伙伴和升级提示共用队列，等剧情、战斗和奖励面板结束再展示。 */
 (function () {
   'use strict';
   var known = Object.create(null), queue = [], owner = null, frame = 0, active = null;
@@ -6,30 +6,51 @@
   function identity(a) { return a ? a.name + ':' + (a.created || '') : null; }
   function seed(a) {
     known = Object.create(null); queue = []; owner = identity(a);
-    if (active) active.close(true);
-    (a && a.mons || []).forEach(function (m) { known[m.u] = true; });
+    if (active) { var old = active; active = null; old.close(true); }
+    (a && a.mons || []).forEach(function (m) { if (SPMAP[m.sid]) known[m.u] = HSMONGROWTH.snapshot(m); });
   }
   function observe(a) {
     if (!a) { if (owner) seed(null); return; }
     if (owner && owner !== identity(a)) { seed(a); return; }
     owner = identity(a);
+    var current = Object.create(null);
     (a.mons || []).forEach(function (m) {
-      if (known[m.u]) return;
-      known[m.u] = true;
-      if (SPMAP[m.sid]) queue.push({ u: m.u, m: JSON.parse(JSON.stringify(m)) });
+      if (!SPMAP[m.sid]) return;
+      var before = known[m.u], after = current[m.u] = HSMONGROWTH.snapshot(m);
+      if (!before || before.sid !== after.sid) {
+        queue.push({ u: m.u, m: JSON.parse(JSON.stringify(m)) });
+      } else if (after.lv > before.lv) {
+        var pending = queue.find(function (entry) { return entry.before && entry.u === m.u && entry.after.sid === m.sid; });
+        if (pending) pending.after = after;
+        else queue.push({ u: m.u, before: before, after: after });
+      }
     });
+    known = current;
     schedule();
   }
-  function blocked() {
+  function blocked(next) {
     var A = window.HSACC, battle = document.getElementById('battle'), vn = document.getElementById('vn');
-    var dialog = Array.from(document.querySelectorAll('.soc-dlg')).some(function (d) { return !d.querySelector('.bp-nursery'); });
-    return !A || !A.ready() || (A.inBattle && A.inBattle()) || (battle && battle.offsetParent && !battle.hidden) || (vn && vn.offsetParent && !vn.hidden) || document.body.classList.contains('story-fight') || dialog || !!document.querySelector('.cgv-dlg, #mailbox, #news, #story-news');
+    if (!A || !A.ready() || document.hidden || (A.inBattle && A.inBattle()) || (battle && battle.offsetParent && !battle.hidden) ||
+        (vn && vn.offsetParent && !vn.hidden) || document.body.classList.contains('story-fight')) return true;
+    return Array.from(document.querySelectorAll('.soc-dlg, .cloud-dlg, .cgv-dlg, .ld-wrap, #mailbox, #news, #story-news')).some(function (d) {
+      if (!d.getClientRects().length || d.querySelector('.bp-nursery')) return false;
+      if (next.before && (d.matches('.bp-dlg, .ib-dialog, .collection-dialog') || d.id === 'bag-panel' && d.querySelector('.expbox, .mon-item-dialog'))) return false;
+      return true;
+    });
   }
-  function schedule() { if (queue.length && !active && !frame) frame = requestAnimationFrame(flush); }
+  function schedule() {
+    if (active && !active.el.isConnected) { var closed = active; active = null; closed.close(true); }
+    if (queue.length && !active && !frame) frame = requestAnimationFrame(flush);
+  }
   function flush() {
     frame = 0;
-    if (active || !queue.length || blocked()) return;
-    var next = queue.shift(), A = HSACC, m = A.mon(next.u) || next.m;
+    if (active || !queue.length || blocked(queue[0])) return;
+    var next = queue.shift();
+    if (next.before) {
+      active = HSMONGROWTH.show(next.before, next.after, function () { active = null; schedule(); });
+      return;
+    }
+    var A = HSACC, m = A.mon(next.u) || next.m;
     if (!m || !SPMAP[m.sid]) { schedule(); return; }
     show(m);
   }
@@ -43,7 +64,7 @@
       if (!reset && prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true });
       schedule();
     }
-    active = { close: close };
+    active = { close:close, el:d };
     function render() {
       var profile = document.createElement('div'); profile.innerHTML = HSACC.publicMonProfile(m, tab);
       var detail = profile.querySelector('.bag-detail-body');
@@ -76,5 +97,6 @@
     render(); document.body.appendChild(d); d.querySelector('[data-mon-get-close]').focus({ preventScroll: true });
   }
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  document.addEventListener('visibilitychange', schedule);
   window.HSACQUIRE = { seed: seed, observe: observe };
 })();

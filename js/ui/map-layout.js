@@ -53,7 +53,7 @@
       if (map) prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
     } else {
       var stage = home.querySelector('.base-stage');
-      var ratio = home.classList.contains('farm-page') ? 1192 / 697 : home.matches('.nursery-page, .forge-room-page') ? 1672 / 941 : 1400 / 817;
+      var ratio = home.matches('.farm-page, .nursery-page, .forge-room-page') ? 1672 / 941 : 1400 / 817;
       var width = Math.max(0, Math.min(stage.clientWidth, stage.clientHeight * ratio));
       prop('--home-room-width', width + 'px');
       prop('--home-room-height', width / ratio + 'px');
