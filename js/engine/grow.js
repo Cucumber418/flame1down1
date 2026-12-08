@@ -240,7 +240,7 @@ var GROW = (function () {
   function spaRec(a) { if (!a.spa || !Array.isArray(a.spa.u)) a.spa = { u: [], got: {} }; if (!a.spa.got) a.spa.got = {}; return a.spa; }
   function spaN(a) { return SPA_BASE + Math.min(TX.D.SPA_EXTRA_MAX, (a.spa && a.spa.extra) || 0); }
   function inHome(a, u) { return !!(a.home && Array.isArray(a.home.mons) && a.home.mons.some(function (x) { return (typeof x === 'number' ? x : x && x.u) === u; })); }
-  function spaMons(a) { var S = spaRec(a), seen = {}; return S.u.slice(0, spaN(a)).map(function (u) { if (u == null || seen[u] || inHome(a, u) || inFarm(a, u) || inNursery(a, u)) return null; seen[u] = 1; return ACC.mon(a, u); }).filter(Boolean); }
+  function spaMons(a) { var S = spaRec(a), seen = {}; return S.u.slice(0, spaN(a)).map(function (u) { if (u == null || seen[u] || inHome(a, u) || inFarm(a, u) || inNursery(a, u) || inForge(a, u)) return null; seen[u] = 1; return ACC.mon(a, u); }).filter(Boolean); }
   function spaRate(a, m, now) { return (120 + m.lv * 24) * 4 * (a.spa && a.spa.juice > now ? 2 : 1); }
   function spaSettle(a, now) {
     var S = spaRec(a), R = S.run, out = { gains: [], total: 0, ms: 0 };
@@ -370,6 +370,7 @@ var GROW = (function () {
       if (i >= 0) return no('它已经在基地里展示了');
       if (inFarm(a, u)) return no('它正在种植园展示，请先从种植园收回。');
       if (inNursery(a, u)) return no('它正在保育仓工作。');
+      if (inForge(a, u)) return no('它正在冶炼房工作。');
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       // 所有条件检查后，在同一笔交易中结算并替换，防止两次点击重复收获。
       keepHomeSlots(a);
@@ -385,6 +386,7 @@ var GROW = (function () {
       if (H.mons.length >= homeMax(a)) return no('茶室已经满了');
       if (inFarm(a, u)) return no('它正在种植园展示，请先从种植园收回。');
       if (inNursery(a, u)) return no('它正在保育仓工作。');
+      if (inForge(a, u)) return no('它正在冶炼房工作。');
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       keepHomeSlots(a);
       TX.run(a, 'home', { a:'settle' }, env);
@@ -484,6 +486,7 @@ var GROW = (function () {
     if (a.nursery && us.indexOf(a.nursery.keeper) >= 0) {
       nurseryCheckpoint(a, env.now); a.nursery.keeper = null;
     }
+    if (a.forge && us.indexOf(a.forge.staff) >= 0) forgeAssign(a, null, env.now);
     a.mons = a.mons.filter(function (m) { return us.indexOf(m.u) < 0; });
     if (a.home && Array.isArray(a.home.mons)) a.home.mons = a.home.mons.filter(function (x) { return us.indexOf(typeof x === 'number' ? x : x && x.u) < 0; });
     homeWatchChange(a, watchBefore, env.now);
@@ -524,7 +527,7 @@ var GROW = (function () {
   }
   function nurseryBlock(a, m) {
     if (!LIFE.level(m, 'nurse')) return '这只精灵没有保育技能。';
-    if (inHome(a, m.u) || inFarm(a, m.u) || (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0)) return '请先从目前的场景收回这只精灵。';
+    if (inHome(a, m.u) || inFarm(a, m.u) || inForge(a, m.u) || (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0)) return '请先从目前的场景收回这只精灵。';
     return '';
   }
   // { a: 'put', i, k } / { a: 'hatch', i }
@@ -621,36 +624,105 @@ var GROW = (function () {
     return { ok: true, name: v, msg: v ? '已改名为「' + v + '」。' : '已恢复默认名字。' };
   });
 
-  /* ---------- 冶炼坊：合成、特产互换（2026-10-25 起走交易） ---------- */
+  /* ---------- 冶炼坊：配方时间以秒/份计，队列按时间顺序离线推进 ---------- */
   var FORGE = [
-    { id: 'cap2', out: { cap2: 1 }, need: { g_sand: 50 } },   // 2026-10-25：星砂 2 → 50
-    { id: 'cap3', out: { cap3: 1 }, need: { g_core: 10 } },   // 2026-10-25：圣晶石 4 → 10
-    { id: 'pot100', out: { pot100: 1 }, need: { c_herb: 1 } },   // 2026-10-25：hp药水分 100、200 两种
-    { id: 'pot200', out: { pot200: 1 }, need: { c_herb: 2 } },
-    { id: 'pp10', out: { pp10: 1 }, need: { c_flower: 3 } },   // PP 药水：只合成 10PP、20PP（大的更划算）
-    { id: 'pp20', out: { pp20: 1 }, need: { c_flower: 5 } },
-    { id: 'fruit1', out: { fruit1: 1 }, need: { c_exp: 10 } },
-    { id: 'antidote', out: { antidote: 1 }, need: { m_psac: 1, c_herb: 5 } },   // 2026-10-27：解毒药剂
-    { id: 'bowl', out: { c_bowl: 1 }, need: { c_rice: 500 } },
-    { id: 'lcEssence', out: { e_leafcat: 1 }, need: { m_lcleaf: 5 } },
-    { id: 'nameTag', out: { nameTag: 1 }, need: { g_core: 5 } },
-    { id: 'formDev', out: { formDev: 1 }, need: { g_core: 6, g_sand: 300 } },
-    { id: 'horn', out: { m_horn: 1 }, need: { m_hfhorn: 60 } }
+    { id:'cap2', out:{ cap2:1 }, need:{ g_sand:50 }, sec:30 },
+    { id:'cap3', out:{ cap3:1 }, need:{ g_core:10 }, sec:90 },
+    { id:'pot100', out:{ pot100:1 }, need:{ c_herb:1 }, sec:15 },
+    { id:'pot200', out:{ pot200:1 }, need:{ c_herb:2 }, sec:25 },
+    { id:'pp10', out:{ pp10:1 }, need:{ c_flower:3 }, sec:20 },
+    { id:'pp20', out:{ pp20:1 }, need:{ c_flower:5 }, sec:35 },
+    { id:'fruit1', out:{ fruit1:1 }, need:{ c_exp:10 }, sec:30 },
+    { id:'antidote', out:{ antidote:1 }, need:{ m_psac:1, c_herb:5 }, sec:45 },
+    { id:'bowl', out:{ c_bowl:1 }, need:{ c_rice:500 }, sec:45 },
+    { id:'lcEssence', out:{ e_leafcat:1 }, need:{ m_lcleaf:5 }, sec:300 },
+    { id:'nameTag', out:{ nameTag:1 }, need:{ g_core:5 }, sec:60 },
+    { id:'formDev', out:{ formDev:1 }, need:{ g_core:6, g_sand:300 }, sec:120 },
+    { id:'horn', out:{ m_horn:1 }, need:{ m_hfhorn:60 }, sec:180 }
   ];
-  var FORGE_Q = 120;
+  var FORGE_Q = 120, FORGE_QUEUE_MAX = 12;
+  function forgeRecipe(id) { return FORGE.find(function (r) { return r.id === id; }); }
+  function forgeState(a) {
+    var F = a.forge;
+    return F && Array.isArray(F.jobs) && Number.isSafeInteger(F.seq) ? F : { seq:0, staff:null, jobs:[] };
+  }
+  function inForge(a, u) { return u != null && !!(a.forge && a.forge.staff === u); }
+  function forgeRanks(a) {
+    var u = forgeState(a).staff, staff = u == null ? null : ACC.mon(a, u);
+    return { speed:LIFE.level(staff, 'smelt'), luck:LIFE.level(staff, 'luck') };
+  }
+  function forgeBlock(a, m) {
+    if (!LIFE.level(m, 'smelt') && !LIFE.level(m, 'luck')) return '这只精灵没有冶炼或幸运技能。';
+    if (inHome(a, m.u) || inFarm(a, m.u) || inNursery(a, m.u) || (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0)) return '请先从目前的场景收回这只精灵。';
+    return '';
+  }
+  function forgeDuration(work, speed) { return Math.ceil(work * 10 / (10 + speed)); }
+  function forgeSchedule(job, from, ranks) {
+    job.from = from;
+    job.until = from + forgeDuration(job.work, ranks.speed);
+    job.speed = ranks.speed; job.luck = ranks.luck;
+  }
+  function forgeReschedule(a, now) {
+    var next = now, ranks = forgeRanks(a);
+    forgeState(a).jobs.forEach(function (job) {
+      if (job.until <= now) return;
+      job.work -= Math.max(0, now - job.from) * (10 + job.speed) / 10;
+      forgeSchedule(job, next, ranks);
+      next = job.until;
+    });
+  }
+  function forgeAssign(a, u, now) {
+    a.forge = forgeState(a);
+    a.forge.staff = u;
+    forgeReschedule(a, now);
+  }
   // 特产互换：每 GX_IN 个换 GX_OUT 个；马亚尔晶体只能换出去，每 10 个换 10 个
   var GX_KEYS = ['floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost'], GX_IN = 10, GX_OUT = 8;
   var GX_SRC = ['m_mcry'].concat(GX_KEYS);
   function gxOut(k) { return k === 'm_mcry' ? 10 : GX_OUT; }
-  // { id, n }
   TX.add('forge', function (a, args, env) {
-    var r = FORGE.filter(function (x) { return x.id === args.id; })[0], n = int(args.n), I = items(a);
+    var F = forgeState(a), now = env.now, act = args.a || 'queue';
+    if (act === 'staff') {
+      if (args.from !== F.staff) return no('派驻精灵已变化，请重新选择。');
+      var why = args.u === null ? '' : forgeBlock(a, ACC.mon(a, args.u));
+      if (why) return no(why);
+      forgeAssign(a, args.u, now);
+      return { ok:true };
+    }
+    if (act === 'collect') {
+      var through = int(args.through);
+      var done = F.jobs.filter(function (job) { return job.until <= now && job.seq <= through; });
+      if (!done.length) return no('还没有可以收获的产出。');
+      var gain = {}, bonus = 0, I = items(a);
+      done.forEach(function (job) {
+        var out = forgeRecipe(job.id).out, doubled = job.luck > 0 && env.rand() < job.luck / 10;
+        if (doubled) bonus++;
+        Object.keys(out).forEach(function (k) { gain[k] = (gain[k] || 0) + out[k] * job.n * (doubled ? 2 : 1); });
+      });
+      Object.keys(gain).forEach(function (k) { I[k] = (I[k] || 0) + gain[k]; });
+      F.jobs = F.jobs.slice(done.length);
+      return { ok:true, gain:gain, bonus:bonus };
+    }
+    if (act === 'cancel') {
+      var index = F.jobs.findIndex(function (job) { return job.seq === args.seq && job.from > now; });
+      if (index < 0) return no('只能取消尚未开炉的订单。');
+      var canceled = F.jobs.splice(index, 1)[0], need = forgeRecipe(canceled.id).need, refund = items(a);
+      Object.keys(need).forEach(function (k) { refund[k] = (refund[k] || 0) + need[k] * canceled.n; });
+      forgeReschedule(a, now);
+      return { ok:true };
+    }
+    if (act !== 'queue') return no('没有这项冶炼操作。');
+    if (args.after != null && args.after !== F.seq) return no('冶炼队列有更新，请重新确认。');
+    if (F.jobs.length >= FORGE_QUEUE_MAX) return no('冶炼队列已满，请先收获或取消一批。');
+    var r = forgeRecipe(args.id), n = int(args.n), stock = a.items || {};
     if (!r) return no('没有这个配方');
     if (!(n >= 1 && n <= FORGE_Q)) return no('数量不对');
-    for (var k in r.need) if ((I[k] || 0) < r.need[k] * n) return no('材料不够');
-    for (var k2 in r.need) I[k2] -= r.need[k2] * n;
-    var gain = {}; for (var o in r.out) { gain[o] = r.out[o] * n; I[o] = (I[o] || 0) + gain[o]; }
-    return { ok: true, gain: gain };
+    for (var k in r.need) if ((stock[k] || 0) < r.need[k] * n) return no('材料不够');
+    for (var k2 in r.need) stock[k2] -= r.need[k2] * n;
+    var last = F.jobs[F.jobs.length - 1], job = { seq:++F.seq, id:r.id, n:n, work:r.sec * n * 1000 };
+    forgeSchedule(job, last ? Math.max(now, last.until) : now, forgeRanks(a));
+    F.jobs.push(job); a.forge = F;
+    return { ok:true, job:job };
   });
   // { from, to, n }
   TX.add('gx', function (a, args, env) {
@@ -696,6 +768,7 @@ var GROW = (function () {
     if (inHome(a, m.u)) return '请先从基地收回这只精灵。';
     if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0) return '请先从温泉收回这只精灵。';
     if (inNursery(a, m.u)) return '请先从保育仓收回这只精灵。';
+    if (inForge(a, m.u)) return '请先从冶炼房收回这只精灵。';
     var current = farmJob(a.farm, job);
     if (inFarm(a, m.u) && (!current || current.u !== m.u)) return '这只精灵正在代理其他工作。';
     return '';
@@ -933,7 +1006,9 @@ var GROW = (function () {
     return { ok: true, want: want, give: give, today: had + give, cap: BRAWL_CAP, none: !!rec.none, r: rec.r, daily: dh };
   });
 
-  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU, FORGE: FORGE, FORGE_Q: FORGE_Q, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut, farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom, FARM_N: FARM_N, FARM_EXTRA_MAX: FARM_EXTRA_MAX, PLOT_PRICE: PLOT_PRICE, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
+  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU,
+    FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
+    farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom, FARM_N: FARM_N, FARM_EXTRA_MAX: FARM_EXTRA_MAX, PLOT_PRICE: PLOT_PRICE, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

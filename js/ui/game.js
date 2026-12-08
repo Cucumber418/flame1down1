@@ -170,6 +170,9 @@
       if ('farmBefore' in ext) {
         if (ext.farmBefore) acc.farm = ext.farmBefore; else delete acc.farm;
       }
+      if ('forgeBefore' in ext) {
+        if (ext.forgeBefore) acc.forge = ext.forgeBefore; else delete acc.forge;
+      }
       if (ext.homeMonsBefore) {
         if (!acc.home) acc.home = { name:'陆羽茶室' };
         acc.home.mons = ext.homeMonsBefore;
@@ -1422,8 +1425,10 @@
     var isWiki = stage != null, skills = isWiki ? LIFE.skills(m, stage) : m.life || LIFE.skills(m);
     return '<div class="life-skills">' + Object.keys(LIFE.SKILLS).filter(function (key) { return skills[key]; }).map(function (key) {
       var info = LIFE.SKILLS[key], n = skills[key];
+      var detail = key === 'luck' ? '派驻冶炼房时，每批产出有 ' + n * 10 + '% 概率翻倍。' :
+        info.detail + (LIFE.ranked(key) ? ' +' + n * 10 + '%' : '');
       return '<article class="life-skill"><span aria-hidden="true">' + info.icon + '</span><div><b>' + LIFE.name(key, n) + '</b><p>' +
-        info.detail + (LIFE.ranked(key) ? ' +' + n * 10 + '%' + (isWiki ? '（部分个体等级不同）' : '') : '') + '</p></div></article>';
+        detail + (LIFE.ranked(key) && isWiki ? '（部分个体等级不同）' : '') + '</p></div></article>';
     }).join('') + '</div>';
   }
   function publicMonProfile(m, tab) {
@@ -2395,7 +2400,7 @@
   function dotHatch() { if (!acc || !acc.nursery || !Array.isArray(acc.nursery.slots)) return false; return acc.nursery.slots.some(function (x) { return !!(x && MATS[x.k] && MATS[x.k].hatch && !hatchLeft(x)); }); }
   function dotFarm() { return !!acc && farmOpen() && farm().plots.some(farmReady); }
   function dotSummon() { if (!acc) return false; var S0 = acc.sum || {}; return S0.fsDay !== ACC.dayStr(Date.now()) || (S0.free | 0) > 0; }
-  var SHIP_DOTS = { nursery: dotHatch, farm: dotFarm, summon: dotSummon };
+  var SHIP_DOTS = { nursery: dotHatch, farm: dotFarm, summon: dotSummon, forge: dotForge };
   function shipDot() { return Object.keys(SHIP_DOTS).some(function (k) { return SHIP_DOTS[k](); }); }
   // 主导航上的小红点：航行日志（没读过的）、飞船终端（有东西可以领 / 免费）
   function navDots() {
@@ -2420,6 +2425,7 @@
     if (!q.open()) { toast(q.lock); return; }
     var back = { k:q.k, y:HSVIEW.y() };
     if (k === 'nursery') { enterNursery(back); return; }
+    if (k === 'forge') { enterForge(back); return; }
     ex.shipBack = back;   // 从飞船终端点进来的：返回时直接回飞船终端（2026-11-01）
     ex.view = q.k; ex.area = q.area; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
   }
@@ -2885,6 +2891,10 @@
   function teleport(n) {
     if (n === '神农架' && !deptSites(n).length) {
       enterNursery({ k:'nursery', y:HSVIEW.y() }, function () { mysteryRoll('荆楚号 · ' + DEPTS[n][0]); });
+      return;
+    }
+    if (n === '黄石' && !deptSites(n).length) {
+      enterForge({ k:'forge', y:HSVIEW.y() }, function () { mysteryRoll('荆楚号 · ' + DEPTS[n][0]); });
       return;
     }
     ex.view = 'area'; ex.area = n; ex.tp = true; renderExplore(); loadGate($('pg-explore'), '正在传送到' + DEPTS[n][0] + '～');
@@ -7553,7 +7563,17 @@
       op = 'hotpot'; args = { a:'redeem', k:k };
     }
     else if (kind === 'seed') { op='seedShop';args.k=k;if(k==='plot'){var f=farm(),steps=GROW.PLOT_PRICE.slice(f.extra,GROW.FARM_EXTRA_MAX);offer.name='额外种植栏位';offer.icon=H.itemIcon('s_herb');offer.desc='增加一块种植田，价格随已购买栏位递增';offer.limit=steps.length;energy(0,steps);offer.owned=farmN();}else{if(GROW.SEED_SHOP.indexOf(k)<0)return null;item(k);offer.desc=SEEDS[k].d;offer.limit=GROW.SEED_SHOP_MAX;energy(GROW.SEED_PRICE);} }
-    else if (kind === 'forge') { var x=forgeOf(k);if(!x)return null;var out=Object.keys(x.out)[0];item(out);offer.name=forgeOutText(x,1);offer.give=x.out;offer.limit=FORGE_Q;Object.keys(x.need).forEach(function(m){pay(m,x.need[m],I[m]);});op='forge';args.id=k; }
+    else if (kind === 'forge') {
+      var x = forgeOf(k); if (!x) return null;
+      item(Object.keys(x.out)[0]); offer.name = forgeOutText(x, 1); offer.give = x.out; offer.unit = '份';
+      var F = GROW.forgeState(acc), speed = GROW.forgeRanks(acc).speed;
+      offer.limit = F.jobs.length < GROW.FORGE_QUEUE_MAX ? FORGE_Q : 0;
+      offer.reason = offer.limit ? '材料不足' : '冶炼队列已满，请先收获或取消一批。';
+      offer.delay = function (n) { return farmTimeText(GROW.forgeDuration(x.sec * n * 1000, speed)); };
+      offer.note = '提交时扣除材料，依次开炉。完成后可在冶炼房收获。';
+      Object.keys(x.need).forEach(function (m) { pay(m, x.need[m], I[m]); });
+      op = 'forge'; args = { a:'queue', id:k, after:F.seq };
+    }
     else if (kind === 'gx') {
       var from=GX_SRC.indexOf(selection.from)>=0?selection.from:gxState().from;
       var to=GX_KEYS.indexOf(selection.to)>=0&&selection.to!==from?selection.to:GX_KEYS.filter(function(x){return x!==from;})[0];
@@ -7582,7 +7602,8 @@
       else if(kind==='hotpotRewards')HSHOTPot.refreshRewards();
       else if(kind==='token'){var d=$('tkshop');if(d)d.querySelector('.tkshop').innerHTML=tokenShopHTML();}
       else if(kind==='seed')seedShopRefresh();
-      else if(kind==='forge'||kind==='gx'){if(kind==='gx'){ex.gxFrom=args.from;ex.gxTo=args.to;}renderForge();}
+      else if(kind==='forge') { forgeTick(true); navDots(); }
+      else if(kind==='gx') { ex.gxFrom=args.from; ex.gxTo=args.to; }
       else if(kind==='tower')renderExplore();
       else if(kind==='summon'){if(args.ins)ex.sumIns=args.ins;renderSummon();}
       else if(kind==='base')baseShopRefresh();
@@ -7668,6 +7689,7 @@
       if (inTea(u)) { toast('它正在茶室里展示，先从茶室收回来吧。'); return; }
       if (GROW.inFarm(acc, u)) { toast('它正在种植园展示，请先从种植园收回。'); return; }
       if (GROW.inNursery(acc, u)) { toast('它正在保育仓工作。'); return; }
+      if (GROW.inForge(acc, u)) { toast('它正在冶炼房工作。'); return; }
       var j = S.u.indexOf(u); if (j >= 0) S.u[j] = null;
       S.u[i] = u;
     } else S.u[i] = null;
@@ -7763,8 +7785,8 @@
     if (pick != null) {
       var A = acc.mons.slice().sort(function (a, b) { return b.lv - a.lv; });
       list = '<div class="spa-pick"><h4>选一只精灵放进 ' + (pick + 1) + ' 号位 <span class="hint">茶室里展示中的精灵要先收回</span></h4><div class="spa-list">' + A.map(function (m) {
-        var f = form(m), inS = S.u.indexOf(m.u) >= 0, tea = inTea(m.u), garden = GROW.inFarm(acc, m.u), nursery = GROW.inNursery(acc, m.u);
-        return '<button type="button" class="spa-it' + (inS ? ' on' : '') + '" data-spain="' + m.u + '"' + (tea || garden || nursery ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + (tea ? ' · 茶室展示中' : garden ? ' · 种植园展示中' : nursery ? ' · 保育仓' : inS ? ' · 泡着呢' : ' · 每小时 +' + fmt(spaRate(m))) + '</small></button>';
+        var f = form(m), inS = S.u.indexOf(m.u) >= 0, tea = inTea(m.u), garden = GROW.inFarm(acc, m.u), nursery = GROW.inNursery(acc, m.u), forge = GROW.inForge(acc, m.u);
+        return '<button type="button" class="spa-it' + (inS ? ' on' : '') + '" data-spain="' + m.u + '"' + (tea || garden || nursery || forge ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + (tea ? ' · 茶室展示中' : garden ? ' · 种植园展示中' : nursery ? ' · 保育仓' : forge ? ' · 冶炼房' : inS ? ' · 泡着呢' : ' · 每小时 +' + fmt(spaRate(m))) + '</small></button>';
       }).join('') + '</div></div>';
     }
     $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page"><div class="crumb"><button type="button" class="btn ghost" id="spa-back">‹ 返回温泉生活区</button><b>咸宁 · 温泉大厅</b></div>' +
@@ -7889,29 +7911,39 @@
     }).join('');
   }
   function nurseryStaff(opener) {
-    if ($('nursery-staff')) return;
-    var N = nursery(), from = N.keeper == null ? null : N.keeper, current = mon(from);
-    var choices = acc.mons.filter(function (m) { return m.u !== from && LIFE.level(m, 'nurse'); });
+    var keeper = nursery().keeper;
+    estateStaff(opener, {
+      key:'nursery', title:'保育精灵', from:keeper == null ? null : keeper,
+      note:'派一只会保育的精灵，加快所有孵化槽。', empty:'保育槽位空着',
+      detail:function (m) { var rank = LIFE.level(m, 'nurse'); return rank ? LIFE.name('nurse', rank) + ' · 孵化速度 +' + rank * 10 + '%' : ''; },
+      block:GROW.nurseryBlock, op:'hatch', act:'keeper', refresh:nurseryRefresh
+    });
+  }
+  function estateStaff(opener, spec) {
+    var id = spec.key + '-staff';
+    if ($(id)) return;
+    var from = spec.from, current = mon(from);
+    var choices = acc.mons.filter(function (m) { return m.u !== from && spec.detail(m); });
     var p = 0, pages = Math.ceil(choices.length / ESTATE_PICKER_SIZE);
-    var d = document.createElement('div'); d.id = 'nursery-staff'; d.className = 'soc-dlg';
+    var d = document.createElement('div'); d.id = id; d.className = 'soc-dlg';
     var art = current && form(current);
-    d.innerHTML = '<section class="soc-box bp-box" role="dialog" aria-modal="true" aria-labelledby="nursery-staff-title"><span class="tape l"></span><span class="tape r"></span>' +
-      '<h2 id="nursery-staff-title">保育精灵</h2><p class="hint">派一只会保育的精灵，加快所有孵化槽。</p>' +
+    d.innerHTML = '<section class="soc-box bp-box" role="dialog" aria-modal="true" aria-labelledby="' + id + '-title"><span class="tape l"></span><span class="tape r"></span>' +
+      '<h2 id="' + id + '-title">' + spec.title + '</h2><p class="hint">' + spec.note + '</p>' +
       '<div class="farm-helper-current">' + (art ? '<img class="it-ic" src="' + esc(art.img) + '" alt=""><div><b>' + esc(art.name) +
-        '</b><small>全场孵化速度 +' + GROW.nurseryRank(acc) * 10 + '%</small></div><button type="button" class="btn" data-staff-act="out">收回</button>' :
-        '<span aria-hidden="true">＋</span><b>保育槽位空着</b>') + '</div><div data-staff-choices></div>' +
+        '</b><small>' + esc(spec.detail(current)) + '</small></div><button type="button" class="btn" data-staff-act="out">收回</button>' :
+        '<span aria-hidden="true">＋</span><b>' + spec.empty + '</b>') + '</div><div data-staff-choices></div>' +
       '<div class="soc-foot"><button type="button" class="btn primary" data-staff-act="close">关闭</button></div></section>';
     var list = d.querySelector('[data-staff-choices]');
     function renderChoices() {
       list.innerHTML = (pages ? '<div class="fs-list farm-helper-list">' + choices.slice(p * ESTATE_PICKER_SIZE, (p + 1) * ESTATE_PICKER_SIZE).map(function (m) {
-        var rank = LIFE.level(m, 'nurse'), why = GROW.nurseryBlock(acc, m);
+        var why = spec.block(acc, m);
         return estateMonChoice(m, ' data-staff-act="put" data-staff-unit="' + m.u + '"',
-          esc(LIFE.name('nurse', rank) + ' · 孵化速度 +' + rank * 10 + '%' + (why ? ' · 已在其他场景' : '')), !!why);
-      }).join('') + '</div>' : (current ? '' : '<p class="hint">还没有掌握保育的精灵。</p>')) + estatePickerPages(p, pages, 'data-staff-page');
+          esc(spec.detail(m) + (why ? ' · 已在其他场景' : '')), !!why);
+      }).join('') + '</div>' : (current ? '' : '<p class="hint">暂无符合条件的精灵。</p>')) + estatePickerPages(p, pages, 'data-staff-page');
     }
     function close() {
       d.remove();
-      var next = opener.isConnected ? opener : $('pg-explore').querySelector('[data-nursery-staff]');
+      var next = opener.isConnected ? opener : $('pg-explore').querySelector('[data-' + id + ']');
       if (next) next.focus({ preventScroll: true });
     }
     renderChoices();
@@ -7930,7 +7962,7 @@
       if (!key || b.disabled) return;
       var u = key === 'out' ? null : +b.dataset.staffUnit;
       d.dataset.busy = '1'; b.disabled = true;
-      txRun('hatch', { a:'keeper', u:u, from:from }, function () { nurseryRefresh(); close(); }, function (err) {
+      txRun(spec.op, { a:spec.act, u:u, from:from }, function () { spec.refresh(); close(); }, function (err) {
         delete d.dataset.busy; b.disabled = false; if (err) toast(err);
       });
     });
@@ -7973,90 +8005,186 @@
       checkTitles();
     });
   }
-  /* ---------- 冶炼坊：黄石 · 冶炼工坊 ----------
-   * 加强装置吃星砂，华为装置吃圣晶石，200hp药水吃药草。商城不卖这三样。 */
-  var FORGE = GROW.FORGE;   // 配方在 js/engine/grow.js
-  var FORGE_Q = GROW.FORGE_Q;
-  /* 特产互换（2026-10-19）：芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土之间互换，每 GX_IN 个换 GX_OUT 个
-   * （换出比换入少，避免来回换刷数量） */
-  var GX_KEYS = GROW.GX_KEYS, GX_IN = GROW.GX_IN, GX_OUT = GROW.GX_OUT;
-  var GX_SRC = ['m_mcry'].concat(GX_KEYS);   // 马亚尔晶体（2026-10-19）：只能换出去，每 10 个换 10 个
-  function gxOut(k) { return k === 'm_mcry' ? 10 : GX_OUT; }
+  /* ---------- 冶炼房：黄石 · 冶炼工坊 ---------- */
+  var FORGE = GROW.FORGE, FORGE_Q = GROW.FORGE_Q, FORGE_BG = 'images/base/forge.webp';
+  var GX_KEYS = GROW.GX_KEYS, GX_IN = GROW.GX_IN, GX_SRC = GROW.GX_SRC;
+  var gxOut = GROW.gxOut;
   function gxState() {
-    if (GX_SRC.indexOf(ex.gxFrom) < 0) ex.gxFrom = GX_SRC.filter(function (k) { return (acc.items[k] || 0) >= GX_IN; })[0] || GX_KEYS[0];
-    if (GX_KEYS.indexOf(ex.gxTo) < 0 || ex.gxTo === ex.gxFrom) ex.gxTo = GX_KEYS.filter(function (k) { return k !== ex.gxFrom; })[0];
-    var max = Math.min(FORGE_Q, Math.floor((acc.items[ex.gxFrom] || 0) / GX_IN)), q = Math.max(1, Math.min(FORGE_Q, shopQty.gx || 1));
-    if (q > max && max > 0) q = max;
-    return { from: ex.gxFrom, to: ex.gxTo, max: max, q: q };
+    if (GX_SRC.indexOf(ex.gxFrom) < 0) ex.gxFrom = GX_SRC.find(function (k) { return (acc.items[k] || 0) >= GX_IN; }) || GX_KEYS[0];
+    return { from:ex.gxFrom };
   }
-  function gxHTML() {
-    var g = gxState(), have = acc.items[g.from] || 0, ok = g.max >= g.q;
-    function chips(sel, attr, skip, list) { return (list || GX_KEYS).map(function (k) { return '<button type="button" class="btn ' + (k === sel ? 'primary' : 'ghost') + ' gx-chip" data-' + attr + '="' + k + '"' + (k === skip ? ' disabled' : '') + '>' + itemName(k) + ' <small>' + (acc.items[k] || 0) + '</small></button>'; }).join(''); }
-    return '<article class="shop-it gx-card"><span class="tape r"></span>' + H.itemIcon(g.to) + '<div class="si-txt"><b>特产互换</b><p class="hint">各星球特产之间可以互相转换：每 ' + GX_IN + ' 个换成 ' + GX_OUT + ' 个；马亚尔晶体每 10 个换成 10 个任意特产。</p>' +
-      '<p class="gxc-row"><span>拿出</span>' + chips(g.from, 'gxfrom', null, GX_SRC) + '</p><p class="gxc-row"><span>换成</span>' + chips(g.to, 'gxto', g.from) + '</p>' +
-      '<p class="forge-need">消耗 ' + itemName(g.from) + ' <b class="' + (have >= GX_IN * g.q ? 'ok' : 'short') + '">' + have + '</b>/' + GX_IN * g.q + ' → 得到 ' + itemName(g.to) + ' ×' + gxOut(g.from) * g.q + '</p></div>' +
-      '<div class="si-buy"><span class="si-price">转换</span><div class="qty"><button type="button" class="btn ghost" data-gxq="-1" aria-label="减少"' + (g.q <= 1 ? ' disabled' : '') + '>−</button><span aria-live="polite">' + g.q + '</span><button type="button" class="btn ghost" data-gxq="1" aria-label="增加"' + (g.q >= Math.min(FORGE_Q, Math.max(1, g.max)) ? ' disabled' : '') + '>+</button></div>' +
-      '<button type="button" class="btn primary" data-gxgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '转换' : '数量不足') + '</button></div></article>';
-  }
-  function gxGo() {
-    var g = gxState(); if (g.max < 1 || g.from === g.to) return;
-    var n = Math.min(g.q, g.max);
-    txRun('gx', { from: g.from, to: g.to, n: n }, function () {   // 走交易（grow.js）
-      shopQty.gx = 1;
-      toast('转换成功：' + itemName(g.from) + ' ×' + GX_IN * n + ' → ' + itemName(g.to) + ' ×' + gxOut(g.from) * n + '，已放入储存箱。');
-      renderForge();
-    });
-  }
-  function forgeOf(id) { for (var i = 0; i < FORGE.length; i++) if (FORGE[i].id === id) return FORGE[i]; return null; }
-  function forgeMax(r) {
-    var n = FORGE_Q;
-    for (var k in r.need) n = Math.min(n, Math.floor((acc.items[k] || 0) / r.need[k]));
-    return Math.max(0, n);
-  }
+  var forgeOf = GROW.forgeRecipe;
   function forgeOutText(r, n) {
-    var a = []; n = n || 1;
-    for (var k in r.out) a.push(itemName(k) + ' ×' + r.out[k] * n);
-    return a.join('、');
+    return Object.keys(r.out).map(function (k) { return itemName(k) + ' ×' + r.out[k] * (n || 1); }).join('、');
   }
   function stockBar(title, keys) {
     return '<div class="forge-stock"><span class="tape l"></span><b>' + title + '</b>' + keys.map(function (k) {
       return '<span>' + itemName(k) + ' <b>' + (acc.items[k] || 0) + '</b></span>';
     }).join('') + '</div>';
   }
-  // 冶炼坊可查看全部配方，也可按种类筛选
-  var FORGE_CAT = [['all', '全部', []], ['cap', '捕捉装置', ['cap2', 'cap3']], ['med', '药剂', ['pot100', 'pot200', 'pp10', 'pp20', 'antidote']], ['ess', '精元', ['lcEssence']], ['tool', '道具', null], ['gx', '特产互换', []]];
-  function forgeCatOf(r) { for (var i = 0; i < FORGE_CAT.length; i++) if (FORGE_CAT[i][2] && FORGE_CAT[i][2].indexOf(r.id) >= 0) return FORGE_CAT[i][0]; return 'tool'; }   // 没归类的配方都算「道具」
-  function renderForge() {
-    if (!FORGE_CAT.some(function (c) { return c[0] === ex.fgCat; })) ex.fgCat = 'all';
-    var tabs = '<div class="fparts forge-tabs" role="tablist">' + FORGE_CAT.map(function (c) { var on = c[0] === ex.fgCat; return '<button type="button" role="tab" class="tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-fgcat="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
-    var cards = ex.fgCat === 'gx' ? gxHTML() : FORGE.filter(function (r) { return ex.fgCat === 'all' || forgeCatOf(r) === ex.fgCat; }).map(function (r) {
-      var max = forgeMax(r), q = Math.max(1, Math.min(FORGE_Q, shopQty['fg-' + r.id] || 1));
-      if (q > max && max > 0) q = max;
-      var ok = max >= q;
-      var outK = Object.keys(r.out)[0];
-      var needs = Object.keys(r.need).map(function (k) {
-        var have = acc.items[k] || 0, ask = r.need[k] * q;
-        return itemName(k) + ' <b class="' + (have >= ask ? 'ok' : 'short') + '">' + have + '</b>/' + ask;
-      }).join(' · ');
-      return '<article class="shop-it"><span class="tape r"></span>' + H.itemIcon(outK) + '<div class="si-txt"><b>' + forgeOutText(r, 1) + '</b><p class="hint">' + esc(shortD(ITEMS[outK] || USE_ITEMS[outK] || CROPS[outK] || MATS[outK])) + '</p>' +
-        '<p class="forge-need">消耗 ' + needs + '</p><p class="si-own">持有 <b>' + (acc.items[outK] || 0) + '</b></p></div>' +
-        '<div class="si-buy"><span class="si-price">合成</span>' +
-        '<div class="qty"><button type="button" class="btn ghost" data-fq="' + r.id + '|-1" aria-label="减少"' + (q <= 1 ? ' disabled' : '') + '>−</button><span aria-live="polite">' + q + '</span><button type="button" class="btn ghost" data-fq="' + r.id + '|1" aria-label="增加"' + (q >= Math.min(FORGE_Q, Math.max(1, max)) ? ' disabled' : '') + '>+</button></div>' +
-        '<button type="button" class="btn primary" data-smelt="' + r.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '合成' : '材料不足') + '</button></div></article>';
-    }).join('');
-    if (ex.fgCat === 'all') cards += gxHTML();
-    $('pg-explore').innerHTML = '<section class="forge-page"><div class="crumb"><button type="button" class="btn ghost" id="forge-back">‹ 返回冶炼工坊</button><b>黄石 · 冶炼坊</b></div>' +
-      tabs + '<div class="shop-grid forge-catalog" role="region" aria-label="冶炼配方列表" tabindex="0">' + cards + '</div></section>';
+  var FORGE_CAT = [
+    ['all','全部',[]], ['cap','捕捉装置',['cap2','cap3']], ['med','药剂',['pot100','pot200','pp10','pp20','antidote']],
+    ['ess','精元',['lcEssence']], ['tool','道具',null], ['gx','特产互换',[]]
+  ];
+  function forgeCatOf(r) {
+    var cat = FORGE_CAT.find(function (c) { return c[2] && c[2].indexOf(r.id) >= 0; });
+    return cat ? cat[0] : 'tool';
   }
-  function forgeCraft(id) {
-    var r = forgeOf(id); if (!r) return;
-    var max = forgeMax(r), n = Math.max(1, Math.min(max, shopQty['fg-' + id] || 1));
-    if (!max || n < 1) return;
-    txRun('forge', { id: id, n: n }, function () {   // 走交易（grow.js）
-      shopQty['fg-' + id] = 1;
-      toast('合成成功：' + forgeOutText(r, n) + '，已放入储存箱。');
-      renderForge();
+  function forgeSkillText(m) {
+    var skills = LIFE.skills(m), labels = [];
+    if (skills.smelt) labels.push(LIFE.name('smelt', skills.smelt) + ' · 速度 +' + skills.smelt * 10 + '%');
+    if (skills.luck) labels.push(LIFE.name('luck', skills.luck) + ' · ' + skills.luck * 10 + '% 概率翻倍');
+    return labels.join(' / ');
+  }
+  function forgeStaff(opener) {
+    estateStaff(opener, {
+      key:'forge', title:'冶炼精灵', from:GROW.forgeState(acc).staff,
+      note:'派一只会冶炼或幸运的精灵。幸运每批判定一次，触发时整批产出翻倍。',
+      empty:'暂无派驻精灵', detail:forgeSkillText, block:GROW.forgeBlock, op:'forge', act:'staff', refresh:forgeRefresh
     });
+  }
+  function enterForge(back, after) {
+    var m = mon(GROW.forgeState(acc).staff), imgs = [FORGE_BG];
+    if (m) imgs.push(form(m).img);
+    loadDestination('正在前往黄石冶炼房…', imgs, function () {
+      ex.shipBack = back || null; ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu';
+      renderExplore();
+      if (after) after();
+    });
+  }
+  function dotForge() {
+    var first = acc && GROW.forgeState(acc).jobs[0];
+    return !!first && first.until <= Date.now();
+  }
+  function forgeInRoom() { return page === 'explore' && ex.view === 'forge'; }
+  function forgeRefresh() {
+    if (forgeInRoom()) renderForge();
+    navDots();
+  }
+  function renderForge() {
+    var m = mon(GROW.forgeState(acc).staff), art = m && form(m);
+    var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [55, 85, 22, 5],
+      '<span class="hm-poke"><img src="' + esc(art.img) + '" alt="" draggable="false"></span><span class="hm-tag">' + esc(art.name) + '</span>') : '';
+    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="forge-back">‹ 返回冶炼工坊</button><b class="home-name">黄石 · 冶炼房</b></div>' +
+      '<div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
+      '<div class="home-room forge-room"><img class="home-bg" src="' + FORGE_BG + '" alt=""><div class="forge-worker-layer">' + worker + '</div>' +
+      '<button type="button" class="forge-console" data-forge-panel="recipes" aria-label="查看冶炼配方" aria-haspopup="dialog"></button></div>' +
+      '<div class="forge-actions"><button type="button" class="scene-go" data-forge-panel="recipes" aria-haspopup="dialog"><span aria-hidden="true">🔥</span><b>冶炼配方</b></button>' +
+      '<button type="button" class="scene-go" data-forge-panel="queue" aria-haspopup="dialog"><span aria-hidden="true">📋</span><b>冶炼队列</b><small data-forge-count></small></button>' +
+      '<button type="button" class="scene-go forge-collect" data-forge-collect><span aria-hidden="true">🧺</span><b>一键收获</b><small data-forge-ready></small></button></div>' +
+      '<button type="button" class="nursery-arrange" data-forge-staff aria-haspopup="dialog"><span aria-hidden="true">🔥</span><b>冶炼精灵</b><small>' +
+      (art ? esc(art.name) : '派驻') + '</small></button></div></section>';
+    forgeTick(true);
+  }
+  function forgeConsole(job) {
+    if (!job) return '<b>冶炼炉空闲</b><small>点击选择配方</small>';
+    var recipe = forgeOf(job.id);
+    return '<b>' + esc(forgeOutText(recipe, job.n)) + '</b><small>冶炼中 · <time data-forge-time="' + job.until + '"></time></small>' +
+      '<progress max="' + recipe.sec * job.n * 1000 + '" aria-label="冶炼进度"></progress>';
+  }
+  function forgeQueueHTML(now) {
+    var jobs = GROW.forgeState(acc).jobs;
+    if (!jobs.length) return '<p class="hint">队列为空。选一个配方就可以开炉。</p>';
+    return '<ol class="forge-orders">' + jobs.map(function (job) {
+      var r = forgeOf(job.id), done = job.until <= now, waiting = job.from > now;
+      var status = done ? '<b class="forge-done">可收获</b>' : waiting
+        ? '排队中 · <time data-forge-time="' + job.from + '"></time>后开炉'
+        : '冶炼中 · 剩余 <time data-forge-time="' + job.until + '"></time>';
+      return '<li>' + H.itemIcon(Object.keys(r.out)[0]) + '<div><b>' + esc(forgeOutText(r, job.n)) + '</b><small>' + status + '</small></div>' +
+        (waiting ? '<button type="button" class="btn ghost" data-forge-cancel="' + job.seq + '">取消</button>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function forgeRecipeHTML() {
+    if (!FORGE_CAT.some(function (c) { return c[0] === ex.fgCat; })) ex.fgCat = 'all';
+    var tabs = '<div class="fparts forge-tabs" role="tablist" aria-label="配方类别">' + FORGE_CAT.map(function (c) {
+      var on = c[0] === ex.fgCat;
+      return '<button type="button" role="tab" class="tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-fgcat="' + c[0] + '">' + c[1] + '</button>';
+    }).join('') + '</div>';
+    var speed = GROW.forgeRanks(acc).speed;
+    var cards = ex.fgCat === 'gx' ? '<button type="button" class="fs-seed forge-recipe" data-shop-product="gx" data-shop-key="swap" aria-haspopup="dialog">' +
+      H.itemIcon('m_mcry') + '<span><b>特产互换</b><small>即时兑换</small></span></button>' :
+      FORGE.filter(function (r) { return ex.fgCat === 'all' || forgeCatOf(r) === ex.fgCat; }).map(function (r) {
+        return '<button type="button" class="fs-seed forge-recipe" data-shop-product="forge" data-shop-key="' + r.id + '" aria-haspopup="dialog">' +
+          H.itemIcon(Object.keys(r.out)[0]) + '<span><b>' + esc(forgeOutText(r, 1)) + '</b><small>' +
+          farmTimeText(GROW.forgeDuration(r.sec * 1000, speed)) + ' / 份</small></span></button>';
+      }).join('');
+    return tabs + '<div class="fs-list forge-recipes">' + cards + '</div>';
+  }
+  var forgeTickKey = '';
+  function forgeTick(force) {
+    if (!forgeInRoom()) return;
+    var el = $('pg-explore'), panel = $('forge-room-panel'), consoleButton = el.querySelector('.forge-console');
+    if (!consoleButton) return;
+    var now = Date.now(), F = GROW.forgeState(acc), jobs = F.jobs, ready = jobs.filter(function (j) { return j.until <= now; });
+    var current = jobs[ready.length], key = F.seq + ':' + ready.length + ':' + jobs.length + ':' + (current ? current.until : '');
+    if (force || key !== forgeTickKey) {
+      forgeTickKey = key;
+      consoleButton.innerHTML = forgeConsole(current);
+      el.querySelector('[data-forge-count]').textContent = jobs.length + '/' + GROW.FORGE_QUEUE_MAX;
+      var badge = el.querySelector('[data-forge-ready]');
+      badge.textContent = ready.length || '';
+      el.querySelector('[data-forge-collect]').disabled = !ready.length;
+      var queue = panel && panel.querySelector('[data-forge-orders]');
+      if (queue) queue.innerHTML = forgeQueueHTML(now);
+      if (panel && panel.dataset.kind === 'queue') panel.querySelector('[data-forge-collect]').disabled = !ready.length;
+    }
+    [el, panel].forEach(function (root) {
+      if (!root) return;
+      root.querySelectorAll('[data-forge-time]').forEach(function (clock) {
+        var label = farmTimeText(+clock.dataset.forgeTime - now);
+        if (clock.textContent !== label) clock.textContent = label;
+      });
+    });
+    var progress = consoleButton.querySelector('progress');
+    if (progress && current) progress.value = progress.max - current.work + Math.max(0, now - current.from) * (10 + current.speed) / 10;
+  }
+  setInterval(forgeTick, 500);
+  function forgePanel(kind, opener) {
+    if ($('forge-room-panel')) return;
+    var d = document.createElement('div'), queue = kind === 'queue';
+    d.id = 'forge-room-panel'; d.className = 'soc-dlg'; d.dataset.kind = kind;
+    d.innerHTML = '<section class="soc-box bp-box forge-box" role="dialog" aria-modal="true" aria-labelledby="forge-panel-title">' +
+      '<h2 id="forge-panel-title">' + (queue ? '冶炼队列' : '冶炼配方') + '</h2>' +
+      (queue ? '<p class="hint">一次开一炉，离线时也会继续。取消未开炉订单可退回材料。</p><div class="forge-panel-list" data-forge-orders></div>' :
+        '<div class="forge-panel-list" data-forge-recipes>' + forgeRecipeHTML() + '</div>') +
+      '<div class="soc-foot">' + (queue ? '<button type="button" class="btn primary" data-forge-collect>一键收获</button>' : '') +
+      '<button type="button" class="btn ghost" data-forge-close>关闭</button></div></section>';
+    function close() { d.remove(); if (opener.isConnected) opener.focus({ preventScroll:true }); }
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (e.target === d || b && b.hasAttribute('data-forge-close')) { close(); return; }
+      if (!b || b.disabled) return;
+      if (b.dataset.fgcat) {
+        ex.fgCat = b.dataset.fgcat; d.querySelector('[data-forge-recipes]').innerHTML = forgeRecipeHTML();
+        d.querySelector('[data-fgcat="' + ex.fgCat + '"]').focus({ preventScroll:true });
+      }
+      if (b.hasAttribute('data-forge-collect')) forgeAction(b, 'collect');
+      if (b.dataset.forgeCancel) forgeAction(b, 'cancel', +b.dataset.forgeCancel);
+    });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    document.body.appendChild(d); forgeTick(true);
+    d.querySelector('[data-forge-close]').focus({ preventScroll:true });
+  }
+  var forgeBusy = false;
+  function forgeAction(button, act, seq) {
+    if (forgeBusy) return;
+    var args = { a:act, seq:seq };
+    if (act === 'collect') {
+      var now = Date.now(), done = GROW.forgeState(acc).jobs.filter(function (job) { return job.until <= now; });
+      if (!done.length) return;
+      args.through = done[done.length - 1].seq;
+    }
+    forgeBusy = button.disabled = true;
+    txRun('forge', args, function (r) {
+      forgeBusy = false;
+      renderRes(); forgeTick(true); navDots();
+      if (r.gain) {
+        var items = Object.keys(r.gain).map(function (k) { return itemName(k) + ' ×' + fmt(r.gain[k]); });
+        toast('已收获 ' + items.join('、') + (r.bonus ? '。幸运触发，' + r.bonus + ' 批产出翻倍！' : '。'));
+      } else toast('已取消，材料已退回储存箱。');
+    }, function (err) { forgeBusy = button.disabled = false; forgeTick(true); if (err) toast(err); });
   }
 
   /* ---------- 太空种植园：恩施 · 生态舱 ----------
@@ -8744,8 +8872,8 @@
     var chosen = mon(ex.homePickChoice), used = home().mons.map(function (x) { return x.u; });
     var list = acc.mons.slice(ex.homePickPage * size, (ex.homePickPage + 1) * size);
     return '<div class="home-picker-head"><button type="button" class="btn ghost" data-home-pick-back="1">‹ 返回槽位</button><b>槽位 ' + (slot + 1) + (current ? ' · 切换精灵' : ' · 添加精灵') + '</b></div><div class="hm-grid home-picker-grid">' + list.map(function (m) {
-      var f = form(m), displayed = used.indexOf(m.u) >= 0, spa = acc.spa && (acc.spa.u || []).indexOf(m.u) >= 0, garden = GROW.inFarm(acc, m.u), nursery = GROW.inNursery(acc, m.u);
-      return '<button type="button" class="card hm-card' + (ex.homePickChoice === m.u ? ' on' : '') + '" data-home-choice="' + m.u + '" aria-pressed="' + (ex.homePickChoice === m.u) + '"' + (displayed || spa || garden || nursery ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><span class="nm">' + esc(f.name) + '</span><span class="meta">LV' + m.lv + (displayed ? (current && current.u === m.u ? ' · 当前槽位' : ' · 展示中') : spa ? ' · 温泉中' : garden ? ' · 种植园' : nursery ? ' · 保育仓' : LIFE.level(m, 'watch') ? ' · ' + LIFE.name('watch', LIFE.level(m, 'watch')) : '') + '</span></button>';
+      var f = form(m), displayed = used.indexOf(m.u) >= 0, spa = acc.spa && (acc.spa.u || []).indexOf(m.u) >= 0, garden = GROW.inFarm(acc, m.u), nursery = GROW.inNursery(acc, m.u), forge = GROW.inForge(acc, m.u);
+      return '<button type="button" class="card hm-card' + (ex.homePickChoice === m.u ? ' on' : '') + '" data-home-choice="' + m.u + '" aria-pressed="' + (ex.homePickChoice === m.u) + '"' + (displayed || spa || garden || nursery || forge ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><span class="nm">' + esc(f.name) + '</span><span class="meta">LV' + m.lv + (displayed ? (current && current.u === m.u ? ' · 当前槽位' : ' · 展示中') : spa ? ' · 温泉中' : garden ? ' · 种植园' : nursery ? ' · 保育仓' : forge ? ' · 冶炼房' : LIFE.level(m, 'watch') ? ' · ' + LIFE.name('watch', LIFE.level(m, 'watch')) : '') + '</span></button>';
     }).join('') + (list.length ? '' : '<p class="empty-note">还没有精灵。</p>') + '</div><nav class="home-picker-pages" aria-label="精灵翻页"><button type="button" class="btn ghost" data-home-page="-1"' + (ex.homePickPage ? '' : ' disabled') + '>上一页</button><span role="status">' + (ex.homePickPage + 1) + ' / ' + pages + ' · 共 ' + acc.mons.length + ' 只</span><button type="button" class="btn ghost" data-home-page="1"' + (ex.homePickPage < pages - 1 ? '' : ' disabled') + '>下一页</button></nav>' +
       (current ? '<p class="hint">切换时结算 ' + esc(form(mon(current.u)).name) + ' 的展示经验。' + (current.auto ? '收回后，自律装置剩余天数作废。' : '') + '</p>' : '') +
       '<div class="home-picker-confirm"><span>' + (chosen ? '已选：' + esc(form(chosen).name) + ' · LV' + chosen.lv : '请选择一只精灵') + '</span><button type="button" class="btn primary" data-home-confirm="1"' + (chosen ? '' : ' disabled') + '>' + (current ? '确认切换' : '确认添加') + '</button></div>';
@@ -9797,14 +9925,10 @@
     if (b.hasAttribute('data-nursery-staff')) { nurseryStaff(b); return; }
     if (b.dataset.hatch) { nurseryHatch(+b.dataset.hatch); return; }
     if (b.dataset.core) { openCore(); return; }
-    if (b.dataset.forge) { ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.fq) { var fq = b.dataset.fq.split('|'), fr = forgeOf(fq[0]); if (fr && !b.disabled) { shopQty['fg-' + fq[0]] = Math.max(1, Math.min(FORGE_Q, (shopQty['fg-' + fq[0]] || 1) + +fq[1])); renderForge(); } return; }
-    if (b.dataset.smelt) { forgeCraft(b.dataset.smelt); return; }
-    if (b.dataset.fgcat) { ex.fgCat = b.dataset.fgcat; renderForge(); return; }
-    if (b.dataset.gxfrom) { ex.gxFrom = b.dataset.gxfrom; if (ex.gxTo === ex.gxFrom) ex.gxTo = null; shopQty.gx = 1; renderForge(); return; }
-    if (b.dataset.gxto) { ex.gxTo = b.dataset.gxto; renderForge(); return; }
-    if (b.dataset.gxq) { if (!b.disabled) { shopQty.gx = Math.max(1, Math.min(FORGE_Q, (shopQty.gx || 1) + +b.dataset.gxq)); renderForge(); } return; }
-    if (b.dataset.gxgo) { gxGo(); return; }
+    if (b.dataset.forge) { enterForge(); return; }
+    if (b.dataset.forgePanel) { forgePanel(b.dataset.forgePanel, b); return; }
+    if (b.hasAttribute('data-forge-collect')) { forgeAction(b, 'collect'); return; }
+    if (b.hasAttribute('data-forge-staff')) { forgeStaff(b); return; }
     if (b.id === 'forge-back') { ex.view = 'area'; ex.area = '黄石'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.farm) { if (!farmOpen()) return; ex.view = 'farm'; ex.area = '恩施'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.fpi != null && b.dataset.fpi !== '') { farmPlotClick(+b.dataset.fpi); return; }

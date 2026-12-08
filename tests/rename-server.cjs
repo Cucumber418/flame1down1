@@ -12,6 +12,11 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  const tx=(op,args)=>api('/api/tx',{v:T.VERSION,op,args}), read=()=>JSON.parse(A.loadUser('renametest').save.data['hs-account-v1']);
  assert.equal((await tx('monRename',{u:1,name:'未解锁'})).status,400);
  assert.equal((await tx('forge',{id:'nameTag',n:1})).status,200);assert.equal(read().items.g_core,0);
+ assert.equal(read().items.nameTag,undefined);
+ const crafting=A.loadUser('renametest'), pending=read();
+ pending.forge.jobs[0].until=Date.now()-1;
+ crafting.save.data['hs-account-v1']=JSON.stringify(pending);A.saveUser(crafting);
+ assert.equal((await tx('forge',{a:'collect',through:1})).status,200);
  assert.equal((await tx('shop',{k:'nameTag',n:1})).status,200);assert.equal(read().energy,0);
  const pair=await Promise.all([tx('mitem',{u:1,k:'nameTag'}),tx('mitem',{u:1,k:'nameTag'})]);assert.deepEqual(pair.map(x=>x.status).sort(),[200,400]);assert.equal(read().items.nameTag,1);
  for(const name of ['小叶','再改一次','免费改名'])assert.equal((await tx('monRename',{u:1,name})).status,200);

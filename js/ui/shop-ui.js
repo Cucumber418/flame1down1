@@ -3,8 +3,8 @@ var HSSHOP = (function () {
   'use strict';
   var MAP = [
     ['buy','shop','.shop-it'],['tkbuy','token','.tk-it'],['twbuy','tower','.tw-item'],
-    ['xmas-buy','christmas','.xmas-good'],['highland-buy','highland','.xmas-good'],['sdbuy','seed','.shop-it'],['smelt','forge','.shop-it'],
-    ['gxgo','gx','.gx-card'],['sumbuy','summon','.shop-it'],['bbuy','base','.bs-room,.shop-it'],
+    ['xmas-buy','christmas','.xmas-good'],['highland-buy','highland','.xmas-good'],['sdbuy','seed','.shop-it'],
+    ['sumbuy','summon','.shop-it'],['bbuy','base','.bs-room,.shop-it'],
     ['tsbuy','tea','.shop-it'],['spabuy','spa','.spa-good'],['spabgmbuy','spaBgm',null],
     ['enbuy','endless','.en-sh'],['orebuy','ore','.shop-it']
   ];
@@ -56,16 +56,16 @@ var HSSHOP = (function () {
       d.querySelector('[data-shop-maximum]').disabled=available<1||active.busy;
       d.querySelector('[data-shop-minimum]').disabled=active.busy;
       d.querySelector('[data-shop-costs]').innerHTML=(o?o.costs:[]).map(function(c){return '<li><span>'+costIcon(c.key)+esc(c.label)+'</span><b>'+fmt(total(c,active.n))+'</b><small>持有 '+fmt(c.have)+'</small></li>';}).join('');
-      d.querySelector('[data-shop-output]').textContent=o&&o.give?'获得 '+Object.keys(o.give).map(function(k){return HSACC.itemName(k)+' ×'+fmt(o.give[k]*active.n);}).join('、'):'';
+      d.querySelector('[data-shop-output]').textContent=o&&o.give?(o.delay?'基础产出 ':'获得 ')+Object.keys(o.give).map(function(k){return HSACC.itemName(k)+' ×'+fmt(o.give[k]*active.n);}).join('、')+(o.delay?' · 本批用时 '+o.delay(active.n):''):'';
       d.querySelector('[data-shop-error]').textContent=message || (available<1?(o&&o.reason || '资源不足或已达兑换上限'):'');
       d.querySelector('[data-shop-confirm]').disabled=available<1||active.busy;
-      d.querySelector('[data-shop-confirm]').textContent=active.busy?'兑换中…':'确认兑换';
+      d.querySelector('[data-shop-confirm]').textContent=o&&o.delay?(active.busy?'正在加入…':'加入冶炼队列'):(active.busy?'兑换中…':'确认兑换');
       d.querySelector('[data-shop-close]').disabled=active.busy;
       d.querySelectorAll('select').forEach(function(el){el.disabled=active.busy;});
     }
     function draw() {
       var o=read();if(!o){close();return;}
-      d.innerHTML='<section class="soc-box shop-detail-box" role="dialog" aria-modal="true" aria-labelledby="shop-detail-title"><header><span class="shop-detail-icon">'+o.icon+'</span><div><small>商品详情</small><h2 id="shop-detail-title">'+esc(o.name)+'</h2></div><button type="button" class="btn ghost" data-shop-close aria-label="关闭商品详情">×</button></header><div class="shop-detail-scroll"><p class="shop-description">'+esc(o.desc)+'</p>'+(o.owned!=null?'<p class="hint">持有 '+fmt(o.owned)+'</p>':'')+(o.note?'<p class="hint">'+esc(o.note)+'</p>':'')+(o.choices||[]).map(function(c){return '<label class="shop-choice">'+esc(c.label)+'<select data-shop-choice="'+esc(c.id)+'">'+c.values.map(function(v){return '<option value="'+esc(v.k)+'"'+(v.k===c.value?' selected':'')+'>'+esc(v.n)+'</option>';}).join('')+'</select></label>';}).join('')+'<div class="shop-quantity-head"><label for="shop-quantity">' + (o.unit==='份'?'兑换份数':'兑换数量') + '</label><output id="shop-quantity-value" data-shop-count></output></div><input type="range" id="shop-quantity" data-shop-range min="1" max="1" value="1" step="1" aria-describedby="shop-range-hint"><div class="shop-range-ends"><button type="button" data-shop-minimum>1 个</button><button type="button" data-shop-maximum data-shop-max></button></div><p class="hint" id="shop-range-hint">拖到最右，兑换当前资源和限额允许的最大数量</p><ul class="shop-costs" data-shop-costs></ul><p class="shop-output" data-shop-output></p></div><footer><p class="hint red" data-shop-error role="status" aria-live="polite"></p><button type="button" class="btn primary" data-shop-confirm>确认兑换</button></footer></section>';
+      d.innerHTML='<section class="soc-box shop-detail-box" role="dialog" aria-modal="true" aria-labelledby="shop-detail-title"><header><span class="shop-detail-icon">'+o.icon+'</span><div><small>'+ (o.delay?'冶炼配方':'商品详情') +'</small><h2 id="shop-detail-title">'+esc(o.name)+'</h2></div><button type="button" class="btn ghost" data-shop-close aria-label="关闭商品详情">×</button></header><div class="shop-detail-scroll"><p class="shop-description">'+esc(o.desc)+'</p>'+(o.owned!=null?'<p class="hint">持有 '+fmt(o.owned)+'</p>':'')+(o.note?'<p class="hint">'+esc(o.note)+'</p>':'')+(o.choices||[]).map(function(c){return '<label class="shop-choice">'+esc(c.label)+'<select data-shop-choice="'+esc(c.id)+'">'+c.values.map(function(v){return '<option value="'+esc(v.k)+'"'+(v.k===c.value?' selected':'')+'>'+esc(v.n)+'</option>';}).join('')+'</select></label>';}).join('')+'<div class="shop-quantity-head"><label for="shop-quantity">' + (o.delay?'冶炼份数':o.unit==='份'?'兑换份数':'兑换数量') + '</label><output id="shop-quantity-value" data-shop-count></output></div><input type="range" id="shop-quantity" data-shop-range min="1" max="1" value="1" step="1" aria-describedby="shop-range-hint"><div class="shop-range-ends"><button type="button" data-shop-minimum>1 个</button><button type="button" data-shop-maximum data-shop-max></button></div><p class="hint" id="shop-range-hint">'+(o.delay?'拖到最右，选择材料允许的最大份数':'拖到最右，兑换当前资源和限额允许的最大数量')+'</p><ul class="shop-costs" data-shop-costs></ul><p class="shop-output" data-shop-output></p></div><footer><p class="hint red" data-shop-error role="status" aria-live="polite"></p><button type="button" class="btn primary" data-shop-confirm>确认兑换</button></footer></section>';
       update();
     }
     d.addEventListener('input',function(e){if(active.busy)return;if(e.target.matches('[data-shop-range]')){active.n=+e.target.value;update();}});
@@ -78,7 +78,7 @@ var HSSHOP = (function () {
       if(!e.target.closest('[data-shop-confirm]'))return;
       var o=read(),n=active.n;if(!o||max(o)<1){update();return;}if(n>max(o)){update('资源或限额已改变，请确认数量');return;}
       active.busy=true;update();
-      o.buy(n,function(){if(!active||active.el!==d)return;active.busy=false;close();if(o.after)o.after();HSACC.toast('兑换成功：'+(o.give?Object.keys(o.give).map(function(k){return HSACC.itemName(k)+' ×'+fmt(o.give[k]*n);}).join('、'):o.name+' ×'+fmt(n)));},function(err){if(!active||active.el!==d)return;active.busy=false;update(err || '兑换失败，请重试');});
+      o.buy(n,function(){if(!active||active.el!==d)return;active.busy=false;close();if(o.after)o.after();if(o.delay){HSACC.toast('已加入冶炼队列。');return;}HSACC.toast('兑换成功：'+(o.give?Object.keys(o.give).map(function(k){return HSACC.itemName(k)+' ×'+fmt(o.give[k]*n);}).join('、'):o.name+' ×'+fmt(n)));},function(err){if(!active||active.el!==d)return;active.busy=false;update(err || '兑换失败，请重试');});
     });
     draw();d.querySelector('[data-shop-close]').focus({preventScroll:true});
   }

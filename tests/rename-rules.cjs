@@ -8,7 +8,8 @@ let m = A.newMon(a,'leaf',5,env), other = A.newMon(a,'leaf',5,env), base = A.for
 function run(op,args){return T.run(a,op,args,env);}
 function fail(op,args){const before=copy(a);assert.equal(run(op,args).ok,false);assert.deepEqual(copy(a),before);}
 fail('monRename',{u:m.u,name:'小叶'});
-assert.equal(run('forge',{id:'nameTag',n:2}).ok,true);assert.equal(a.items.g_core,0);assert.equal(a.items.nameTag,2);
+const order = run('forge',{id:'nameTag',n:2});assert.equal(order.ok,true);assert.equal(a.items.g_core,0);assert.equal(a.items.nameTag,undefined);
+assert.equal(T.run(a,'forge',{a:'collect',through:order.job.seq},{...env,now:order.job.until}).ok,true);assert.equal(a.items.nameTag,2);
 fail('forge',{id:'nameTag',n:1});
 assert.equal(run('shop',{k:'nameTag',n:2}).cost,40000);assert.equal(a.energy,0);assert.equal(a.items.nameTag,4);
 fail('shop',{k:'nameTag',n:1});fail('shop',{k:'nameTag',n:1.5});

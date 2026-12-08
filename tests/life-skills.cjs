@@ -23,6 +23,8 @@ for (const s of E.SP.concat(E.EXTRA_SP)) {
       assert((L.watch || 0) + (L.nurse || 0) <= 5, s.id);
       if (s.types.includes('草')) assert(L.sow, s.id);
       if (s.types.includes('水')) assert(L.water, s.id);
+      if (s.types.includes('火')) assert(L.smelt, s.id);
+      assert((L.smelt || 0) <= 5 && (L.luck || 0) <= 3, s.id);
       if (e === s.evo.at(-1)) variations.add(JSON.stringify(L));
     }
   }
@@ -32,6 +34,8 @@ assert(varied);
 assert(LIFE.skills({ sid:'glen', lv:50 }).sow);
 assert(LIFE.skills({ sid:'cooper', lv:50 }).water);
 assert(!LIFE.skills({ sid:'cooper', lv:1 }).water);
+assert.equal(LIFE.level({ sid:'hephaestus', lv:50 }, 'smelt'), 5);
+assert.equal(LIFE.level({ sid:'fate', lv:50 }, 'luck'), 3);
 
 const a = account('leaf', 'tagore', 'faraday', 'siren');
 assert(tx(a, 'home', { a:'in', u:1 }).ok);

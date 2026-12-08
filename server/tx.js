@@ -92,6 +92,7 @@ A.use(function (req, res, url) {
       ext.farmBefore = acc.farm ? JSON.parse(JSON.stringify(acc.farm)) : null;
       if (acc.home && Array.isArray(acc.home.mons)) ext.homeMonsBefore = JSON.parse(JSON.stringify(acc.home.mons));
     }
+    if (op === 'forge' || op === 'release') ext.forgeBefore = acc.forge ? JSON.parse(JSON.stringify(acc.forge)) : null;
     try { r = TX.run(acc, op, args, { now: now, rand: rand, data: u.save.data, user: u.name, fetch: fetch }); } catch (e) { console.error('交易出错', op, e); return A.reply(res, 500, { error: '服务器出错了，这次没有扣费。' }); }
     if (!r || !r.ok) return A.reply(res, 400, { error: (r && r.err) || '没能完成' });
     u.save.data['hs-account-v1'] = JSON.stringify(acc);

@@ -41,7 +41,7 @@
 .nursery-arrange:hover, .nursery-arrange:focus-visible { background: #214967; border-color: #d9f7ff; }
 .nursery-arrange > span { grid-row: span 2; font-size: 18px; }
 .nursery-arrange small { color: #c4ebf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nursery-stage:has(.estate-toggle:not([hidden])) .nursery-arrange,
+:is(.nursery-stage, .forge-stage):has(.estate-toggle:not([hidden])) .nursery-arrange,
 body.estate-landscape .nursery-arrange { top: 48px; }
 .nursery-keeper-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .mon-get-dialog, #nursery-pick { z-index: 1450; }

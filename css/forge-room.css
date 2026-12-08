@@ -1,0 +1,42 @@
+.home-page .forge-room {
+  z-index: 1; width: var(--home-room-width, 100%); height: var(--home-room-height, auto);
+  aspect-ratio: 1672 / 941; border: 0; border-radius: 0; background: #172d45; container-type: inline-size;
+}
+.forge-room .home-bg { object-fit: fill; }
+.forge-worker-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.forge-console {
+  position: absolute; left: 50%; top: 53%; transform: translateX(-50%); z-index: 2;
+  display: grid; justify-items: center; gap: 3px; min-width: 26%; max-width: 44%;
+  padding: clamp(3px, .9cqw, 10px) clamp(7px, 1.4cqw, 18px); border: 1px solid #efb66a; border-radius: 9px;
+  background: #261d1aee; color: #fff0d0; font: inherit; font-size: clamp(11px, 1.65cqw, 18px); cursor: pointer;
+}
+.forge-console b { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forge-console small { font-size: clamp(10px, 1.25cqw, 13px); color: #ffdb9e; white-space: nowrap; }
+.forge-console progress { width: 92%; height: clamp(3px, .55cqw, 6px); accent-color: #ffae54; }
+.forge-console:hover, .forge-console:focus-visible { background: #4e3020; border-color: #fff1d8; }
+.forge-actions {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  z-index: 4; display: grid; gap: 6px; justify-items: start;
+}
+.forge-actions .scene-go { position: static; min-width: 114px; justify-content: flex-start; }
+.forge-actions small:not(:empty) { color: #ffdc97; font-variant-numeric: tabular-nums; }
+.soc-dlg > .forge-box { width: min(680px, 100%); max-width: 680px; display: flex; flex-direction: column; overflow: hidden; }
+.forge-box .forge-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.forge-box .forge-tabs button { padding: 5px 10px; }
+.forge-panel-list { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 3px 5px; }
+.forge-recipes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.forge-recipe .it-ic, .forge-orders .it-ic { width: 37px; height: 37px; object-fit: contain; }
+.forge-orders { list-style: none; display: grid; gap: 6px; padding: 0; margin: 0; }
+.forge-orders li {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  border: 1px solid var(--rule); border-radius: 8px; padding: 6px 9px; background: var(--paper);
+}
+.forge-orders li small { display: block; font-size: 12px; }
+.forge-orders li .btn { padding: 3px 8px; }
+.forge-done { color: #22694d; }
+@media (max-width: 680px), (max-height: 490px) {
+  .forge-actions { top: auto; bottom: 10px; transform: none; grid-template-columns: repeat(3, auto); }
+  .forge-actions .scene-go { min-width: 0; padding-inline: 6px; }
+}
+body.estate-landscape .forge-actions { top: auto; bottom: 10px; transform: none; grid-template-columns: repeat(3, auto); }
+body.estate-landscape .forge-actions .scene-go { min-width: 0; }

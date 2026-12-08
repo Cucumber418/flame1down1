@@ -82,7 +82,7 @@ function clean(c) {
 // 把塔的进度改回服务器上的（服务器那份没有的字段就删掉）
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
-  'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 野外每日产出（js/engine/world.js，2026-10-25）
+  'forge', 'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 冶炼与野外每日产出
   'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight',   // 任务与活动进度
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
@@ -285,6 +285,14 @@ function teamStep(oldData, newData, info) {
 }
 function onUpload(u, list, oldData, newData, info) {
   var now = Date.now(), ok = blank(), bad = blank(), notes = [];
+  if (!accOf(oldData)) {
+    var first = accOf(newData);
+    if (first && Object.prototype.hasOwnProperty.call(first, 'forge')) {
+      delete first.forge;
+      newData = Object.assign({}, newData, { 'hs-account-v1':JSON.stringify(first) });
+      info.sync = ['forge'];
+    }
+  }
   if (MODE === 'enforce' && (info.claims || now >= GRACE_UNTIL)) newData = keyFix(oldData, newData);
   newData = monStep(u, oldData, newData, info, now);
   try { newData = teamStep(oldData, newData, info); } catch (e) { console.error('配队核对出错', e && e.stack); }
@@ -328,6 +336,7 @@ function onUpload(u, list, oldData, newData, info) {
   // 先驱之塔的进度（层数、存档点、通关次数、死神代币次数、今天的塔内奖励）只由服务器推进（server/pve.js）：上传的存档改不了
   var twFix = enforce ? ownDiff(A, B) : [];
   if (!enforce && JSON.stringify(A.starflight) !== JSON.stringify(B.starflight)) twFix.push('starflight');
+  if (!enforce && JSON.stringify(A.forge) !== JSON.stringify(B.forge)) twFix.push('forge');
   if (enforce && storyFix(A, B)) twFix.push('story');   // storyFix 已经把 B.story 改好了（twBack 遇到 story 跳过）
   if (enforce && mailFix(A, B)) twFix.push('mail', 'mailSeen', 'lastActive');   // 同上（mailFix 已经改好）
   if (!over.length && !notes.length && !twFix.length) return { data: newData, fixed: '', sync: info.sync || null };
