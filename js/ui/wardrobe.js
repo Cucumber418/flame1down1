@@ -1,4 +1,4 @@
-/* 默认预览使用玩家提供的完整立绘。穿脱时仅替换同一画布上的对应区域。 */
+/* 储存和名片共用玩家提供的全身立绘。 */
 var HSWARDROBE = (function () {
   'use strict';
   var esc = HSUI.esc, root = 'images/wardrobe/';
@@ -6,64 +6,52 @@ var HSWARDROBE = (function () {
     { key:'head', name:'头部', item:{ id:'schoolCap', name:'省实验帽子', icon:'cap' } },
     { key:'hair', name:'发型', fixed:true, item:{ id:'basicHair', name:'基础发型', icon:'hair' } },
     { key:'face', name:'面饰' },
-    { key:'top', name:'上衣' },
+    { key:'top', name:'上衣', fixed:true, item:{ id:'schoolShirt', name:'省实验上衣', icon:'shirt' } },
     { key:'waist', name:'腰部' },
-    { key:'pants', name:'裤子', item:{ id:'schoolShorts', name:'省实验裤子', icon:'shorts' } },
+    { key:'pants', name:'裤子', fixed:true, item:{ id:'schoolShorts', name:'省实验裤子', icon:'shorts' } },
     { key:'socks', name:'袜子', item:{ id:'schoolSocks', name:'省实验袜子', icon:'socks' } },
-    { key:'shoes', name:'鞋子', item:{ id:'schoolShoes', name:'省实验鞋子', icon:'shoes' } },
+    { key:'shoes', name:'鞋子', fixed:true, item:{ id:'schoolShoes', name:'省实验鞋子', icon:'shoes' } },
     { key:'background', name:'背景' },
     { key:'accessory', name:'配饰' }
   ];
   var selected = slots[0];
   function worn(a, slot) {
+    if (slot.key === 'background') return STY.chapterBackground(a);
     if (!slot.item) return '';
-    var pref = a.outfit && a.outfit[slot.key];
+    var pref = (a.outfit || {})[slot.key];
     return slot.fixed || pref !== null ? slot.item.id : '';
   }
-  function outfit(a) {
-    var wornSlots = {};
-    slots.forEach(function (slot) { wornSlots[slot.key] = worn(a, slot); });
-    var figure = a.gender === 'f' ? 'full-f' : 'full-m', patches = [];
-    if (!wornSlots.head) patches.push({ src:figure + '-no-cap', from:0, to:232 });
-    if (!wornSlots.pants) patches.push({ src:figure + '-base-shorts', from:365, to:530 });
-    if (!wornSlots.shoes || !wornSlots.socks) {
-      var feet = wornSlots.shoes ? 'shoes-only' : wornSlots.socks ? 'socks-only' : 'bare-feet';
-      patches.push({ src:'full-' + feet, from:692, to:788 });
-    }
-    function image(src, style) {
-      return '<img src="' + root + src + '.webp" data-outfit-layer="' + src + '" alt="" draggable="false"' + (style || '') + '>';
-    }
-    if (!patches.length) return image(figure);
-    // 接缝处保留少许重叠，防止缩放立绘时产生透光细线。
-    var mask = ['#000 0%'];
-    patches.forEach(function (patch) {
-      var from = (patch.from ? patch.from + 3 : 0) / 788 * 100 + '%';
-      var to = (patch.to === 788 ? 788 : patch.to - 2) / 788 * 100 + '%';
-      mask.push('#000 ' + from, 'transparent ' + from, 'transparent ' + to, '#000 ' + to);
-    });
-    mask.push('#000 100%');
-    return image(figure, ' style="mask-image:linear-gradient(to bottom,' + mask.join(',') + ')"') +
-      patches.map(function (patch) {
-        var trim = patch.src === 'full-bare-feet' ? ' style="clip-path:inset(' + ((patch.from + 1.5) / 788 * 100) + '% 0 0)"' : '';
-        return image(patch.src, trim);
-      }).join('');
+  function preview(a, background, showName) {
+    var preferences = a.outfit || {};
+    var figure = 'full-' + (a.gender === 'f' ? 'f' : 'm') +
+      (preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
+    var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
+    return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
+      '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure"><img src="' + root + figure +
+      '.webp" alt="" draggable="false"></div></div></div>' +
+      (showName ? '<figcaption>' + esc(a.name) + '</figcaption>' : '') + '</figure>';
   }
-  function html(a) {
-    var item = selected.item, current = worn(a, selected);
-    var itemCard = item ? '<button type="button" class="ib-it wardrobe-item' + (current ? ' sel' : '') +
-      '" data-wear-item="' + item.id + '" aria-pressed="' + Boolean(current) + '"><span class="ib-ic"><img class="it-ic" src="' +
-      root + 'icon-' + item.icon + '.webp" alt=""></span><b>' + item.name + '</b>' + (current ? '<small>已穿戴</small>' : '') + '</button>' : '';
-    var remove = item && !selected.fixed ? '<button type="button" class="ib-it wardrobe-item' + (!current ? ' sel' : '') +
-      '" data-wear-item="" aria-pressed="' + !current + '"><span class="ib-ic wardrobe-empty-icon" aria-hidden="true">—</span><b>不穿戴</b></button>' : '';
-    return '<div class="wardrobe-page"><figure class="wardrobe-preview">' +
-      '<div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) + '的装扮预览"><div class="wardrobe-avatar"><div class="wardrobe-figure">' +
-      outfit(a) + '</div></div></div>' +
-      '<figcaption>' + esc(a.name) + '</figcaption></figure><section class="itembox wardrobe-closet" aria-label="装扮衣柜">' +
-      '<nav class="wardrobe-slots" aria-label="装扮部位">' + slots.map(function (s) {
+  function choices(a, slot) {
+    if (slot.key === 'background') return STY.chapterBackgrounds(a);
+    return slot.item ? [slot.item] : [];
+  }
+  function chooser(a) {
+    var items = choices(a, selected), current = worn(a, selected), backgrounds = selected.key === 'background';
+    var cards = items.map(function (item) {
+      var on = current === item.id, src = backgrounds ? BG[item.id] : root + 'icon-' + item.icon + '.webp';
+      return '<button type="button" class="ib-it wardrobe-item' + (on ? ' sel' : '') +
+        '" data-wear-item="' + item.id + '" aria-pressed="' + on + '"><span class="ib-ic"><img class="it-ic" src="' +
+        esc(src) + '" alt=""></span><b>' + esc(item.name) + '</b>' + (on ? '<small>已装备</small>' : '') + '</button>';
+    }).join('');
+    if (items.length && !selected.fixed) cards += '<button type="button" class="ib-it wardrobe-item' + (!current ? ' sel' : '') +
+      '" data-wear-item="" aria-pressed="' + !current + '"><span class="ib-ic wardrobe-empty-icon" aria-hidden="true">—</span><b>' +
+      (backgrounds ? '默认背景' : '不穿戴') + '</b></button>';
+    return '<nav class="wardrobe-slots" aria-label="装扮部位">' + slots.map(function (s) {
         return '<button type="button" class="ib-tab' + (selected === s ? ' on' : '') + '" data-wear-slot="' + s.key +
           '" aria-pressed="' + (selected === s) + '">' + s.name + '</button>';
       }).join('') + '</nav><div class="wardrobe-items"><h3>' + selected.name + '</h3>' +
-      (item ? '<div class="wardrobe-grid">' + itemCard + remove + '</div>' : '<p class="hint">这个部位还没有装扮。</p>') + '</div></section></div>';
+      (cards ? '<div class="wardrobe-grid' + (backgrounds ? ' wardrobe-backgrounds' : '') + '">' + cards + '</div>' :
+        '<p class="hint">' + (backgrounds ? '通关主线章节后可获得背景。' : '这个部位还没有装扮。') + '</p>') + '</div>';
   }
   function click(a, button, save) {
     if (button.dataset.wearSlot) {
@@ -72,9 +60,11 @@ var HSWARDROBE = (function () {
       selected = slot;
       return true;
     }
-    if (!button.hasAttribute('data-wear-item') || !selected.item) return false;
+    if (!button.hasAttribute('data-wear-item')) return false;
+    var items = choices(a, selected);
+    if (!items.length) return false;
     var id = button.dataset.wearItem;
-    if (id ? id !== selected.item.id : selected.fixed) return false;
+    if (id ? !items.some(function (item) { return item.id === id; }) : selected.fixed) return false;
     if (id !== worn(a, selected)) {
       if (!a.outfit || typeof a.outfit !== 'object' || Array.isArray(a.outfit)) a.outfit = {};
       a.outfit[selected.key] = id || null;
@@ -82,5 +72,5 @@ var HSWARDROBE = (function () {
     }
     return true;
   }
-  return { html:html, click:click };
+  return { preview:preview, chooser:chooser, click:click };
 })();

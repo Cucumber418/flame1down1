@@ -1236,7 +1236,7 @@
     var keysOf = function (g) { var out = []; g.subs.forEach(function (sb) { sb[1].forEach(function (k) { if (owned(k) && out.indexOf(k) < 0) out.push(k); }); }); return out; };
     var allKeys = []; G.forEach(function (g) { keysOf(g).forEach(function (k) { if (allKeys.indexOf(k) < 0) allKeys.push(k); }); });
     if (ui.itSel && allKeys.indexOf(ui.itSel) < 0) ui.itSel = null;
-    var tab = ui.itTab || 'all';
+    var tab = ui.itTab || 'all', wear = tab === 'wardrobe';
     var keys = tab === 'all' ? allKeys : keysOf(G.filter(function (g) { return g.id === tab; })[0] || G[0]);
     var size = ui.itPageSize || 12, pages = Math.max(1, Math.ceil(keys.length / size));
     ui.itPage = Math.max(0, Math.min(pages - 1, ui.itPage || 0));
@@ -1246,11 +1246,17 @@
       var n = k === 'permit' ? pn + '/' + PERMIT.max : KEY_ITEMS[k] ? '' : '×' + fmt(acc.items[k]);
       return '<button type="button" class="ib-it' + (ui.itSel === k ? ' sel' : '') + '" data-itsel="' + k + '"><span class="ib-ic">' + ic + '</span><b>' + (k === 'permit' ? '挑战许可' : itemName(k)) + '</b>' + (n ? '<span class="cnt">' + n + '</span>' : '') + '</button>';
     };
-    var html = '<div class="storage-page" style="--storage-cols:' + (ui.itCols || 3) + ';--storage-rows:' + (ui.itRows || 4) + '"><section class="itembox"><div class="storage-toolbar"><span class="storage-energy"><img src="images/items/energy.png" alt="">能量 <b>' + fmt(acc.energy) + '</b></span><div class="ib-tabs" role="tablist" aria-label="道具分类">' +
-      [{ id: 'all', n: '全部', c: allKeys.length }].concat(G.map(function (g) { return { id: g.id, n: g.n, c: keysOf(g).length }; })).map(function (t) {
-        return '<button type="button" role="tab" class="ib-tab' + (tab === t.id ? ' on' : '') + '" data-ittab="' + t.id + '" aria-selected="' + (tab === t.id) + '">' + t.n + ' <small>' + t.c + '</small></button>';
-      }).join('') + '</div></div><div class="ib-grid" aria-label="道具列表">' + (keys.length ? keys.slice(ui.itPage * size, (ui.itPage + 1) * size).map(cell).join('') : '<p class="empty-note">' + (tab === 'all' ? '储存箱是空的。' : '这一类还没有道具。') + '</p>') + '</div>' +
-      '<nav class="storage-pages" aria-label="道具翻页"><button type="button" class="btn ghost" data-itpage="-1" aria-label="上一页"' + (ui.itPage ? '' : ' disabled') + '>‹</button><span role="status" aria-live="polite">' + (ui.itPage + 1) + ' / ' + pages + '</span><button type="button" class="btn ghost" data-itpage="1" aria-label="下一页"' + (ui.itPage < pages - 1 ? '' : ' disabled') + '>›</button></nav></section></div>';
+    var tabs = [{ id: 'all', n: '全部', c: allKeys.length }].concat(G.map(function (g) {
+      return { id: g.id, n: g.n, c: keysOf(g).length };
+    }), { id: 'wardrobe', n: '玩家装扮' });
+    var content = wear ? HSWARDROBE.chooser(acc) :
+      '<div class="ib-grid" aria-label="道具列表">' + (keys.length ? keys.slice(ui.itPage * size, (ui.itPage + 1) * size).map(cell).join('') : '<p class="empty-note">' + (tab === 'all' ? '储存箱是空的。' : '这一类还没有道具。') + '</p>') + '</div>' +
+      '<nav class="storage-pages" aria-label="道具翻页"><button type="button" class="btn ghost" data-itpage="-1" aria-label="上一页"' + (ui.itPage ? '' : ' disabled') + '>‹</button><span role="status" aria-live="polite">' + (ui.itPage + 1) + ' / ' + pages + '</span><button type="button" class="btn ghost" data-itpage="1" aria-label="下一页"' + (ui.itPage < pages - 1 ? '' : ' disabled') + '>›</button></nav>';
+    var html = '<div class="storage-page" style="--storage-cols:' + (ui.itCols || 3) + ';--storage-rows:' + (ui.itRows || 4) + '">' +
+      HSWARDROBE.preview(acc, STY.chapterBackground(acc), true) + '<section class="itembox"><div class="storage-toolbar"><span class="storage-energy"><img src="images/items/energy.png" alt="">能量 <b>' + fmt(acc.energy) + '</b></span><div class="ib-tabs" role="tablist" aria-label="道具分类">' +
+      tabs.map(function (t) {
+        return '<button type="button" role="tab" class="ib-tab' + (tab === t.id ? ' on' : '') + '" data-ittab="' + t.id + '" aria-selected="' + (tab === t.id) + '">' + t.n + (t.c == null ? '' : ' <small>' + t.c + '</small>') + '</button>';
+      }).join('') + '</div></div>' + content + '</section></div>';
     var k = ui.itSel;
     if (k) {
       var it = USE_ITEMS[k] && USE_ITEMS[k].kind ? USE_ITEMS[k] : null, inf = itemInfo(k), act = '', body = '';
@@ -1293,11 +1299,7 @@
     return html;
   }
   function renderItems() {
-    var wear = ui.storageView === 'wardrobe';
-    $('pg-items').innerHTML = '<div class="storage-shell"><nav class="storage-sections" aria-label="储存页面">' +
-      '<button type="button" class="ib-tab' + (wear ? '' : ' on') + '" data-storage-view="items" aria-pressed="' + !wear + '">道具</button>' +
-      '<button type="button" class="ib-tab' + (wear ? ' on' : '') + '" data-storage-view="wardrobe" aria-pressed="' + wear + '">玩家装扮</button></nav>' +
-      (wear ? HSWARDROBE.html(acc) : itemsHTML()) + '</div>';
+    $('pg-items').innerHTML = itemsHTML();
   }
   function closeItemDetail() {
     var key = ui.itSel; ui.itSel = null; ui.itMsg = ''; renderItems();
@@ -1683,11 +1685,7 @@
   $('pg-items').addEventListener('click', function (e) {
     if (e.target.classList.contains('ib-dialog')) { closeItemDetail(); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.storageView) {
-      ui.storageView = b.dataset.storageView; ui.itSel = null; ui.itMsg = '';
-      renderItems(); $('pg-items').querySelector('[data-storage-view="' + ui.storageView + '"]').focus({ preventScroll:true }); return;
-    }
-    if (ui.storageView === 'wardrobe' && HSWARDROBE.click(acc, b, save)) {
+    if (ui.itTab === 'wardrobe' && HSWARDROBE.click(acc, b, save)) {
       var attribute = b.hasAttribute('data-wear-slot') ? 'data-wear-slot' : 'data-wear-item';
       renderItems();
       var next = $('pg-items').querySelector('[' + attribute + '="' + b.getAttribute(attribute) + '"]');
@@ -1695,7 +1693,10 @@
       return;
     }
     if (b.dataset.itclose) { closeItemDetail(); return; }
-    if (b.dataset.ittab) { ui.itTab = b.dataset.ittab; ui.itPage = 0; ui.itSel = null; ui.itMsg = ''; renderItems(); return; }
+    if (b.dataset.ittab) {
+      ui.itTab = b.dataset.ittab; ui.itPage = 0; ui.itSel = null; ui.itMsg = '';
+      renderItems(); $('pg-items').querySelector('[data-ittab="' + ui.itTab + '"]').focus({ preventScroll:true }); return;
+    }
     if (b.dataset.itpage) { ui.itPage = (ui.itPage || 0) + +b.dataset.itpage; ui.itSel = null; ui.itMsg = ''; renderItems(); return; }
     if (b.dataset.itsel) { ui.itSel = b.dataset.itsel; ui.itMsg = ''; renderItems(); var close = document.querySelector('#pg-items [data-itclose]'); if (close) close.focus(); return; }
     if (b.dataset.ituse) { var item = b.dataset.ituse; if (item === 'rename') closeItemDetail(); useBagItem(item); return; }
@@ -2199,7 +2200,9 @@
   function arenaOpen() { return !!(acc && acc.story && acc.story.xiaogan && acc.story.xiaogan.done); }
   /* 主线章节：一个章节的剧情全部读完后，额外发一份章节大奖（每个存档一次，记在 acc.chapters）
    * wip 表示这一章还没写完（未完待续），写完之前不算通关 */
-  var CHAPTERS = STY.CHAPTERS.map(function (C) { return Object.assign({ reward: RW.CHAPTER[C.id] || {} }, C); });
+  var CHAPTERS = STY.CHAPTERS.map(function (C) {
+    return Object.assign({ reward: Object.assign({ background: C.background }, RW.CHAPTER[C.id]) }, C);
+  });
   function chapterOf(site) { return CHAPTERS.filter(function (C) { return C.sites.indexOf(site) >= 0; })[0] || null; }
   function chapterGot(id) { return !!(acc && acc.chapters && acc.chapters[id]); }
   // 剧情里拿到的东西（如 Threego 的封口费），每个存档只给一次
@@ -2222,7 +2225,7 @@
     }, function () { storyFixBusy = false; });
   }
   function giveItems(o) { if (o) earn('misc', '', { items: o }); }   // 旧写法：新代码请直接用 earn，写明来源
-  function rwList(R) { var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : '']; if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]); if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」'); if (R.mon) a.push(R.mon); (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); }); return a.filter(Boolean); }
+  function rwList(R) { var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : '']; if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]); if (R.background) a.push('装扮背景「' + R.background.name + '」'); if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」'); if (R.mon) a.push(R.mon); (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); }); return a.filter(Boolean); }
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'planets', starMap: 'mayar', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
@@ -8435,7 +8438,7 @@
     txRun('farm', { a:'care' }, function (res) {
       farmMigrating = false; farmRefresh(); renderRes(); navDots();
       if (page === 'explore' && ex.view === 'farm') farmWorked(res);
-      if (res.harvested.length && page === 'items' && !ui.itSel && ui.storageView !== 'wardrobe') renderItems();
+      if (res.harvested.length && page === 'items' && !ui.itSel && ui.itTab !== 'wardrobe') renderItems();
     }, function () { farmMigrating = false; farmRetryAt = Date.now() + 5000; });
   }
   setInterval(function () { if (!document.hidden) farmSyncHelpers(); }, 1500);

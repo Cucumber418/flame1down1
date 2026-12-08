@@ -66,13 +66,23 @@ var STY = (function () {
   var SITE_OF = {}; Object.keys(FIGHT_OF).forEach(function (s) { FIGHT_OF[s].forEach(function (k) { if (!SITE_OF[k]) SITE_OF[k] = s; }); });
 
   var CHAPTERS = [
-    { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'] },
-    { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'] },
-    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'] },
+    { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'], background: { id: 'gate', name: '振奋的每天' } },
+    { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'], background: { id: 'fl_beech', name: '山毛榉的奇遇' } },
+    { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], background: { id: 'kb_isle', name: '冥川的扫荡' } },
     { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷来到饮火城外，火鸡比进城许可更管用。', sites: ['pp1', 'pp2', 'pp3'], wip: true }
   ];
   var MAIN = CHAPTERS.reduce(function (ids, C) { return ids.concat(C.sites); }, []);
   function chapterDone(a, C) { return !C.wip && C.sites.every(function (id) { return done(a, id); }); }
+  // 背景的拥有状态由通关进度决定，旧存档无需重复发奖。
+  function chapterBackgrounds(a) {
+    return CHAPTERS.filter(function (C) {
+      return C.background && !C.wip && ((a.chapters && a.chapters[C.id]) || chapterDone(a, C));
+    }).map(function (C) { return C.background; });
+  }
+  function chapterBackground(a) {
+    var id = a.outfit && a.outfit.background;
+    return id && chapterBackgrounds(a).some(function (b) { return b.id === id; }) ? id : '';
+  }
   function chapterPay(a, now) {   // 读完一整章、还没领过章节大奖的：发
     var out = [];
     CHAPTERS.forEach(function (C) {
@@ -195,6 +205,8 @@ var STY = (function () {
     return no('不支持的操作');
   });
 
-  return { PAY_OF: PAY_OF, SITES: SITES, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS, chapterDone: chapterDone, STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
+  return { PAY_OF: PAY_OF, SITES: SITES, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS,
+    chapterDone: chapterDone, chapterBackgrounds: chapterBackgrounds, chapterBackground: chapterBackground,
+    STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
 })();
 if (typeof module !== 'undefined') module.exports = STY;

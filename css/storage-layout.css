@@ -1,5 +1,8 @@
-.storage-page { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.storage-page .itembox { flex: 1 1 0; min-height: 0; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.storage-page {
+  height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px; padding: 0 4px 4px 0;
+}
+.storage-page .itembox { min-width: 0; min-height: 0; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .storage-toolbar { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
 .storage-toolbar .storage-energy { font-size: 12px; padding: 4px 6px; }
 .storage-toolbar .ib-tabs { justify-content: flex-end; gap: 5px; }
@@ -42,7 +45,10 @@ body.storage-active #toast { bottom: 64px; }
 .farm-expand-costs li > span { display: flex; align-items: center; gap: 7px; }
 .farm-expand-costs .it-ic { width: 22px; height: 22px; object-fit: contain; }
 @media (max-width: 640px) {
-  .storage-toolbar { gap: 6px; }
+  .storage-page { grid-template-columns: clamp(72px, 24vw, 136px) minmax(0, 1fr); gap: 7px; }
+  .storage-page .itembox { padding: 6px; gap: 6px; }
+  .storage-toolbar { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .storage-toolbar .storage-energy { justify-self: start; }
   .storage-toolbar .ib-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .storage-toolbar .ib-tab { padding: 4px 2px; font-size: 11px; }
   .storage-toolbar .storage-energy { font-size: 11px; gap: 3px; }
@@ -51,4 +57,10 @@ body.storage-active #toast { bottom: 64px; }
 }
 @media (max-width: 360px) {
   .storage-toolbar .ib-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 641px) and (max-height: 520px) {
+  .storage-page .storage-toolbar { gap: 5px; }
+  .storage-page .storage-toolbar .ib-tabs { gap: 3px; }
+  .storage-page .storage-toolbar .ib-tab { padding-inline: 4px; font-size: 11px; }
+  .storage-page .wardrobe-slots .ib-tab { min-height: 29px; }
 }

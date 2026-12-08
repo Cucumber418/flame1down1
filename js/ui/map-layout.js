@@ -41,7 +41,7 @@
     if (items) {
       var grid = inventory.querySelector('.ib-grid');
       if (grid && window.HSACC) {
-        var minWidth = root.clientWidth <= 640 ? 104 : 124;
+        var minWidth = root.clientWidth <= 640 ? 96 : 124;
         HSACC.layoutItems(Math.max(1, Math.min(8, Math.floor((grid.clientWidth + 8) / (minWidth + 8)))), Math.max(1, Math.floor((grid.clientHeight + 8) / 96)));
       }
     } else if (planet && !visitingEstate) {

@@ -201,6 +201,12 @@ function card(u, me) {
   var acc = parseSave(u).acc, species = {};
   acc.mons.forEach(function (m) { if (m && m.sid) species[m.sid] = 1; });
   o.created = acc.created || u.created; o.speciesN = Object.keys(species).length;
+  o.outfit = {};
+  ['head', 'socks'].forEach(function (slot) {
+    if (acc.outfit && acc.outfit[slot] === null) o.outfit[slot] = null;
+  });
+  var E = require('./tx').engine(), background = E && E.STY.chapterBackground(acc);
+  if (background) o.outfit.background = background;
   o.motto = acc.card ? str(acc.card.motto, 200) : '';
   o.show = showMons(acc).map(function (m) { return profileMon(m, acc); });
   o.badges = require('../js/data/rank-season').shownBadges(u.save.data, acc.card && acc.card.badges);
