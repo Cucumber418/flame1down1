@@ -34,15 +34,19 @@ var HSWARDROBE = (function () {
       return '<img src="' + root + src + '.webp" data-outfit-layer="' + src + '" alt="" draggable="false"' + (style || '') + '>';
     }
     if (!patches.length) return image(figure);
-    // 遮掉原图中已替换的区段，其余像素仍直接来自原图。
+    // 接缝处保留少许重叠，防止缩放立绘时产生透光细线。
     var mask = ['#000 0%'];
     patches.forEach(function (patch) {
-      var from = patch.from / 788 * 100 + '%', to = patch.to / 788 * 100 + '%';
+      var from = (patch.from ? patch.from + 3 : 0) / 788 * 100 + '%';
+      var to = (patch.to === 788 ? 788 : patch.to - 2) / 788 * 100 + '%';
       mask.push('#000 ' + from, 'transparent ' + from, 'transparent ' + to, '#000 ' + to);
     });
     mask.push('#000 100%');
     return image(figure, ' style="mask-image:linear-gradient(to bottom,' + mask.join(',') + ')"') +
-      patches.map(function (patch) { return image(patch.src); }).join('');
+      patches.map(function (patch) {
+        var trim = patch.src === 'full-bare-feet' ? ' style="clip-path:inset(' + ((patch.from + 1.5) / 788 * 100) + '% 0 0)"' : '';
+        return image(patch.src, trim);
+      }).join('');
   }
   function html(a) {
     var item = selected.item, current = worn(a, selected);
