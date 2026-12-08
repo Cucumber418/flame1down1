@@ -19,21 +19,30 @@ var HSWARDROBE = (function () {
     if (slot.key === 'background') return STY.chapterBackground(a);
     if (!slot.item) return '';
     var pref = (a.outfit || {})[slot.key];
+    if (pref && choices(a, slot).some(function (item) { return item.id === pref; })) return pref;
     return slot.fixed || pref !== null ? slot.item.id : '';
   }
-  function preview(a, background, showName) {
-    var preferences = a.outfit || {};
+  function preview(a, preferences, showName) {
+    preferences = preferences || {};
+    var background = preferences.background;
     var figure = 'full-' + (a.gender === 'f' ? 'f' : 'm') +
       (preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
     var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
+    var clothes = ['shoes', 'pants', 'top'].map(function (slot) {
+      var part = WARDROBE.MONT.find(function (item) { return item.slot === slot && item.id === preferences[slot]; });
+      return part ? '<img class="wardrobe-garment ' + part.icon + '" src="' + root + part.icon + '.webp" alt="" draggable="false">' : '';
+    }).join('');
     return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
-      '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure"><img src="' + root + figure +
-      '.webp" alt="" draggable="false"></div></div></div>' +
+      '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
+      (preferences.pants === 'montPants' ? ' in-mont-pants' : '') + (preferences.top === 'montShirt' ? ' in-mont-top' : '') +
+      '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + root + figure + '.webp" alt="" draggable="false"></div>' +
+      clothes + '</div></div></div>' +
       (showName ? '<figcaption>' + esc(a.name) + '</figcaption>' : '') + '</figure>';
   }
   function choices(a, slot) {
     if (slot.key === 'background') return STY.chapterBackgrounds(a);
-    return slot.item ? [slot.item] : [];
+    if (!slot.item) return [];
+    return [slot.item].concat(WARDROBE.MONT.filter(function (item) { return item.slot === slot.key && WARDROBE.owns(a, item.id); }));
   }
   function chooser(a) {
     var items = choices(a, selected), current = worn(a, selected), backgrounds = selected.key === 'background';

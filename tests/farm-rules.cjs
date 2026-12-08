@@ -19,7 +19,7 @@ assert.equal(harvest.n,25);assert.equal(harvest.back,1);assert.equal(a.items.c_h
 let replay={items:{},farm:before};assert.equal(T.run(replay,'farm',{a:'harvest',i:0},env).n,25);
 assert.equal(T.run(a,'farm',{a:'harvest',i:0},env).ok,false);
 assert.equal(T.run(a,'farm',{a:'plant',i:0,seed:'s_herb'},env).ok,true);assert.equal(a.farm.plots[0].st,undefined);assert.equal(a.farm.plots[0].sb,undefined);
-assert.equal(G.farmStealView(a.farm.plots[0],'alice',3000,now+480*60000).n,5);
+assert.equal(G.farmStealView(a.farm.plots[0],'alice',3000,now+480*60000).n,4);
 a=owner('s_rice');let rice=G.farmStealFrom(a,0,'alice',3,now);assert.equal(rice.n,3);harvest=T.run(a,'farm',{a:'harvest',i:0},env);assert.equal(harvest.n,247);assert.equal(harvest.back,1);
 let thief={items:{},farmStealD:{d:T.bjDay(now),n:2998}}, source=owner();
 let result=T.run(thief,'farmSteal',{owner:'owner',i:0},{...env,fetch:(k,args)=>G.farmStealFrom(source,args.i,'alice',args.cap,now)});
@@ -36,7 +36,7 @@ function careAccount() {
   ['squid', 'odo', 'leaf'].forEach(sid => ctx.ACC.newMon(acc, sid, 5, env));
   return acc;
 }
-const action = (acc, op, args, at) => T.run(acc, op, args, { ...env, now:now + at });
+const action = (acc, op, args, at) => T.run(acc, op, args, { ...env, rand:()=>.5, now:now + at });
 const crop = (acc, a, at, i=0) => action(acc, 'farm', { a, i, seed:'s_herb', t:now }, at);
 let care = careAccount();
 assert(crop(care, 'plant', 0).ok);
@@ -153,4 +153,47 @@ assert.equal(expand(1, 12).ok, false);
 assert.equal(T.run(expansion, 'farm', { a:'plant', i:12, seed:'s_herb' }, env).ok, false);
 assert.equal(G.farmView(expansion, now).plots.length, 12);
 console.log('PASS 20-plot layout, expansion to 12, unlock prices and crystal gate, and original plots');
+
+for (const seed of G.SEED_SHOP) {
+  const field = careAccount();
+  field.items[seed] = 4;
+  const rolls = [.99999,0,.2];
+  assert(T.run(field,'farm',{a:'plantAll',seed},{...env,rand:()=>rolls.shift() ?? .5}).ok);
+  assert.deepEqual(Array.from(field.farm.plots,p=>p.baseYield),[60,40,44,50]);
+  assert.equal(G.farmStealFrom(field,0,'visitor',20,now+8*hour).n,6);
+  assert.equal(action(field,'farm',{a:'harvest',i:0},8*hour).n,54);
+}
+const buyingDisabled = careAccount();
+buyingDisabled.items = {};
+buyingDisabled.farm = {plots:[],assist:{garden:true,sow:{u:3,seed:'s_herb',buy:true},charge:{}}};
+action(buyingDisabled,'farm',{a:'care'},0);
+assert.equal(buyingDisabled.energy,1000);
+assert(!buyingDisabled.farm.plots.some(Boolean));
+assert(action(buyingDisabled,'farm',{a:'helper',job:'sow',from:3,u:3,seed:'s_herb',buy:true},0).ok);
+assert(!('buy' in buyingDisabled.farm.assist.sow));
+assert(action(buyingDisabled,'seedShop',{k:'s_herb',n:1},0).ok);
+assert.equal(buyingDisabled.farm.plots[0].baseYield,50);
+assert.equal(buyingDisabled.energy,900);
+
+const lucky = careAccount();
+const fire = ctx.ACC.newMon(lucky,'firemouse',5,env);
+const fate = ctx.ACC.newMon(lucky,'fate',5,env);
+lucky.farm = {plots:[{seed:'s_rice',t:now-13*hour},{seed:'s_herb',t:now-9*hour,baseYield:60,fertilized:true,st:5}],
+  assist:{garden:true,fertilize:{u:fire.u},harvest:{u:fate.u},charge:{[fate.u]:{ms:0,restAt:null}}}};
+const highest = Math.max(ctx.LIFE.level(fire,'luck'),ctx.LIFE.level(fate,'luck'))/10;
+const withLuck = T.run(lucky,'farm',{a:'harvest',i:0},{...env,rand:()=>highest-.001});
+assert.equal(withLuck.n,500); assert.equal(withLuck.doubled,true);
+const aboveLuck = T.run(lucky,'farm',{a:'harvest',i:1},{...env,rand:()=>highest+.001});
+assert.equal(aboveLuck.n,85); assert.equal(aboveLuck.doubled,false);
+const buyback = careAccount();
+buyback.items = { c_herb:3,c_exp:2,c_flower:7,c_rice:4 };
+for (const k of G.FARM_BUYBACK) {
+  assert.equal(action(buyback,'seedShop',{a:'sell',k,n:2},0).energy,10);
+  assert(!action(buyback,'seedShop',{a:'sell',k,n:10},0).ok);
+  assert(!action(buyback,'seedShop',{a:'sell',k,n:0.5},0).ok);
+}
+assert(!action(buyback,'seedShop',{a:'sell',k:'c_rice',n:1},0).ok);
+assert.equal(buyback.energy,1030);
+assert.deepEqual(buyback.items,{c_herb:1,c_exp:0,c_flower:5,c_rice:4});
+console.log('PASS variable yield, passive garden luck, retired auto-purchases and crop buyback');
 console.log('PASS farm rules: maturity, once per round, half retained, conservation, seeds, quota, Beijing midnight, replay, invalid input');

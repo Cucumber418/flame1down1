@@ -110,6 +110,14 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-place .earth-teacher { right: 16%; bottom: 10%; height: min(52%, 260px); aspect-ratio: 788 / 1000; }
 .earth-teacher > span { position: absolute; bottom: -8px; padding: 3px 8px; border: 1px solid #dae1eb; border-radius: 6px; background: #182237ed; color: #fff; font: 600 12px/1.3 var(--f-body, sans-serif); white-space: nowrap; }
 .earth-teacher:focus-visible { outline: 2px solid #f4d073; outline-offset: 3px; border-radius: 8px; }
+.earth-outfit-pick {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: clamp(42px, 7vw, 82px); height: clamp(42px, 7vw, 82px);
+  padding: 4px; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+}
+.earth-outfit-pick img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 2px #131c2acc) drop-shadow(0 0 3px #f4d073); }
+.earth-outfit-pick:hover img, .earth-outfit-pick:focus-visible img { transform: scale(1.09); }
+.earth-outfit-pick:focus-visible { outline: 2px solid #f4d073; }
 .teacher-gift { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .teacher-gift .it-ic { flex: 0 0 40px; width: 40px; height: 40px; object-fit: contain; }
 .earth-place .planet-map-heading { background: linear-gradient(#0d1426ed, #0d14268c, transparent); }

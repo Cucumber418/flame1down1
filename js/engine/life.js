@@ -8,7 +8,7 @@ var LIFE = (function () {
     watch:{ name:'监督', icon:'📋', detail:'在基地展示时，提高场内全部精灵的训练经验。' },
     nurse:{ name:'保育', icon:'🥚', detail:'派驻保育仓时，加快所有孵化槽的孵化速度。' },
     smelt:{ name:'冶炼', icon:'🔥', detail:'派驻冶炼房时，加快冶炼速度。' },
-    luck:{ name:'幸运', icon:'🍀', detail:'派驻冶炼房时，每批产出有概率翻倍。' }
+    luck:{ name:'幸运', icon:'🍀', detail:'派驻冶炼房或种植园时，有概率使冶炼产出或每块田的收获翻倍。' }
   };
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
   // 播种和浇水先由属性决定，其余是各精灵种族的专长。

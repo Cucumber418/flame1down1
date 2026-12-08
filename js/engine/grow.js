@@ -773,10 +773,11 @@ var GROW = (function () {
   var FARM_N = 4, FARM_MAX = 20, PLOT_PRICE = [2000, 4000, 8000, 16000, 24000, 32000, 40000, 50000];
   var PLOT_GEMS = [0, 0, 0, 0, 5, 10, 15, 20], FARM_EXTRA_MAX = PLOT_PRICE.length;
   var SEED_PRICE = 100, SEED_SHOP = ['s_herb', 's_flower', 's_exp'], SEED_SHOP_MAX = 99;
+  var FARM_BUYBACK = ['c_herb', 'c_flower', 'c_exp'], FARM_BUYBACK_PRICE = 5;
   var SEEDS = {
-    s_herb: { name: '药草种子', d: '绿色的药草籽，在恩施 · 生态舱的种植商店出售。种下去要 8 小时，收获药草；收获时有 20% 的概率掉落 1 颗药草种子。', crop: 'c_herb', min: 480, yield: 50, back: 0.2 },
-    s_flower: { name: '活力花种子', d: '蓝色的花籽，在恩施 · 生态舱的种植商店出售。种下去要 8 小时，收获活力花卉；收获时有 20% 的概率掉落 1 颗活力花种子。', crop: 'c_flower', min: 480, yield: 50, back: 0.2 },
-    s_exp: { name: '经验种子', d: '在种植园的种植商店用100能量购买，种下8小时后收获50个经验原果；收获时有20%概率返还1颗经验种子', crop: 'c_exp', min: 480, yield: 50, back: 0.2 },
+    s_herb: { name: '药草种子', d: '种下 8 小时后收获 40–60 份药草，有 20% 概率返还一颗种子。', crop: 'c_herb', min: 480, yield: 50, spread:10, back: 0.2 },
+    s_flower: { name: '活力花种子', d: '种下 8 小时后收获 40–60 份活力花卉，有 20% 概率返还一颗种子。', crop: 'c_flower', min: 480, yield: 50, spread:10, back: 0.2 },
+    s_exp: { name: '经验种子', d: '种下 8 小时后收获 40–60 个经验原果，有 20% 概率返还一颗种子。', crop: 'c_exp', min: 480, yield: 50, spread:10, back: 0.2 },
     s_rice: { name: '水稻种子', d: '在芙罗拉星击败野生精灵时偶尔掉落的稻种。种下去要 12 小时，收获一大把米饭，种子会退回来。', crop: 'c_rice', min: 720, yield: 250, back: 1 }
   };
   function farmN(a) { return FARM_N + Math.max(0, Math.min(FARM_EXTRA_MAX, (a && a.farm && a.farm.extra) | 0)); }
@@ -882,11 +883,12 @@ var GROW = (function () {
   function farmCanSupply(a, now, job) {
     var F = a.farm, slot = farmJob(F, job), stock = a.items || {};
     if (!slot || !Array.isArray(F.plots) || !farmEnergy(F, ACC.mon(a, slot.u), now)) return false;
-    if (job === 'sow') return (stock[slot.seed] > 0 || slot.buy && SEED_SHOP.indexOf(slot.seed) >= 0 && a.energy >= SEED_PRICE) &&
+    if (job === 'sow') return stock[slot.seed] > 0 &&
       Array.from({ length:farmN(a) }).some(function (_, i) { return !F.plots[i]; });
     return stock.fertilizer > 0 && F.plots.slice(0, farmN(a)).some(function (p) { return p && SEEDS[p.seed] && !p.fertilized; });
   }
-  function farmSupply(a, now) {
+  function farmSupply(a, env) {
+    var now = env.now;
     var worked = {};
     if (!farmOpen(a) || !a.farm || !a.farm.assist) return worked;
     var F = a.farm, I = items(a);
@@ -898,11 +900,9 @@ var GROW = (function () {
         var p = F.plots[i];
         if (job === 'sow') {
           if (p) continue;
-          if (!(I[slot.seed] > 0)) {
-            if (!slot.buy || SEED_SHOP.indexOf(slot.seed) < 0 || !(a.energy >= SEED_PRICE)) break;
-            a.energy -= SEED_PRICE;
-          } else I[slot.seed]--;
-          F.plots[i] = { seed:slot.seed, t:now };
+          if (!(I[slot.seed] > 0)) break;
+          I[slot.seed]--;
+          F.plots[i] = farmPlantPlot(slot.seed, env);
         } else {
           if (!p || !SEEDS[p.seed] || p.fertilized) continue;
           if (!(I.fertilizer > 0)) break;
@@ -917,14 +917,28 @@ var GROW = (function () {
   }
   var FARM_STEAL_DAY = 3000;
   function farmStealLeft(a, now) { var d = a && a.farmStealD; return Math.max(0, FARM_STEAL_DAY - (d && d.d === TX.bjDay(now) ? d.n | 0 : 0)); }
-  function farmYield(p) { return Math.floor(SEEDS[p.seed].yield * (p.fertilized ? 1 + FERTILIZER.bonus : 1)); }
+  function farmPlantPlot(seed, env) {
+    var S = SEEDS[seed], p = { seed:seed, t:env.now };
+    if (S.spread) p.baseYield = S.yield - S.spread + Math.floor(env.rand() * (2 * S.spread + 1));
+    return p;
+  }
+  function farmYield(p) { return Math.floor((p.baseYield || SEEDS[p.seed].yield) * (p.fertilized ? 1 + FERTILIZER.bonus : 1)); }
+  function farmLuck(a) {
+    if (!Array.isArray(a.mons)) return 0;
+    return FARM_JOBS.reduce(function (rank, job) {
+      var slot = farmJob(a.farm, job), m = slot && ACC.mon(a, slot.u);
+      return m ? Math.max(rank, LIFE.level(m, 'luck')) : rank;
+    }, 0);
+  }
   function farmNet(p) { return p && SEEDS[p.seed] ? Math.max(0, farmYield(p) - Math.max(0, p.st | 0)) : 0; }
   function farmHarvestPlot(a, i, rand) {
     var p = a.farm.plots[i], S = SEEDS[p.seed], I = items(a), back = S.back >= 1 || rand() < S.back ? 1 : 0, n = farmNet(p);
+    var luck = farmLuck(a), doubled = n > 0 && luck > 0 && rand() < luck / 10;
+    if (doubled) n *= 2;
     I[S.crop] = (I[S.crop] || 0) + n;
     if (back) I[p.seed] = (I[p.seed] || 0) + back;
     a.farm.plots[i] = null;
-    return { ok:true, i:i, crop:S.crop, n:n, seed:p.seed, back:back, stolen:p.st | 0, plantedAt:p.t };
+    return { ok:true, i:i, crop:S.crop, n:n, seed:p.seed, back:back, doubled:doubled, stolen:p.st | 0, plantedAt:p.t };
   }
   // 按成熟顺序分配精力，好友查看时也用同一批田判断能否偷菜。
   function farmHarvestTargets(a, F, now) {
@@ -948,10 +962,10 @@ var GROW = (function () {
     });
   }
   function farmWork(a, env, harvested) {
-    var worked = farmSupply(a, env.now), by = farmJob(a.farm, 'harvest'), next = farmHarvestAssist(a, env);
+    var worked = farmSupply(a, env), by = farmJob(a.farm, 'harvest'), next = farmHarvestAssist(a, env);
     if (next.length) {
       worked.harvest = by.u;
-      Object.assign(worked, farmSupply(a, env.now));
+      Object.assign(worked, farmSupply(a, env));
     }
     return { ok:true, worked:worked, harvested:harvested ? harvested.concat(next) : next };
   }
@@ -995,7 +1009,7 @@ var GROW = (function () {
     var F = farmRec(a), i = int(args.i), I = items(a), action = args.a;
     var cared = farmCare(a, env.now);
     function plant(j, seed) {
-      I[seed]--; F.plots[j] = { seed:seed, t:env.now };
+      I[seed]--; F.plots[j] = farmPlantPlot(seed, env);
       return { ok:true, i:j, seed:seed, plantedAt:env.now };
     }
     if (args.a === 'care') return Object.assign(farmWork(a, env), { watered:cared });
@@ -1020,7 +1034,7 @@ var GROW = (function () {
         staffPlacement(a, args.u, true, env.now);
         if (job === 'water') { A.u = args.u; A.at = env.now; }
       }
-      if (job === 'sow' && args.u != null) F.assist.sow = { u:args.u, seed:args.seed, buy:args.buy === true && SEED_SHOP.indexOf(args.seed) >= 0 };
+      if (job === 'sow' && args.u != null) F.assist.sow = { u:args.u, seed:args.seed };
       if (job === 'fertilize' && args.u != null) F.assist.fertilize = { u:args.u };
       if (job === 'harvest' && args.u != null) F.assist.harvest = { u:args.u };
       if (job !== 'water' && args.u === null && F.assist) delete F.assist[job];
@@ -1037,7 +1051,7 @@ var GROW = (function () {
         if (!planting && farmReady(plot, env.now)) list.push(farmHarvestPlot(a, j, env.rand));
       }
       if (!list.length) return no(planting ? '没有空着的田。' : '还没有成熟的作物。');
-      return { ok:true, list:list, worked:farmSupply(a, env.now) };
+      return { ok:true, list:list, worked:farmSupply(a, env) };
     }
     if (!(i >= 0 && i < farmN(a))) return no('没有这块田');
     if (args.a === 'plant') {
@@ -1045,7 +1059,7 @@ var GROW = (function () {
       if (F.plots[i]) return no('这块田已经种上了');
       if (!SEEDS[sd] || !(I[sd] > 0)) return no('没有这种种子了');
       var planted = plant(i, sd);
-      planted.worked = farmSupply(a, env.now);
+      planted.worked = farmSupply(a, env);
       return planted;
     }
     var p = F.plots[i], S = p && SEEDS[p.seed];
@@ -1065,18 +1079,28 @@ var GROW = (function () {
     if (args.a === 'harvest') {
       if (!farmReady(p, env.now)) return no('还没成熟');
       var harvested = farmHarvestPlot(a, i, env.rand);
-      harvested.worked = farmSupply(a, env.now);
+      harvested.worked = farmSupply(a, env);
       return harvested;
     }
     return no('不支持的操作');
   });
-  // 种植商店：{ k: 种子, n } 买种子；{ k: 'plot' } 买一块额外的田
+  // 种植商店购买、作物收购和田块扩建。
   TX.add('seedShop', function (a, args, env) {
-    var F = farmRec(a), I = items(a);
+    var I = items(a);
+    if (args.a === 'sell') {
+      var crop = args.k, count = args.n;
+      if (FARM_BUYBACK.indexOf(crop) < 0) return no('种植商店不收购这种作物。');
+      if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(count * FARM_BUYBACK_PRICE)) return no('数量不对');
+      if (!(I[crop] >= count)) return no('作物数量不足。');
+      var revenue = count * FARM_BUYBACK_PRICE;
+      I[crop] -= count; a.energy = (a.energy || 0) + revenue;
+      return { ok:true, k:crop, n:count, energy:revenue };
+    }
+    var F = farmRec(a);
     if (args.k === 'fertilizer') {
       if ((a.energy || 0) < FERTILIZER.price) return no('能量不足');
       a.energy -= FERTILIZER.price; I.fertilizer = (I.fertilizer || 0) + FERTILIZER.size;
-      farmSupply(a, env.now);
+      farmSupply(a, env);
       return { ok:true, k:'fertilizer', cost:FERTILIZER.price, n:FERTILIZER.size };
     }
     if (args.k === 'plot') {
@@ -1089,7 +1113,7 @@ var GROW = (function () {
       a.energy -= price;
       if (crystals) I.g_core -= crystals;
       F.extra = e + n; farmRec(a);
-      farmSupply(a, env.now);
+      farmSupply(a, env);
       return { ok: true, k: 'plot', cost: price, crystals:crystals, n: farmN(a) };
     }
     var k = String(args.k || ''), n = int(args.n);
@@ -1097,7 +1121,7 @@ var GROW = (function () {
     if (!(n >= 1 && n <= SEED_SHOP_MAX)) return no('数量不对');
     var cost = SEED_PRICE * n; if ((a.energy || 0) < cost) return no('能量不足');
     a.energy -= cost; I[k] = (I[k] || 0) + n;
-    farmSupply(a, env.now);
+    farmSupply(a, env);
     return { ok: true, k: k, n: n, cost: cost };
   });
 
@@ -1129,6 +1153,7 @@ var GROW = (function () {
   return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU,
     FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, staffEnergyMax:staffEnergyMax, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
     farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, farmHarvestTargets:farmHarvestTargets, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
+    FARM_BUYBACK:FARM_BUYBACK, FARM_BUYBACK_PRICE:FARM_BUYBACK_PRICE,
     FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();

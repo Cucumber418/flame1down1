@@ -23,6 +23,20 @@
   background: #34565855; filter: blur(5px);
 }
 .wardrobe-figure img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wardrobe-underlay { position: absolute; inset: 0; }
+.wardrobe-figure .wardrobe-garment { right: auto; bottom: auto; }
+.wardrobe-figure .mont-shoes { left: 14.149%; top: 90.641%; width: 73.524%; height: 7.551%; }
+.wardrobe-figure .mont-pants { left: 26.562%; top: 50.254%; width: 46.788%; height: 46.034%; }
+.wardrobe-figure .mont-top { left: 14.497%; top: 21.478%; width: 71.354%; height: 31.885%; }
+/* 长裤替换原短裤及腿部，露出左右两侧的手和脚下的鞋。 */
+.wardrobe-figure.in-mont-pants .wardrobe-body {
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    24% 52.3%, 76% 52.3%, 77% 65%, 71% 92%, 29% 92%, 23% 65%, 24% 52.3%, 0 0);
+}
+.wardrobe-figure.in-mont-top .wardrobe-underlay {
+  clip-path: polygon(0 0, 100% 0, 100% 31%, 77% 31%, 77% 43.5%, 100% 43.5%,
+    100% 100%, 0 100%, 0 43.5%, 23% 43.5%, 23% 31%, 0 31%);
+}
 .wardrobe-preview figcaption {
   flex: 0 0 auto; padding: 7px 8px; border-top: 1px solid #6d8b8b; text-align: center;
   font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere;

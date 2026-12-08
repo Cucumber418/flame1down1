@@ -75,6 +75,9 @@ assert.equal(garden.farm.plots.filter(Boolean).length, 2);
 assert.equal(garden.items.s_herb, 0);
 assert.equal(GROW.farmEnergy(garden.farm, garden.mons[0], start), 98);
 assert(hire('sow', 1, 1, { seed:'s_herb', buy:true }).ok);
+assert.equal(garden.energy, 1500);
+assert.equal(garden.farm.plots.filter(Boolean).length, 2);
+assert(tx(garden, 'seedShop', { k:'s_herb', n:2 }).ok);
 assert.equal(garden.energy, 1300);
 assert.equal(garden.farm.plots.filter(Boolean).length, 4);
 assert(hire('fertilize', 3, null).ok);
@@ -88,7 +91,7 @@ const view = GROW.farmView(garden, start + 30 * 60000);
 assert(view.plots.every(p => p.waters === 1));
 assert.equal(GROW.farmEnergy(view, garden.mons[3], start + hour / 2), 96);
 assert(hire('sow', 1, 1, { seed:'s_rice', buy:true }, hour).ok);
-assert.equal(garden.farm.assist.sow.buy, false);
+assert.equal(garden.farm.assist.sow.buy, undefined);
 assert(hire('water', null, 4, {}, hour).ok);
 assert.equal(GROW.farmEnergy(garden.farm, garden.mons[3], start + 2 * hour), 100);
 // A fire/nursery/garden worker carries the same energy between assignments.
