@@ -1688,7 +1688,7 @@
     if (b.dataset.itgo === 'store') { go('store'); return; }
     if (b.dataset.itgo === 'summon') { ex.view = 'summon'; ex.planet = 'jingchu'; go('explore'); return; }
     if (b.dataset.itgo === 'home') { HSACC.goHome(); return; }
-    if (b.dataset.itgo === 'nursery') { ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu'; go('explore'); return; }
+    if (b.dataset.itgo === 'nursery') { enterNursery(); return; }
     if (b.dataset.itgo === 'seedshop') { ex.view = 'seedshop'; ex.area = '恩施'; ex.planet = 'jingchu'; go('explore'); return; }
   });
   document.addEventListener('keydown', function (e) {
@@ -2389,10 +2389,10 @@
     { k: 'home', ic: '🏠', t: '基地', area: '天门', open: function () { return homeOpen(); }, lock: '读完天门支线「陆羽茶室」后开放' },
     { k: 'farm', ic: '🌱', t: '种植园', area: '恩施', open: function () { return farmOpen(); }, lock: '读完支线「伟大的种植园」后开放' },
     { k: 'forge', ic: '🔥', t: '冶炼', area: '黄石', open: function () { return true; } },
-    { k: 'nursery', ic: '🥚', t: '孵化', area: '神农架', open: function () { return true; } },
+    { k: 'nursery', ic: '🥚', t: '保育区', area: '神农架', open: function () { return true; } },
     { k: 'shop', ic: '🛒', t: '商城', area: '荆门', open: function () { return shopOpen(); }, lock: '读完支线「物资仓储」后开放' }
   ];
-  function dotHatch() { if (!acc || !acc.nursery || !Array.isArray(acc.nursery.slots)) return false; return acc.nursery.slots.some(function (x) { var H = x && MATS[x.k] && MATS[x.k].hatch; return !!(H && Date.now() - x.t >= H.min * 60000); }); }
+  function dotHatch() { if (!acc || !acc.nursery || !Array.isArray(acc.nursery.slots)) return false; return acc.nursery.slots.some(function (x) { return !!(x && MATS[x.k] && MATS[x.k].hatch && !hatchLeft(x)); }); }
   function dotFarm() { return !!acc && farmOpen() && farm().plots.some(farmReady); }
   function dotSummon() { if (!acc) return false; var S0 = acc.sum || {}; return S0.fsDay !== ACC.dayStr(Date.now()) || (S0.free | 0) > 0; }
   var SHIP_DOTS = { nursery: dotHatch, farm: dotFarm, summon: dotSummon };
@@ -2418,7 +2418,9 @@
   function shipQuickGo(k) {
     var q = SHIP_QUICK.filter(function (x) { return x.k === k; })[0]; if (!q) return;
     if (!q.open()) { toast(q.lock); return; }
-    ex.shipBack = { k: q.k, y: HSVIEW.y() };   // 从飞船终端点进来的：返回时直接回飞船终端（2026-11-01）
+    var back = { k:q.k, y:HSVIEW.y() };
+    if (k === 'nursery') { enterNursery(back); return; }
+    ex.shipBack = back;   // 从飞船终端点进来的：返回时直接回飞船终端（2026-11-01）
     ex.view = q.k; ex.area = q.area; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
   }
   var SHIP_BACK = { home: { views: ['home'], btn: 'home-back' }, farm: { views: ['farm', 'seedshop'], btn: 'farm-back' }, forge: { views: ['forge'], btn: 'forge-back' }, nursery: { views: ['nursery'], btn: 'nursery-back' }, shop: { views: ['shop'], btn: 'ex-area' } };
@@ -2880,7 +2882,14 @@
     var g = setTimeout(end, 12000);   // 最多等 12 秒：网络很慢时不卡住
     imgs.forEach(function (im) { var one = function () { n++; L.set(n / tot); if (n >= tot) end(); }; im.addEventListener('load', one, { once: true }); im.addEventListener('error', one, { once: true }); });
   }
-  function teleport(n) { ex.view = 'area'; ex.area = n; ex.tp = true; renderExplore(); loadGate($('pg-explore'), '正在传送到' + DEPTS[n][0] + '～'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · ' + DEPTS[n][0]); }
+  function teleport(n) {
+    if (n === '神农架' && !deptSites(n).length) {
+      enterNursery({ k:'nursery', y:HSVIEW.y() }, function () { mysteryRoll('荆楚号 · ' + DEPTS[n][0]); });
+      return;
+    }
+    ex.view = 'area'; ex.area = n; ex.tp = true; renderExplore(); loadGate($('pg-explore'), '正在传送到' + DEPTS[n][0] + '～');
+    HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · ' + DEPTS[n][0]);
+  }
   function planetSvg(id) {
     var P = planetOf(id); if (P && P.ivy) return ivySvg(); if (P && P.img) return planetImg(P, 120); if (P && P.color) return planetSvgC(P, 120);
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="#cfe0f2" stroke="#23222b" stroke-width="3"/>' +
@@ -5979,7 +5988,7 @@
       '<div class="bl-main"><img src="' + BASE_UI[cur].img + '" alt="' + esc(R[cur].n) + '"><span class="bl-cap">' + esc(R[cur].n) + ' · ' + esc(baseRoomSource(cur)) + '</span></div>' +
       '<div class="bl-thumbs">' + ks.map(function (k) { return '<button type="button" class="bl-th' + (k === cur ? ' on' : '') + '" data-logroom="' + k + '"><img src="' + BASE_UI[k].img + '" alt=""><span>' + esc(R[k].n) + '</span></button>'; }).join('') + '</div>' +
       '<p>原来的茶室升级成了<b>基地</b>！目前收录 ' + ks.length + ' 种房型，拥有后可在编辑基地中随时切换。藤蔓树屋、星河观景舱各需 30,000 能量；圣诞冰屋在圣诞活动的Threego杂货铺用 5 个圣诞铃铛兑换；极寒冰宫、生态树舱暂不可获得。</p>' +
-      '<p>点「编辑基地」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。精元转化仪可以直接孵化精元，留言板能收到好友的留言，展示的精灵也会在基地里走来走去。</p>' +
+      '<p>点「编辑基地」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。留言板能收到好友的留言，展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
       '<p><b>精灵展示已更新</b>：面板列出全部开放槽位与空槽位，点击「添加精灵」或「切换精灵」，从分页列表中选择。切换时结算原精灵的展示经验，其他槽位保持原位。</p>' +
       '<p>好友可以来拜访你的基地，在「社交」里点「基地」就能去看看大家布置得怎么样。</p>' + gift +
       (op ? '<button type="button" class="btn primary" data-golog="myhome">前往我的基地</button>' : '<p class="hint">读完荆楚号 · 天门支线「陆羽茶室」后开放基地。</p>') + '</article>';
@@ -7836,57 +7845,97 @@
       '<p class="mil-path">' + MIL_TIERS.map(function (t, ti) { var cur = MIL_TIER_OF[r]; return '<span class="' + (ti < cur ? 'past' : ti === cur ? 'cur' : '') + '">' + (ti === cur ? RANKS_MIL[r] : Array.isArray(t) ? (ti === 0 ? '士兵' : t[0]) : t) + '</span>'; }).join('<i>›</i>') + '</p></div>' +
       (top ? '' : '<button type="button" class="btn primary" data-promote="1"' + (xp >= c ? '' : ' disabled') + '>晋升</button>') + '</section>';
   }
+  var NURSERY_BG = 'images/base/nursery.webp';
+  function enterNursery(back, after) {
+    var keeper = mon(nursery().keeper), imgs = [NURSERY_BG];
+    if (keeper) imgs.push(form(keeper).img);
+    var icons = document.createElement('template');
+    icons.innerHTML = nursery().slots.map(function (slot) { return slot ? H.itemIcon(slot.k) : ''; }).join('');
+    icons.content.querySelectorAll('img').forEach(function (im) { imgs.push(im.getAttribute('src')); });
+    loadDestination('正在前往精灵保育区…', imgs, function () {
+      ex.shipBack = back || null; ex.fpanel = null; ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu';
+      if (page === 'explore') renderExplore(); else go('explore');
+      if (after) after();
+    });
+  }
   function renderNursery() {
-    var cards = nurseryCards();
-    $('pg-explore').innerHTML = '<section class="nursery-page"><div class="crumb"><button type="button" class="btn ghost" id="nursery-back">‹ 返回精灵保育区</button><b>神农架 · 精灵保育仓</b></div>' + nurseryBody(cards) + '</section>';
-    nurseryTick();
-  }
-  function nurseryCards() {
-    var N = nursery(), available = MAT_ORDER.some(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
-    return N.slots.map(function (x, i) {
-      var H0 = x && MATS[x.k].hatch, left = x ? hatchLeft(x) : 0;
-      var name = H0 ? form({ sid: H0.sid, lv: H0.lv }).name : '等待新的生命';
-      return '<article class="nursery-slot' + (x ? left ? ' growing' : ' ready' : ' empty') + '" aria-label="孵化槽' + (i + 1) + '"><span class="nursery-orb">' + H.itemIcon(x ? x.k : 'e_glen') + '</span><div class="nursery-slot-info"><small>孵化槽 ' + (i + 1) + (x ? left ? ' · 孵化中' : ' · 可以孵化' : ' · 空闲') + '</small><h3>' + esc(x ? itemName(x.k) : name) + '</h3>' +
-        (x ? '<p>' + (left ? '还需 <span data-hatchleft="' + i + '">' + farmLeftText({ _ms: left }) + '</span>' : '精元正在发光，' + esc(name) + '等待与你相遇') + '</p><progress max="' + H0.min * 60000 + '" value="' + GROW.hatchWork(acc, x, Date.now()) + '" data-hatchprogress="' + i + '" aria-label="孵化进度"></progress>' : '<p>放入精元，开始孵化一位新伙伴。</p>') + '</div><div class="nursery-slot-action">' +
-        (!x ? '<button type="button" class="btn" data-nursery-pick="' + i + '"' + (available ? '' : ' disabled') + '>放入精元</button>' : left ? '<span class="nursery-wait">孵化中</span>' : '<button type="button" class="btn primary" data-hatch="' + i + '">孵化</button>') + '</div></article>';
-    }).join('');
-  }
-  // 保育仓和基地精元转化仪共用三个孵化槽，选精元在二级面板进行。
-  function nurseryBody(cards) {
     var keys = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
     var count = keys.reduce(function (n, k) { return n + acc.items[k]; }, 0);
-    var staff = mon(nursery().keeper), rank = GROW.nurseryRank(acc);
-    return '<div class="nursery-content"><header class="nursery-summary"><span>精元库存 <b>' + count + '</b> 个 · ' + keys.length + ' 种</span>' +
-      '<button type="button" class="btn" data-nursery-staff>' + (staff ? esc(form(staff).name) + ' · 保育 +' + rank * 10 + '%' : '派驻保育精灵') +
-      '</button></header><div class="nursery-slots">' + cards + '</div></div>';
+    var staff = mon(nursery().keeper), art = staff && form(staff), rank = GROW.nurseryRank(acc);
+    var keeper = art ? estateWalkingFig('nursery-keeper', '', staff.sid, art.stage, [53, 83, 18, 5],
+      '<span class="hm-poke"><img src="' + esc(art.img) + '" alt="" draggable="false"></span><span class="hm-tag">' + esc(art.name) + '</span>') : '';
+    var arrange = '<button type="button" class="nursery-arrange" data-nursery-staff aria-haspopup="dialog"><span aria-hidden="true">🥚</span><b>保育精灵</b><small>' +
+      (art ? esc(art.name) + ' · +' + rank * 10 + '%' : '派驻') + '</small></button>';
+    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="nursery-back">‹ 返回舰体图</button>' +
+      '<b class="home-name">精灵保育区</b><span class="hint">精元库存 <b>' + count + '</b> 个</span></div>' +
+      '<div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
+      '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
+      nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
+      arrange + sceneGoHTML('home') + '</div></section>';
+    nurseryTick();
   }
-  function nurseryStaff() {
-    var old = $('nursery-staff'); if (old) return;
+  function nurseryCards(available) {
+    var N = nursery();
+    return N.slots.map(function (x, i) {
+      var H0 = x && MATS[x.k].hatch, left = x ? hatchLeft(x) : 0;
+      var label = '孵化仓 ' + (i + 1), name = x ? itemName(x.k) : label;
+      return '<article class="nursery-slot' + (x ? left ? ' growing' : ' ready' : ' empty') + '" aria-label="' + label + '">' +
+        '<div class="nursery-orb">' + (x ? H.itemIcon(x.k) : '<span aria-hidden="true">0' + (i + 1) + '</span>') + '</div>' +
+        '<div class="nursery-slot-info"><h3 title="' + esc(name) + '">' + esc(name) + '</h3>' +
+        (left ? '<progress max="' + H0.min * 60000 + '" value="' + GROW.hatchWork(acc, x, Date.now()) + '" data-hatchprogress="' + i + '" aria-label="孵化进度"></progress>' : '') +
+        '<div class="nursery-slot-action">' + (!x ? '<button type="button" class="btn" data-nursery-pick="' + i + '"' + (available ? '' : ' disabled') + '>放入精元</button>' :
+          left ? '<time aria-label="孵化剩余时间" data-hatchleft="' + i + '">' + farmLeftText({ _ms:left }) + '</time>' :
+            '<button type="button" class="btn primary" data-hatch="' + i + '">孵化</button>') + '</div></div></article>';
+    }).join('');
+  }
+  function nurseryStaff(opener) {
+    if ($('nursery-staff')) return;
     var N = nursery(), from = N.keeper == null ? null : N.keeper, current = mon(from);
     var choices = acc.mons.filter(function (m) { return m.u !== from && LIFE.level(m, 'nurse'); });
+    var p = 0, pages = Math.ceil(choices.length / ESTATE_PICKER_SIZE);
     var d = document.createElement('div'); d.id = 'nursery-staff'; d.className = 'soc-dlg';
-    d.innerHTML = '<section class="soc-box" role="dialog" aria-modal="true" aria-labelledby="nursery-staff-title"><h2 id="nursery-staff-title">保育精灵</h2>' +
-      '<p class="hint">' + (current ? esc(form(current).name) + ' · 全场孵化速度 +' + GROW.nurseryRank(acc) * 10 + '%' : '派一只会保育的精灵，加快所有孵化槽。') + '</p>' +
-      '<label>选择精灵 <select><option value="">请选择</option>' + choices.map(function (m) {
-        var why = GROW.nurseryBlock(acc, m);
-        return '<option value="' + m.u + '"' + (why ? ' disabled' : '') + '>' + esc(form(m).name) + ' · ' +
-          LIFE.name('nurse', LIFE.level(m, 'nurse')) + (why ? ' · 已在其他场景' : '') + '</option>';
-      }).join('') + '</select></label><div class="soc-foot">' +
-      (current ? '<button type="button" class="btn" data-staff-act="out">收回</button>' : '') +
-      '<button type="button" class="btn primary" data-staff-act="put">派驻</button><button type="button" class="btn ghost" data-staff-act="close">关闭</button></div></section>';
+    var art = current && form(current);
+    d.innerHTML = '<section class="soc-box bp-box" role="dialog" aria-modal="true" aria-labelledby="nursery-staff-title"><span class="tape l"></span><span class="tape r"></span>' +
+      '<h2 id="nursery-staff-title">保育精灵</h2><p class="hint">派一只会保育的精灵，加快所有孵化槽。</p>' +
+      '<div class="farm-helper-current">' + (art ? '<img class="it-ic" src="' + esc(art.img) + '" alt=""><div><b>' + esc(art.name) +
+        '</b><small>全场孵化速度 +' + GROW.nurseryRank(acc) * 10 + '%</small></div><button type="button" class="btn" data-staff-act="out">收回</button>' :
+        '<span aria-hidden="true">＋</span><b>保育槽位空着</b>') + '</div><div data-staff-choices></div>' +
+      '<div class="soc-foot"><button type="button" class="btn primary" data-staff-act="close">关闭</button></div></section>';
+    var list = d.querySelector('[data-staff-choices]');
+    function renderChoices() {
+      list.innerHTML = (pages ? '<div class="fs-list farm-helper-list">' + choices.slice(p * ESTATE_PICKER_SIZE, (p + 1) * ESTATE_PICKER_SIZE).map(function (m) {
+        var rank = LIFE.level(m, 'nurse'), why = GROW.nurseryBlock(acc, m);
+        return estateMonChoice(m, ' data-staff-act="put" data-staff-unit="' + m.u + '"',
+          esc(LIFE.name('nurse', rank) + ' · 孵化速度 +' + rank * 10 + '%' + (why ? ' · 已在其他场景' : '')), !!why);
+      }).join('') + '</div>' : (current ? '' : '<p class="hint">还没有掌握保育的精灵。</p>')) + estatePickerPages(p, pages, 'data-staff-page');
+    }
+    function close() {
+      d.remove();
+      var next = opener.isConnected ? opener : $('pg-explore').querySelector('[data-nursery-staff]');
+      if (next) next.focus({ preventScroll: true });
+    }
+    renderChoices();
     d.addEventListener('click', function (e) {
+      if (d.dataset.busy) return;
       var b = e.target.closest('[data-staff-act]'), key = b && b.dataset.staffAct;
-      if (e.target === d || key === 'close') { d.remove(); return; }
-      if (!key || d.dataset.busy) return;
-      var u = key === 'out' ? null : +d.querySelector('select').value;
-      if (key === 'put' && !u) { toast('请先选择精灵。'); return; }
+      if (e.target === d || key === 'close') { close(); return; }
+      var pg = e.target.closest('[data-staff-page]');
+      if (pg && !pg.disabled) {
+        p += +pg.dataset.staffPage;
+        renderChoices();
+        var next = list.querySelector('[data-staff-page="' + pg.dataset.staffPage + '"]:enabled') || list.querySelector('[data-staff-page]:enabled');
+        next.focus({ preventScroll: true });
+        return;
+      }
+      if (!key || b.disabled) return;
+      var u = key === 'out' ? null : +b.dataset.staffUnit;
       d.dataset.busy = '1'; b.disabled = true;
-      txRun('hatch', { a:'keeper', u:u, from:from }, function () { d.remove(); nurseryRefresh(); }, function (err) {
+      txRun('hatch', { a:'keeper', u:u, from:from }, function () { nurseryRefresh(); close(); }, function (err) {
         delete d.dataset.busy; b.disabled = false; if (err) toast(err);
       });
     });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d.dataset.busy) { e.stopPropagation(); d.remove(); } });
-    document.body.appendChild(d); d.querySelector('select').focus();
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d.dataset.busy) { e.stopPropagation(); close(); } });
+    document.body.appendChild(d); (list.querySelector('.farm-helper:enabled') || d.querySelector('[data-staff-act="close"]')).focus({ preventScroll: true });
   }
   function nurseryChoose(i) {
     if (nursery().slots[i]) return;
@@ -7899,15 +7948,14 @@
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
     document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true });
   }
-  function nurseryInPanel() { return ex.view === 'home' && ex.bpanel === 'nursery'; }
-  function nurseryRefresh() { if (nurseryInPanel()) renderHome(); else if (ex.view === 'nursery') renderNursery(); }
+  function nurseryRefresh() { if (page === 'explore' && ex.view === 'nursery') renderNursery(); }
   function nurseryTick() {
     clearInterval(ex.farmTick);
     ex.farmTick = setInterval(function () {
-      if ((ex.view !== 'nursery' && !nurseryInPanel()) || !document.querySelector('.nursery-slots')) { clearInterval(ex.farmTick); return; }
+      if (page !== 'explore' || ex.view !== 'nursery') { clearInterval(ex.farmTick); return; }
       var flip = false;
       nursery().slots.forEach(function (x, i) { if (!x) return; var el = document.querySelector('[data-hatchleft="' + i + '"]'), left = hatchLeft(x); if (!left && el) flip = true; else if (el) { el.textContent = farmLeftText({ _ms: left }); var p = document.querySelector('[data-hatchprogress="' + i + '"]'); if (p) p.value = GROW.hatchWork(acc, x, Date.now()); } });
-      if (flip) nurseryRefresh();
+      if (flip) $('pg-explore').querySelector('.nursery-slots').innerHTML = nurseryCards(MAT_ORDER.some(function (k) { return MATS[k].hatch && acc.items[k] > 0; }));
     }, 1000);
   }
   function nurseryPut(i, k) {
@@ -8066,22 +8114,34 @@
       '<button type="button" class="fp-soil" data-fpi="' + i + '" style="left:' + P.t[0] + '%;top:' + P.t[1] + '%" aria-label="' + esc(tip) + '">' + (st === 'grow' || st === 'ready' ? '<span class="fp-crop' + (st === 'ready' ? ' ripe' : '') + '">' + (st === 'ready' ? H.itemIcon(S.crop) : SPROUT_SVG) + '</span>' : '') + '</button>' +
       '<button type="button" class="fp-bub' + (P.b[1] < 45 ? ' up' : '') + '" data-fpi="' + i + '" style="left:' + P.b[0] + '%;top:' + P.b[1] + '%" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="fp-ic">' + ic + '</span><span class="fp-lab" data-fpclock="' + i + '">' + lab + '</span></button>' + farmBubbles(p, i) + '</div>';
   }
-  function farmHelperArt(F) {
-    var m = F.assist && mon(F.assist.u);
-    return m ? form(m) : null;
+  var FARM_JOB_NAME = { sow:'代理种植', water:'代理浇水', fertilize:'代理施肥' };
+  // 巡走中心与横纵半径，分别沿左侧、右侧和田前的过道。
+  var FARM_WALK = { sow:[22, 81, 4.5, 3], water:[86, 80, 4, 3], fertilize:[54, 85, 8, 2.5] };
+  function farmHelper(F, job) {
+    var slot = GROW.farmJob(F, job), m = slot && mon(slot.u);
+    return m ? Object.assign({ u:m.u, sid:m.sid }, form(m)) : null;
   }
-  function farmHelperSpot(F, art) {
-    if (!F && !art) return '';
-    var tag = F ? 'button' : 'div';
-    var energy = F && art ? '<small>精力 <span data-fhelper-energy="' + F.assist.u + '">' + GROW.farmEnergy(F, F.assist.u, Date.now()) + '</span> / ' + GROW.WATER.max + '</small>' : '';
-    return '<' + tag + ' class="farm-helper-spot' + (art ? ' occupied' : '') + '"' +
-      (F ? ' type="button" data-fpanel="helper:water" aria-haspopup="dialog"' : '') + '>' +
-      (art ? '<img src="' + esc(art.img) + '" alt=""><b>' + esc(art.name) + '</b>' + energy :
-        '<span aria-hidden="true">＋</span><b>代理浇水</b>') + '</' + tag + '>';
+  function farmHelperKey(art) { return art ? JSON.stringify([art.u, art.sid, art.stage, art.img, art.name]) : ''; }
+  function estateWalkingFig(cls, attrs, sid, stage, pos, body) {
+    var w = baseFigW(sid, stage, 'r1', pos[1]);
+    return '<div class="hm-fig estate-walker ' + cls + '"' + attrs + ' data-walk-x="' + pos[2] + '" data-walk-y="' + pos[3] +
+      '" data-csid="' + esc(sid || '') + '" data-cst="' + (stage || 0) + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;--fw:' + w + '">' + body + '</div>';
   }
-  function farmRoomHTML(plots, helper) { return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="images/base/farm.jpg" alt="太空种植园">' + plots + helper + '</div>'; }
+  function farmHelperFigure(job, art, own) {
+    var attrs = ' data-farm-agent="' + job + '"', control = ' type="button" data-fpanel="helper:' + job + '" aria-haspopup="dialog"';
+    if (!art) return own && job === 'water' ? '<button class="farm-helper-spot"' + attrs + control +
+      '><span aria-hidden="true">＋</span><b>代理浇水</b></button>' : '';
+    var pic = '<img src="' + esc(art.img) + '" alt="" draggable="false">';
+    return estateWalkingFig('farm-helper-fig', attrs + ' data-farm-identity="' + esc(farmHelperKey(art)) + '"', art.sid, art.stage, FARM_WALK[job],
+      (own ? '<button class="hm-poke"' + control + ' aria-label="' + FARM_JOB_NAME[job] + ' · ' + esc(art.name) + '">' + pic + '</button>' :
+        '<span class="hm-poke">' + pic + '</span>') + '<span class="hm-tag">' + esc(art.name) + '</span>');
+  }
+  function farmRoomHTML(plots, helpers) {
+    return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="images/base/farm.jpg" alt="太空种植园">' + plots +
+      '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div>';
+  }
   function farmVisitorRoom(d) {
-    var now = Date.now() + (d.offset || 0);
+    var now = Date.now() + (d.offset || 0), helpers = d.helpers || { water:d.helper };
     return farmRoomHTML(FARM_POS.map(function (pos, i) {
       var p = d.plots[i], s = p && SEEDS[p.seed], ripe = GROW.farmReady(p, now), v = p && p.steal || { n: 0 };
       var why = { done: '已偷过', half: '已保护', cap: '今日已满' };
@@ -8090,7 +8150,7 @@
       var attrs = ' data-vfarmplot="' + i + '"' + (v.n > 0 && ripe ? '' : ' disabled');
       return '<div class="fp fp-' + (ripe ? 'ready' : s ? 'grow' : 'empty') + '"><button type="button" class="fp-soil"' + attrs + ' style="left:' + pos.t[0] + '%;top:' + pos.t[1] + '%" aria-label="' + esc(tip) + '">' + (s ? '<span class="fp-crop' + (ripe ? ' ripe' : '') + '">' + (ripe ? H.itemIcon(s.crop) : SPROUT_SVG) + '</span>' : '') + '</button>' +
         '<button type="button" class="fp-bub"' + attrs + ' style="left:' + pos.b[0] + '%;top:' + pos.b[1] + '%" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="fp-ic">' + (s ? H.itemIcon(ripe ? s.crop : p.seed) : '<span class="fp-sym">—</span>') + '</span><span class="fp-lab">' + esc(lab) + '</span></button></div>';
-    }).join(''), farmHelperSpot(null, d.helper));
+    }).join(''), function (job) { return farmHelperFigure(job, helpers[job], false); });
   }
   function farmRulesHTML() { return '<p>只能偷好友已成熟的作物。每块田每一轮、每位好友限一次。每次取剩余产量的 10%，向下取整，一轮总计最多被偷走总产量的一半。</p><p>每天最多偷 ' + GROW.FARM_STEAL_DAY + ' 份作物，北京时间零点刷新。种子和种子掉落归主人，主人收获后这块田重新开始下一轮。</p>'; }
   // 左边的功能菜单（样式和基地的一样）
@@ -8105,7 +8165,6 @@
       it('data-fpanel="shop"', '🛍', '种子商店', '能量 ' + fmt(acc.energy)) +
       it('data-fpanel="stock"', '📦', '作物仓库', '种子 ' + nSeed + ' 颗') + it('data-fpanel="rules"', 'ⓘ', '偷菜规则', '') + '</div></div>';
   }
-  var FARM_JOB_NAME = { sow:'代理种植', water:'代理浇水', fertilize:'代理施肥' };
   function estateRight(key, title, buttons) {
     var hidden = false;
     try { hidden = localStorage.getItem(key) === '1'; } catch (e) {}
@@ -8122,17 +8181,21 @@
           GROW.farmEnergy(F, m.u, Date.now()) + '</span>' : '空闲') + '</small></span></button>';
     }).join(''));
   }
-  // 场景左下角的「前往基地 / 前往种植园」（有东西可以收的时候带红点）
+  // 舰内家园区域的快捷入口（有东西可以收时带红点）
   function sceneGoHTML(to) {
     if (to === 'farm') return farmOpen() ? '<button type="button" class="scene-go" data-gofarm="1" title="前往种植园"><span class="sg-ic" aria-hidden="true">🌱</span><b>前往种植园</b>' + (farmReadyN() ? '<i class="sg-dot" aria-label="有成熟的作物"></i>' : '') + '</button>' : '';
-    var dot = homeOpen() && home().mons.some(homeFull);
-    return homeOpen() ? '<button type="button" class="scene-go" data-gohome="1" title="前往基地"><span class="sg-ic" aria-hidden="true">🏠</span><b>前往基地</b>' + (dot ? '<i class="sg-dot" aria-label="有精灵可以收获经验"></i>' : '') + '</button>' : '';
+    if (to === 'nursery') return '<button type="button" class="scene-go" data-gonursery><span class="sg-ic" aria-hidden="true">🥚</span><b>前往保育区</b>' +
+      (dotHatch() ? '<i class="sg-dot" aria-label="有可以孵化的精元"></i>' : '') + '</button>';
+    var open = homeOpen(), dot = open && home().mons.some(homeFull);
+    return '<button type="button" class="scene-go" data-gohome="1"' + (open ? '' : ' disabled title="读完支线「陆羽茶室」后开放"') +
+      '><span class="sg-ic" aria-hidden="true">🏠</span><b>前往基地</b>' + (dot ? '<i class="sg-dot" aria-label="有精灵可以收获经验"></i>' : '') + '</button>';
   }
   function renderFarm() {
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
+    var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), true); });
     $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="farm-back">‹ 返回生态舱</button><b class="home-name">太空种植园</b><span class="hint">' + farmN() + ' / ' + FARM_POS.length + ' 块田</span></div>' +
-      '<div class="base-stage" style="--home-backdrop:url(' + new URL('images/base/farm.jpg', document.baseURI).href + ')">' + farmRoomHTML(plots, farmHelperSpot(F, farmHelperArt(F))) + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('home') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
+      '<div class="base-stage" style="--home-backdrop:url(' + new URL('images/base/farm.jpg', document.baseURI).href + ')">' + room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
     clearInterval(ex.farmTick);
     ex.farmTick = setInterval(function () {
@@ -8150,17 +8213,26 @@
       });
       farmHelperTick(F2);
       farmSyncHelpers();
+      var go = $('pg-explore').querySelector('[data-gonursery]');
+      if (go && !!go.querySelector('.sg-dot') !== dotHatch()) go.outerHTML = sceneGoHTML('nursery');
       if (flip) farmSideRefresh();
       farmCarePanelTick(F2);
     }, 1000);
   }
   // 只更新改动的那几块田和左边菜单，不整页重画
   function farmRefresh(list) {
-    if (ex.view !== 'farm' || !$('farm-room')) return;
+    var room = $('pg-explore').querySelector('.farm-room');
+    if (page !== 'explore' || ex.view !== 'farm' || !room) return;
     var F = farm();
-    (list || FARM_POS.map(function (P, i) { return i; })).forEach(function (i) { var w = document.querySelector('#farm-room .fp[data-fp="' + i + '"]'); if (w) w.outerHTML = farmPlotHTML(i, F); });
-    var slot = document.querySelector('#farm-room .farm-helper-spot');
-    if (slot) slot.outerHTML = farmHelperSpot(F, farmHelperArt(F));
+    (list || FARM_POS.map(function (P, i) { return i; })).forEach(function (i) { var w = room.querySelector('.fp[data-fp="' + i + '"]'); if (w) w.outerHTML = farmPlotHTML(i, F); });
+    var helpers = room.querySelector('.farm-helpers');
+    GROW.FARM_JOBS.forEach(function (job) {
+      var current = helpers.querySelector('[data-farm-agent="' + job + '"]'), art = farmHelper(F, job);
+      if (current && (current.dataset.farmIdentity || '') === farmHelperKey(art)) return;
+      var html = farmHelperFigure(job, art, true);
+      if (current) current.outerHTML = html;
+      else if (html) helpers.insertAdjacentHTML('beforeend', html);
+    });
     var right = document.querySelector('#pg-explore .farm-page .estate-right'); if (right) right.outerHTML = farmRightHTML(F);
     farmSideRefresh();
     var hn = document.querySelector('#pg-explore .crumb .hint'); if (hn) hn.textContent = farmN() + ' / ' + FARM_POS.length + ' 块田';
@@ -8252,10 +8324,21 @@
     return '<div class="soc-dlg bp-dlg"><div class="soc-box bp-box' + cls + '" role="dialog" aria-modal="true" aria-label="' + ttl + '"><span class="tape l"></span><span class="tape r"></span><h2>' + ttl + '</h2>' + body +
       '<div class="soc-foot"><button type="button" class="btn primary" data-bpx="1">关闭</button></div></div></div>';
   }
+  var ESTATE_PICKER_SIZE = 6;
+  function estateMonChoice(m, attrs, detail, disabled) {
+    var f = form(m);
+    return '<button type="button" class="fs-seed farm-helper"' + attrs + (disabled ? ' disabled' : '') +
+      '><img class="it-ic" src="' + esc(f.img) + '" alt=""><span><b>' + esc(f.name) + '</b><small>' + detail + '</small></span></button>';
+  }
+  function estatePickerPages(p, pages, attr) {
+    return pages > 1 ? '<nav class="home-picker-pages" aria-label="精灵翻页"><button type="button" class="btn ghost" ' + attr + '="-1"' +
+      (p ? '' : ' disabled') + '>上一页</button><span>' + (p + 1) + ' / ' + pages + '</span><button type="button" class="btn ghost" ' + attr + '="1"' +
+      (p + 1 < pages ? '' : ' disabled') + '>下一页</button></nav>' : '';
+  }
   function farmHelperPanel(job) {
     var F = farm(), slot = GROW.farmJob(F, job), active = slot ? slot.u : null, current = mon(active), art = current && form(current), now = Date.now();
     var choices = acc.mons.filter(function (m) { return m.u !== active && LIFE.level(m, job); });
-    var size = 6, pages = Math.max(1, Math.ceil(choices.length / size));
+    var size = ESTATE_PICKER_SIZE, pages = Math.max(1, Math.ceil(choices.length / size));
     var p = ex.fhelperPage = Math.max(0, Math.min(pages - 1, ex.fhelperPage || 0));
     var seed = ex.fhelperSeed || (slot && slot.seed) || SEED_ORDER.find(function (k) { return acc.items[k] > 0; }) || SEED_ORDER[0];
     var buy = ex.fhelperBuy == null ? slot && slot.buy : ex.fhelperBuy;
@@ -8275,14 +8358,11 @@
       }).join('') + '</select></label><label><input type="checkbox" data-fhelper-buy' + (buy ? ' checked' : '') +
         '> 缺少种子时自动购买</label>' + (slot ? '<button type="button" class="btn"' + choice(active) + '>保存设置</button>' : '') + '</div>' : '') +
       (choices.length ? '<div class="fs-list farm-helper-list">' + choices.slice(p * size, (p + 1) * size).map(function (m) {
-        var f = form(m), why = GROW.farmHelperBlock(acc, m, job);
-        return '<button type="button" class="fs-seed farm-helper"' + choice(m.u) + (why ? ' disabled' : '') + '><img class="it-ic" src="' + esc(f.img) +
-          '" alt=""><span><b>' + esc(f.name) + '</b><small>' + (why || '精力 <em data-fhelper-energy="' + m.u + '">' + GROW.farmEnergy(F, m.u, now) + '</em> / ' + GROW.WATER.max +
-          (art ? ' · 换上' : ' · 放入')) + '</small></span></button>';
+        var why = GROW.farmHelperBlock(acc, m, job);
+        return estateMonChoice(m, choice(m.u), esc(why) || '精力 <em data-fhelper-energy="' + m.u + '">' + GROW.farmEnergy(F, m.u, now) + '</em> / ' + GROW.WATER.max +
+          (art ? ' · 换上' : ' · 放入'), !!why);
       }).join('') + '</div>' : (art ? '' : '<p class="hint">还没有掌握' + LIFE.SKILLS[job].name + '的精灵。</p>')) +
-      (pages > 1 ? '<nav class="home-picker-pages" aria-label="精灵翻页"><button type="button" class="btn ghost" data-fhelper-page="-1"' +
-        (p ? '' : ' disabled') + '>上一页</button><span>' + (p + 1) + ' / ' + pages + '</span><button type="button" class="btn ghost" data-fhelper-page="1"' +
-        (p + 1 < pages ? '' : ' disabled') + '>下一页</button></nav>' : '');
+      estatePickerPages(p, pages, 'data-fhelper-page');
   }
   function farmPlotClick(i) {
     var st = farmState(i, farm());
@@ -8515,25 +8595,28 @@
   }
   /* 家园里的精灵走来走去（自己的茶室、拜访别人的茶室、朋友的房间都用 .home-room .hm-fig）：
    * 和野外一样，每只围着自己的位置慢慢绕小圈，往左走时转身；离得近的排在前面 */
+  var estateReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   setInterval(function () {
     var figs = document.querySelectorAll('.home-room .hm-fig'); if (!figs.length) return;
     var now = performance.now() / 1000;
     Array.prototype.forEach.call(figs, function (f) {
-      var D = f.dataset, room = f.closest('.home-room'), roomKey = room.dataset.terrainRoom;
+      var D = f.dataset, room = f.closest('.home-room'), roomKey = room.dataset.terrainRoom, path = D.walkX != null;
       var flying = SCENE_MOTION.flies(D.csid, +D.cst || 0);
       D.locomotion = flying ? 'air' : 'ground';
       var solids = flying ? [] : Array.prototype.map.call(room.querySelectorAll('.bdeco:not(.wall)'), function (d) {
         var w = parseFloat(d.style.width) || 6; return { x: parseFloat(d.style.left) || 0, y: (parseFloat(d.style.top) || 0) - w * 0.12, rx: w * 0.5, ry: w * 0.28 };
       });
       if (!D.hx) { D.hx = parseFloat(f.style.left) || 50; D.hy = parseFloat(f.style.top) || 80; D.ph = Math.random() * 6.283; D.sp = 0.22 + Math.random() * 0.22; D.px = D.hx; }
-      var t = now * +D.sp + +D.ph, x = Math.max(8, Math.min(92, +D.hx + Math.cos(t) * 9)), y = Math.max(45, Math.min(96, +D.hy + Math.sin(t * 0.85) * 4));
+      if (path && estateReduceMotion.matches) return;
+      var rx = path ? +D.walkX : 9, ry = path ? +D.walkY : 4, t = now * +D.sp + +D.ph;
+      var x = Math.max(8, Math.min(92, +D.hx + Math.cos(t) * rx)), y = Math.max(45, Math.min(96, +D.hy + Math.sin(t * 0.85) * ry));
       var fw = parseFloat(f.style.getPropertyValue('--fw')) || 6;
       solids.forEach(function (c) {
         var rx = c.rx + fw * 0.3, ry = c.ry + fw * 0.15, dx = (x - c.x) / rx, dy = (y - c.y) / ry, dd = Math.sqrt(dx * dx + dy * dy);
         if (dd < 1) { if (dd < 0.001) { dx = 1; dy = 0; dd = 1; } x = c.x + dx / dd * rx; y = c.y + dy / dd * ry; }
       });
       x = Math.max(4, Math.min(96, x)); y = Math.max(40, Math.min(99, y));
-      if (!flying) {
+      if (!flying && !path) {
         if (roomKey) { var q = baseSnap(roomKey, 'floor', x, y); x = q[0]; y = q[1]; }
         else { y = Math.max(SCENE_MOTION.floor('tea_p', x), y); }
       }
@@ -8633,7 +8716,6 @@
     else if (k === 'shop') { ttl = '基地商城'; cls = ' wide'; body = baseShopBody(); }
     else if (k === 'friends') { ttl = '好友基地'; cls = ' wide bp-friends'; body = window.HSSOCIAL && HSSOCIAL.friendBases ? HSSOCIAL.friendBases() : '<p class="hint">好友功能正在加载，请稍后重试。</p>'; }
     else if (k.indexOf('mon:') === 0) { cls = ' bp-mon'; body = baseMonBody(+k.slice(4)); if (!body) return ''; }
-    else if (k === 'nursery') { ttl = '精元转化仪'; cls = ' wide bp-nursery'; body = '<p class="hint">和神农架 · 精灵保育仓的孵化槽是同一套，在这里放进去、在那边孵化也一样。</p>' + nurseryBody(nurseryCards()); setTimeout(nurseryTick, 0); }
     else if (k === 'mm') { cls = ' mm-box'; body = mmPortraitBody(); }
     else return '';
     return '<div class="soc-dlg bp-dlg"><div class="soc-box bp-box' + cls + '" role="dialog" aria-modal="true"' + (ttl ? ' aria-label="' + ttl + '"' : '') + '><span class="tape l"></span><span class="tape r"></span>' + (ttl ? '<h2>' + ttl + '</h2>' : '') + body +
@@ -8706,10 +8788,10 @@
     r8: { img: 'images/base/room8.jpg', floor: [[[45,44],[61,41],[80,52],[88,67],[91,81],[84,96],[78,99],[24,99],[22,91],[12,85],[8,75],[23,66],[39,58]],[[10,19],[19,16],[31,19],[36,26],[24,34],[13,30],[7,24]]], wall: [[[54,3],[60,4],[63,31],[57,34],[53,30]],[[67,1],[76,3],[84,18],[88,43],[82,49],[72,39],[68,20]]], block: [], mons: [[28,87],[49,82],[73,74],[37,69],[61,56],[78,92],[18,77]] },
     r9: { img: 'images/base/room9.jpg', floor: [[[3,57],[12,58],[25,64],[32,57],[47,51],[59,51],[68,63],[66,85],[61,94],[44,98],[27,96],[14,99],[3,97]],[[7,30],[14,25],[25,24],[31,32],[32,45],[25,56],[14,59],[6,49]],[[60,35],[68,29],[71,23],[87,20],[93,32],[96,51],[96,69],[90,88],[78,94],[69,91],[69,71],[61,53]]], wall: [[[35,28],[47,28],[58,32],[56,42],[38,43]]], block: [[[84,39],[91,39],[94,43],[92,50],[86,51],[82,47]]], mons: [[17,87],[45,84],[77,76],[39,66],[74,57],[18,48],[87,62]] }
   };
-  var DECO_IMG = { d13: 'images/base/deco13.svg', d14: 'images/base/deco14.svg', d15: 'images/base/deco15.svg', d16: 'images/base/deco16.svg', d12: 'images/base/christmas_tree.png', d1: 'images/base/deco1.webp', d2: 'images/base/deco2.webp', d3: 'images/base/deco3.webp', d4: 'images/base/deco4.webp', d5: 'images/base/deco5.webp', d6: 'images/base/deco6.webp', d7: 'images/base/deco7.webp', d8: 'images/base/deco8.webp', d9: 'images/base/deco9.webp', d10: 'images/base/deco10.webp', d11: 'images/base/deco11.webp' };
-  // 可以点的摆件（2026-11-01）：发现纪念弹出说明；精元转化仪打开孵化；留言板打开留言
-  var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d8: 'nursery', d9: 'mm', d10: 'msg', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
-  var DECO_SIZE = { d8: 1.75, d12: 2.25, d20: 2.4 };
+  var DECO_IMG = { d13: 'images/base/deco13.svg', d14: 'images/base/deco14.svg', d15: 'images/base/deco15.svg', d16: 'images/base/deco16.svg', d12: 'images/base/christmas_tree.png', d1: 'images/base/deco1.webp', d2: 'images/base/deco2.webp', d3: 'images/base/deco3.webp', d4: 'images/base/deco4.webp', d5: 'images/base/deco5.webp', d6: 'images/base/deco6.webp', d7: 'images/base/deco7.webp', d9: 'images/base/deco9.webp', d10: 'images/base/deco10.webp', d11: 'images/base/deco11.webp' };
+  // 可以点的摆件：发现纪念弹出说明，留言板打开留言
+  var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d9: 'mm', d10: 'msg', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
+  var DECO_SIZE = { d12: 2.25, d20: 2.4 };
   Object.keys(HOTPOT.SHOP).forEach(function (k) {
     DECO_IMG[k] = 'images/base/hotpot-' + k + '.webp';
     DECO_ACT[k] = 'memorial';
@@ -8735,7 +8817,14 @@
   function roomOwned(k) { return k === 'r1' || !!baseInv().rooms[k]; }
   function baseRoomSource(k) { var R = TX.D.BASE_ROOMS[k]; return !R ? '未知房型' : k === 'r1' ? '默认房型' : R.source || (R.price && !R.noShop ? '基地商城 · ' + fmt(R.price) + ' 能量' : '暂不可获得'); }
   function decoOwn(k) { return baseInv().deco[k] | 0; }
-  function baseLayout() { var H = home(); if (!H.layout || typeof H.layout !== 'object') H.layout = { room: 'r1', deco: [] }; if (!roomOwned(H.layout.room) || !BASE_UI[H.layout.room]) H.layout.room = 'r1'; if (!Array.isArray(H.layout.deco)) H.layout.deco = []; return H.layout; }
+  function baseDecoActive(d) { var D = d && TX.D.BASE_DECO[d.k]; return !!D && !D.retired; }
+  function baseLayout() {
+    var H = home();
+    if (!H.layout || typeof H.layout !== 'object') H.layout = { room:'r1', deco:[] };
+    if (!roomOwned(H.layout.room) || !BASE_UI[H.layout.room]) H.layout.room = 'r1';
+    H.layout.deco = Array.isArray(H.layout.deco) ? H.layout.deco.filter(baseDecoActive) : [];
+    return H.layout;
+  }
   function decoLayer(k) { var X = TX.D.BASE_DECO[k]; return X ? X.layer : 'floor'; }
   function inPoly(x, y, P) { var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   function baseOk(R, layer, x, y) { return R[layer].some(function (P) { return inPoly(x, y, P); }) && !(layer === 'floor' && R.block.some(function (P) { return inPoly(x, y, P); })); }
@@ -8770,12 +8859,12 @@
   function baseRoomHTML(L, inner, edit) {
     L = L || { room: 'r1', deco: [] }; var R = BASE_UI[L.room] || BASE_UI.r1;
     return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
-      (L.deco || []).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div>';
+      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div>';
   }
   function baseEditBar() {
     var E0 = ex.baseEdit, used = {}; E0.deco.forEach(function (d) { used[d.k] = (used[d.k] | 0) + 1; });
     var sel = E0.deco[E0.sel];
-    var myRooms = Object.keys(TX.D.BASE_ROOMS).filter(roomOwned), myDeco = Object.keys(TX.D.BASE_DECO).filter(function (k) { return decoOwn(k) > 0; });
+    var myRooms = Object.keys(TX.D.BASE_ROOMS).filter(roomOwned), myDeco = Object.keys(TX.D.BASE_DECO).filter(function (k) { return !TX.D.BASE_DECO[k].retired && decoOwn(k) > 0; });
     return '<div class="base-edit be-sheet' + (ex.beMin ? ' min' : '') + '"><div class="be-head"><button type="button" class="btn ghost be-min" data-bemin="1" aria-label="' + (ex.beMin ? '展开' : '收起') + '">' + (ex.beMin ? '▲' : '▼') + '</button><b>编辑基地</b><span class="hint">拖动摆件调整位置，最多摆 ' + TX.D.BASE_DECO_MAX + ' 个。<span class="be-lg"><i class="zf"></i>地板（放地板摆件）<i class="zw"></i>墙壁（挂墙壁摆件）<i class="zb"></i>不能放</span></span>' +
       '<span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
       (sel ? '<div class="be-sel"><b>已选中：' + esc(TX.D.BASE_DECO[sel.k].n) + '</b><button type="button" class="btn" data-beflip="1">↔ 左右转向</button><button type="button" class="btn ghost" data-bedel="1">收进摆件库</button></div>' : '') +
@@ -8830,11 +8919,10 @@
     if (b.dataset.bedel && E0.deco[E0.sel]) { E0.deco.splice(E0.sel, 1); E0.sel = -1; renderHome(); return; }
   });
   function confirmLeaveEdit() { return true; }   // 编辑中离开：直接放弃没保存的改动
-  // 点摆件（不在编辑模式时）：发现纪念弹出说明；自己基地里的精元转化仪打开孵化、留言板打开留言
+  // 点摆件（不在编辑模式时）打开对应的说明或面板
   document.addEventListener('click', function (e) {
     var el = e.target.closest('.bdeco.act'); if (!el || ex.baseEdit) return;
     var k = el.dataset.dk, A = DECO_ACT[k], mine = !!el.closest('#pg-explore'); if (!A) return;
-    if (A === 'nursery') { if (!mine) { toast('这是主人的精元转化仪。'); return; } ex.bpanel = 'nursery'; renderHome(); return; }
     if (A === 'mm') {
       if (mine) { ex.bpanel = 'mm'; renderHome(); return; }
       var dm = document.createElement('div'); dm.className = 'soc-dlg'; dm.innerHTML = '<div class="soc-box bp-box mm-box" role="dialog" aria-modal="true">' + mmPortraitBody() + '<div class="soc-foot"><button type="button" class="btn primary" data-decox="1">关闭</button></div></div>';
@@ -9690,7 +9778,7 @@
     if (b.id === 'ts-back') { ex.view = 'area'; ex.area = '天门'; renderExplore(); return; }
     if (b.dataset.hpoke) { var f = b.closest('.hm-fig'); f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop'); return; }
     if (b.dataset.shop) { ex.view = 'shop'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.nursery) { ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (b.dataset.nursery || b.hasAttribute('data-gonursery')) { enterNursery(); return; }
     if (b.dataset.spa) { if (!spaOpen()) return; ex.view = 'spa'; ex.area = '咸宁'; ex.planet = 'jingchu'; ex.spaPick = null; spa(); renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.id === 'spa-back') { ex.view = 'area'; ex.area = '咸宁'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.spaslot != null && b.dataset.spaslot !== '') { ex.spaPick = ex.spaPick === +b.dataset.spaslot ? null : +b.dataset.spaslot; renderSpa(); return; }
@@ -9703,10 +9791,10 @@
     if (b.id === 'medal-back') { ex.view = 'area'; ex.area = '黄冈'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.promote) { promote(); return; }
     if (b.dataset.mdtype) { ex.mdType = b.dataset.mdtype; renderMedal(); return; }
-    if (b.id === 'nursery-back') { ex.view = 'area'; ex.area = '神农架'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.id === 'nursery-back') { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.incub) { nurseryPut(+b.dataset.incub.split('|')[0], b.dataset.incub.split('|')[1]); return; }
     if (b.hasAttribute('data-nursery-pick')) { nurseryChoose(+b.dataset.nurseryPick); return; }
-    if (b.hasAttribute('data-nursery-staff')) { nurseryStaff(); return; }
+    if (b.hasAttribute('data-nursery-staff')) { nurseryStaff(b); return; }
     if (b.dataset.hatch) { nurseryHatch(+b.dataset.hatch); return; }
     if (b.dataset.core) { openCore(); return; }
     if (b.dataset.forge) { ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }

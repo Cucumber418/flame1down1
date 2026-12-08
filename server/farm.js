@@ -56,15 +56,21 @@ A.use(function (req, res, url) {
   if (!oa || !oa.introDone) { A.reply(res, 200, { user: owner.name, noChar: true }); return true; }
   var open = E.GROW.farmOpen(oa), now = Date.now(), n = E.GROW.farmN(oa), cap = E.GROW.farmStealLeft(ma, now), plots = [];
   var view = E.GROW.farmView(oa, now);
-  var gardener = open && view.assist && view.assist.u != null && E.ACC.mon(oa, view.assist.u);
-  var helper = gardener ? E.ACC.form(gardener) : null;
+  var helpers = {};
+  if (open) E.GROW.FARM_JOBS.forEach(function (job) {
+    var slot = E.GROW.farmJob(view, job), m = slot && E.ACC.mon(oa, slot.u);
+    if (!m) return;
+    var f = E.ACC.form(m);
+    helpers[job] = { sid:m.sid, stage:f.stage, name:f.name, img:f.img };
+  });
+  var water = helpers.water;
   for (var i = 0; i < n; i++) {
     var p = view.plots[i], seed = p && E.GROW.SEEDS[p.seed];
     plots.push(open && seed ? { seed:p.seed, t:p.t, waterAt:p.waterAt, waters:p.waters, st:Math.max(0, p.st | 0), remaining:E.GROW.farmNet(p), steal:friend ? E.GROW.farmStealView(p, me.name, cap, now) : { n:0 } } : null);
   }
   if (open && friend) activity(owner.name, me.name, 'visit');
   A.reply(res, 200, { user: owner.name, name: String(oa.name || owner.name).slice(0, 20), me: mine, friend: friend, open: open, homeOpen: !!(oa.story && oa.story.tea && oa.story.tea.done), n: n, plots: plots,
-    helper:helper ? { name:helper.name, img:helper.img } : null, now: now, stealLeft: cap, stealDay: E.GROW.FARM_STEAL_DAY });
+    helpers:helpers, helper:water ? { name:water.name, img:water.img } : null, now: now, stealLeft: cap, stealDay: E.GROW.FARM_STEAL_DAY });
   return true;
 });
 module.exports = { activity: activity, FILE: FILE };

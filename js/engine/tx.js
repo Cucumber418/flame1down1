@@ -56,8 +56,9 @@ var TX = (function () {
       d18: { n: '瑞士卷摆件', layer: 'floor', noShop: 1, desc: '老板留了两块瑞士卷当饭后甜点。再饱也总有人说，还能吃一块。' },
       d19: { n: '福州鱼丸摆件', layer: 'floor', noShop: 1, desc: '蓝花瓷碗盛了几颗福州鱼丸，一颗切开了，露出包在里面的肉馅。' },
       d20: { n: '火锅桌子', layer: 'floor', noShop: 1, desc: '从香巴辣带回来的圆桌，中间摆着一口鸳鸯锅，筷子和蘸碟都给你留好了。' },
-      d8: { n: '精元转化仪', price: 10000, layer: 'floor' }, d9: { n: '明明画像', price: 5000, layer: 'wall' }, d10: { n: '留言板', price: 10000, layer: 'wall' },
-      d11: { n: '第一届做题大王争霸赛冠军奖杯', price: 0, layer: 'wall', noShop: 1 } },   // d11：2026-11-02 冠军奖杯（邮件发给冠军，商城不卖）   // d8–d10：2026-11-01（精元转化仪点击打开孵化，留言板点击打开留言）   // d5–d7：2026-10-31 基地改版纪念
+      d8: { n: '精元转化仪', price: 10000, layer: 'floor', noShop: 1, retired: true },
+      d9: { n: '明明画像', price: 5000, layer: 'wall' }, d10: { n: '留言板', price: 10000, layer: 'wall' },
+      d11: { n: '第一届做题大王争霸赛冠军奖杯', price: 0, layer: 'wall', noShop: 1 } },   // 冠军奖杯由邮件发给冠军
     BASE_DECO_MAX: 40,   // 基地里最多同时摆 40 个
     // 补偿礼包（2026-10-28）：每个账号每个礼包只能领一次（acc.gifts[礼包] 记领取时间）
     GIFTS: { comp1: { name: '补偿大礼包', exp: 300000, energy: 50000, items: { m_mcry: 500, tgPearl: 200, brTwig: 200 } },

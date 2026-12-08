@@ -3708,6 +3708,19 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .farm-helper-current .it-ic { width: 42px; height: 42px; object-fit: contain; }
 .farm-helper-current div { display: grid; gap: 1px; }
 .farm-helper-current .btn { margin-left: auto; }
+.farm-helpers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.estate-walker.hm-fig { width: max(30px, calc(var(--fw, 7) * 1%)); }
+.estate-walker .hm-poke img { display: block; max-height: none; }
+.estate-walker .hm-tag {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  max-width: min(23cqw, 120px); padding: 1px 4px; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(8px, 1.5cqw, 12px); color: #eaf7ff; background: #19344aee; border-color: #6cacc7;
+}
+.farm-helper-fig button.hm-poke, .farm-helper-spot { pointer-events: auto; }
+.estate-walker span.hm-poke { cursor: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .estate-walker .hm-poke img { animation: none; }
+}
 .farm-helper-spot {
   position: absolute; z-index: 8; left: 86.5%; top: 78%; transform: translate(-50%, -100%);
   width: max-content; max-width: 19%; display: grid; justify-items: center; gap: 1px;
@@ -3716,11 +3729,7 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 }
 button.farm-helper-spot { cursor: pointer; }
 button.farm-helper-spot:hover, button.farm-helper-spot:focus-visible { border-color: #d9f7ff; background: #214967; }
-.farm-helper-spot.occupied { background: transparent; border-color: transparent; padding: 2px; }
-.farm-helper-spot img { width: clamp(34px, 13cqw, 120px); max-width: 100%; height: clamp(36px, 13cqw, 120px); object-fit: contain; object-position: center bottom; filter: drop-shadow(0 3px 3px #15354580); }
 .farm-helper-spot b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.farm-helper-spot.occupied b, .farm-helper-spot.occupied small { border-radius: 4px; background: #19344ae8; padding: 2px 4px; }
-.farm-helper-spot small { font-size: .85em; white-space: nowrap; }
 /* 场景左下角：前往种植园 / 前往基地（有东西可以收时带红点） */
 .scene-go { position: absolute; left: 10px; bottom: 10px; z-index: 210; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid rgba(143, 211, 255, .7); border-radius: 12px; background: rgba(18, 40, 74, .84); color: #e8f4ff; font: inherit; font-size: 13.5px; cursor: pointer; backdrop-filter: blur(2px); transition: background .15s, transform .15s; }
 .scene-go:hover, .scene-go:focus-visible { background: rgba(40, 80, 140, .94); transform: translateY(-1px); outline: none; border-color: #8fd3ff; }

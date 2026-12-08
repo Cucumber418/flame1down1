@@ -20,8 +20,7 @@
 .fp-care button:hover, .fp-care button:focus-visible { outline: 2px solid #4e81ac; outline-offset: 1px; }
 .fp-care button:disabled { opacity: .5; cursor: default; }
 .farm-sow-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 13px; }
-.farm-sow-settings select, #nursery-staff select { max-width: 100%; font: inherit; color: var(--ink); background: var(--paper); }
-.nursery-summary [data-nursery-staff] { padding: 3px 7px; min-height: 26px; font-size: 12px; }
+.farm-sow-settings select { max-width: 100%; font: inherit; color: var(--ink); background: var(--paper); }
 
 @media (max-width: 760px) {
   .home-page .estate-right .bs-list { padding-right: 6px; }

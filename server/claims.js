@@ -267,7 +267,7 @@ function teamStep(oldData, newData, info) {
     var L = B.home.layout, inv = (B.baseInv && B.baseInv.deco) || {}, rooms = (B.baseInv && B.baseInv.rooms) || {}, used = {}, ok = [];
     if (L.room !== 'r1' && !(BD.BASE_ROOMS[L.room] && rooms[L.room])) { L.room = 'r1'; ch = true; }
     (Array.isArray(L.deco) ? L.deco : []).forEach(function (d) {
-      if (!d || !BD.BASE_DECO[d.k] || ok.length >= BD.BASE_DECO_MAX) { ch = true; return; }
+      if (!d || !BD.BASE_DECO[d.k] || BD.BASE_DECO[d.k].retired || ok.length >= BD.BASE_DECO_MAX) { ch = true; return; }
       used[d.k] = (used[d.k] | 0) + 1; if (used[d.k] > (inv[d.k] | 0)) { ch = true; return; }
       ok.push({ k: d.k, x: Math.max(0, Math.min(100, +d.x || 50)), y: Math.max(0, Math.min(100, +d.y || 80)), f: d.f ? 1 : 0 });
     });

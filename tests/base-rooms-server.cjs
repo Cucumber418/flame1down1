@@ -28,5 +28,18 @@ const server = http.createServer((q, s) => { if (!A.handle(q, s)) { s.statusCode
     r = await api('/api/home?user=roomtest'); assert.equal(r.status, 200); assert.equal(r.layout.room, ['r8', 'r9'].includes(k) ? 'r1' : k);
   }
   assert.equal(read().baseInv.rooms.r8, undefined); assert.equal(read().baseInv.rooms.r9, undefined);
+  const owner = A.loadUser('roomtest'), legacy = read();
+  legacy.baseInv.deco = { d8:1, d9:1 };
+  const portrait = { k:'d9', x:60, y:15, f:0 };
+  legacy.home.layout.deco = [{ k:'d8', x:50, y:80, f:0 }, portrait];
+  owner.save.data['hs-account-v1'] = JSON.stringify(legacy);
+  A.saveUser(owner);
+  assert.equal((await tx('baseBuy', { t:'deco', k:'d8', n:1 })).status, 400);
+  r = await api('/api/home?user=roomtest');
+  assert.deepEqual(r.layout.deco, [portrait]);
+  const save = A.loadUser('roomtest').save;
+  r = await api('/api/save', { rev:save.rev, data:save.data, claims:[] }, 'PUT');
+  assert.equal(r.status, 200);
+  assert.deepEqual(read().home.layout.deco, [portrait]);
   console.log('PASS base rooms API: energy purchases, concurrent single Christmas exchange, saved layouts, visitor rendering and forged ownership rejection');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => { server.close(); server.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true }); });
