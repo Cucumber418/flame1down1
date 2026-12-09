@@ -7575,6 +7575,20 @@
     function item(k) { var x = ITEMS[k] || USE_ITEMS[k] || MATS[k] || CROPS[k] || SHOP_X[k], info = itemInfo(k); offer.name = itemName(k); offer.icon = H.itemIcon(k); offer.desc = info ? info.use : x && x.d || ''; offer.owned = I[k] || 0; offer.give = {}; offer.give[k] = 1; }
     function choice(id,label,list,value) { offer.choices.push({id:id,label:label,values:list,value:value}); }
     if (kind === 'shop') { if (D.SHOP.indexOf(k)<0) return null; item(k); var x = goods(k); energy(x.price); offer.limit=D.SHOP_MAX; op='shop'; args.k=k; }
+    else if (kind === 'wardrobe') {
+      var hat = WARDROBE.MIEPU_HAT;
+      if (k !== hat.id) return null;
+      var owned = WARDROBE.owns(acc, k), ended = Date.now() >= hat.saleEnd;
+      var lastMinute = new Date(hat.saleEnd - 60000).toLocaleString('zh-CN', {
+        timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
+      });
+      offer.name = hat.name; offer.icon = miepuHatIcon(); offer.owned = owned ? 1 : 0;
+      offer.desc = '购入后可在「储存」的玩家装扮 → 头部穿戴。';
+      offer.note = '每个账号限购 1 个，售至北京时间 ' + lastMinute + '。';
+      offer.limit = owned || ended ? 0 : 1;
+      offer.reason = owned ? '已拥有咩扑帽子' : ended ? '限时售卖已结束' : '能量不足';
+      energy(hat.price); op = 'wardrobe'; args = {a:'buy', k:k};
+    }
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
     else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);offer.give[x.k]=x.count||1;if(x.count){offer.unit='份';offer.note='每份'+x.count+'个，1个高地的认可兑换'+x.count+'个'+itemName(x.k);}Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
@@ -7658,6 +7672,7 @@
       else if(kind==='spa'||kind==='spaBgm'){renderSpa();if($('spa-room'))openSpaRoom();}
       else if(kind==='endless')renderEndless();
       else if(kind==='shop'){renderShop();renderRename();}
+      else if(kind==='wardrobe')renderShop();
       else if(kind==='ore')exchangeOre();
     };
     return offer;
@@ -7667,10 +7682,18 @@
   // 不在战斗里用的商品
   var SHOP_X = { nameTag: { name: '命名牌', price: TX.D.NAME_TAG_PRICE, d: GROW.USE_ITEMS.nameTag.d }, rename: { name: '改名卡', price: TX.D.RENAME_PRICE, d: '使用后可以修改做题家名字（最多 ' + NAME_MAX + ' 个字）。兑换后点右上角的名字，在菜单里使用。' } };
   function goods(k) { return ITEMS[k] || SHOP_X[k]; }
+  function miepuHatIcon() { return '<img class="it-ic" src="images/wardrobe/icon-' + WARDROBE.MIEPU_HAT.icon + '.webp" alt="">'; }
   function renderShop() {
+    var hat = WARDROBE.MIEPU_HAT;
     var groups = [['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
+    if (Date.now() < hat.saleEnd) groups.unshift(['限时装扮', [hat.id]]);
     renderTradePage('荆门 · 物资仓储', '<button type="button" class="btn ghost" id="ex-area">‹ 返回荆门</button>',
-      tradeStock(groups, function (k) { return tradeTile(k, shopTileAction('shop', k), fmt(goods(k).price) + ' 能量'); }, true));
+      tradeStock(groups, function (k) {
+        if (k !== hat.id) return tradeTile(k, shopTileAction('shop', k), fmt(goods(k).price) + ' 能量');
+        return '<button type="button" class="ib-it" ' + shopTileAction('wardrobe', k) + ' aria-haspopup="dialog">' +
+          '<span class="ib-ic">' + miepuHatIcon() + '</span><b>' + hat.name + '</b><small>' +
+          (WARDROBE.owns(acc, k) ? '已购买' : fmt(hat.price) + ' 能量') + '</small></button>';
+      }, true));
   }
 
   /* ---------- 精灵保育仓：神农架 · 精灵保育区 ----------

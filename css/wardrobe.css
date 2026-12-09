@@ -29,6 +29,8 @@
 .wardrobe-figure .mont-pants { left: 26.562%; top: 48.731%; width: 46.788%; height: 47.557%; }
 .wardrobe-figure .school-shirt-hem { left: 26.562%; top: 48.731%; width: 46.788%; height: 3.902%; }
 .wardrobe-figure .mont-top { left: 14.497%; top: 21.478%; width: 71.354%; height: 31.885%; }
+.wardrobe-figure .miepu-hat { z-index: 1; left: 19.444%; top: 2.887%; width: 59.201%; height: 41.593%; }
+.wardrobe-figure .miepu-hat-m { top: 1.079%; }
 /* 从原立绘把与外套重叠的下巴和发尾叠到领口前面。 */
 .wardrobe-head-m {
   clip-path: polygon(0 21%, 100% 21%, 100% 21.193%, 61.806% 21.193%, 56.944% 22.081%,

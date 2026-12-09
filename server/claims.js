@@ -45,6 +45,14 @@ function log(obj) { try { fs.appendFileSync(LOG, JSON.stringify(obj) + '\n'); } 
 
 /* ---------- 从存档里取出钱包 ---------- */
 function accOf(data) { try { var a = JSON.parse((data || {})['hs-account-v1'] || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } }
+function clearShopWardrobe(a) {
+  if (!a || !a.wardrobeFound) return false;
+  var E = require('./tx').engine();
+  var hat = E && E.WARDROBE && E.WARDROBE.MIEPU_HAT;
+  if (!hat || !Object.prototype.hasOwnProperty.call(a.wardrobeFound, hat.id)) return false;
+  delete a.wardrobeFound[hat.id];
+  return true;
+}
 function n0(v) { v = +v; return isFinite(v) ? v : 0; }
 function wallet(acc) {
   var it = {}, I = acc.items && typeof acc.items === 'object' ? acc.items : {};
@@ -286,11 +294,15 @@ function teamStep(oldData, newData, info) {
 function onUpload(u, list, oldData, newData, info) {
   var now = Date.now(), ok = blank(), bad = blank(), notes = [];
   if (!accOf(oldData)) {
-    var first = accOf(newData);
+    var first = accOf(newData), reset = [];
     if (first && Object.prototype.hasOwnProperty.call(first, 'forge')) {
       delete first.forge;
+      reset.push('forge');
+    }
+    if (clearShopWardrobe(first)) reset.push('wardrobeFound');
+    if (reset.length) {
       newData = Object.assign({}, newData, { 'hs-account-v1':JSON.stringify(first) });
-      info.sync = ['forge'];
+      info.sync = reset;
     }
   }
   if (MODE === 'enforce' && (info.claims || now >= GRACE_UNTIL)) newData = keyFix(oldData, newData);
@@ -368,4 +380,4 @@ var stat = { since: new Date().toISOString(), uploads: 0, oldClient: 0, over: 0,
 function status() { return { mode: MODE, graceUntil: new Date(GRACE_UNTIL).toISOString(), since: stat.since, uploads: stat.uploads, oldClient: stat.oldClient, mismatch: stat.over, fixed: stat.fixed, recent: stat.last,
   mons: { mode: MON_MODE, checked: mstat.checked, mismatch: mstat.bad, fixed: mstat.fixed, recent: mstat.last } }; }
 
-module.exports = { init: init, onUpload: onUpload, status: status, SRC: SRC, MODE: MODE };
+module.exports = { init: init, onUpload: onUpload, clearShopWardrobe: clearShopWardrobe, status: status, SRC: SRC, MODE: MODE };

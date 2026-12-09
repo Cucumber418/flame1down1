@@ -26,8 +26,9 @@ var HSWARDROBE = (function () {
     preferences = preferences || {};
     var background = preferences.background, gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
+    var hat = WARDROBE.MIEPU_HAT, wearsHat = preferences.head === hat.id;
     var figure = 'full-' + gender +
-      (preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
+      (wearsHat || preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
     var figureSrc = root + figure + '.webp';
     var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
     var clothes = ['shoes', 'pants', 'top'].map(function (slot) {
@@ -38,6 +39,8 @@ var HSWARDROBE = (function () {
       root + 'school-shirt-hem-' + gender + '.webp" alt="" draggable="false">';
     if (montTop) clothes += '<img class="wardrobe-head wardrobe-head-' + gender + '" src="' + figureSrc +
       '" alt="" draggable="false">';
+    if (wearsHat) clothes += '<img class="wardrobe-garment miepu-hat miepu-hat-' + gender + '" src="' +
+      root + hat.icon + '.webp" alt="" draggable="false">';
     return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
       '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
       (montPants ? ' in-mont-pants' : '') + (montTop ? ' in-mont-top' : '') +
@@ -48,7 +51,7 @@ var HSWARDROBE = (function () {
   function choices(a, slot) {
     if (slot.key === 'background') return STY.chapterBackgrounds(a);
     if (!slot.item) return [];
-    return [slot.item].concat(WARDROBE.MONT.filter(function (item) { return item.slot === slot.key && WARDROBE.owns(a, item.id); }));
+    return [slot.item].concat(WARDROBE.ITEMS.filter(function (item) { return item.slot === slot.key && WARDROBE.owns(a, item.id); }));
   }
   function chooser(a) {
     var items = choices(a, selected), current = worn(a, selected), backgrounds = selected.key === 'background';

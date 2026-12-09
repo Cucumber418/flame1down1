@@ -242,9 +242,10 @@ function handle(req, res) {
         if (loadUser(name)) return reply(res, 409, { error: '这个账号名已经被注册了' });
         var u = { name: name, salt: salt, hash: h, created: Date.now(), save: null };
         if (body.data && !cheatCheck(null, body.data, 0)) {
-          // 新账号不能继承火锅凭证、火锅道具、星战训练成绩或冶炼订单。
+          // 新账号不能继承火锅凭证、火锅道具、星战训练成绩、冶炼订单或限购装扮。
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
+            var changed = claims.clearShopWardrobe(imported);
             if (imported && (imported.forge != null || imported.starflight || imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
               delete imported.forge;
               delete imported.starflight;
@@ -252,8 +253,9 @@ function handle(req, res) {
               delete imported.hotpotRank;
               delete imported.hotpotGiftSettledAt;
               if (imported.items) { delete imported.items.hotpotPound; delete imported.items.hotpotApproval; }
-              body.data['hs-account-v1'] = JSON.stringify(imported);
+              changed = true;
             }
+            if (changed) body.data['hs-account-v1'] = JSON.stringify(imported);
           } catch (ignore) {}
           u.save = { data: body.data, rev: 1, savedAt: Date.now() };
         }
