@@ -1500,14 +1500,10 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .pp-mv.on { border-color: var(--ink); background: #fffdf4; box-shadow: 2px 2px 0 var(--ink); border-left-color: var(--tc); }
 .pp-mv:disabled { opacity: .45; cursor: not-allowed; }
 
-/* ============ 茶室：容量、自律训练装置、茶室商店 ============ */
+/* ============ 茶室：容量与商店 ============ */
 .hm-fig.many { width: 13%; }
 .hm-fig.many .hm-tag { font-size: 10.5px; }
-.hm-auto { display: block; color: #2f6a3a; font-weight: 600; }
-.hm-autobar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 0; padding: 8px 12px; border: 1.5px dashed var(--rule); border-radius: 12px; background: var(--paper-2); font-size: 13.5px; }
 .hm-cell { display: grid; gap: 4px; align-content: start; }
-.hm-autobtn { padding: 3px 8px; font-size: 12.5px; }
-.hm-card.armed { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
 .ts-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .ts-buy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ts-buy .qty { display: inline-flex; align-items: center; gap: 6px; }
@@ -2994,7 +2990,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .base-room .hm-tag { display: none; }
 .hm-tip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; display: none; z-index: 5; pointer-events: none; white-space: nowrap; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 1.35; color: #fff; background: rgba(22, 26, 36, .9); border-radius: 8px; padding: 4px 9px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .hm-tip small { display: block; font-weight: 400; font-size: 10.5px; color: #cfd6df; }
-.hm-tip small.hm-auto { color: #ffd25a; }
 .hm-fig:hover { z-index: 150 !important; }
 .hm-fig:hover .hm-tip { display: block; }
 .bp-box { max-width: 560px; max-height: none; }
@@ -3002,7 +2997,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .bp-box .hboard { margin-top: 0; grid-template-columns: 1fr; }
 .bp-box .hboard.one .hb-col > h4 { display: none; }
 .bp-box .hm-grid { max-height: 52vh; overflow-y: auto; padding: 2px; }
-.bp-box .hm-autobar { margin: 0; }
 .bp-box .shop-bal { margin-top: 0; }
 .bpm-top { display: flex; gap: 16px; align-items: center; }
 .bpm-img { width: 150px; height: 150px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 0 rgba(0,0,0,.12)); }
@@ -3010,7 +3004,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .bpm-txt { display: grid; gap: 4px; min-width: 0; }
 .bpm-lv { font-weight: 700; color: var(--pencil); }
 .bpm-st { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; }
-.bpm-st .hm-auto { color: #b07a00; }
 .bpm-act { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 520px) { .bpm-top { flex-direction: column; text-align: center; } .bpm-st { text-align: left; } .bpm-img { width: 120px; height: 120px; } }
 .base-edit.be-sheet { margin-top: 12px; }

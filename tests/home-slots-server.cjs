@@ -23,7 +23,10 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  state.home.mons.find(x => x.u === 2).t = Date.now() - 2 * 3600000;
  state.home.mons.find(x => x.u === 2).st = 14;
  state.home.mons.find(x => x.u === 13).t = Date.now() - 3600000;
- state.home.mons.find(x => x.slot === 0).auto = { left:3, got:0 };
+ const retiring = state.home.mons.find(x => x.slot === 0);
+ retiring.t = Date.now() - 24 * 3600000 - 10 * 60000;
+ retiring.auto = { left:3, got:0 };
+ state.items.auto=2;
  ripe.save.data['hs-account-v1'] = JSON.stringify(state);
  A.saveUser(ripe);
  const harvests = await Promise.all([tx({ a:'reapAll' }), tx({ a:'reapAll' })]);
@@ -33,6 +36,12 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  assert.equal(got.mons[12].exp - state.mons[12].exp, 60);
  assert.equal(got.home.mons.find(x => x.u === 2).st, undefined);
  assert.equal(E.GROW.homeSlots(got)[6].u, 13);
- assert.equal(got.home.mons.find(x => x.slot === 0).auto.left, 3);
+ assert.equal(got.home.mons.find(x => x.slot === 0).auto, undefined);
+ assert.equal(got.mons.find(m=>m.u===retiring.u).exp - state.mons.find(m=>m.u===retiring.u).exp, 24 * 60);
+ assert.equal(got.home.mons.find(x => x.slot === 0).t, retiring.t + 24 * 3600000);
+ assert.equal(got.items.auto, undefined);
+ assert.deepEqual(read(),got);
+ assert.equal((await tx({a:'auto',u:2})).status,400);
+ assert.equal((await api('/api/tx',{v:T.VERSION,op:'tea',args:{k:'auto',n:1}})).status,400);
  console.log('PASS home slots API: atomic concurrent switch, retained experience and positions, duplicate prevention, visitor slots and save protection');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

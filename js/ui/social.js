@@ -290,7 +290,7 @@
       A.toast('从 ' + d.name + ' 的' + v.name + '那里偷走了 ' + A.fmt(r.n) + ' 经验（进经验背包）。今天还能偷 ' + A.fmt(r.left) + '。');
     }, function (err) {
       btn.disabled = false; if (err) A.toast(err);
-      if (err && /一半|已经偷过|不在基地|上限|1 小时|自律/.test(err)) { S.n = 0; btn.remove(); }
+      if (err && /一半|已经偷过|不在基地|上限|1 小时/.test(err)) { S.n = 0; btn.remove(); }
     });
   }
   function homeHTML() {

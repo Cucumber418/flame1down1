@@ -272,9 +272,9 @@ var GROW = (function () {
     return r;
   });
 
-  /* ---------- 茶室展示：展示中的精灵按时间涨经验（每只每小时 30 + 等级 × 6，最多算 24 小时），收回时结算 ----------
-   * 自律训练装置：装在展示中的精灵身上，每满 1 天自动结算一次，再开始下一天，共 7 天 */
-  var HOME_BASE = 3, HOME_CAP_H = 24, AUTO_DAYS = 7, DAY_MS = 24 * 3600 * 1000;
+  /* ---------- 基地展示：展示中的精灵按时间涨经验（每只每小时 30 + 等级 × 6，最多算 24 小时） ---------- */
+  var HOME_BASE = 3, HOME_CAP_H = 24;
+  var HOME_DEVICE_REMOVED_AT = Date.UTC(2026, 11, 9, 5, 12), DAY_MS = 24 * 3600 * 1000;
   function homeRec(a) {
     if (!a.home) a.home = { name: '陆羽茶室', mons: [] };
     if (!Array.isArray(a.home.mons)) a.home.mons = [];
@@ -296,7 +296,7 @@ var GROW = (function () {
   function homeRate(m) { return 30 + m.lv * 6; }
   function homeMins(x, now) { return Math.max(0, Math.min(HOME_CAP_H * 60, Math.floor((now - x.t) / 60000))); }
   /* ---------- 去好友基地偷经验（2026-11-03） ----------
-   * 好友基地里训练满 1 小时的精灵（装了自律装置的除外），每人每轮可以偷一次：偷走它现存经验的 10%，进偷的人的经验背包。
+   * 好友基地里训练满 1 小时的精灵，每人每轮可以偷一次：偷走它现存经验的 10%，进偷的人的经验背包。
    * 被偷走的记在主人那边的 x.st（这一轮一直扣着，经验最多累计 24 小时，所以收获前补不回来），x.sb 是这一轮偷过的人；收获、收回后清零。
    * 一只精灵这一轮最多被偷走一半（按它现在累计的经验算）；每人每天最多偷 30000（a.stealD = { d: 北京日期, n: 今天偷了多少 }）。 */
   var STEAL_PCT = 0.1, STEAL_HALF = 0.5, STEAL_DAY = 30000, STEAL_MIN = 60;
@@ -319,6 +319,29 @@ var GROW = (function () {
     return Math.floor((min * 10 + homeBonus(x, min, level)) * homeRate(mo) / 600);
   }
   function homeNet(x, mo, now, level) { return Math.max(0, homeGross(x, mo, now, level) - (x.st | 0)); }
+  // 旧存档只结清下线前已经到期的整天经验。剩余展示时间继续留在当前这一轮。
+  function retireHomeDevice(a, now) {
+    var changed = !!(a.items && Object.prototype.hasOwnProperty.call(a.items, 'auto'));
+    if (changed) delete a.items.auto;
+    var mons = a.home && a.home.mons;
+    if (!Array.isArray(mons)) return changed;
+    var cutoff = Math.min(now, HOME_DEVICE_REMOVED_AT), watch = homeWatch(a);
+    mons.forEach(function (x) {
+      if (!x || !Object.prototype.hasOwnProperty.call(x, 'auto')) return;
+      var left = x.auto && Math.min(7, x.auto.left | 0), m = Array.isArray(a.mons) && ACC.mon(a, x.u);
+      if (m && Number.isFinite(m.exp) && Number.isFinite(x.t)) {
+        while (left > 0 && x.t + DAY_MS <= cutoff) {
+          ACC.migrateExp(a);
+          if (!Array.isArray(m.moves)) m.moves = [];
+          ACC.gainExp(a, m, homeNet(x, m, x.t + DAY_MS, watch));
+          x.t += DAY_MS; left--;
+          delete x.st; delete x.sb; delete x.watchWork; delete x.watchMin;
+        }
+      }
+      delete x.auto; changed = true;
+    });
+    return changed;
+  }
   function homeReap(a, x, now) {
     var m = ACC.mon(a, x.u), min = homeMins(x, now), amt = homeNet(x, m, now, homeWatch(a));
     x.t = now; delete x.st; delete x.sb; delete x.watchWork; delete x.watchMin;
@@ -327,7 +350,7 @@ var GROW = (function () {
   function stealLeft(a, now) { var S = a && a.stealD; return Math.max(0, STEAL_DAY - (S && S.d === TX.bjDay(now) ? S.n | 0 : 0)); }
   // 现在 thief 能从这只精灵身上偷多少：{ n, why }（n = 0 时 why 说明原因）
   function stealView(x, mo, thief, cap, now, level) {
-    if (!x || !mo || x.auto) return { n: 0, why: 'auto' };
+    if (!x || !mo) return { n: 0, why: 'gone' };
     if (homeMins(x, now) < STEAL_MIN) return { n: 0, why: 'young' };
     if (Array.isArray(x.sb) && x.sb.indexOf(thief) >= 0) return { n: 0, why: 'done' };
     var g = homeGross(x, mo, now, level), st = x.st | 0, room = Math.floor(g * STEAL_HALF) - st;
@@ -336,7 +359,7 @@ var GROW = (function () {
     var n = Math.min(Math.floor((g - st) * STEAL_PCT), room, cap);
     return n > 0 ? { n: n } : { n: 0, why: 'half' };
   }
-  var STEAL_WHY = { auto: '这只精灵装着自律训练装置，偷不了', young: '训练满 1 小时才能偷', done: '这一轮你已经偷过它了，等主人收获以后再来吧', half: '这只精灵已经被偷走一半了，手下留情吧', cap: '今天偷的经验已经到 ' + STEAL_DAY + ' 的上限了' };
+  var STEAL_WHY = { young: '训练满 1 小时才能偷', done: '这一轮你已经偷过它了，等主人收获以后再来吧', half: '这只精灵已经被偷走一半了，手下留情吧', cap: '今天偷的经验已经到 ' + STEAL_DAY + ' 的上限了' };
   // 服务器在主人的存档上调用（server/steal.js）：扣下被偷的经验，返回 { n, sid, lv } 或 { err }
   function stealFrom(oa, u, thief, cap, now) {
     var H = oa && oa.home, x = null;
@@ -356,7 +379,7 @@ var GROW = (function () {
     S.n = (S.n | 0) + n; a.stealD = S; a.exp = (a.exp || 0) + n;
     return { ok: true, n: n, left: STEAL_DAY - S.n };
   });
-  // { a: 'in' | 'out' | 'reap' | 'auto' | 'settle', u }
+  // { a: 'put' | 'in' | 'out' | 'reap' | 'reapAll', u }
   TX.add('home', function (a, args, env) {
     var H = homeRec(a), act = String(args.a || ''), u = int(args.u);
     H.mons = H.mons.map(function (x) { return typeof x === 'number' ? { u: x, t: env.now } : x; }).filter(function (x) { return x && ACC.mon(a, x.u); });
@@ -374,11 +397,11 @@ var GROW = (function () {
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       // 所有条件检查后，在同一笔交易中结算并替换，防止两次点击重复收获。
       keepHomeSlots(a);
-      var settled = TX.run(a, 'home', { a: 'settle' }, env), removed = previous ? TX.run(a, 'home', { a: 'out', u: previous.u }, env) : null;
+      var removed = previous ? TX.run(a, 'home', { a: 'out', u: previous.u }, env) : null;
       var watch = homeWatch(a);
       H.mons.push({ u: u, t: env.now, slot: slot });
       homeWatchChange(a, watch, env.now);
-      return { ok: true, slot: slot, u: u, previous: previous ? previous.u : null, g: removed && removed.g, min: removed ? removed.min : 0, settled: settled.list || [] };
+      return { ok: true, slot: slot, u: u, previous: previous ? previous.u : null, g: removed && removed.g, min: removed ? removed.min : 0 };
     }
     if (act === 'in') {
       var m = ACC.mon(a, u); if (!m) return no('找不到这只精灵');
@@ -389,7 +412,6 @@ var GROW = (function () {
       if (inForge(a, u)) return no('它正在冶炼房工作。');
       if (a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(u) >= 0) return no('它正在泡温泉，先从温泉里带出来吧。');
       keepHomeSlots(a);
-      TX.run(a, 'home', { a:'settle' }, env);
       var oldWatch = homeWatch(a);
       H.mons.push({ u: u, t: env.now, slot: homeSlots(a).indexOf(null) });
       homeWatchChange(a, oldWatch, env.now);
@@ -397,7 +419,6 @@ var GROW = (function () {
     }
     if (act === 'out') {
       if (i < 0) return no('它不在茶室里');
-      TX.run(a, 'home', { a:'settle' }, env);
       var oldLevel = homeWatch(a);
       var x = H.mons[i], mo = ACC.mon(a, x.u), min = homeMins(x, env.now), amt = homeNet(x, mo, env.now, oldLevel);
       keepHomeSlots(a);
@@ -409,40 +430,13 @@ var GROW = (function () {
     if (act === 'reap') {   // 2026-11-03：训练满 1 小时就能点气泡收获经验，精灵留在原地重新开始计时（经验照旧最多算 24 小时）
       if (i < 0) return no('它不在茶室里');
       var rx = H.mons[i];
-      if (rx.auto) return no('它装着自律训练装置，每满 1 天会自动结算');
       if (homeMins(rx, env.now) < 60) return no('训练满 1 小时才能收获');
       return Object.assign({ ok:true }, homeReap(a, rx, env.now));
     }
     if (act === 'reapAll') {
-      var ready = H.mons.filter(function (x) { return !x.auto && homeMins(x, env.now) >= 60; });
+      var ready = H.mons.filter(function (x) { return homeMins(x, env.now) >= 60; });
       if (!ready.length) return no('还没有精灵可以收获经验。');
       return { ok:true, list:ready.map(function (x) { return homeReap(a, x, env.now); }) };
-    }
-    if (act === 'auto') {
-      if (i < 0) return no('它不在茶室里');
-      var hx = H.mons[i]; if (hx.auto) return no('已经装上了');
-      var I = items(a); if (!(I.auto > 0)) return no('没有自律训练装置了');
-      I.auto--; hx.auto = { left: AUTO_DAYS, got: 0 };
-      return { ok: true };
-    }
-    if (act === 'settle') {   // 自律训练装置：每满 1 天结算一次
-      var out = [], level = homeWatch(a);
-      H.mons.forEach(function (x) {
-        if (!x.auto || !(x.auto.left > 0)) return;
-        var m2 = ACC.mon(a, x.u), days = 0, got = 0, last = null;
-        while (x.auto.left > 0 && env.now - x.t >= DAY_MS) {
-          var amt2 = homeGross(x, m2, x.t + DAY_MS, level), g = ACC.gainExp(a, m2, amt2);
-          if (g) last = g;
-          got += amt2; x.t += DAY_MS; x.auto.left--; days++;
-          delete x.watchWork; delete x.watchMin;
-        }
-        if (!days) return;
-        x.auto.got = (x.auto.got || 0) + got;
-        var left = x.auto.left; if (x.auto.left <= 0) delete x.auto;
-        out.push({ u: x.u, days: days, got: got, left: left, g: last });
-      });
-      var dh2 = []; if (typeof QST !== 'undefined') out.forEach(function () { dh2 = dh2.concat(QST.hit(a, 'home', 1, env.now)); });
-      return { ok: true, list: out, daily: dh2 };
     }
     return no('不支持的操作');
   });
@@ -1154,7 +1148,7 @@ var GROW = (function () {
     FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, staffEnergyMax:staffEnergyMax, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
     farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, farmHarvestTargets:farmHarvestTargets, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
     FARM_BUYBACK:FARM_BUYBACK, FARM_BUYBACK_PRICE:FARM_BUYBACK_PRICE,
-    FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, AUTO_DAYS: AUTO_DAYS, DAY_MS: DAY_MS, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
+    FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, retireHomeDevice: retireHomeDevice, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

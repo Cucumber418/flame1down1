@@ -87,7 +87,30 @@ function dayCheck(u, oldData, newData) {
   u.gain = g; return null;
 }
 function cheatLog(name, why) { try { fs.appendFileSync(path.join(DATA_DIR, 'cheat.log'), new Date().toISOString() + '\t' + name + '\t' + why + '\n'); } catch (e) {} }
-function loadUser(name) { var u = readJSON(userFile(name), null); if (u && u.save && require('../js/data/rank-season').migrate(u.save.data)) { u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = Date.now(); saveUser(u); } return u; }
+function migrateHomeDevice(data, now) {
+  var raw = data['hs-account-v1'];
+  if (typeof raw !== 'string' || !/"auto"\s*:/.test(raw)) return false;
+  try {
+    var acc = JSON.parse(raw), engine = require('./tx').engine();
+    if (!acc || !engine || !engine.GROW.retireHomeDevice(acc, now)) return false;
+    data['hs-account-v1'] = JSON.stringify(acc);
+    return true;
+  } catch (e) {
+    console.error('基地旧装置迁移失败', e.message);
+    return false;
+  }
+}
+function loadUser(name) {
+  var u = readJSON(userFile(name), null);
+  if (!u || !u.save || !u.save.data) return u;
+  var now = Date.now(), changedRank = require('../js/data/rank-season').migrate(u.save.data);
+  if (migrateHomeDevice(u.save.data, now) || changedRank) {
+    u.save.rev = (u.save.rev || 0) + 1;
+    u.save.savedAt = now;
+    saveUser(u);
+  }
+  return u;
+}
 function saveUser(u) {
   var f = userFile(u.name), prior = readJSON(f, null), events = [];
   try { events = require('./activity').prepare(prior, u, Date.now()); } catch (err) { console.error('动态生成失败', err.message); }

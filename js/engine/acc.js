@@ -92,13 +92,40 @@ var ACC = (function () {
   }
 
   /* ---------- 经验与升级 ---------- */
+  var EXP_VERSION = 5, oldExpTables = {};
   function expK(lv) { return lv < 25 ? 0.6 : lv >= 60 ? 16.8 : lv >= 50 ? 8 : 1; }
+  function buildExpTab(k) {
+    var T = [0, 1];
+    for (var l = 1; l < 100; l++) T[l + 1] = T[l] + Math.round(((l + 1) * (l + 1) * (l + 1) - l * l * l) * k(l));
+    return T;
+  }
   var _expTab = null;
   function expTab() {
-    if (!_expTab) { _expTab = [0, 1]; for (var l = 1; l < 100; l++) _expTab[l + 1] = _expTab[l] + Math.round(((l + 1) * (l + 1) * (l + 1) - l * l * l) * expK(l)); }
+    if (!_expTab) _expTab = buildExpTab(expK);
     return _expTab;
   }
   function expAt(lv) { lv = Math.max(1, Math.min(100, lv)); return expTab()[lv]; }
+  // 旧存档的等级不变，当前等级内的经验进度按比例换算。
+  function migrateExp(a) {
+    var from = a.expV;
+    if (from === EXP_VERSION) return;
+    var table;
+    if (from === 2 || from === 3 || from === 4) {
+      table = oldExpTables[from] || (oldExpTables[from] = buildExpTab(function (lv) {
+        return lv < 25 ? 0.6 : lv >= 60 && from === 4 ? 24 : lv >= 50 ? (from === 2 ? 2 : 8) : 1;
+      }));
+    }
+    a.mons.forEach(function (m) {
+      if (!m || !(m.lv >= 1)) return;
+      var lv = m.lv;
+      if (lv >= MAX_LV) { m.exp = expAt(MAX_LV); return; }
+      var start = table ? table[lv] : lv * lv * lv;
+      var end = table ? table[lv + 1] : (lv + 1) * (lv + 1) * (lv + 1);
+      var progress = Math.max(0, Math.min(0.999, ((m.exp || 0) - start) / (end - start)));
+      m.exp = Math.floor(expAt(lv) + progress * (expAt(lv + 1) - expAt(lv)));
+    });
+    a.expV = EXP_VERSION;
+  }
   function lvOf(exp) { var T = expTab(), lv = 1; while (lv < MAX_LV && T[lv + 1] <= exp) lv++; return lv; }
   function capLv(m) { return Math.min(MAX_LV, Math.max(m.lvCap || BASE_CAP, m.lv)); }
   /* 给精灵经验。fromPool：从经验背包里扣，否则是战斗直接获得。
@@ -160,7 +187,7 @@ var ACC = (function () {
   return { TEAM_SIZE: TEAM_SIZE, MAX_LV: MAX_LV, BASE_CAP: BASE_CAP, STAT_KEYS: STAT_KEYS, NAT_KEYS: NAT_KEYS, HL_GATED: HL_GATED, PVE_XP_CAP: PVE_XP_CAP,
     envOf: envOf, mon: mon, team: team, stageOf: stageOf, shinyV: shinyV, shownStage: shownStage, form: form, learnLv: learnLv, hidOk: hidOk, avail: avail,
     defaultMoves: defaultMoves, foeMoves: foeMoves, ivOk: ivOk, ivOf: ivOf, randIv: randIv, randNat: randNat, battleMon: battleMon, newMon: newMon, giveMon: giveMon,
-    markForm: markForm, seeMon: seeMon, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
+    markForm: markForm, seeMon: seeMon, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
     foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, battleXp: battleXp, prog: prog, done: done, addItems: addItems, dayNum: dayNum, thash: thash };
 })();
 if (typeof module !== 'undefined') module.exports = ACC;

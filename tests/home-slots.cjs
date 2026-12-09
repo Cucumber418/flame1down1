@@ -21,7 +21,19 @@ assert.equal(run({a:'in',u:4}).ok,true);assert.equal(slots()[0].u,4);assert.equa
 a=owner();a.home.mons=[{u:1,t:now},{u:2,t:now},{u:3,t:now}];before=copy(a);assert.deepEqual(slots().map(x=>x.u),[1,2,3]);assert.deepEqual(copy(a),copy(before));
 assert.equal(run({a:'out',u:2}).ok,true);assert.deepEqual(slots().map(x=>x&&x.u),[1,null,3]);
 a.home.cap=4;assert.equal(slots().length,7);assert.equal(run({a:'put',slot:6,u:5,from:null}).ok,true);assert.equal(slots()[6].u,5);
-// Expired auto days settle before removal; a replacement cannot collect twice.
-a=owner();a.home.mons=[{u:1,t:now-25*3600000,auto:{left:7,got:0}}];exp=a.mons[0].exp;r=run({a:'put',slot:0,u:2,from:1});assert.equal(r.ok,true);assert.equal(r.settled.length,1);assert(a.mons[0].exp>exp);assert.equal(slots()[0].auto,undefined);fail({a:'put',slot:0,u:3,from:1});
+// Retired devices settle only completed days, then leave ordinary display time intact.
+a=owner();a.items.auto=2;a.energy=5000;a.home.mons=[{u:1,t:now-25*3600000,auto:{left:7,got:0}}];exp=a.mons[0].exp;
+assert.equal(G.retireHomeDevice(a,now),true);
+assert.equal(a.mons[0].exp,exp+24*60);assert.equal(slots()[0].t,now-3600000);
+assert.equal(slots()[0].auto,undefined);assert.equal(a.items.auto,undefined);
+before=copy(a);assert.equal(G.retireHomeDevice(a,now),false);assert.deepEqual(copy(a),before);
+fail({a:'auto',u:1});fail({a:'settle'});
+assert.equal(T.run(a,'tea',{k:'auto',n:1},env).ok,false);assert.equal(a.energy,5000);
+assert(G.stealView(slots()[0],a.mons[0],'visitor',1000,now,0).n>0);
+expected=G.homeNet(slots()[0],a.mons[0],now);
+r=run({a:'put',slot:0,u:2,from:1});assert.equal(r.ok,true);assert.equal(r.g.amt,expected);fail({a:'put',slot:0,u:3,from:1});
 assert.equal(G.homeSlots(copy(a))[0].u,2);
-console.log('PASS home slots: legacy migration, empty/expanded slots, atomic replacement, experience, auto settlement, stable positions, invalid and stale selection, replay and save');
+a=owner();a.expV=1;a.mons[0].lv=60;a.mons[0].exp=60**3;a.home.mons=[{u:1,t:now-24*3600000,auto:{left:1}}];
+assert.equal(G.retireHomeDevice(a,now),true);
+assert.equal(a.expV,A.EXP_VERSION);assert.equal(a.mons[0].lv,60);assert.equal(a.mons[0].exp,A.expAt(60)+24*(30+60*6));
+console.log('PASS home slots: legacy migration, empty/expanded slots, atomic replacement, experience, device retirement, stable positions, invalid and stale selection, replay and save');

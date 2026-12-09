@@ -52,14 +52,11 @@
       });
       acc.hlSpOld = acc.hlSp || null; delete acc.hlSp; acc.hlV = Math.max(acc.hlV || 0, 3);
     }
+    ACC.migrateExp(acc);
     acc.mons.forEach(function (m) {
       if (!m.nat || !(m.nat in NATURES)) m.nat = NAT_KEYS[Math.floor(Math.random() * NAT_KEYS.length)];
       if (!m.ev) m.ev = {}; if (!(m.evFree >= 0)) m.evFree = 0;
       if (!ivOk(m.iv)) m.iv = randIv();   // 天赋系统上线前的精灵：补一套随机天赋
-      if (acc.expV !== expV() && m.lv >= 1) {   // 经验曲线换版：等级不变，本级进度按比例换算
-        var oe = acc.expV === 4 ? v4ExpAt : acc.expV === 3 ? v3ExpAt : acc.expV === 2 ? v2ExpAt : oldExpAt, o0 = oe(m.lv), o1 = oe(Math.min(100, m.lv + 1)), fr = m.lv >= 100 ? 0 : Math.max(0, Math.min(0.999, ((m.exp || 0) - o0) / (o1 - o0)));
-        m.exp = m.lv >= 100 ? expAt(100) : Math.floor(expAt(m.lv) + fr * (expAt(m.lv + 1) - expAt(m.lv)));
-      }
       if (!(m.exp >= expAt(m.lv))) m.exp = expAt(m.lv);
       if (m.fs != null && !Array.isArray(m.fu)) m.fu = [m.fs | 0];   // 形态切换装置改成永久解锁之前切换过的，算作已经解锁
       // 隐藏技能改为战斗中领悟：旧存档里已经装备着的隐藏技能视为已领悟
@@ -76,9 +73,9 @@
     });
     if (acc.hlSp) Object.keys(acc.hlSp).forEach(function (k) { if (Array.isArray(acc.hlSp[k])) acc.hlSp[k] = acc.hlSp[k].map(moveName).filter(function (n, i, a) { return a.indexOf(n) === i; }); });   // 改过名字的隐藏技能（高温禁锢 → 余烬涅槃）
     acc.hlV = Math.max(acc.hlV || 0, 2);
-    acc.expV = expV();
     if (!(acc.exp >= 0)) acc.exp = 0; if (!(acc.energy >= 0)) acc.energy = 0;
     if (!acc.items || typeof acc.items !== 'object') acc.items = {};
+    if (!(window.CLOUD && CLOUD.user()) && GROW.retireHomeDevice(acc, Date.now())) save();
   }
   if (window.HSACQUIRE) HSACQUIRE.seed(acc);
   // 本地测试：用 ?test=tea 打开时，改用测试账号「测试」，并把「陆羽茶室」标成已读完。原来的存档留在 hs-account-v1-user，用 ?test=restore 换回来。
@@ -106,7 +103,7 @@
     if (acc.testKit !== 2) {
       var testStock = {
         cap1: 10, cap2: 10, cap3: 1, pot100: 10, pot200: 10,
-        evAny: 5, evTagore: 5, natTagore: 5, trans: 1, helmet: 1, auto: 1, rename: 3,
+        evAny: 5, evTagore: 5, natTagore: 5, trans: 1, helmet: 1, rename: 3,
         g_sand: 96, g_core: 4, s_herb: 4, c_herb: 200
       };
       Object.keys(testStock).forEach(function (k) { if (!(acc.items[k] >= testStock[k])) acc.items[k] = testStock[k]; });
@@ -245,9 +242,8 @@
   // 胜利后，出战过的精灵各得 1 点可分配学习力（总量不超过 750）
   function giveEv(units, n) { var got = ACC.giveEv(acc, units, n); save(); return got.map(function (u) { return form(mon(u)).name; }); }
   /* 经验：每升一级所需经验以「等级³ 的差」为基础，按等级段调整系数（expK），expTab()[lv] = 到达该等级所需的累计经验
-   * 存档 acc.expV 记录经验曲线的版本；曲线改过之后，读档清理坏数据时按「等级不变、本级进度比例不变」换算旧经验
-   * （读档清理在文件最上面，比这里先执行，所以表格用到时才生成） */
-  var MAX_LV = 100, _expTab = null;
+   * 经验曲线与旧存档换算在 js/engine/acc.js。 */
+  var MAX_LV = 100;
   /* 等级上限：LV75、LV80各需500个对应道具；之后每2级需500个对应道具和1个圣杯 */
   var BASE_CAP = 70, CAP_STEPS = GROW.CAP_STEPS;
   function capLv(m) { return ACC.capLv(m); }
@@ -256,23 +252,11 @@
   var CAP_SID = GROW.CAP_SID;
   function capGem(m) { return GROW.capGem(m); }
   function capNext(m) { return GROW.capNext(m); }
-  function expV() { return 5; }
-  // lv → lv+1 这一级的系数（相对等级³ 的差）。v2：50 级以上 ×2；v3（2026-10-17，隐藏调整）：50 级以上再 ×4，即 ×8
+  function expV() { return ACC.EXP_VERSION; }
   function expK(lv) { return ACC.expK(lv); }   // v5（2026-10-18 晚）：60 级以上是 v4 的 0.7 倍（v4 是 ×24，太难升了）
-  function expKv4(lv) { return lv < 25 ? 0.6 : lv >= 60 ? 24 : lv >= 50 ? 8 : 1; }
-  function expKv3(lv) { return lv < 25 ? 0.6 : lv >= 50 ? 8 : 1; }
-  function expKv2(lv) { return lv < 25 ? 0.6 : lv >= 50 ? 2 : 1; }
-  function tabOf(k) { var T = [0, 1]; for (var l = 1; l < 100; l++) T[l + 1] = T[l] + Math.round(((l + 1) * (l + 1) * (l + 1) - l * l * l) * k(l)); return T; }
-  var _v2Tab = null;
-  function v2ExpAt(lv) { if (!_v2Tab) _v2Tab = tabOf(expKv2); return _v2Tab[Math.max(1, Math.min(100, lv))]; }
-  var _v4Tab = null;
-  function v4ExpAt(lv) { if (!_v4Tab) _v4Tab = tabOf(expKv4); return _v4Tab[Math.max(1, Math.min(100, lv))]; }
-  var _v3Tab = null;
-  function v3ExpAt(lv) { if (!_v3Tab) _v3Tab = tabOf(expKv3); return _v3Tab[Math.max(1, Math.min(100, lv))]; }
   function expTab() { return ACC.expTab(); }
   function expAt(lv) { return ACC.expAt(lv); }
   function lvOf(exp) { return ACC.lvOf(exp); }
-  function oldExpAt(lv) { return lv * lv * lv; }   // 第 1 版曲线（只用于换算旧存档）
   function fmt(n) { return Math.floor(n).toLocaleString('en-US'); }
   function giveExp(m, amt) { return gainExp(m, amt, true); }
   // fromPool：从经验分配器里扣；否则是战斗直接获得
@@ -313,7 +297,7 @@
     if (page === 'holo') page = 'log';   // 关闭活动主页，兼容旧的页面记忆。
     navSync();
     syncBattle();
-    deliverMail(); checkRankRewards(); daily(); homeSettle();
+    deliverMail(); checkRankRewards(); daily();
     setTimeout(function () { storyNewsCheck(); newsCheck(); }, 1500);
     ['holo', 'arena', 'log', 'christmas', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = p !== page; });
     if (page !== 'bag' && !(page === 'store' && ui.storePanel === 'detail') && ui.bagPanel) closeBagPanel();
@@ -960,10 +944,10 @@
 
   /* ---------- 道具与储存箱 ----------
    * 精灵道具：直接用在某只精灵身上的（USE_ITEMS，kind：nat 改性格，ev 加学习力），在精灵资料里就能调出来用，储存箱里也能用
-   * 一般道具：捕捉装置、补药（对战中用）、改名卡、自律训练装置、挑战许可
+   * 一般道具：捕捉装置、补药（对战中用）、改名卡、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'auto', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -1116,7 +1100,6 @@
     ctTicket: ['第一届做题大王争霸赛的参赛奖励。', '在储存箱里使用：1 张兑换一只 LV10 的战斗系精灵「尖盔虫」，同时获得 200 个花剑圆弧（解锁它的隐藏技能用）。', '参加做题大王争霸赛，比赛结束后按名次发放。'],
     // 其他
     rename: ['一张可以重写名字的卡片。', '点右上角的名字，在菜单里使用，修改做题家名字（最多 ' + NAME_MAX + ' 个字）。', '荆门 · 物资仓储的商城（1,000 能量）。'],
-    auto: ['装在茶室精灵身上的小装置。', '装在茶室里展示中的一只精灵身上：它每训练满 1 天就自动结算经验，再开始下一天，一共 7 天，不用每天回来收。', '天门 · 陆羽茶室大厅的茶室商店（1,500 能量）。'],
     permit: ['挑战BOSS每周挑战用的许可。', '进行「每周挑战」时消耗 1 枚。', '每 12 小时自动恢复 1 枚，最多同时持有 ' + PVE.PERMIT.max + ' 枚。'],
     trans: ['汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。', '剧情道具：戴上后能听懂精灵说的话。不能使用，也不会消耗。', '主线剧情里获得。'],
     helmet: ['Bttp 用无人机空投下来的头盔，很容易摔坏。', '剧情道具：戴上后在浓密的瘴气里也能呼吸、看清路。不能使用，也不会消耗。', '主线剧情里获得。'],
@@ -1215,7 +1198,7 @@
     }).join('') + '</div></div>';
   }
   function growText(min) { return min >= 60 && min % 60 === 0 ? (min / 60) + ' 小时' : min + ' 分钟'; }
-  function itemName(k) { if (k === 'energy') return '能量'; var it = INS_ITEMS[k] || ITEMS[k] || USE_ITEMS[k] || SHOP_X[k] || TEA_SHOP[k] || KEY_ITEMS[k] || GATHER_ITEMS[k] || SEEDS[k] || CROPS[k] || MATS[k]; return it ? it.name : k; }
+  function itemName(k) { if (k === 'energy') return '能量'; var it = INS_ITEMS[k] || ITEMS[k] || USE_ITEMS[k] || SHOP_X[k] || KEY_ITEMS[k] || GATHER_ITEMS[k] || SEEDS[k] || CROPS[k] || MATS[k]; return it ? it.name : k; }
   function evRoom(m) { return GROW.evRoom(m); }
   /* 储存箱分类（2026-10-19 整理）：精灵培养 / 战斗道具 / 材料 / 其他，每类下面再分小组；每个道具都带图标 */
   function ibGroups(wk) {
@@ -1265,7 +1248,6 @@
       else if (k === 'ctShare') act = '<button type="button" class="btn primary" data-ituse="ctShare">分享给好友</button>';
       else if (k === 'ctTicket') act = '<button type="button" class="btn primary" data-ituse="ctTicket">兑换尖盔虫（LV10）+ 200 花剑圆弧</button>';
       else if (k === 'hotpotPound' || k === 'hotpotApproval') act = '<button type="button" class="btn" data-itgo="' + (k === 'hotpotPound' ? 'princes' : 'hotpot') + '">' + (k === 'hotpotPound' ? '前往王子街' : '前往兑换摆件') + '</button>';
-      else if (k === 'auto') act = '<button type="button" class="btn" data-itgo="home">去我的茶室装上</button>';
       else if (k === 'fertilizer') act = '<button type="button" class="btn" data-itgo="seedshop">去种植商店</button>';
       else if (KEY_ITEMS[k] && KEY_ITEMS[k].img && ITEM_IMG[KEY_ITEMS[k].img]) act = '<img class="ib-big" src="' + ITEM_IMG[KEY_ITEMS[k].img] + '" alt="">';
       else if (SEEDS[k]) act = GROW.SEED_SHOP.indexOf(k) >= 0 ? '<button type="button" class="btn" data-itgo="seedshop">去种植商店</button>' : '';
@@ -6042,7 +6024,7 @@
       '<div class="bl-thumbs">' + ks.map(function (k) { return '<button type="button" class="bl-th' + (k === cur ? ' on' : '') + '" data-logroom="' + k + '"><img src="' + BASE_UI[k].img + '" alt=""><span>' + esc(R[k].n) + '</span></button>'; }).join('') + '</div>' +
       '<p>原来的茶室升级成了<b>基地</b>！目前收录 ' + ks.length + ' 种房型，拥有后可在编辑基地中随时切换。藤蔓树屋、星河观景舱各需 30,000 能量；圣诞冰屋在圣诞活动的Threego杂货铺用 5 个圣诞铃铛兑换；极寒冰宫、生态树舱暂不可获得。</p>' +
       '<p>点「编辑基地」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。留言板能收到好友的留言，展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
-      '<p><b>精灵展示已更新</b>：面板列出全部开放槽位与空槽位，点击「添加精灵」或「切换精灵」，从分页列表中选择。切换时结算原精灵的展示经验，其他槽位保持原位。</p>' +
+      '<p><b>精灵展示已更新</b>：点击「添加精灵」或「切换精灵」，在列表内滑动查看等级和监督技能。切换时结算原精灵的展示经验，其他槽位保持原位。</p>' +
       '<p>好友可以来拜访你的基地，在「社交」里点「基地」就能去看看大家布置得怎么样。</p>' + gift +
       (op ? '<button type="button" class="btn primary" data-golog="myhome">前往我的基地</button>' : '<p class="hint">读完荆楚号 · 天门支线「陆羽茶室」后开放基地。</p>') + '</article>';
   }
@@ -7646,7 +7628,14 @@
       if(x.month)offer.note='本月剩余 '+offer.limit+' 次';op='sumShop';args={k:k,ins:ins};
     }
     else if (kind === 'base') { var q=k.split('|'),type=q[0],id=q[1];if(type==='room'){var x=D.BASE_ROOMS[id];if(!x)return null;offer.name=x.n;offer.icon='<img src="'+BASE_UI[id].img+'" alt="">';offer.desc='基地房型，拥有后可在编辑基地中切换。'+baseRoomSource(id);offer.owned=roomOwned(id)?1:0;offer.limit=roomOwned(id)||!x.price||x.noShop?0:1;offer.reason=roomOwned(id)?'已拥有此房型':baseRoomSource(id);if(x.price&&!x.noShop)energy(x.price);}else{var x=D.BASE_DECO[id];if(!x||x.noShop)return null;offer.name=x.n;offer.icon='<img src="'+DECO_IMG[id]+'" alt="">';offer.desc=(x.layer==='wall'?'墙壁摆件':'地板摆件')+'，在编辑基地中摆放'+(x.desc?'。'+x.desc:'');offer.owned=decoOwn(id);offer.limit=20;energy(x.price);}op='baseBuy';args={t:type,k:id}; }
-    else if (kind === 'tea') { op='tea';args.k=k;if(k==='auto'){item('auto');offer.name=TEA_SHOP.auto.name;offer.desc=TEA_SHOP.auto.d;offer.limit=D.AUTO_MAX;energy(D.AUTO_PRICE);}else if(k==='cap'){var steps=D.CAP_PRICE.slice(Math.min(4,(acc.home&&acc.home.cap)||0));offer.name='基地精灵容量 +1';offer.icon=H.itemIcon('auto');offer.desc='增加可同时展示的精灵数量，价格逐次递增';offer.limit=steps.length;offer.owned=homeMax();energy(0,steps);}else return null; }
+    else if (kind === 'tea') {
+      if (k !== 'cap') return null;
+      var steps = D.CAP_PRICE.slice(Math.min(4, (acc.home && acc.home.cap) || 0));
+      op = 'tea'; args.k = k;
+      offer.name = '基地精灵容量 +1'; offer.icon = '<span class="shop-symbol">＋</span>';
+      offer.desc = '增加可同时展示的精灵数量，价格逐次递增';
+      offer.limit = steps.length; offer.owned = homeMax(); energy(0, steps);
+    }
     else if (kind === 'spa') { op='spa';args.k=k;offer.icon='<span class="shop-symbol">'+(k==='juice'?'🍊':'♨')+'</span>';if(k==='juice'){offer.name='经验翻倍橘子汁';offer.desc='每杯增加'+D.SPA_JUICE.min+'分钟温泉经验翻倍时长，可叠加';offer.limit=99;energy(D.SPA_JUICE.price);}else{var e=(acc.spa&&acc.spa.extra)||0,steps=[];for(var i=e;i<D.SPA_EXTRA_MAX;i++)steps.push(TX.spaSlotPrice(i));offer.name='泡温泉精灵栏位 +1';offer.desc='扩建温泉栏位，价格逐次递增';offer.limit=steps.length;energy(0,steps);} }
     else if (kind === 'spaBgm') { var x=SPA_BGM.find(function(x){return x.k===k;});if(!x)return null;offer.name=HSTRACK(k);offer.icon='<span class="shop-symbol">♪</span>';offer.desc='解锁后可在温泉中播放';offer.limit=spaBgmOwn(k)?0:1;energy(x.price);op='spa';args={k:'bgm',m:k}; }
     else if (kind === 'endless') { var R=EN.run(acc),P=R&&R.pend,x=P&&P.t==='shop'&&P.list[+k];if(!x)return null;var it=EN.IT[x.k];offer.name=x.k==='heal'?'补给':it.n;offer.icon=x.k==='heal'?'<span class="shop-symbol">❤</span>':H.itemIcon(x.k);offer.desc=x.k==='heal'?'全员恢复'+Math.round(x.n*100)+'%最大体力':it.d;offer.limit=x.sold||it&&it.kind==='abil'&&R.abil.indexOf(x.k)>=0?0:1;offer.reason=x.sold?'已售出':'';pay('enGem',x.price,R.gems,'无尽宝石');op='enBuy';args.i=+k; }
@@ -7968,7 +7957,7 @@
       '<div class="farm-helper-current">' + (art ? '<img class="it-ic" src="' + esc(art.img) + '" alt=""><div><b>' + esc(art.name) +
         '</b><small>' + esc(spec.detail(current)) + ' · 精力 ' + GROW.staffEnergy(acc, from, Date.now()) + ' / ' + GROW.staffEnergyMax(current) + '</small></div><button type="button" class="btn" data-staff-act="out">收回</button>' :
         '<span aria-hidden="true">＋</span><b>' + spec.empty + '</b>') + '</div>' +
-      estateChoiceList(choices, function (m) { return ' data-staff-act="put" data-staff-unit="' + m.u + '"'; }, spec.detail) +
+      estateChoiceList(choices, function (m) { return ' data-staff-act="put" data-staff-unit="' + m.u + '"'; }, function (c) { return estateStaffDetail(c, spec.detail); }) +
       '<div class="soc-foot"><button type="button" class="btn primary" data-staff-act="close">关闭</button></div></section>';
     function close() {
       d.remove();
@@ -8641,9 +8630,12 @@
     if (!choices.length) return '<p class="hint">暂无其他精灵。</p>';
     return '<div class="estate-choice-scroll" tabindex="0" role="region" aria-label="选择精灵"><div class="fs-list farm-helper-list">' +
       choices.map(function (c) {
-        var energy = '精力 ' + c.energy + ' / ' + GROW.staffEnergyMax(c.m), note = c.why || (describe && describe(c.m));
-        return estateMonChoice(c.m, attrs(c.m), esc(energy + (note ? ' · ' + note : '')), !!c.why);
+        return estateMonChoice(c.m, attrs(c.m), esc(describe(c)), !!c.why);
       }).join('') + '</div></div>';
+  }
+  function estateStaffDetail(c, describe) {
+    var note = c.why || (describe && describe(c.m));
+    return '精力 ' + c.energy + ' / ' + GROW.staffEnergyMax(c.m) + (note ? ' · ' + note : '');
   }
   function farmHelperPanel(job) {
     var F = farm(), slot = GROW.farmJob(F, job), active = slot ? slot.u : null, current = mon(active), art = current && form(current), now = Date.now();
@@ -8665,7 +8657,7 @@
       (job === 'sow' ? '<div class="farm-sow-settings"><button type="button" class="btn farm-seed-choice" data-fhelper-seed="' + seed + '" aria-haspopup="dialog">' +
         H.itemIcon(seed) + '<b>' + esc(itemName(seed)) + '</b><small>×' + (acc.items[seed] || 0) + '</small><span aria-hidden="true">›</span></button>' +
         (slot ? '<button type="button" class="btn"' + choice(active) + '>保存设置</button>' : '') + '</div>' : '') +
-      estateChoiceList(choices, function (m) { return choice(m.u); });
+      estateChoiceList(choices, function (m) { return choice(m.u); }, estateStaffDetail);
   }
   function farmHelperSeed(slot) {
     return ex.fhelperSeed || (slot && slot.seed) || SEED_ORDER.find(function (k) { return acc.items[k] > 0; }) || SEED_ORDER[0];
@@ -8857,19 +8849,15 @@
     var cur = homeBgm(), n = HOME_BGM.filter(function (b) { return bgmOwned(b.k); }).length;
     return '<div class="hm-bgm"><b>基地音乐</b><button type="button" class="btn bgm-btn" data-bgmopen="1"><span aria-hidden="true">♪</span> ' + esc(bgmName(cur)) + ' <small>（已解锁 ' + n + ' 首）</small></button><span class="hint">你和来拜访的船员在基地里都会听到。</span></div>';
   }
-  /* 茶室商店（茶室大厅）
-   * auto：7日自律训练装置，装在展示中的精灵身上；每满 1 天自动收回结算经验、再开始下一天，一共 7 天
-   * cap：茶室精灵容量 +1，价格依次 2000 / 5000 / 10000 / 20000 能量，最多 4 次 */
-  var AUTO_DAYS = 7, DAY_MS = 24 * 3600 * 1000, CAP_PRICE = TX.D.CAP_PRICE;   // 价格在 js/engine/tx.js
-  var TEA_SHOP = { auto: { name: '7日自律训练装置', price: TX.D.AUTO_PRICE, d: '装在基地里展示中的一只精灵身上。它每训练满 1 天，就自动收回、结算经验，再开始下一天，一共 7 天。7 天里不用每天回来收精灵。' } };
+  var CAP_PRICE = TX.D.CAP_PRICE;
   // 展示经验：每小时 30 + LV × 6 点，按分钟累计，最多累计 24 小时（离线也照样计时）
   function homeRate(m) { return 30 + m.lv * 6; }
   function homeMins(x) { return Math.max(0, Math.min(HOME_CAP_H * 60, Math.floor((Date.now() - x.t) / 60000))); }
   function homeExp(x) { var m = mon(x.u); return m ? GROW.homeNet(x, m, Date.now(), GROW.homeWatch(acc)) : 0; }
   function durText(min) { var h = Math.floor(min / 60), mm = min % 60; return (h ? h + ' 小时 ' : '') + mm + ' 分钟'; }
-  function homeTag(x) { var m = mon(x.u), f = form(m), min = homeMins(x); return esc(f.name) + ' · LV' + m.lv + '<small>已展示 ' + durText(min) + (min >= HOME_CAP_H * 60 ? '（已满）' : '') + ' · 经验 +' + fmt(homeExp(x)) + (x.st ? '（被偷走 ' + fmt(x.st) + '）' : '') + '</small>' + (x.auto ? '<small class="hm-auto">自律训练 · 还剩 ' + x.auto.left + ' 天' + (x.auto.got ? ' · 已结算 ' + fmt(x.auto.got) : '') + '</small>' : ''); }
-  // 2026-11-03：训练满 1 小时的精灵头上冒气泡，点一下收获经验、重新开始计时（经验最多算 24 小时；装了自律装置的会自动结算，不冒）
-  function homeFull(x) { return !x.auto && homeMins(x) >= 60; }
+  function homeTag(x) { var m = mon(x.u), f = form(m), min = homeMins(x); return esc(f.name) + ' · LV' + m.lv + '<small>已展示 ' + durText(min) + (min >= HOME_CAP_H * 60 ? '（已满）' : '') + ' · 经验 +' + fmt(homeExp(x)) + (x.st ? '（被偷走 ' + fmt(x.st) + '）' : '') + '</small>'; }
+  // 2026-11-03：训练满 1 小时的精灵头上冒气泡，点一下收获经验、重新开始计时（经验最多算 24 小时）
+  function homeFull(x) { return homeMins(x) >= 60; }
   function homeReadyBub(x) { return '<button type="button" class="hm-ready" data-hreap="' + x.u + '" title="点一下收获经验并重新开始计时" aria-label="收获 ' + esc(form(mon(x.u)).name) + ' 的训练经验"><img src="images/items/exp.png" alt="">+' + fmt(homeExp(x)) + '</button>'; }
   function homeReap(u, el) {
     if (el) el.disabled = true;
@@ -8923,20 +8911,6 @@
     if (badge && !n) badge.remove();
     else if (badge) badge.textContent = n;
     else if (n) b.querySelector('.bs-ic').insertAdjacentHTML('beforeend', '<i class="bs-badge">' + n + '</i>');
-  }
-  // 自律训练装置：每满 1 天自动结算一次（离线也算，下次打开游戏时补上）
-  function homeSettle(quiet) {
-    if (!acc || !acc.home || !Array.isArray(acc.home.mons)) return;
-    var due = acc.home.mons.some(function (x) { return x && x.auto && x.auto.left > 0 && Date.now() - x.t >= DAY_MS; }); if (!due) return;
-    txRun('home', { a: 'settle' }, function (res) {   // 走交易（grow.js）：服务器按时间结算
-      var out = [];
-      (res.list || []).forEach(function (x) {
-        var m = mon(x.u); if (!m) return;
-        out.push(form(m).name + ' 自律训练了 ' + x.days + ' 天，获得 ' + fmt(x.got) + ' 经验' + (x.left > 0 ? '（装置还剩 ' + x.left + ' 天）' : '（7 天训练完成，装置用完了）') + '。');
-        dailyNote('home');   // 进度由交易加（grow.js）
-      });
-      if (out.length && !quiet) setTimeout(function () { toast('茶室：' + out.join('')); }, 2500);   // 晚一点弹，免得被每日任务的提示盖掉
-    });
   }
   /* 家园里的精灵走来走去（自己的茶室、拜访别人的茶室、朋友的房间都用 .home-room .hm-fig）：
    * 和野外一样，每只围着自己的位置慢慢绕小圈，往左走时转身；离得近的排在前面 */
@@ -9043,7 +9017,7 @@
     });
   }, 1500);
   function renderHome() {
-    homeSettle(); var H = home();
+    var H = home();
     clearInterval(ex.homeTick);
     ex.homeTick = setInterval(function () {
       if (ex.view !== 'home' || !document.querySelector('.home-room')) { clearInterval(ex.homeTick); return; }
@@ -9090,68 +9064,80 @@
   }
   function basePanelHTML(k) {
     var body = '', cls = '', ttl = '';
+    var close = '<button type="button" class="btn ' + (k === 'homePick' ? 'ghost' : 'primary') + '" data-bpx="1">关闭</button>';
     if (k === 'log' || k === 'msg') { if (!baseOnline()) return ''; ttl = k === 'log' ? '基地动态' : '留言板'; body = HSSOCIAL.homeBoard(null, k); }
     else if (k === 'mons') { ttl = '精灵展示'; cls = ' wide'; body = baseMonsBody(); }
-    else if (k === 'homePick') { ttl = '选择精灵'; cls = ' wide bp-picker'; body = baseMonPickerBody(); }
+    else if (k === 'homePick') { ttl = '选择精灵'; cls = ' estate-picker-box'; body = baseMonPickerBody(close); }
     else if (k === 'shop') { ttl = '基地商城'; cls = ' wide'; body = baseShopBody(); }
     else if (k === 'friends') { ttl = '好友基地'; cls = ' wide bp-friends'; body = window.HSSOCIAL && HSSOCIAL.friendBases ? HSSOCIAL.friendBases() : '<p class="hint">好友功能正在加载，请稍后重试。</p>'; }
     else if (k.indexOf('mon:') === 0) { cls = ' bp-mon'; body = baseMonBody(+k.slice(4)); if (!body) return ''; }
     else if (k === 'mm') { cls = ' mm-box'; body = mmPortraitBody(); }
     else return '';
     return '<div class="soc-dlg bp-dlg"><div class="soc-box bp-box' + cls + '" role="dialog" aria-modal="true"' + (ttl ? ' aria-label="' + ttl + '"' : '') + '><span class="tape l"></span><span class="tape r"></span>' + (ttl ? '<h2>' + ttl + '</h2>' : '') + body +
-      '<div class="soc-foot"><button type="button" class="btn primary" data-bpx="1">关闭</button></div></div></div>';
+      (k === 'homePick' ? '' : '<div class="soc-foot">' + close + '</div>') + '</div></div>';
   }
-  // 精灵展示面板：放出、收回精灵；给展示中的精灵装自律训练装置
+  // 精灵展示面板：按槽位放出、切换和收回精灵。
   function baseMonsBody() {
-    var slots = GROW.homeSlots(acc), nAuto = acc.items.auto || 0;
+    var slots = GROW.homeSlots(acc);
     var watch = GROW.homeWatch(acc);
     return '<p class="hint">展示中 ' + home().mons.length + ' / ' + slots.length + ' 只' + (watch ? ' · 全场监督加成 +' + watch * 10 + '%' : '') +
       '</p><div class="home-slot-grid" style="--home-slot-cols:' + Math.min(4, slots.length) + '">' + slots.map(function (x, i) {
       var m = x && mon(x.u), f = m && form(m);
       return '<article class="home-slot" data-home-slot="' + i + '"><b class="home-slot-no">槽位 ' + (i + 1) + '</b>' + (m ?
-        '<button type="button" class="home-slot-mon" data-hmon="' + m.u + '" aria-label="查看' + esc(f.name) + '的展示信息"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><span>LV' + m.lv + '</span></button><span class="hint">经验 +' + fmt(homeExp(x)) + (x.auto ? ' · 自律训练剩 ' + x.auto.left + ' 天' : '') + '</span>' :
+        '<button type="button" class="home-slot-mon" data-hmon="' + m.u + '" aria-label="查看' + esc(f.name) + '的展示信息"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><span>LV' + m.lv + '</span></button><span class="hint">经验 +' + fmt(homeExp(x)) + '</span>' :
         '<div class="home-slot-empty"><span aria-hidden="true">＋</span><b>空槽位</b></div>') +
-        '<button type="button" class="btn primary" data-home-pick="' + i + '">' + (m ? '切换精灵' : '添加精灵') + '</button>' +
-        (m && !x.auto ? '<button type="button" class="btn ghost" data-hauto="' + m.u + '"' + (nAuto ? '' : ' disabled') + '>装上自律装置（' + nAuto + '）</button>' : '') + '</article>';
+        '<button type="button" class="btn primary" data-home-pick="' + i + '">' + (m ? '切换精灵' : '添加精灵') + '</button></article>';
     }).join('') + '</div>';
   }
-  var HOME_PICK_SIZE = 12;
-  function baseMonPickerBody() {
+  function baseMonPickerBody(close) {
     var slots = GROW.homeSlots(acc), slot = ex.homePickSlot, current = slots[slot];
-    if (!(slot >= 0 && slot < slots.length)) return '<p class="hint">槽位已变化，请返回重新选择。</p><button type="button" class="btn" data-home-pick-back="1">返回槽位</button>';
-    var size = window.innerWidth <= 640 ? 9 : HOME_PICK_SIZE, pages = Math.max(1, Math.ceil(acc.mons.length / size));
-    ex.homePickPage = Math.max(0, Math.min(pages - 1, ex.homePickPage || 0));
-    var chosen = mon(ex.homePickChoice), used = home().mons.map(function (x) { return x.u; });
-    var list = acc.mons.slice(ex.homePickPage * size, (ex.homePickPage + 1) * size);
-    return '<div class="home-picker-head"><button type="button" class="btn ghost" data-home-pick-back="1">‹ 返回槽位</button><b>槽位 ' + (slot + 1) + (current ? ' · 切换精灵' : ' · 添加精灵') + '</b></div><div class="hm-grid home-picker-grid">' + list.map(function (m) {
-      var f = form(m), displayed = used.indexOf(m.u) >= 0, spa = acc.spa && (acc.spa.u || []).indexOf(m.u) >= 0, garden = GROW.inFarm(acc, m.u), nursery = GROW.inNursery(acc, m.u), forge = GROW.inForge(acc, m.u);
-      return '<button type="button" class="card hm-card' + (ex.homePickChoice === m.u ? ' on' : '') + '" data-home-choice="' + m.u + '" aria-pressed="' + (ex.homePickChoice === m.u) + '"' + (displayed || spa || garden || nursery || forge ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><span class="nm">' + esc(f.name) + '</span><span class="meta">LV' + m.lv + (displayed ? (current && current.u === m.u ? ' · 当前槽位' : ' · 展示中') : spa ? ' · 温泉中' : garden ? ' · 种植园' : nursery ? ' · 保育仓' : forge ? ' · 冶炼房' : LIFE.level(m, 'watch') ? ' · ' + LIFE.name('watch', LIFE.level(m, 'watch')) : '') + '</span></button>';
-    }).join('') + (list.length ? '' : '<p class="empty-note">还没有精灵。</p>') + '</div><nav class="home-picker-pages" aria-label="精灵翻页"><button type="button" class="btn ghost" data-home-page="-1"' + (ex.homePickPage ? '' : ' disabled') + '>上一页</button><span role="status">' + (ex.homePickPage + 1) + ' / ' + pages + ' · 共 ' + acc.mons.length + ' 只</span><button type="button" class="btn ghost" data-home-page="1"' + (ex.homePickPage < pages - 1 ? '' : ' disabled') + '>下一页</button></nav>' +
-      (current ? '<p class="hint">切换时结算 ' + esc(form(mon(current.u)).name) + ' 的展示经验。' + (current.auto ? '收回后，自律装置剩余天数作废。' : '') + '</p>' : '') +
-      '<div class="home-picker-confirm"><span>' + (chosen ? '已选：' + esc(form(chosen).name) + ' · LV' + chosen.lv : '请选择一只精灵') + '</span><button type="button" class="btn primary" data-home-confirm="1"' + (chosen ? '' : ' disabled') + '>' + (current ? '确认切换' : '确认添加') + '</button></div>';
+    if (!(slot >= 0 && slot < slots.length)) return '<p class="hint">槽位已变化，请返回重新选择。</p><div class="soc-foot"><button type="button" class="btn" data-home-pick-back="1">返回槽位</button>' + close + '</div>';
+    var displayed = new Set(home().mons.map(function (x) { return x.u; }));
+    var inSpa = (acc.spa && acc.spa.u) || [];
+    var choices = acc.mons.map(function (m) {
+      var why = '';
+      if (current && current.u === m.u) why = '当前槽位';
+      else if (displayed.has(m.u)) why = '展示中';
+      else if (inSpa.indexOf(m.u) >= 0) why = '温泉中';
+      else if (GROW.inFarm(acc, m.u)) why = '种植园';
+      else if (GROW.inNursery(acc, m.u)) why = '保育仓';
+      else if (GROW.inForge(acc, m.u)) why = '冶炼房';
+      return { m: m, watch: LIFE.level(m, 'watch'), why: why };
+    }).sort(function (a, b) { return Number(!!a.why) - Number(!!b.why) || b.watch - a.watch || b.m.lv - a.m.lv; });
+    var selected = choices.find(function (c) { return !c.why && c.m.u === ex.homePickChoice; });
+    function detail(c) { return 'LV' + c.m.lv + ' · ' + (c.watch ? LIFE.name('watch', c.watch) : '监督 —') + (c.why ? ' · ' + c.why : ''); }
+    return '<div class="home-picker-head"><button type="button" class="btn ghost" data-home-pick-back="1">‹ 返回槽位</button><b>槽位 ' + (slot + 1) + (current ? ' · 切换精灵' : ' · 添加精灵') + '</b></div>' +
+      estateChoiceList(choices, function (m) {
+        return ' data-home-choice="' + m.u + '" aria-pressed="' + (selected && selected.m === m ? 'true' : 'false') + '"';
+      }, detail) +
+      (current ? '<p class="hint">切换时结算 ' + esc(form(mon(current.u)).name) + ' 的展示经验。</p>' : '') +
+      '<div class="home-picker-confirm"><span data-home-picked>' + (selected ? '已选：' + esc(form(selected.m).name) + ' · LV' + selected.m.lv : '请选择一只精灵') + '</span>' +
+      '<div class="home-picker-actions"><button type="button" class="btn primary" data-home-confirm="1"' + (selected ? '' : ' disabled') + '>' + (current ? '确认切换' : '确认添加') + '</button>' + close + '</div></div>';
   }
   function refreshBasePanel() {
     var d = document.querySelector('#pg-explore .bp-dlg');
     if (!d) return;
     var active = document.activeElement, attr = active && active.attributes && Array.from(active.attributes).find(function (a) { return a.name.indexOf('data-') === 0; });
+    var scroll = d.querySelector('.estate-choice-scroll'), scrollTop = scroll ? scroll.scrollTop : 0;
     d.outerHTML = basePanelHTML(ex.bpanel);
     var panel = document.querySelector('#pg-explore .bp-dlg');
     if (panel) {
+      var list = panel.querySelector('.estate-choice-scroll');
+      if (list) list.scrollTop = scrollTop;
       var target = attr && Array.from(panel.querySelectorAll('button:not(:disabled)')).find(function (b) { return b.getAttribute(attr.name) === attr.value; });
       target = target || panel.querySelector('[data-home-choice]:not(:disabled), [data-home-pick], [data-home-pick-back]');
-      if (target) target.focus();
+      if (target) target.focus({ preventScroll:true });
     }
   }
   // 点基地里的精灵弹出的面板
   function baseMonBody(u) {
     var H = home(), x = H.mons.filter(function (y) { return y.u === u; })[0], m = x && mon(u); if (!m) return '';
-    var f = form(m), min = homeMins(x), nAuto = acc.items.auto || 0, armed = ex.hmArm === u;
+    var f = form(m), min = homeMins(x);
     return '<div class="bpm-top"><img class="bpm-img" src="' + f.img + '" alt=""><div class="bpm-txt"><h2>' + esc(f.name) + '</h2><p class="bpm-lv">LV' + m.lv + '</p>' +
       '<ul class="bpm-st"><li>已展示 <b>' + durText(min) + '</b>' + (min >= HOME_CAP_H * 60 ? '（已满 ' + HOME_CAP_H + ' 小时）' : '') + '</li><li>现在收回可得 <b>+' + fmt(homeExp(x)) + '</b> 经验</li>' + (x.st ? '<li>这一轮被好友偷走了 <b>' + fmt(x.st) + '</b> 经验（收获后重新计算）</li>' : '') + '<li>每小时 <b>' + homeRate(m) + '</b> 经验</li>' +
-      (x.auto ? '<li class="hm-auto">自律训练中 · 还剩 <b>' + x.auto.left + '</b> 天' + (x.auto.got ? ' · 已结算 ' + fmt(x.auto.got) + ' 经验' : '') + '</li>' : '') + '</ul></div></div>' +
+      '</ul></div></div>' +
       '<div class="bpm-act">' + (homeFull(x) ? '<button type="button" class="btn primary" data-hreap="' + u + '">收获经验并重新计时</button>' : '') + '<button type="button" class="btn" data-hpoke2="' + u + '">摸摸它</button>' +
-      (x.auto ? '' : '<button type="button" class="btn" data-hauto="' + u + '"' + (nAuto ? '' : ' disabled') + '>装上自律装置（持有 ' + nAuto + '）</button>') +
-      '<button type="button" class="btn ' + (armed ? 'primary' : 'ghost') + '" data-hm="' + u + '">' + (armed ? '再点一次收回（装置剩余天数作废）' : '收回') + '</button></div>';
+      '<button type="button" class="btn ghost" data-hm="' + u + '">收回</button></div>';
   }
   /* ---------- 基地（2026-10-31，取代原来的茶室）：2.5D 房间，可以换房型、摆放摆件 ----------
    * 房型、摆件在基地商城用能量买（js/engine/tx.js 的 baseBuy，记在 acc.baseInv）；摆放记在 acc.home.layout = { room, deco: [{ k, x, y, f }] }
@@ -9263,12 +9249,19 @@
     return d;
   }
   $('pg-explore').addEventListener('click', function (e) {
-    if (e.target.classList && e.target.classList.contains('bp-dlg')) { ex.bpanel = null; ex.fpanel = null; ex.hmArm = null; e.target.remove(); return; }
+    if (e.target.classList && e.target.classList.contains('bp-dlg')) { ex.bpanel = null; ex.fpanel = null; e.target.remove(); return; }
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.homePick != null) { ex.homePickSlot = +b.dataset.homePick; ex.homePickPage = 0; ex.homePickChoice = null; var x = GROW.homeSlots(acc)[ex.homePickSlot]; ex.homePickFrom = x ? x.u : null; ex.bpanel = 'homePick'; refreshBasePanel(); return; }
+    if (b.dataset.homePick != null) { ex.homePickSlot = +b.dataset.homePick; ex.homePickChoice = null; var x = GROW.homeSlots(acc)[ex.homePickSlot]; ex.homePickFrom = x ? x.u : null; ex.bpanel = 'homePick'; refreshBasePanel(); return; }
     if (b.dataset.homePickBack) { ex.bpanel = 'mons'; refreshBasePanel(); return; }
-    if (b.dataset.homePage) { ex.homePickPage += +b.dataset.homePage; refreshBasePanel(); return; }
-    if (b.dataset.homeChoice) { ex.homePickChoice = +b.dataset.homeChoice; refreshBasePanel(); return; }
+    if (b.dataset.homeChoice && !b.disabled) {
+      var picker = b.closest('.estate-picker-box'), selected = picker.querySelector('[data-home-choice][aria-pressed="true"]');
+      if (selected) selected.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-pressed', 'true');
+      ex.homePickChoice = +b.dataset.homeChoice;
+      picker.querySelector('[data-home-picked]').textContent = '已选：' + b.querySelector('b').textContent + ' · LV' + mon(ex.homePickChoice).lv;
+      picker.querySelector('[data-home-confirm]').disabled = false;
+      return;
+    }
     if (b.dataset.homeConfirm) {
       if (b.disabled || !ex.homePickChoice) return;
       b.disabled = true;
@@ -9281,7 +9274,7 @@
     if (b.dataset.bshop && ex.view === 'home') { ex.bpanel = 'shop'; renderHome(); return; }
     if (b.dataset.bstog) { var sd = b.closest('.base-side'), h2 = sd.classList.toggle('hid'), skey = b.dataset.bstog === '1' ? 'hs-bside-hide' : b.dataset.bstog; try { localStorage.setItem(skey, h2 ? '1' : '0'); } catch (er) {} b.setAttribute('aria-label', (h2 ? '展开' : '收起') + (b.dataset.bstogName || (skey === 'hs-bside-hide' ? '基地菜单' : '种植园菜单'))); b.title = h2 ? '展开' : '收起'; return; }
     if (b.dataset.bpanel) { ex.bpanel = b.dataset.bpanel; renderHome(); return; }
-    if (b.dataset.bpx) { ex.bpanel = null; ex.fpanel = null; ex.hmArm = null; var dlx = document.querySelector('.bp-dlg'); if (dlx) dlx.remove(); return; }
+    if (b.dataset.bpx) { ex.bpanel = null; ex.fpanel = null; var dlx = document.querySelector('.bp-dlg'); if (dlx) dlx.remove(); return; }
     if (b.dataset.hmon) { ex.bpanel = 'mon:' + b.dataset.hmon; renderHome(); return; }
     if (b.dataset.hpoke2) {
       var fg = document.querySelector('#base-room .hm-fig[data-hu="' + b.dataset.hpoke2 + '"]'), im = document.querySelector('.bp-dlg .bpm-img');
@@ -9392,38 +9385,22 @@
     }
   });
   function renderTeaShop() {
-    var nCap = Math.min(4, (acc.home && acc.home.cap) || 0), capPrice = CAP_PRICE[nCap], A0 = TEA_SHOP.auto, q = shopQty.tsauto || 1, cost = A0.price * q, ok = acc.energy >= cost;
+    var nCap = Math.min(4, (acc.home && acc.home.cap) || 0), capPrice = CAP_PRICE[nCap];
     $('pg-explore').innerHTML = '<div class="crumb"><button type="button" class="btn ghost" id="ts-back">‹ 返回茶室大厅</button><b>陆羽茶室 · 茶室商店</b></div>' +
       '<div class="shop-bal"><span class="tape l"></span>当前能量 <b>' + fmt(acc.energy) + '</b></div>' +
       '<div class="shop-grid">' +
-      '<article class="shop-it"><span class="tape r"></span><span class="it-ic ts-ic" aria-hidden="true">⏱</span><div class="si-txt"><b>' + A0.name + '</b><p class="hint">' + esc(A0.d) + '</p>' +
-        '<p class="si-own">持有 <b>' + (acc.items.auto || 0) + '</b></p></div>' +
-        '<div class="si-buy"><span class="si-price">' + fmt(A0.price) + ' <small>能量</small></span>' +
-        '<div class="qty"><button type="button" class="btn ghost" data-tsq="-1" aria-label="减少"' + (q <= 1 ? ' disabled' : '') + '>−</button><span aria-live="polite">' + q + '</span><button type="button" class="btn ghost" data-tsq="1" aria-label="增加"' + (q >= 20 ? ' disabled' : '') + '>+</button></div>' +
-        '<button type="button" class="btn primary" data-tsbuy="auto"' + (ok ? '' : ' disabled') + '>' + (ok ? '兑换 · ' + fmt(cost) : '能量不足') + '</button></div></article>' +
       '<article class="shop-it"><span class="tape r"></span><span class="it-ic ts-ic" aria-hidden="true">＋</span><div class="si-txt"><b>基地精灵容量 +1</b><p class="hint">基地里能同时展示的精灵多 1 只。基础 ' + HOME_BASE + ' 只，最多买 4 次，价格依次 ' + CAP_PRICE.map(fmt).join(' / ') + ' 能量。</p>' +
         '<p class="si-own">现在能展示 <b>' + homeMax() + '</b> 只 · 已购买 <b>' + nCap + '</b> / 4</p></div>' +
         '<div class="si-buy">' + (capPrice ? '<span class="si-price">' + fmt(capPrice) + ' <small>能量</small></span><button type="button" class="btn primary" data-tsbuy="cap"' + (acc.energy >= capPrice ? '' : ' disabled') + '>' + (acc.energy >= capPrice ? '扩容' : '能量不足') + '</button>' : '<button type="button" class="btn" data-tsbuy="cap" disabled>已经扩到最大（' + homeMax() + ' 只）了</button>') + '</div></article>' +
       '</div>';
   }
-  function teaShopBuy(k) {
-    if (k === 'auto') {
-      var q = shopQty.tsauto || 1, cost = TEA_SHOP.auto.price * q;
-      if (acc.energy < cost) return;
-      txRun('tea', { k: 'auto', n: q }, function (r) {
-        shopQty.tsauto = 1; renderRes(); if (ex.view === 'teashop') renderTeaShop();
-        toast('兑换成功：7日自律训练装置 ×' + r.n + '，消耗 ' + fmt(r.cost) + ' 能量。去「我的房间」给展示中的精灵装上。');
-      });
-      return;
-    }
-    if (k === 'cap') {
-      var H = home(), n = Math.min(4, H.cap || 0), price = CAP_PRICE[n];
-      if (!price || acc.energy < price) return;
-      txRun('tea', { k: 'cap' }, function () {
-        renderRes(); if (ex.view === 'teashop') renderTeaShop();
-        toast('茶室扩容成功！现在可以同时展示 ' + homeMax() + ' 只精灵。');
-      });
-    }
+  function teaShopBuy() {
+    var H = home(), n = Math.min(4, H.cap || 0), price = CAP_PRICE[n];
+    if (!price || acc.energy < price) return;
+    txRun('tea', { k: 'cap' }, function () {
+      renderRes(); if (ex.view === 'teashop') renderTeaShop();
+      toast('茶室扩容成功！现在可以同时展示 ' + homeMax() + ' 只精灵。');
+    });
   }
   // 大厅：从这里进入自己和朋友们的房间
   var ROOMS = [
@@ -9434,7 +9411,7 @@
   ];
   function hallSpots() {
     var open = homeOpen();
-    return '<button type="button" class="mk shop' + (open ? '' : ' locked') + '"' + (open ? ' data-teashop="1"' : ' disabled') + ' style="left:50%;top:72%"><span class="mk-dot">' + (open ? '商' : '锁') + '</span><span class="mk-lab"><b>茶室商店</b><small>' + (open ? '自律训练装置 · 基地扩容' : '读完「陆羽茶室」支线后开放') + '</small></span></button>' + ROOMS.map(function (R) {
+    return '<button type="button" class="mk shop' + (open ? '' : ' locked') + '"' + (open ? ' data-teashop="1"' : ' disabled') + ' style="left:50%;top:72%"><span class="mk-dot">' + (open ? '商' : '锁') + '</span><span class="mk-lab"><b>茶室商店</b><small>' + (open ? '基地扩容' : '读完「陆羽茶室」支线后开放') + '</small></span></button>' + ROOMS.map(function (R) {
       var me = R.k === 'me', label = me ? (open ? '我的基地 · ' + esc(home().name) : '我的基地') : R.n, inside = !me && open && npcHome(R.k);
       return '<button type="button" class="mk shop home' + (me ? '' : ' fr') + (inside ? ' npc-in' : '') + (open ? '' : ' locked') + '"' + (open ? (me ? ' data-home="1"' : ' data-room="' + R.k + '"') : ' disabled') + ' style="left:' + R.pos[0] + '%;top:' + R.pos[1] + '%"><span class="mk-dot">' + (open ? (me ? '家' : '门') : '锁') + '</span><span class="mk-lab"><b>' + label + '</b><small>' + (open ? (me ? '你的基地：展示精灵、摆放摆件' : inside ? '● 主人在家 · 点击拜访' : '点击拜访') : '读完「陆羽茶室」支线后开放') + '</small></span></button>';
     }).join('');
@@ -9552,8 +9529,6 @@
     var H = home(), i = -1;
     H.mons.forEach(function (x, k) { if (x.u === u) i = k; });
     if (i >= 0) {
-      if (H.mons[i].auto && ex.hmArm !== u) { ex.hmArm = u; renderHome(); setTimeout(function () { if (ex.hmArm === u) { ex.hmArm = null; if (ex.view === 'home') renderHome(); } }, 4000); return; }
-      ex.hmArm = null;
       txRun('home', { a: 'out', u: u }, function (res) {   // 走交易（grow.js）：经验由服务器按展示时间算
         var m = mon(u), msg = res.g ? gainMsg(res.g) : null;
         if (res.min >= 60) dailyNote('home');   // 进度由交易加（grow.js）
@@ -10145,15 +10120,8 @@
     if (b.dataset.hreap) { homeReap(+b.dataset.hreap, b); return; }
     if (b.dataset.hreapall) { homeReapAll(b); return; }
     if (b.dataset.hm) { toggleHomeMon(+b.dataset.hm); return; }
-    if (b.dataset.hauto) {
-      var hx = home().mons.filter(function (x) { return x.u === +b.dataset.hauto; })[0];
-      if (!hx || hx.auto || !(acc.items.auto > 0)) return;
-      txRun('home', { a: 'auto', u: hx.u }, function () { renderHome(); });
-      toast('给 ' + form(mon(hx.u)).name + ' 装上了 7日自律训练装置：每满 1 天自动结算经验，一共 7 天。'); return;
-    }
     if (b.dataset.teashop) { ex.view = 'teashop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.tsbuy) { teaShopBuy(b.dataset.tsbuy); return; }
-    if (b.dataset.tsq) { shopQty.tsauto = Math.max(1, Math.min(20, (shopQty.tsauto || 1) + +b.dataset.tsq)); renderTeaShop(); return; }
+    if (b.dataset.tsbuy === 'cap') { teaShopBuy(); return; }
     if (b.id === 'ts-back') { ex.view = 'area'; ex.area = '天门'; renderExplore(); return; }
     if (b.dataset.hpoke) { estateHop(b.closest('.hm-fig')); return; }
     if (b.dataset.shop) { ex.view = 'shop'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }

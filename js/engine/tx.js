@@ -34,7 +34,7 @@ var TX = (function () {
       { k: 'ivReroll', cost: 400 }, { k: 'natAny', cost: 2000 }, { k: 'e_pluto', cost: 3000, death: 1 }
     ], TOWER_MAX: 999,
     // 陆羽茶室大厅的茶室商店
-    AUTO_PRICE: 1500, AUTO_MAX: 20, CAP_PRICE: [2000, 5000, 10000, 20000],
+    CAP_PRICE: [2000, 5000, 10000, 20000],
     // 温泉休息室
     SPA_JUICE: { price: 500, min: 30 }, SPA_EXTRA_MAX: 4,
     SPA_BGM: [{ k: 'spa', n: 'Spa', price: 0 }, { k: 'grassTalk', n: 'GrassTalk', price: 10000 }, { k: 'memory', n: 'Memory', price: 15000 }],
@@ -138,15 +138,8 @@ var TX = (function () {
       var o = {}; o[x.k] = n; give(acc, o);
       return { ok: true, k: x.k, n: n };
     },
-    // 茶室商店：{ k: 'auto', n } 自律训练装置；{ k: 'cap' } 茶室精灵容量 +1
+    // 茶室商店：{ k: 'cap', n } 增加基地精灵容量
     tea: function (acc, a) {
-      if (a.k === 'auto') {
-        var n = cnt(a.n, D.AUTO_MAX), cost = D.AUTO_PRICE * n;
-        if (!n) return no('数量不对');
-        if (num(acc.energy) < cost) return no('能量不足');
-        acc.energy = num(acc.energy) - cost; give(acc, { auto: n });
-        return { ok: true, k: 'auto', n: n, cost: cost };
-      }
       if (a.k === 'cap') {
         if (!acc.home) acc.home = { name: '陆羽茶室', mons: [] };
         var c = Math.min(4, acc.home.cap || 0), n = cnt(a.n === undefined ? 1 : a.n, 4-c), p = D.CAP_PRICE.slice(c,c+n).reduce(function (s,x) { return s+x; },0);
