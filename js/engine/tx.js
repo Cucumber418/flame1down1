@@ -63,7 +63,8 @@ var TX = (function () {
     // 补偿礼包（2026-10-28）：每个账号每个礼包只能领一次（acc.gifts[礼包] 记领取时间）
     GIFTS: { comp1: { name: '补偿大礼包', exp: 300000, energy: 50000, items: { m_mcry: 500, tgPearl: 200, brTwig: 200 } },
       base1: { name: '基地改版纪念礼包', deco: { d5: 1, d6: 1, d7: 1 } },
-      sum1: { name: '召唤上线纪念', items: { g_core: 30 } } },   // 2026-11-01：航行日志 · 圣晶石召唤页面领取   // deco：直接放进基地的摆件库
+      sum1: { name: '召唤上线纪念', items: { g_core: 30 } },
+      warm20261209: { name: '温暖礼包', items: { g_core: 30 } } },
     // 配队（2026-10-27）：最多 10 个，前 3 个免费，第 4 个起用能量解锁（下面是第 4 ~ 10 个的价格）
     TEAM_FREE: 3, TEAM_MAX: 10, TEAM_PRICE: [5000, 10000, 20000, 30000, 50000, 80000, 120000]
   };
@@ -169,8 +170,9 @@ var TX = (function () {
     },
     // 领补偿礼包：{ id }
     compGift: function (acc, a, env) {
-      var G = D.GIFTS[a.id]; if (!G) return no('没有这个礼包');
-      if (!acc.gifts || typeof acc.gifts !== 'object') acc.gifts = {};
+      if (typeof a.id !== 'string' || !Object.prototype.hasOwnProperty.call(D.GIFTS, a.id)) return no('没有这个礼包');
+      var G = D.GIFTS[a.id];
+      if (!acc.gifts || typeof acc.gifts !== 'object' || Array.isArray(acc.gifts)) acc.gifts = {};
       if (acc.gifts[a.id]) return no('已经领过了');
       acc.gifts[a.id] = env.now;
       acc.exp = num(acc.exp) + (G.exp || 0); acc.energy = num(acc.energy) + (G.energy || 0); if (G.items) give(acc, G.items);

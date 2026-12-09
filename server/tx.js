@@ -19,6 +19,7 @@ var path = require('path');
 var vm = require('vm');
 var crypto = require('crypto');
 var A = require('./accounts');
+var summonHistory = require('./summon-history');
 
 var ROOT = path.resolve(__dirname, '..');
 var LEDGER = path.join(A.DATA_DIR, 'ledger.log');
@@ -67,12 +68,27 @@ function diff(a, b) {
   return o;
 }
 function ledger(name, op, args, change) {
-  try { fs.appendFileSync(LEDGER, JSON.stringify({ t: new Date().toISOString(), u: name, op: op, args: args, d: change }) + '\n'); } catch (e) {}
+  var entry = { t: new Date().toISOString(), u: name, op: op, args: args, d: change };
+  if (op === 'summon') entry.summonRecorded = true;
+  try { fs.appendFileSync(LEDGER, JSON.stringify(entry) + '\n'); } catch (e) {}
 }
 
 /* ---------- 接口 ---------- */
 A.use(function (req, res, url) {
   if (url === '/api/version' && req.method === 'GET') { A.reply(res, 200, { v: VERSION, rules: RULES_VERSION }); return true; }
+  if (url === '/api/summon-history' && req.method === 'GET') {
+    var session = A.whoIs(req), account = session && A.loadUser(session.user);
+    if (!account) { A.reply(res, 401, { error: '请登录账号后查看。' }); return true; }
+    var query = new URL(req.url, 'http://localhost').searchParams;
+    summonHistory.page(LEDGER, account, query.get('pool'), query.get('cursor')).then(function (p) {
+      if (!p) A.reply(res, 400, { error: '抽卡记录查询条件有误。' });
+      else A.reply(res, 200, p);
+    }).catch(function (err) {
+      console.error('抽卡记录读取失败', err.message);
+      A.reply(res, 503, { error: '抽卡记录暂时无法读取，请稍后重试。' });
+    });
+    return true;
+  }
   if (url !== '/api/tx' || req.method !== 'POST') return false;
   A.readBody(req, function (err, body) {
     if (err || !body || typeof body !== 'object') return A.reply(res, 400, { error: '请求格式不对' });
@@ -97,6 +113,8 @@ A.use(function (req, res, url) {
     if (!r || !r.ok) return A.reply(res, 400, { error: (r && r.err) || '没能完成' });
     u.save.data['hs-account-v1'] = JSON.stringify(acc);
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
+    var change = diff(before, wallet(acc));
+    if (op === 'summon') summonHistory.record(u, now, args, r, change);
     A.saveUser(u);
     if (op === 'starflight' && args.a === 'finish' && args.id !== flightBefore) {
       require('./activity').notify([{ id:'starflight:' + u.name + ':' + args.id, at:now, kind:'arcade', game:'starflight',
@@ -113,7 +131,7 @@ A.use(function (req, res, url) {
       } catch (e) { console.error('种植园动态保存失败', e.message); }
     }
     var audit = op === 'starflight' && args.a === 'finish' ? { a:args.a, id:args.id, frames:args.frames, score:r.result.score } : args;
-    ledger(u.name, op, audit, diff(before, wallet(acc)));
+    ledger(u.name, op, audit, change);
     A.reply(res, 200, { ok: true, rev: u.save.rev, now: now, rolls: rand.rolls.slice(), ext: ext });
   });
   return true;

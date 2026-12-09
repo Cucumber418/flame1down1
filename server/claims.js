@@ -93,7 +93,7 @@ function clean(c) {
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
   'forge', 'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 冶炼与野外每日产出
-  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'wardrobeFound', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight',   // 任务与活动进度
+  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'wardrobeFound', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight', 'gifts',   // 任务与活动进度
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
   'spa.run', 'spa.got', 'spa.ms', 'spa.extra', 'spa.bgmOwn', 'spa.juice', 'home.cap', 'mm.g', 'pveXp', 'emblems', 'fmNpc', 'riceBowl', 'stealD', 'farmStealD'];   // 其他由交易、对战结算改的记录
@@ -284,13 +284,9 @@ function teamStep(oldData, newData, info) {
     if (!Array.isArray(L.deco) || ok.length !== L.deco.length) ch = true;
     L.deco = ok;
   }
-  if (A.gifts && typeof A.gifts === 'object') {   // 2026-10-28：领过的补偿礼包只由交易记，不能靠改存档再领一次
-    if (!B.gifts || typeof B.gifts !== 'object') B.gifts = {};
-    for (var gk in A.gifts) if (!B.gifts[gk]) { B.gifts[gk] = A.gifts[gk]; ch = true; }
-  }
   if (!ch) return newData;
   var o2 = {}; for (var k in newData) o2[k] = newData[k]; o2['hs-account-v1'] = JSON.stringify(B);
-  info.sync = (info.sync || []).concat(['teams', 'teamX', 'active', 'gifts', 'baseInv', 'home']);
+  info.sync = (info.sync || []).concat(['teams', 'teamX', 'active', 'baseInv', 'home']);
   return o2;
 }
 function onUpload(u, list, oldData, newData, info) {
@@ -351,6 +347,7 @@ function onUpload(u, list, oldData, newData, info) {
   var twFix = enforce ? ownDiff(A, B) : [];
   if (!enforce && JSON.stringify(A.starflight) !== JSON.stringify(B.starflight)) twFix.push('starflight');
   if (!enforce && JSON.stringify(A.forge) !== JSON.stringify(B.forge)) twFix.push('forge');
+  if (!enforce && JSON.stringify(A.gifts) !== JSON.stringify(B.gifts)) twFix.push('gifts');
   if (enforce && storyFix(A, B)) twFix.push('story');   // storyFix 已经把 B.story 改好了（twBack 遇到 story 跳过）
   if (enforce && mailFix(A, B)) twFix.push('mail', 'mailSeen', 'lastActive');   // 同上（mailFix 已经改好）
   if (!over.length && !notes.length && !twFix.length) return { data: newData, fixed: '', sync: info.sync || null };

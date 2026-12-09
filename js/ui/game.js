@@ -2407,7 +2407,7 @@
   ];
   function dotHatch() { if (!acc || !acc.nursery || !Array.isArray(acc.nursery.slots)) return false; return acc.nursery.slots.some(function (x) { return !!(x && MATS[x.k] && MATS[x.k].hatch && !hatchLeft(x)); }); }
   function dotFarm() { return !!acc && farmOpen() && farm().plots.some(farmReady); }
-  function dotSummon() { if (!acc) return false; var S0 = acc.sum || {}; return S0.fsDay !== ACC.dayStr(Date.now()) || (S0.free | 0) > 0; }
+  function dotSummon() { if (!acc) return false; var S0 = acc.sum || {}; return !warmSummonClaimed() || S0.fsDay !== ACC.dayStr(Date.now()) || (S0.free | 0) > 0; }
   var SHIP_DOTS = { nursery: dotHatch, farm: dotFarm, summon: dotSummon, forge: dotForge };
   function shipDot() { return Object.keys(SHIP_DOTS).some(function (k) { return SHIP_DOTS[k](); }); }
   // 主导航上的小红点：航行日志（没读过的）、飞船终端（有东西可以领 / 免费）
@@ -3349,7 +3349,9 @@
     });
   }
   setInterval(ctPopCheck, 3000);
-  /* ---------- 召唤（2026-11-01）：圣晶石召唤 / 友情点召唤 / 召唤代币商店。规则在 js/engine/summon.js ---------- */
+  /* ---------- 召唤：圣晶石召唤 / 友情点召唤 / 召唤代币商店。规则在 js/engine/summon.js ---------- */
+  var WARM_SUMMON_GIFT = 'warm20261209';
+  var SUM_POOL_LABELS = { saint:'圣晶石召唤', friend:'友情点召唤' };
   function sumRec() { return acc.sum || { n: 0, free: 0, pity: 0, fsDay: '', m: '', buy: {} }; }
   function sumGain(g) {   // 一条召唤结果 → { k: 图标键, t: 文字, c: 稀有度 }
     var c = g.up ? 'up' : g.rare ? 'gold' : g.lim || g.chip ? 'hi' : g.ins ? 'mid' : '';
@@ -3380,8 +3382,128 @@
     });
   }
   function doSummon(pool, n, free) {
-    if (document.querySelector('.sum-anim')) return;
-    txRun('summon', { pool: pool, n: n, free: !!free }, function (r) { renderRes(); renderSummon(); playSummon(r.list || [], pool); });
+    if (ex.sumBusy || document.querySelector('.sum-anim')) return;
+    ex.sumBusy = true;
+    txRun('summon', { pool: pool, n: n, free: !!free }, function (r) {
+      ex.sumBusy = false; renderRes(); renderSummon(); playSummon(r.list || [], pool);
+    }, function (err) { ex.sumBusy = false; if (err) toast(err); });
+  }
+  function summonPanel(title, opener, markup) {
+    var d = document.createElement('dialog');
+    d.id = 'summon-panel'; d.className = 'soc-box summon-panel';
+    d.setAttribute('aria-labelledby', 'sum-panel-title');
+    d.innerHTML = '<header><h2 id="sum-panel-title">' + esc(title) + '</h2><button type="button" class="btn ghost" data-sum-close autofocus>关闭</button></header>' + markup;
+    function close(e) {
+      if (e) e.preventDefault();
+      if (d.dataset.busy) return;
+      if (d.close) d.close();
+      d.remove();
+      var trigger = opener.isConnected ? opener : $('pg-explore').querySelector(opener.hasAttribute('data-sumgift') ? '[data-sumgift]' : '[data-sumhistory]');
+      if (trigger) trigger.focus({ preventScroll:true });
+    }
+    d.querySelector('[data-sum-close]').addEventListener('click', close);
+    d.addEventListener('cancel', close);
+    d.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') close(e);
+    });
+    document.body.appendChild(d);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    return d;
+  }
+  function warmSummonClaimed() { return !!(acc.gifts && acc.gifts[WARM_SUMMON_GIFT]); }
+  function showWarmSummonGift(opener) {
+    var count = TX.D.GIFTS[WARM_SUMMON_GIFT].items.g_core, claimed = warmSummonClaimed();
+    var signedIn = window.CLOUD && CLOUD.user();
+    var d = summonPanel('温暖礼包', opener, '<div class="sum-warm-body"><div class="sum-warm-reward">' +
+      H.itemIcon('g_core') + '<strong>圣晶石 ×' + count + '</strong></div>' +
+      '<p class="hint" data-sum-claim-status role="status">' + (claimed ? '已放入储存箱。' : signedIn ? '每个账号限领一次。' : '登录后即可领取。') + '</p>' +
+      '<button type="button" class="btn primary" data-sum-claim' + (claimed || !signedIn ? ' disabled' : '') + '>' + (claimed ? '已领取' : '领取礼包') + '</button></div>');
+    var button = d.querySelector('[data-sum-claim]'), status = d.querySelector('[data-sum-claim-status]');
+    button.addEventListener('click', function () {
+      if (d.dataset.busy || warmSummonClaimed()) return;
+      d.dataset.busy = '1'; button.disabled = true; button.textContent = '领取中…';
+      txRun('compGift', { id: WARM_SUMMON_GIFT }, function () {
+        delete d.dataset.busy;
+        if (IG.acc === acc) IG.snap = igSnap();
+        renderRes();
+        if (page === 'explore' && ex.view === 'summon') renderSummon();
+        button.textContent = '已领取'; status.textContent = '圣晶石已放入储存箱。';
+      }, function (err) {
+        delete d.dataset.busy;
+        var already = err === '已经领过了';
+        button.disabled = already; button.textContent = already ? '已领取' : '领取礼包';
+        status.textContent = err || '暂时无法领取，请稍后重试。';
+      });
+    });
+  }
+  function summonHistoryRow(row) {
+    var date = new Date(row.at), fmtDate = date.toLocaleString('zh-CN', {
+      timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
+    });
+    var prizes = row.draws, label = SUM_POOL_LABELS[row.pool], totals = row.totals;
+    if (totals) {
+      prizes = [];
+      if (totals.exp) prizes.push({ exp: totals.exp });
+      if (totals.energy) prizes.push({ energy: totals.energy });
+      var featured = row.pool === 'saint' && SUMMON.banner(row.at).ess;
+      Object.keys(totals.items).forEach(function (k) {
+        var reward = {}; reward[k] = totals.items[k];
+        prizes.push({ items: reward, up: k === featured });
+      });
+    }
+    var note = row.free ? (row.n === 10 ? '免费十连' : '免费召唤') :
+      '消耗 ' + fmt(row.cost) + (row.pool === 'saint' ? ' 圣晶石' : ' 友情点');
+    return '<li class="sum-history-row"><div class="sum-history-head"><strong>' + label + ' ×' + row.n + '</strong>' +
+      '<time datetime="' + date.toISOString() + '">' + esc(fmtDate) + '</time></div><p class="hint">' + note +
+      (row.tokens ? ' · 召唤代币 +' + fmt(row.tokens) : '') + (totals ? ' · 奖励合计' : '') + '</p><ul class="sum-history-prizes">' +
+      (prizes || []).map(sumGain).map(function (prize) {
+        return '<li' + (prize.c === 'up' ? ' class="sum-history-up"' : '') + '>' + H.itemIcon(prize.k) + '<span>' +
+          esc(prize.t) + '</span>' + (prize.c === 'up' ? '<small>UP</small>' : '') + '</li>';
+      }).join('') + '</ul></li>';
+  }
+  function showSummonHistory(opener) {
+    var d = summonPanel('抽卡记录', opener, '<nav class="sum-history-tabs" aria-label="按卡池筛选">' +
+      [['', '全部'], ['saint', '圣晶石'], ['friend', '友情点']].map(function (x) {
+        return '<button type="button" class="tab' + (x[0] ? '' : ' on') + '" data-history-pool="' + x[0] + '" aria-pressed="' + !x[0] + '">' + x[1] + '</button>';
+      }).join('') + '</nav><div class="sum-history-scroll"><ol class="sum-history-list" aria-label="召唤记录"></ol>' +
+      '<p class="hint sum-history-message" role="status"></p><button type="button" class="btn ghost" data-history-more hidden>加载更多</button></div>');
+    d.classList.add('summon-history-panel');
+    var list = d.querySelector('.sum-history-list'), message = d.querySelector('.sum-history-message'), more = d.querySelector('[data-history-more]');
+    var pool = '', cursor = null, ticket = 0, pending = false;
+    function fetchPage(reset) {
+      if (!reset && pending) return;
+      if (reset) { cursor = null; list.innerHTML = ''; d.querySelector('.sum-history-scroll').scrollTop = 0; }
+      var req = ++ticket;
+      more.hidden = true;
+      if (!window.CLOUD || !CLOUD.user()) { message.textContent = '登录后即可查看账号的抽卡记录。'; return; }
+      pending = true; message.textContent = '正在读取记录…';
+      function fail(text) {
+        if (!d.isConnected || req !== ticket) return;
+        pending = false; message.textContent = text || '网络连接失败，请重试。';
+        more.hidden = false; more.textContent = '重试';
+      }
+      var path = '/api/summon-history?pool=' + encodeURIComponent(pool) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+      CLOUD.api('GET', path).then(function (r) {
+        if (!d.isConnected || req !== ticket) return;
+        if (r._code !== 200 || !Array.isArray(r.rows)) return fail(r.error);
+        pending = false; cursor = r.next;
+        list.insertAdjacentHTML('beforeend', r.rows.map(summonHistoryRow).join(''));
+        message.textContent = list.children.length ? '' : (pool ? '这个卡池还没有抽卡记录。' : '还没有抽卡记录。');
+        if (cursor) { more.hidden = false; more.textContent = '加载更多'; }
+      }, function () { fail(); });
+    }
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-history-pool]');
+      if (b && b.dataset.historyPool !== pool) {
+        pool = b.dataset.historyPool;
+        [].forEach.call(d.querySelectorAll('[data-history-pool]'), function (tab) {
+          tab.classList.toggle('on', tab === b); tab.setAttribute('aria-pressed', tab === b);
+        });
+        fetchPage(true);
+      } else if (e.target.closest('[data-history-more]')) fetchPage(false);
+    });
+    fetchPage(true);
   }
   function sumRates(B) {
     var tot = 0; SUMMON.SAINT_POOL.forEach(function (p) { tot += p.w; });
@@ -3726,12 +3848,17 @@
         (Ts.phLeaf ? card(Ts.phLeaf, itemName('phLeaf') + ' ×100', esc(shortD(USE_ITEMS.phLeaf))) : '') +
         card(Ts.ins, '限定刻印 · 自选一个', '每月限 5 次。选一个当期限定刻印：', '<p class="gxc-row">' + B.ins.map(function (k) { return '<button type="button" class="btn ' + (k === pick ? 'primary' : 'ghost') + ' gx-chip" data-sumins="' + k + '" title="' + esc(SUMMON.insDesc(k)) + '">' + esc(SUMMON.INS[k].name) + '</button>'; }).join('') + '</p><p class="hint">' + esc(SUMMON.insDesc(pick)) + '</p>') + '</div></div>';
     }
-    $('pg-explore').innerHTML = '<section class="summon-page" data-summon-tab="' + tab + '"><div class="crumb"><button type="button" class="btn ghost" id="sum-back">‹ 返回飞船终端</button><b>荆楚号 · 召唤</b></div>' + tabs + body + '</section>';
+    var tools = '<div class="summon-tools"><button type="button" class="btn ghost" data-sumhistory aria-haspopup="dialog">抽卡记录</button>' +
+      '<button type="button" class="btn ' + (warmSummonClaimed() ? 'ghost' : 'primary') + '" data-sumgift aria-haspopup="dialog">温暖礼包' +
+      (warmSummonClaimed() ? ' <small>已领</small>' : '<i class="red-dot" aria-label="可领取"></i>') + '</button></div>';
+    $('pg-explore').innerHTML = '<section class="summon-page" data-summon-tab="' + tab + '"><div class="crumb"><button type="button" class="btn ghost" id="sum-back">‹ 返回飞船终端</button><b>荆楚号 · 召唤</b>' + tools + '</div>' + tabs + body + '</section>';
   }
   $('pg-explore').addEventListener('click', function (e) {
     if (ex.view !== 'summon') return;
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'sum-back') { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.hasAttribute('data-sumhistory')) { showSummonHistory(b); return; }
+    if (b.hasAttribute('data-sumgift')) { showWarmSummonGift(b); return; }
     if (b.dataset.sumtab) { ex.sumTab = b.dataset.sumtab; renderSummon(); return; }
     if (b.dataset.sumgo) { if (b.disabled) return; var q = b.dataset.sumgo.split('|'); doSummon(q[0], +q[1], q[2] === 'free'); return; }
     if (b.dataset.sumins) { ex.sumIns = b.dataset.sumins; renderSummon(); return; }
