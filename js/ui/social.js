@@ -559,7 +559,11 @@
     ws.onclose = function () {
       if (st.ws !== ws) return;
       st.wsOk = false; st.ws = null; render();
-      if (st.match && HB.pvpActive()) { st.match.aborted = 'self'; HB.pvpAbort('你和服务器的连接断开了，对战中止', 'lose'); }
+      if (st.match) {
+        closeMatchIntro();
+        if (HB.pvpActive()) { st.match.aborted = 'self'; HB.pvpAbort('你和服务器的连接断开了，对战中止', 'lose'); }
+        else st.match = null;
+      }
       if (st.bw.wait) { st.bw.wait = null; A.toast('和服务器的连接断开了，大乱斗匹配已取消'); }
       closeBwInvite(); renderBrawl();
       if (st.pend) { closePend(); A.toast('和服务器的连接断开了，切磋邀请已取消'); }
@@ -607,10 +611,14 @@
       case 'ct-notice': if (window.HSCT) window.HSCT.notice(m.notice); break;
       case 'ct-draw': if (window.HSCT) window.HSCT.draw(); break;
       case 'ct-ready': if (window.HSCT) window.HSCT.ready(m); break;
-      case 'mm': mmMsg(m.data || {}); break;
+      case 'mm': if (st.match && st.match.id === m.id) mmMsg(m.data || {}); break;
       case 'mm-end':
         if (st.prep && st.prep.id === m.id) { var pn = st.prep.v.peerName || '对方'; closePrep(); A.toast(m.reason === 'quit' ? pn + ' 退出了选人，这场切磋取消了。' : pn + ' 离开了，这场切磋取消了。'); load(); break; }
-        if (st.match && m.reason === 'left') { st.match.aborted = 'peer'; HB.pvpAbort(st.match.foe + ' 离开了对战，你获胜', 'win'); stopHost(); }
+        if (st.match && st.match.id === m.id && m.reason === 'left') {
+          closeMatchIntro(); st.match.aborted = 'peer';
+          if (HB.pvpActive()) { HB.pvpAbort(st.match.foe + ' 离开了对战，你获胜', 'win'); stopHost(); }
+          else st.match = null;
+        }
         break;
     }
   }
@@ -724,6 +732,7 @@
 
   /* ---------- 对战 ---------- */
   function startMatch(m) {
+    closeMatchIntro();
     watchClose(true);
     closePend(); if (st.inc) { st.inc.close(); st.inc = null; }
     st.bw.wait = null; closeBwInvite();
@@ -731,9 +740,12 @@
     closePrep();
     st.match = { id: m.id, side: m.side, srv: !!m.srv, mode: m.mode, foe: m.peerName, names: m.names, brawl: !!m.brawl, bal: !!m.bal, pick: m.pick || null, label: m.brawl ? null : m.ct ? m.ct.label : fightLabel(m.mode, m.rule, m.pick), ct: m.ct || null };
     if (m.ct) st.match.notes = ctNotes(m);
-    if (m.brawl) { st.match.notes = brawlNotes(m); brawlShow(m); }
+    if (m.brawl && m.teams) st.match.notes = brawlNotes(m);
     if (m.bal) st.match.notes = balNotes(m);
-    vsSplash(m);   // 2026-10-27：战前 VS 小画面
+    var match = st.match;
+    match.closeIntro = vsSplash(m, match.label, function () {
+      if (st.match === match && m.brawl && m.teams) match.closeDraw = brawlShow(m);
+    });
     // 2026-10-24：服务器当裁判（m.srv）时双方都等服务器发来 init；旧办法（发起方结算）只在对方还是旧页面时用
     if (m.side === 0 && !m.srv) {
       var mk = m.brawl ? A.brawlSpec : m.bal ? A.balSpec : A.spec;
@@ -747,29 +759,54 @@
     }
     // 应战方等发起方发来 init
   }
-  /* 玩家对战的战前画面（2026-10-27）：左边自己、右边对手（头像、名字、称号），中间 VS，约 2.6 秒后自动消失，点一下也能跳过 */
-  function vsSide(x, cls) {
-    var tn = x.title ? (A.titleName ? A.titleName(x.title) : x.title) : '';
-    return '<div class="vs-side ' + cls + '"><span class="pav big vs-av' + (x.avatar ? ' img' : '') + '">' + A.avatarInner(x.avatar, x.name || x.user) + '</span>' +
-      '<b class="vs-name">' + esc(x.name || x.user || '对手') + '</b>' + (tn ? '<span class="vs-title">' + esc(tn) + '</span>' : '<span class="vs-title none">暂无称号</span>') + '</div>';
+  function closeMatchIntro() {
+    if (!st.match) return;
+    if (st.match.closeIntro) st.match.closeIntro();
+    if (st.match.closeDraw) st.match.closeDraw();
   }
-  function vsSplash(m) {
-    var old = document.getElementById('vs-splash'); if (old) old.remove();
-    var me = myCard(), p = (st.players || []).filter(function (x) { return x.user === m.peer; })[0] || { user: m.peer, name: m.peerName };
-    var foe = { user: m.peer, name: p.name || m.peerName, avatar: p.avatar || null, title: p.title || null };
-    var d = document.createElement('div'); d.id = 'vs-splash'; d.className = 'vs-splash'; d.setAttribute('aria-hidden', 'true');
-    var sparks = ''; for (var i = 0; i < 26; i++) sparks += '<i style="--a:' + Math.round(Math.random() * 360) + 'deg;--d:' + (60 + Math.round(Math.random() * 140)) + 'px;--t:' + (0.5 + Math.random() * 0.6).toFixed(2) + 's"></i>';
-    d.innerHTML = '<div class="vs-bg l"></div><div class="vs-bg r"></div>' + vsSide(me, 'l') + vsSide(foe, 'r') +
-      '<div class="vs-mid"><span class="vs-slash"></span><span class="vs-sparks">' + sparks + '</span><b class="vs-txt">VS</b></div>' +
-      (st.match && st.match.label ? '<div class="vs-label">' + esc(st.match.label) + '</div>' : '');
+  function vsSide(profile, own) {
+    var name = profile.name || (own ? '己方' : '对手'), side = own ? '蓝方' : '红方';
+    var rank = profile.rankInfo, rankText = rank && rankLabel(rank.r, rank.stars, rank.dv);
+    var title = profile.title && A.titleName(profile.title), color = rank && RANK_COLOR[rank.r] || '#9eabc0';
+    return '<section class="vs-player ' + (own ? 'vs-blue' : 'vs-red') + '" aria-label="' + side + ' ' + esc(name) + '">' +
+      '<div class="vs-character" role="img" aria-label="' + esc(name) + '的全身形象">' + HSWARDROBE.figureHTML(profile, profile.outfit) + '</div>' +
+      '<div class="vs-identity"><span class="vs-team">' + side + (own ? ' · 己方' : ' · 对手') + '</span>' +
+      '<strong class="vs-name">' + esc(name) + '</strong><div class="vs-badges">' +
+      (rankText ? '<span class="vs-rank" style="--rank-color:' + color + '" aria-label="段位 ' + esc(rankText) + '">' + esc(rankText) + '</span>' : '') +
+      (title ? '<span class="vs-title" aria-label="称号 ' + esc(title) + '">' + esc(title) + '</span>' : '') + '</div></div></section>';
+  }
+  function vsSplash(m, label, after) {
+    var acc = A.acc(), profiles = m.intro || [];
+    var me = profiles[m.side] || { name: acc.name, gender: acc.gender, outfit: WARDROBE.outfit(acc), title: acc.title };
+    var foe = profiles[1 - m.side] || { name: m.peerName };
+    var d = document.createElement('dialog'), timer, exitTimer;
+    d.id = 'vs-splash'; d.className = 'vs-splash';
+    d.setAttribute('aria-labelledby', 'vs-heading'); d.setAttribute('aria-modal', 'true');
+    var sparks = '';
+    for (var i = 0; i < 16; i++) sparks += '<i style="--ray:' + (i * 22.5 + 6) + 'deg;--travel:' + (64 + i % 5 * 24) + 'px"></i>';
+    d.innerHTML = '<div class="vs-stage"><div class="vs-field vs-field-blue"></div><div class="vs-field vs-field-red"></div>' +
+      '<div class="vs-divider" aria-hidden="true"></div><h2 class="vs-label" id="vs-heading">' + esc(label || '精灵大乱斗 · 3v3') + '</h2>' +
+      '<div class="vs-lineup">' + vsSide(me, true) + '<div class="vs-impact" aria-hidden="true"><div class="vs-rays">' + sparks + '</div>' +
+      '<b class="vs-word">VS</b></div>' + vsSide(foe, false) + '</div>' +
+      '<div class="vs-glow" aria-hidden="true"></div><button type="button" class="vs-skip" autofocus>跳过 <span aria-hidden="true">›</span></button></div>';
     document.body.appendChild(d);
-    var close = function () { if (!d.isConnected) return; d.classList.add('out'); setTimeout(function () { d.remove(); }, 380); };
-    d.addEventListener('click', close);
-    setTimeout(close, 2600);
-    if (!p.avatar && m.peer) api('GET', '/api/card?user=' + encodeURIComponent(m.peer)).then(function (c) {   // 名单里没有对手的资料：补读一次名片
-      if (!c || c._code !== 200 || !d.isConnected) return;
-      var r = d.querySelector('.vs-side.r'); if (r) r.outerHTML = vsSide({ user: m.peer, name: c.name || foe.name, avatar: c.avatar, title: c.title }, 'r');
-    }).catch(function () {});
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    function close() {
+      clearTimeout(timer); clearTimeout(exitTimer);
+      if (!d.isConnected) return;
+      if (d.close) d.close();
+      d.remove();
+    }
+    function dismiss() {
+      if (d.classList.contains('out')) return;
+      clearTimeout(timer); d.classList.add('out');
+      exitTimer = setTimeout(function () { close(); after(); }, 200);
+    }
+    d.addEventListener('click', dismiss);
+    d.addEventListener('keydown', function (e) { e.stopPropagation(); }); // 演出期间数字键不应触发战斗快捷键。
+    d.addEventListener('cancel', function (e) { e.preventDefault(); dismiss(); });
+    timer = setTimeout(dismiss, 3000);
+    return close;
   }
   function begin(S) {
     var M0 = st.match;
@@ -792,7 +829,7 @@
           });
         }
       },
-      onEnd: function () { var bw = M0.brawl; st.match = null; if (bw) { A.leaveBattle(); A.go('arena'); } else A.leaveBattle(); load(); }
+      onEnd: function () { var bw = M0.brawl; closeMatchIntro(); st.match = null; if (bw) { A.leaveBattle(); A.go('arena'); } else A.leaveBattle(); load(); }
     });
   }
   function mmMsg(d) {
@@ -800,7 +837,11 @@
     if (d.k === 'emote') { if (HB.peerEmote) HB.peerEmote(d.e); return; }   // 对方发的表情
     if (M0.side === 1 || M0.srv) {   // 应战方，或者服务器当裁判时的双方：只播放结果
       if (d.k === 'init') begin(d.S);
-      else if (d.k === 'turn') { if (d.quit != null) M0.quitSide = d.quit; HB.pvpApply(d.evs || [], d.S, d.sec); }
+      else if (d.k === 'turn') {
+        if (d.quit != null) M0.quitSide = d.quit;
+        if (d.S && d.S.over) closeMatchIntro();
+        HB.pvpApply(d.evs || [], d.S, d.sec);
+      }
       return;
     }
     if (d.k === 'act') hostGot(1, 'act', d.a);
@@ -1250,6 +1291,7 @@
     });
     at(9000, close);
     el.addEventListener('click', function (e) { if (e.target.id === 'bwd-go') close(); });
+    return close;
   }
   // 分牌结果写进战斗记录：谁拿到了谁的精灵
   function brawlNotes(m) {

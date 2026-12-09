@@ -21,7 +21,7 @@
  *   → { type:'ch-reply', id, ok, reason }        接受 / 拒绝
  *   → { type:'ch-cancel', id }                   发起方取消
  *   ← { type:'ch-end', id, reason }              邀请结束（拒绝、超时、取消、对方忙）
- *   ← { type:'match', id, side, mode, peer, peerName, teams }   开打。side 0 是发起方，负责结算
+ *   ← { type:'match', id, side, mode, peer, peerName, teams, intro }   开打，side 0 是发起方
  *   → { type:'mm', id, data } / ← { type:'mm', data }            对战中双方互发的消息（服务器只转发）
  *   → { type:'mm-over', id }                     对战结束
  *   ← { type:'mm-end', reason }                  对方掉线或离开
@@ -289,6 +289,25 @@ function dealBrawl(a, b) {
 var challenges = {};  // id -> { id, from(ws), fromUser, to, mode, timer }
 var matches = {};     // id -> { id, socks:[host, guest], users:[..] }
 function newId() { return crypto.randomBytes(8).toString('hex'); }
+function sendMatch(m, details, teams) {
+  var E = require('./tx').engine();
+  var intro = m.users.map(function (user, side) {
+    var u = A.loadUser(user), p = u && parseSave(u), acc = p && p.acc;
+    var name = m.names[side];
+    if (!acc) return { name: name };
+    var rank = rankOut(p.rank);
+    return { name: name, gender: acc.gender === 'f' ? 'f' : 'm', outfit: E ? E.WARDROBE.outfit(acc) : {},
+      title: Array.isArray(acc.titles) && acc.titles.indexOf(acc.title) >= 0 ? str(acc.title, 20) : null,
+      rankInfo: { r: rank.r, dv: rank.dv, stars: rank.stars } };
+  });
+  m.socks.forEach(function (ws, side) {
+    var msg = Object.assign({ type: 'match', id: m.id, names: m.names, srv: !!m.srvOk, intro: intro }, details, {
+      side: side, peer: m.users[1 - side], peerName: m.names[1 - side]
+    });
+    if (side === 0 || details.brawl) msg.teams = teams; // 大乱斗双方都要播放六只精灵的分牌动画。
+    out(ws, msg);
+  });
+}
 function endChallenge(c, reason, skip) {
   if (!challenges[c.id]) return;
   delete challenges[c.id]; clearTimeout(c.timer);
@@ -409,9 +428,7 @@ function prepNext(m) {
   var teams = [0, 1].map(function (side) { var S = P.sub[side]; return S.picks.map(function (sid) { return { sid: sid, lv: BAL_LV, moves: S.moves[sid] || [] }; }); });
   var auto = [!!P.sub[0].auto, !!P.sub[1].auto], kind = P.kind, mode = P.mode, reveal = { pools: P.pools, bans: P.bans };
   delete m.prep;
-  var base = { type: 'match', id: m.id, mode: mode, bal: true, rule: 'balance', pick: kind, names: m.names, auto: auto, draft: kind === 'draft' ? reveal : null, srv: !!m.srvOk };
-  out(m.socks[0], Object.assign({}, base, { side: 0, peer: m.users[1], peerName: m.names[1], teams: teams }));
-  out(m.socks[1], Object.assign({}, base, { side: 1, peer: m.users[0], peerName: m.names[0] }));
+  sendMatch(m, { mode: mode, bal: true, rule: 'balance', pick: kind, auto: auto, draft: kind === 'draft' ? reveal : null }, teams);
   if (m.srvOk) pvp.start(m, teams, 'balSpec', { mode: mode, bal: true, pick: kind });
 }
 
@@ -461,9 +478,8 @@ function ctTeams(m) {
 }
 function ctSendMatch(m) {
   var ct = m.ct, names = m.names;
-  var base = { type: 'match', id: m.id, mode: 5, rule: 'contest', names: names, ct: { round: ct.round, final: ct.final, game: ct.game, wins: ct.wins.slice(), label: ctLabel(ct), bans: ct.banInfo }, srv: !!m.srvOk };
-  out(m.socks[0], Object.assign({}, base, { side: 0, peer: m.users[1], peerName: names[1], teams: ct.teams }));
-  out(m.socks[1], Object.assign({}, base, { side: 1, peer: m.users[0], peerName: names[0] }));
+  sendMatch(m, { mode: 5, rule: 'contest', ct: { round: ct.round, final: ct.final, game: ct.game,
+    wins: ct.wins.slice(), label: ctLabel(ct), bans: ct.banInfo } }, ct.teams);
   if (m.srvOk) pvp.start(m, ct.teams, 'spec', { mode: 5 });
   m.open = true;
   m.users.forEach(presence);
@@ -682,8 +698,7 @@ function onMessage(ws, msg) {
       var names = [gameName(c2.fromUser), gameName(c2.to)];
       matches[id] = { id: id, socks: [host, ws], users: [c2.fromUser, c2.to], names: names, srvOk: md0.srv };
       host.match = id; ws.match = id;
-      out(host, { type: 'match', id: id, side: 0, mode: c2.mode, peer: c2.to, peerName: names[1], names: names, teams: teams, srv: md0.srv });
-      out(ws, { type: 'match', id: id, side: 1, mode: c2.mode, peer: c2.fromUser, peerName: names[0], names: names, srv: md0.srv });
+      sendMatch(matches[id], { mode: c2.mode }, teams);
       if (md0.srv) pvp.start(matches[id], teams, 'spec', { mode: c2.mode });
       presence(c2.fromUser); presence(c2.to);
       return true;
@@ -721,8 +736,7 @@ function onMessage(ws, msg) {
       var mid = ba.id, host2 = ba.ws, teams2 = dealBrawl(ba.sids, pk2.sids), names2 = [gameName(ba.user), gameName(ws.user)];
       matches[mid] = { id: mid, socks: [host2, ws], users: [ba.user, ws.user], names: names2, srvOk: md2.srv };
       host2.match = mid; ws.match = mid;
-      out(host2, { type: 'match', id: mid, side: 0, mode: 3, brawl: true, peer: ws.user, peerName: names2[1], names: names2, teams: teams2, srv: md2.srv });
-      out(ws, { type: 'match', id: mid, side: 1, mode: 3, brawl: true, peer: ba.user, peerName: names2[0], names: names2, teams: teams2, srv: md2.srv });
+      sendMatch(matches[mid], { mode: 3, brawl: true }, teams2);
       if (md2.srv) pvp.start(matches[mid], teams2, 'brawlSpec', { mode: 3, brawl: true });
       presence(ba.user); presence(ws.user);
       return true;

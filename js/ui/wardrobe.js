@@ -22,9 +22,9 @@ var HSWARDROBE = (function () {
     if (pref && choices(a, slot).some(function (item) { return item.id === pref; })) return pref;
     return slot.fixed || pref !== null ? slot.item.id : '';
   }
-  function preview(a, preferences, showName) {
+  function figureHTML(a, preferences) {
     preferences = preferences || {};
-    var background = preferences.background, gender = a.gender === 'f' ? 'f' : 'm';
+    var gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
     var hair = preferences.hair === 'threegoHair', top = preferences.top === 'threegoTop';
     var skirt = preferences.pants === 'threegoSkirt', socks = preferences.socks === 'threegoSocks';
@@ -33,7 +33,6 @@ var HSWARDROBE = (function () {
     var figure = 'full-' + gender +
       (hair || hat || preferences.head === null ? '-no-cap' : '') + (socks || preferences.socks === null ? '-no-socks' : '');
     var figureSrc = root + figure + '.webp';
-    var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
     function garment(asset, cls) {
       return '<img class="wardrobe-garment ' + (cls || asset) + '" src="' + root + asset + '.webp" alt="" draggable="false">';
     }
@@ -58,11 +57,16 @@ var HSWARDROBE = (function () {
     if (hat) clothes += garment(hat.icon, 'wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender);
     var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', hair && 'in-threego-hair',
       top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes'].filter(Boolean).join(' ');
-    return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
-      '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
+    return '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
       ' wardrobe-figure-' + gender + (layers ? ' ' + layers : '') +
       '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + figureSrc + '" alt="" draggable="false"></div>' +
-      clothes + '</div></div></div>' +
+      clothes + '</div></div>';
+  }
+  function preview(a, preferences, showName) {
+    var background = preferences && preferences.background;
+    var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
+    return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
+      '的全身装扮">' + backdrop + figureHTML(a, preferences) + '</div>' +
       (showName ? '<figcaption>' + esc(a.name) + '</figcaption>' : '') + '</figure>';
   }
   function choices(a, slot) {
@@ -109,5 +113,5 @@ var HSWARDROBE = (function () {
     }
     return true;
   }
-  return { preview:preview, chooser:chooser, selectSlot:selectSlot, click:click };
+  return { preview:preview, figureHTML:figureHTML, chooser:chooser, selectSlot:selectSlot, click:click };
 })();
