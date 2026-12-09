@@ -260,6 +260,20 @@ sudo git clone --depth 1 https://github.com/Cucumber418/flame1down1 /opt/flame1d
 
 **版本检查**：服务器启动时按网页、样式、脚本的内容算一个版本号（`GET /api/version`）。开着的页面每 3 分钟、以及切回页面时检查一次，发现服务器上的版本变了就弹窗提示刷新；用旧页面兑换东西时服务器会拒绝（不扣费）并提示刷新。
 
+## Android 客户端
+
+Android 8.0 及以上可以安装签名后的 APK。客户端打开游戏服务器的手机页面，使用和网页版相同的账号与云存档。游戏内容更新由服务器提供，打开客户端时需要联网。
+
+本地构建需要 JDK、Python 3、`zip`、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `ANDROID_HOME` 和 `F1D_ANDROID_SERVER`（游戏服务器地址），运行 `bash android/build.sh`。GitHub Actions 的「Android 客户端」使用仓库变量 `ANDROID_SERVER_URL`，未配置时沿用部署的 `DEPLOY_HOST`。
+
+工作流生成的 `Flame1Down-Android-unsigned.apk` 是待签名的构建产物。使用同一份私有密钥签署后续版本，并递增 `android/AndroidManifest.xml` 中的 `versionCode`，玩家即可覆盖安装。
+
+~~~sh
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /path/to/private-key.p12 \
+  --out Flame1Down-Android.apk android/dist/Flame1Down-Android-unsigned.apk
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify Flame1Down-Android.apk
+~~~
+
 ## Windows 客户端（desktop/，2026-11-03）
 
 一个 Electron 外壳：打开后连服务器、加载服务器上的游戏网页，所以游戏更新后客户端不用重装，进度和网页版是同一份（都在服务器上）。比浏览器多的：

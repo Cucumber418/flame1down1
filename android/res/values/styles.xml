@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="GameTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#347786</item>
+        <item name="android:windowBackground">#eeeae0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#eeeae0</item>
+        <item name="android:navigationBarColor">#eeeae0</item>
+    </style>
+</resources>

@@ -1,0 +1,28 @@
+name: Android 客户端
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'desktop/build/icon.png'
+      - '.github/workflows/android-client.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: 准备 Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: 构建联网客户端
+        env:
+          F1D_ANDROID_SERVER: ${{ vars.ANDROID_SERVER_URL || secrets.DEPLOY_HOST }}
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-client-unsigned
+          path: android/dist/Flame1Down-Android-unsigned.apk
+          if-no-files-found: error
