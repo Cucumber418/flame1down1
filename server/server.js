@@ -145,20 +145,29 @@ function serveDownload(req, res) {
   var info = null;
   try { info = JSON.parse(fs.readFileSync(path.join(CLIENT_DIR, android ? 'android.json' : 'client.json'), 'utf8')); } catch (e) { info = null; }
   var allowed = android ? /^[A-Za-z0-9._-]+\.apk$/ : /^[A-Za-z0-9._-]+\.exe$/;
-  var available = info && typeof info.file === 'string' && allowed.test(info.file) && fs.existsSync(path.join(CLIENT_DIR, info.file));
+  var target = '';
+  if (info && typeof info.file === 'string' && allowed.test(info.file)) {
+    try {
+      var file = fs.statSync(path.join(CLIENT_DIR, info.file));
+      if (file.isFile() && (!info.size || file.size === info.size)) target = '/download/' + encodeURIComponent(info.file);
+    } catch (e) {}
+    // Windows 的发布附件可作为游戏服务器传输未完成时的下载地址。
+    if (!target && !android && typeof info.url === 'string' && info.url.endsWith('/' + info.file) &&
+      /^https:\/\/github\.com\/Cucumber418\/flame1down1\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.exe$/.test(info.url)) target = info.url;
+  }
   if (name === 'client.json') {
     // 服务器上没有安装包时（平时安装包发在 QQ 群文件里），只报仓库里 desktop/package.json 的版本号，
     // 客户端据此提示「有新版，去群文件下载」，「关于」里也不显示下载按钮
     var latest = null;
     try { latest = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8')).version; } catch (e) { latest = null; }
-    if (!available || (latest && info.version !== latest)) info = latest ? { version: latest, file: null } : null;
+    if (!target || (latest && info.version !== latest)) info = latest ? { version: latest, file: null } : null;
     if (!info) return send(res, 404, 'application/json; charset=utf-8', '{"error":"没有客户端"}');
     return send(res, 200, 'application/json; charset=utf-8', JSON.stringify(info));
   }
   if (name === '' || name === 'windows' || android) {
-    if (!available && android) return send(res, 404, 'text/plain; charset=utf-8', '安卓安装包暂未上架');
-    if (!available) return send(res, 200, 'text/html; charset=utf-8', '<!doctype html><meta charset="utf-8"><title>Flame1Down - 1 客户端</title><body style="font:16px/1.7 sans-serif;max-width:560px;margin:15vh auto;padding:0 16px;color:#23222b;background:#fbfaf3"><h2>Windows 客户端</h2><p>客户端安装包发在<b>船员 QQ 群的群文件</b>里，请到群文件下载最新版，装好后覆盖旧版即可，进度不受影响。</p></body>');
-    res.writeHead(302, { 'Location': '/download/' + encodeURIComponent(info.file), 'Cache-Control': 'no-cache' });
+    if (!target && android) return send(res, 404, 'text/plain; charset=utf-8', '安卓安装包暂未上架');
+    if (!target) return send(res, 200, 'text/html; charset=utf-8', '<!doctype html><meta charset="utf-8"><title>Flame1Down - 1 客户端</title><body style="font:16px/1.7 sans-serif;max-width:560px;margin:15vh auto;padding:0 16px;color:#23222b;background:#fbfaf3"><h2>Windows 客户端</h2><p>客户端安装包发在<b>船员 QQ 群的群文件</b>里，请到群文件下载最新版，装好后覆盖旧版即可，进度不受影响。</p></body>');
+    res.writeHead(302, { 'Location': target, 'Cache-Control': 'no-cache' });
     return res.end();
   }
   try { name = decodeURIComponent(name); } catch (e) { return send(res, 400, 'text/plain; charset=utf-8', '地址有误'); }
