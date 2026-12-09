@@ -26,9 +26,9 @@ var HSWARDROBE = (function () {
     preferences = preferences || {};
     var background = preferences.background, gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
-    var hat = WARDROBE.MIEPU_HAT, wearsHat = preferences.head === hat.id;
+    var hat = WARDROBE.ITEMS.find(function (item) { return item.slot === 'head' && item.id === preferences.head; });
     var figure = 'full-' + gender +
-      (wearsHat || preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
+      (hat || preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
     var figureSrc = root + figure + '.webp';
     var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
     var clothes = ['shoes', 'pants', 'top'].map(function (slot) {
@@ -39,7 +39,7 @@ var HSWARDROBE = (function () {
       root + 'school-shirt-hem-' + gender + '.webp" alt="" draggable="false">';
     if (montTop) clothes += '<img class="wardrobe-head wardrobe-head-' + gender + '" src="' + figureSrc +
       '" alt="" draggable="false">';
-    if (wearsHat) clothes += '<img class="wardrobe-garment miepu-hat miepu-hat-' + gender + '" src="' +
+    if (hat) clothes += '<img class="wardrobe-garment wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender + '" src="' +
       root + hat.icon + '.webp" alt="" draggable="false">';
     return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
       '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
@@ -56,7 +56,8 @@ var HSWARDROBE = (function () {
   function chooser(a) {
     var items = choices(a, selected), current = worn(a, selected), backgrounds = selected.key === 'background';
     var cards = items.map(function (item) {
-      var on = current === item.id, src = backgrounds ? BG[item.id] : root + 'icon-' + item.icon + '.webp';
+      var on = current === item.id;
+      var src = backgrounds ? BG[item.id] : item.thumb ? ITEM_IMG[item.thumb] : root + 'icon-' + item.icon + '.webp';
       return '<button type="button" class="ib-it wardrobe-item' + (on ? ' sel' : '') +
         '" data-wear-item="' + item.id + '" aria-pressed="' + on + '"><span class="ib-ic"><img class="it-ic" src="' +
         esc(src) + '" alt=""></span><b>' + esc(item.name) + '</b>' + (on ? '<small>已装备</small>' : '') + '</button>';
@@ -71,13 +72,14 @@ var HSWARDROBE = (function () {
       (cards ? '<div class="wardrobe-grid' + (backgrounds ? ' wardrobe-backgrounds' : '') + '">' + cards + '</div>' :
         '<p class="hint">' + (backgrounds ? '通关主线章节后可获得背景。' : '这个部位还没有装扮。') + '</p>') + '</div>';
   }
+  function selectSlot(key) {
+    var slot = slots.find(function (s) { return s.key === key; });
+    if (!slot) return false;
+    selected = slot;
+    return true;
+  }
   function click(a, button, save) {
-    if (button.dataset.wearSlot) {
-      var slot = slots.find(function (s) { return s.key === button.dataset.wearSlot; });
-      if (!slot) return false;
-      selected = slot;
-      return true;
-    }
+    if (button.dataset.wearSlot) return selectSlot(button.dataset.wearSlot);
     if (!button.hasAttribute('data-wear-item')) return false;
     var items = choices(a, selected);
     if (!items.length) return false;
@@ -90,5 +92,5 @@ var HSWARDROBE = (function () {
     }
     return true;
   }
-  return { preview:preview, chooser:chooser, click:click };
+  return { preview:preview, chooser:chooser, selectSlot:selectSlot, click:click };
 })();

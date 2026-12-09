@@ -1,4 +1,4 @@
-/* 装扮由交易发放，名片只投影已拥有且选中的部件。 */
+/* 装扮由交易或剧情进度解锁，名片只投影已拥有且选中的部件。 */
 var WARDROBE = (function () {
   'use strict';
   var MONT = [
@@ -9,8 +9,13 @@ var WARDROBE = (function () {
   var MONT_SCENE = 'edinburgh_the_mont';
   var MIEPU_HAT = { id:'miepuHat', slot:'head', name:'咩扑帽子', icon:'miepu-hat', price:5000,
     saleEnd:Date.UTC(2026, 11, 16, 16) }; // 北京时间 12 月 17 日零点下架
-  var ITEMS = MONT.concat(MIEPU_HAT);
-  function owns(a, id) { return !!a.wardrobeFound && a.wardrobeFound[id] === true; }
+  var DIVE_HELMET = { id:'diveHelmet', slot:'head', name:'潜水头盔', icon:'dive-helmet', thumb:'dive' };
+  var ITEMS = MONT.concat(MIEPU_HAT, DIVE_HELMET);
+  function owns(a, id) {
+    // 已经读完「远航」的存档也可穿戴，无需重新领奖。
+    if (id === DIVE_HELMET.id) return STY.done(a, 'kb1');
+    return !!a.wardrobeFound && a.wardrobeFound[id] === true;
+  }
   function grant(a, items) {
     if (!a.wardrobeFound || typeof a.wardrobeFound !== 'object' || Array.isArray(a.wardrobeFound)) a.wardrobeFound = {};
     items.forEach(function (item) { a.wardrobeFound[item.id] = true; });
@@ -42,5 +47,6 @@ var WARDROBE = (function () {
     grant(a, MONT);
     return { ok:true };
   });
-  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, ITEMS:ITEMS, owns:owns, montComplete:montComplete, outfit:outfit };
+  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, ITEMS:ITEMS,
+    owns:owns, montComplete:montComplete, outfit:outfit };
 })();

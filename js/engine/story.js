@@ -205,7 +205,7 @@ var STY = (function () {
     return no('不支持的操作');
   });
 
-  return { PAY_OF: PAY_OF, SITES: SITES, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS,
+  return { PAY_OF: PAY_OF, SITES: SITES, done: done, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS,
     chapterDone: chapterDone, chapterBackgrounds: chapterBackgrounds, chapterBackground: chapterBackground,
     STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
 })();

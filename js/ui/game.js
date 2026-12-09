@@ -947,13 +947,12 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'dive', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
     helmet: { name: '烟雾保护头盔', d: 'Bttp 用无人机空投下来的头盔，戴上后在浓密的瘴气里也能呼吸、看清路。很容易摔坏。', img: 'helmet' },
-    shovel: { name: '小铲子', d: '编钟通讯站的 Jager 上尉翻了半天柜子才找出来的小铲子，取土样正合适。她说用完要还……但好像一直没来要。', img: 'shovel' },
-    dive: { name: '潜水头盔', d: '编钟通讯站的 Jager 上尉发的头盔，Bttp 调过参数。戴上后能在水里呼吸，也能和精灵翻译器连在一起用。从三楼掉下去也砸不坏。', img: 'dive' }
+    shovel: { name: '小铲子', d: '编钟通讯站的 Jager 上尉翻了半天柜子才找出来的小铲子，取土样正合适。她说用完要还……但好像一直没来要。', img: 'shovel' }
   };
   // 野外采集物：每个区域 2 个采集点，每个点每天 1 次。星砂做加强装置，圣晶石做华为装置。
   var GATHER_ITEMS = {
@@ -1102,8 +1101,7 @@
     rename: ['一张可以重写名字的卡片。', '点右上角的名字，在菜单里使用，修改做题家名字（最多 ' + NAME_MAX + ' 个字）。', '荆门 · 物资仓储的商城（1,000 能量）。'],
     permit: ['挑战BOSS每周挑战用的许可。', '进行「每周挑战」时消耗 1 枚。', '每 12 小时自动恢复 1 枚，最多同时持有 ' + PVE.PERMIT.max + ' 枚。'],
     trans: ['汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。', '剧情道具：戴上后能听懂精灵说的话。不能使用，也不会消耗。', '主线剧情里获得。'],
-    helmet: ['Bttp 用无人机空投下来的头盔，很容易摔坏。', '剧情道具：戴上后在浓密的瘴气里也能呼吸、看清路。不能使用，也不会消耗。', '主线剧情里获得。'],
-    dive: ['Jager 上尉发的潜水头盔，Bttp 调过参数。', '剧情道具：戴上后能在水里呼吸，也能和精灵翻译器连在一起用。不能使用，也不会消耗。', '主线剧情里获得。']
+    helmet: ['Bttp 用无人机空投下来的头盔，很容易摔坏。', '剧情道具：戴上后在浓密的瘴气里也能呼吸、看清路。不能使用，也不会消耗。', '主线剧情里获得。']
   };
   Object.keys(SPEC_OF).forEach(function (k) {
     var P = SPEC_OF[k];
@@ -2079,7 +2077,7 @@
     kb3: { name: '浅水区', planet: 'kamble', chapter: '第十四段 · 墨水结晶', bg: 'kb_lookup', d: '为了找到辰爷、拿到解药，你和 Bttp 潜进了坎伯兰星的海里。', after: 'kb2', fpart: 'story' },
     kb4: { name: '墨迹的尽头', planet: 'kamble', chapter: '第十五段 · 墨迹追踪', bg: 'kb_shore', d: '海面上还残留着一道淡淡的墨迹。只要跟着它，就能找到辰爷和 Threego。', after: 'kb3', fpart: 'story' },
     kb5: { name: '幽深地', planet: 'kamble', chapter: '第十六段 · 深海同行', bg: 'kb_floor', d: '被巨浪拍进深海之后，睁开眼睛，身边的人是……辰爷？', after: 'kb4', fpart: 'story' },
-    pp1: { name: '编钟通讯站', planet: 'jingchu', dept: '随州', chapter: '第二十段 · 跑掉的人', bg: 'bridge_p', d: '回到荆楚号，大家才想起少了一个人。辰爷到底跑去了哪里？', after: 'kb8', pos: [64, 65] },
+    pp1: { name: '编钟通讯站', planet: 'jingchu', dept: '随州', chapter: '第二十段 · 跑掉的人', bg: 'bridge_p', d: '回到荆楚号，大家才想起少了一个人。辰爷到底跑去了哪里？', after: 'kb8', pos: [64, 46] },
     pp2: { name: '熔岩原', planet: 'pompeii', chapter: '第二十一段 · 太烫了', bg: 'pp_lake', d: '刚下飞船就热得受不了。带一只水系或冰系精灵给大家降温，再去问问岩浆里的赫菲斯。', after: 'pp1', fpart: 'story' },
     pp3: { name: '饮火城外', planet: 'pompeii', chapter: '第二十二段 · 火鸡冲锋', bg: 'pp_fort', d: '进城许可会让手机爆炸，城墙又坚不可摧。岸边那几只饿肚子的火鸡，倒是冲得挺猛……', after: 'pp2', fpart: 'story', endText: '饮火城的墙上撞出了一个洞。庞贝星（上）到此结束，后续剧情未完待续。' },
     kb8: { name: '水星码头', planet: 'kamble', chapter: '第十九段 · 玫瑰之战', bg: 'kb_dock', d: '想让坎伯兰星活下去，就只能打败那团星云。这一次，Cumber 也站在了码头上。', after: 'kb7', fpart: 'story' },   // 2026-11-01：第二章最后一段
@@ -2207,7 +2205,16 @@
     }, function () { storyFixBusy = false; });
   }
   function giveItems(o) { if (o) earn('misc', '', { items: o }); }   // 旧写法：新代码请直接用 earn，写明来源
-  function rwList(R) { var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : '']; if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]); if (R.background) a.push('装扮背景「' + R.background.name + '」'); if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」'); if (R.mon) a.push(R.mon); (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); }); return a.filter(Boolean); }
+  function rwList(R) {
+    var a = [R.exp ? '累积经验 ×' + fmt(R.exp) : '', R.energy ? '能量 ×' + fmt(R.energy) : '', R.bgm ? '基地音乐「' + bgmName(R.bgm) + '」' : ''];
+    if (R.items) for (var k in R.items) a.push(itemName(k) + ' ×' + R.items[k]);
+    if (R.background) a.push('装扮背景「' + R.background.name + '」');
+    if (R.wardrobe === WARDROBE.DIVE_HELMET.id) a.push('头部装扮「' + WARDROBE.DIVE_HELMET.name + '」');
+    if (R.title) a.push('称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」');
+    if (R.mon) a.push(R.mon);
+    (R.gift || []).forEach(function (g) { a.push(form(g).name + ' LV' + g.lv); });
+    return a.filter(Boolean);
+  }
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'planets', starMap: 'mayar', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
@@ -10609,6 +10616,8 @@
     if (ex.site === 'flora6' && firstDone) setTimeout(floraFallenNotice, 600);
     if ((ex.site === 'kb6' || ex.site === 'kb7' || ex.site === 'kb8') && firstDone) { fields = {}; var kbTo = ex.site === 'kb8' ? 0 : ex.site === 'kb7' ? 4 : 2; setTimeout(function () { kbShiftNotice(kbTo); }, 600); }
     if (ex.site === 'flora7' && firstDone && mmLive()) setTimeout(mmEventPop, 900);   // 恢复后的场景由 fieldState 同步刷新。
+    var offerDiveHelmet = firstDone && R && R.wardrobe === WARDROBE.DIVE_HELMET.id;
+    if (offerDiveHelmet && IG.acc === acc) IG.snap = igSnap(); // 奖励已和穿戴提示列在同一个结算面板。
     if (chPaid) renderRes();
     if (R && ready()) renderRes();
     var nxt = Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && !SITES[id].side; })[0] || Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && unlocked(id); })[0];
@@ -10620,6 +10629,7 @@
     $('vn-end').hidden = false;
     $('vn-end').innerHTML = '<div class="vn-endbox" role="dialog" aria-modal="true" aria-labelledby="vn-end-heading"><header class="vn-endhead"><span class="sc-tag">' + esc(SITES[ex.site].chapter) + '</span><h2 class="vn-end-title" id="vn-end-heading">完</h2></header><div class="vn-endbody" tabindex="0" role="region" aria-label="任务完成与奖励说明">' + (failMsg ? '<p><b class="red">' + esc(failMsg) + '</b></p>' : '') +
       (R ? '<p>获得奖励</p><div class="vn-reward">' + rwList(R).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
+      (offerDiveHelmet ? '<p>下水前，记得在「储存 → 玩家装扮 → 头部」戴好潜水头盔。</p><button type="button" class="btn" data-vn="wearDiveHelmet">前往穿戴</button>' : '') +
       (ex.site === 'rare' && !nxt ? '<p><b class="red">任务：捕捉一种稀有精灵，然后回学院部汇报。</b></p>' : '') + (R && R.title ? '<p><b class="red">获得称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」！</b><br><span class="hint">点击右上角的名字即可佩戴</span></p>' : '') +
       (chPaid ? '<div class="vn-chap"><b>「' + chPaid.n + '」完成！</b><p>章节大奖</p><div class="vn-reward">' + rwList(chPaid.reward).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>' : '') +
       (nxt && !unlocked(nxt) && SITES[nxt].needText && !SITES[ex.site].endText ? '<p><b class="red">任务：' + SITES[nxt].needText + '。</b></p>' : '') +
@@ -10651,6 +10661,14 @@
       if (a === 'next') { startVN(b.dataset.nx, 'replay', ex.host, prog(b.dataset.nx).done || !prog(b.dataset.nx).at); return; }
       if (a === 'needok') { var nst = SCRIPT[ex.site][ex.i]; if (nst && nst.needType && !teamHasType(nst.needType)) { toast('出战配队里还没有' + [].concat(nst.needType).filter(function (x) { return !teamHasType(x); }).join('系、') + '系精灵。'); return; } $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); return; }
       if (a === 'coolingTeam') { stopTimers(); go('bag'); return; }
+      if (a === 'wearDiveHelmet') {
+        HSWARDROBE.selectSlot('head');
+        ui.itTab = 'wardrobe'; ui.itSel = null; ui.itMsg = '';
+        go('items');
+        var helmet = $('pg-items').querySelector('[data-wear-item="' + WARDROBE.DIVE_HELMET.id + '"]');
+        if (helmet) helmet.focus();
+        return;
+      }
       if (a === 'riceSource') { var rs = SCRIPT[ex.site][ex.i]; if (!rs || !rs.pay || rs.pay.source !== 'flora') return; stopTimers(); ex.mode = null; ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'catch'; go('explore'); return; }
       if (a === 'checkType') {
         var cs = SCRIPT[ex.site][ex.i], checkSite = ex.site; if (!cs || !cs.needAnyType || !cs.check) return;
