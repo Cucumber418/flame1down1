@@ -262,7 +262,7 @@ sudo git clone --depth 1 https://github.com/Cucumber418/flame1down1 /opt/flame1d
 
 ## Android 客户端
 
-Android 8.0 及以上可以安装签名后的 APK。客户端打开游戏服务器的手机页面，使用和网页版相同的账号与云存档。游戏内容更新由服务器提供，打开客户端时需要联网。
+Android 8.0 及以上可以安装签名后的 APK，手机主屏幕显示为「荆楚号」。客户端打开游戏服务器的手机页面，使用和网页版相同的账号与云存档。游戏内容更新由服务器提供，打开客户端时需要联网。
 
 本地构建需要 JDK、Python 3、`zip`、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `ANDROID_HOME` 和 `F1D_ANDROID_SERVER`（游戏服务器地址），运行 `bash android/build.sh`。GitHub Actions 的「Android 客户端」使用仓库变量 `ANDROID_SERVER_URL`，未配置时沿用部署的 `DEPLOY_HOST`。
 
