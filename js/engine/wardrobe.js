@@ -7,10 +7,19 @@ var WARDROBE = (function () {
     { id:'montShoes', slot:'shoes', name:'牛尉的鞋子', icon:'mont-shoes' }
   ];
   var MONT_SCENE = 'edinburgh_the_mont';
-  var MIEPU_HAT = { id:'miepuHat', slot:'head', name:'咩扑帽子', icon:'miepu-hat', price:5000,
+  var MIEPU_HAT = { id:'miepuHat', slot:'head', name:'咩扑帽子', icon:'miepu-hat', coin:'energy', price:5000,
     saleEnd:Date.UTC(2026, 11, 16, 16) }; // 北京时间 12 月 17 日零点下架
   var DIVE_HELMET = { id:'diveHelmet', slot:'head', name:'潜水头盔', icon:'dive-helmet', thumb:'dive' };
-  var ITEMS = MONT.concat(MIEPU_HAT, DIVE_HELMET);
+  var THREEGO = { id:'threegoSet', name:'Threego套装', icon:'threego-set', coin:'g_core', price:10, parts:[
+    { id:'threegoHair', slot:'hair', name:'Threego的发型', icon:'threego-hair' },
+    { id:'threegoTop', slot:'top', name:'Threego的上衣', icon:'threego-top' },
+    { id:'threegoSkirt', slot:'pants', name:'Threego的裙子', icon:'threego-skirt' },
+    { id:'threegoSocks', slot:'socks', name:'Threego的袜子', icon:'threego-socks' },
+    { id:'threegoShoes', slot:'shoes', name:'Threego的鞋子', icon:'threego-shoes' }
+  ] };
+  var SHOP = [MIEPU_HAT, THREEGO];
+  var SHOP_PARTS = [MIEPU_HAT].concat(THREEGO.parts);
+  var ITEMS = MONT.concat(SHOP_PARTS, DIVE_HELMET);
   function owns(a, id) {
     // 已经读完「远航」的存档也可穿戴，无需重新领奖。
     if (id === DIVE_HELMET.id) return STY.done(a, 'kb1');
@@ -23,6 +32,10 @@ var WARDROBE = (function () {
   function montComplete(a) {
     return MONT.every(function (item) { return owns(a, item.id); });
   }
+  function offer(k) { return SHOP.find(function (item) { return item.id === k; }); }
+  function shopOwned(a, product) {
+    return (product.parts || [product]).every(function (item) { return owns(a, item.id); });
+  }
   function outfit(a) {
     var pref = a.outfit || {}, out = {};
     ['head', 'socks'].forEach(function (slot) { if (pref[slot] === null) out[slot] = null; });
@@ -33,13 +46,15 @@ var WARDROBE = (function () {
   }
   TX.add('wardrobe', function (a, args, env) {
     if (args.a === 'buy') {
-      var hat = MIEPU_HAT, energy = Number(a.energy);
-      if (!a.introDone || args.k !== hat.id || args.n !== 1) return { ok:false, err:'购买请求不正确。' };
-      if (env.now >= hat.saleEnd) return { ok:false, err:'咩扑帽子已结束售卖。' };
-      if (owns(a, hat.id)) return { ok:false, err:'每个账号限购 1 个，你已拥有咩扑帽子。' };
-      if (!isFinite(energy) || energy < hat.price) return { ok:false, err:'能量不足。' };
-      grant(a, [hat]);
-      a.energy = energy - hat.price;
+      var product = offer(args.k);
+      if (!a.introDone || !product || args.n !== 1) return { ok:false, err:'购买请求不正确。' };
+      if (product.saleEnd && env.now >= product.saleEnd) return { ok:false, err:product.name + '已结束售卖。' };
+      if (shopOwned(a, product)) return { ok:false, err:'你已拥有' + product.name + '。' };
+      var energy = product.coin === 'energy', balance = Number(energy ? a.energy : a.items && a.items[product.coin]);
+      if (!isFinite(balance) || balance < product.price) return { ok:false, err:(energy ? '能量' : '圣晶石') + '不足。' };
+      grant(a, product.parts || [product]);
+      if (energy) a.energy = balance - product.price;
+      else a.items[product.coin] = balance - product.price;
       return { ok:true };
     }
     if (!a.introDone || args.a !== 'pickSet' || args.scene !== MONT_SCENE) return { ok:false, err:'这里没有这套装扮。' };
@@ -47,6 +62,6 @@ var WARDROBE = (function () {
     grant(a, MONT);
     return { ok:true };
   });
-  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, ITEMS:ITEMS,
-    owns:owns, montComplete:montComplete, outfit:outfit };
+  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, THREEGO:THREEGO,
+    ITEMS:ITEMS, SHOP_PARTS:SHOP_PARTS, offer:offer, shopOwned:shopOwned, owns:owns, montComplete:montComplete, outfit:outfit };
 })();

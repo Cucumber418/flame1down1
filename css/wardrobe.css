@@ -52,6 +52,34 @@
   clip-path: polygon(0 0, 100% 0, 100% 31%, 77% 31%, 77% 43.5%, 100% 43.5%,
     100% 100%, 0 100%, 0 43.5%, 23% 43.5%, 23% 31%, 0 31%);
 }
+/* Threego 的部件分别遮去原立绘对应区域，混搭时保留其他部位。 */
+.wardrobe-figure:is(.in-threego-hair, .in-threego-top, .in-threego-skirt, .in-threego-shoes) .wardrobe-body {
+  --wardrobe-no-cut: linear-gradient(white 0 0);
+  mask-image: var(--hair-cut, var(--wardrobe-no-cut)), var(--upper-cut, var(--wardrobe-no-cut)),
+    var(--skirt-cut, var(--wardrobe-no-cut)), var(--shoe-cut, var(--wardrobe-no-cut));
+  mask-size: 100% 100%; mask-repeat: no-repeat; mask-composite: intersect;
+}
+.wardrobe-figure { --threego-neck-line: 24.36%; }
+.wardrobe-figure-m { --threego-neck-line: 22.68%; }
+.wardrobe-figure.in-threego-hair { --hair-cut: linear-gradient(transparent var(--threego-neck-line), white var(--threego-neck-line)); }
+.wardrobe-figure.in-threego-top {
+  --upper-cut: linear-gradient(white var(--threego-neck-line), transparent var(--threego-neck-line) 57.04%, white 57.04%);
+}
+.wardrobe-figure.in-threego-skirt { --skirt-cut: url('../images/wardrobe/threego-skirt-cut.webp'); }
+.wardrobe-figure.in-threego-shoes { --shoe-cut: linear-gradient(white 92.15%, transparent 92.15%); }
+.wardrobe-figure .threego-skirt { left: 23.524%; top: 50.127%; width: 54.601%; height: 32.075%; }
+.wardrobe-figure .threego-skirt-full { left: 23.524%; top: 49.873%; width: 54.601%; height: 32.329%; }
+.wardrobe-figure .threego-top { left: 3.299%; top: 22.874%; width: 88.802%; height: 37.151%; }
+.wardrobe-figure .threego-neck-m { left: 43.837%; top: 22.272%; width: 10.330%; height: 2.633%; }
+.wardrobe-figure .threego-hair { left: 17.622%; top: 4.315%; width: 63.194%; height: 21.034%; }
+.wardrobe-figure-m .threego-hair { top: 2.507%; }
+.wardrobe-figure .threego-shoes { left: 18.056%; top: 92.227%; width: 62.500%; height: 6.409%; }
+.wardrobe-figure .threego-socks { left: 32.726%; top: 84.010%; width: 33.594%; height: 10.184%; }
+.wardrobe-figure .threego-school-cap-f { left: 23.264%; top: 4.569%; width: 52.170%; height: 8.725%; }
+.wardrobe-figure .threego-school-cap-m { left: 22.135%; top: 1.840%; width: 55.729%; height: 9.898%; }
+.wardrobe-figure .threego-school-shoes { left: 17.622%; top: 91.720%; width: 64.497%; height: 6.313%; }
+.wardrobe-figure .threego-shorts-waist-f { left: 23.698%; top: 49.968%; width: 52.257%; height: 7.202%; }
+.wardrobe-figure .threego-shorts-waist-m { left: 24.306%; top: 49.968%; width: 51.128%; height: 7.202%; }
 .wardrobe-preview figcaption {
   flex: 0 0 auto; padding: 7px 8px; border-top: 1px solid #6d8b8b; text-align: center;
   font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere;

@@ -26,24 +26,41 @@ var HSWARDROBE = (function () {
     preferences = preferences || {};
     var background = preferences.background, gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
+    var hair = preferences.hair === 'threegoHair', top = preferences.top === 'threegoTop';
+    var skirt = preferences.pants === 'threegoSkirt', socks = preferences.socks === 'threegoSocks';
+    var shoes = preferences.shoes === 'threegoShoes', schoolCap = hair && preferences.head === undefined;
     var hat = WARDROBE.ITEMS.find(function (item) { return item.slot === 'head' && item.id === preferences.head; });
     var figure = 'full-' + gender +
-      (hat || preferences.head === null ? '-no-cap' : '') + (preferences.socks === null ? '-no-socks' : '');
+      (hair || hat || preferences.head === null ? '-no-cap' : '') + (socks || preferences.socks === null ? '-no-socks' : '');
     var figureSrc = root + figure + '.webp';
     var backdrop = background && BG[background] ? '<img class="wardrobe-backdrop" src="' + esc(BG[background]) + '" alt="">' : '';
-    var clothes = ['shoes', 'pants', 'top'].map(function (slot) {
-      var part = WARDROBE.MONT.find(function (item) { return item.slot === slot && item.id === preferences[slot]; });
-      return part ? '<img class="wardrobe-garment ' + part.icon + '" src="' + root + part.icon + '.webp" alt="" draggable="false">' : '';
-    }).join('');
-    if (montPants && !montTop) clothes += '<img class="wardrobe-garment school-shirt-hem" src="' +
-      root + 'school-shirt-hem-' + gender + '.webp" alt="" draggable="false">';
-    if (montTop) clothes += '<img class="wardrobe-head wardrobe-head-' + gender + '" src="' + figureSrc +
-      '" alt="" draggable="false">';
-    if (hat) clothes += '<img class="wardrobe-garment wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender + '" src="' +
-      root + hat.icon + '.webp" alt="" draggable="false">';
+    function garment(asset, cls) {
+      return '<img class="wardrobe-garment ' + (cls || asset) + '" src="' + root + asset + '.webp" alt="" draggable="false">';
+    }
+    var clothes = socks ? garment('threego-socks') : '';
+    if (shoes) clothes += garment('threego-shoes');
+    else if (preferences.shoes === 'montShoes') clothes += garment('mont-shoes');
+    else if (socks) clothes += garment('threego-school-shoes');
+    if (montPants) clothes += garment('mont-pants');
+    if (skirt) clothes += garment(top ? 'threego-skirt' : 'threego-skirt-full');
+    if (top) {
+      if (!skirt && !montPants) clothes += garment('threego-shorts-waist-' + gender);
+      if (gender === 'm') clothes += garment('threego-neck-m');
+      clothes += garment('threego-top');
+    } else if (montTop) {
+      clothes += garment('mont-top');
+    } else if (montPants) {
+      clothes += garment('school-shirt-hem-' + gender, 'school-shirt-hem');
+    }
+    if (hair) clothes += garment('threego-hair');
+    else if (montTop) clothes += garment(figure, 'wardrobe-head wardrobe-head-' + gender);
+    if (schoolCap) clothes += garment('threego-school-cap-' + gender, 'wardrobe-headwear threego-school-cap-' + gender);
+    if (hat) clothes += garment(hat.icon, 'wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender);
+    var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', hair && 'in-threego-hair',
+      top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes'].filter(Boolean).join(' ');
     return '<figure class="wardrobe-preview"><div class="wardrobe-scene" role="img" aria-label="' + esc(a.name) +
       '的全身装扮">' + backdrop + '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
-      (montPants ? ' in-mont-pants' : '') + (montTop ? ' in-mont-top' : '') +
+      ' wardrobe-figure-' + gender + (layers ? ' ' + layers : '') +
       '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + figureSrc + '" alt="" draggable="false"></div>' +
       clothes + '</div></div></div>' +
       (showName ? '<figcaption>' + esc(a.name) + '</figcaption>' : '') + '</figure>';

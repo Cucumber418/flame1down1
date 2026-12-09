@@ -7583,18 +7583,26 @@
     function choice(id,label,list,value) { offer.choices.push({id:id,label:label,values:list,value:value}); }
     if (kind === 'shop') { if (D.SHOP.indexOf(k)<0) return null; item(k); var x = goods(k); energy(x.price); offer.limit=D.SHOP_MAX; op='shop'; args.k=k; }
     else if (kind === 'wardrobe') {
-      var hat = WARDROBE.MIEPU_HAT;
-      if (k !== hat.id) return null;
-      var owned = WARDROBE.owns(acc, k), ended = Date.now() >= hat.saleEnd;
-      var lastMinute = new Date(hat.saleEnd - 60000).toLocaleString('zh-CN', {
-        timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
-      });
-      offer.name = hat.name; offer.icon = miepuHatIcon(); offer.owned = owned ? 1 : 0;
-      offer.desc = '购入后可在「储存」的玩家装扮 → 头部穿戴。';
-      offer.note = '每个账号限购 1 个，售至北京时间 ' + lastMinute + '。';
+      var product = WARDROBE.offer(k);
+      if (!product) return null;
+      var owned = WARDROBE.shopOwned(acc, product), ended = product.saleEnd && Date.now() >= product.saleEnd;
+      offer.name = product.name; offer.icon = wardrobeShopIcon(product); offer.owned = owned ? 1 : 0;
+      if (product.parts) {
+        offer.unit = '套';
+        offer.desc = '一套包含发型、上衣、裙子、袜子和鞋子。购入后可在「储存 → 玩家装扮」分别穿戴。';
+        offer.note = '每个账号限购 1 套。';
+      } else {
+        var lastMinute = new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
+          timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
+        });
+        offer.desc = '购入后可在「储存」的玩家装扮 → 头部穿戴。';
+        offer.note = '每个账号限购 1 个，售至北京时间 ' + lastMinute + '。';
+      }
       offer.limit = owned || ended ? 0 : 1;
-      offer.reason = owned ? '已拥有咩扑帽子' : ended ? '限时售卖已结束' : '能量不足';
-      energy(hat.price); op = 'wardrobe'; args = {a:'buy', k:k};
+      offer.reason = owned ? '已拥有' + offer.name : ended ? '限时售卖已结束' : itemName(product.coin) + '不足';
+      if (product.coin === 'energy') energy(product.price);
+      else pay(product.coin, product.price, I[product.coin]);
+      op = 'wardrobe'; args = {a:'buy', k:k};
     }
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
@@ -7689,17 +7697,18 @@
   // 不在战斗里用的商品
   var SHOP_X = { nameTag: { name: '命名牌', price: TX.D.NAME_TAG_PRICE, d: GROW.USE_ITEMS.nameTag.d }, rename: { name: '改名卡', price: TX.D.RENAME_PRICE, d: '使用后可以修改做题家名字（最多 ' + NAME_MAX + ' 个字）。兑换后点右上角的名字，在菜单里使用。' } };
   function goods(k) { return ITEMS[k] || SHOP_X[k]; }
-  function miepuHatIcon() { return '<img class="it-ic" src="images/wardrobe/icon-' + WARDROBE.MIEPU_HAT.icon + '.webp" alt="">'; }
+  function wardrobeShopIcon(item) { return '<img class="it-ic" src="images/wardrobe/icon-' + item.icon + '.webp" alt="">'; }
   function renderShop() {
     var hat = WARDROBE.MIEPU_HAT;
-    var groups = [['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
+    var groups = [['玩家装扮', [WARDROBE.THREEGO.id]], ['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
     if (Date.now() < hat.saleEnd) groups.unshift(['限时装扮', [hat.id]]);
     renderTradePage('荆门 · 物资仓储', '<button type="button" class="btn ghost" id="ex-area">‹ 返回荆门</button>',
       tradeStock(groups, function (k) {
-        if (k !== hat.id) return tradeTile(k, shopTileAction('shop', k), fmt(goods(k).price) + ' 能量');
+        var product = WARDROBE.offer(k);
+        if (!product) return tradeTile(k, shopTileAction('shop', k), fmt(goods(k).price) + ' 能量');
         return '<button type="button" class="ib-it" ' + shopTileAction('wardrobe', k) + ' aria-haspopup="dialog">' +
-          '<span class="ib-ic">' + miepuHatIcon() + '</span><b>' + hat.name + '</b><small>' +
-          (WARDROBE.owns(acc, k) ? '已购买' : fmt(hat.price) + ' 能量') + '</small></button>';
+          '<span class="ib-ic">' + wardrobeShopIcon(product) + '</span><b>' + product.name + '</b><small>' +
+          (WARDROBE.shopOwned(acc, product) ? '已购买' : fmt(product.price) + ' ' + itemName(product.coin)) + '</small></button>';
       }, true));
   }
 

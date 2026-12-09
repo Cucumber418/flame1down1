@@ -48,10 +48,12 @@ function accOf(data) { try { var a = JSON.parse((data || {})['hs-account-v1'] ||
 function clearShopWardrobe(a) {
   if (!a || !a.wardrobeFound) return false;
   var E = require('./tx').engine();
-  var hat = E && E.WARDROBE && E.WARDROBE.MIEPU_HAT;
-  if (!hat || !Object.prototype.hasOwnProperty.call(a.wardrobeFound, hat.id)) return false;
-  delete a.wardrobeFound[hat.id];
-  return true;
+  var removed = false;
+  if (E && E.WARDROBE) E.WARDROBE.SHOP_PARTS.forEach(function (item) {
+    if (!Object.prototype.hasOwnProperty.call(a.wardrobeFound, item.id)) return;
+    delete a.wardrobeFound[item.id]; removed = true;
+  });
+  return removed;
 }
 function n0(v) { v = +v; return isFinite(v) ? v : 0; }
 function wallet(acc) {
