@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 手写字体来自 Google Fonts，国内经常连不上；用 media=print 技巧异步加载，连不上也不会卡住页面，会自动用楷体代替 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Long+Cang&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261208-6">
+<link rel="stylesheet" href="css/style.css?v=20261209-1">
 <link rel="stylesheet" href="css/battle-layout.css?v=20261123-1">
 <link rel="stylesheet" href="css/bag-layout.css?v=20261123-1">
 <link rel="stylesheet" href="css/collection-layout.css?v=20261116-8">
@@ -56,6 +56,7 @@
       <div class="qtop-wrap" id="qtop-wrap"><button type="button" class="mail-btn qtop-btn" id="qtop-btn" aria-label="任务" aria-haspopup="dialog" title="任务"><span aria-hidden="true">📜</span><b>任务</b><i class="q-badge" id="qtop-badge" hidden></i></button><div class="qtop-pop" id="qtop-pop" hidden></div></div>
       <button type="button" class="mail-btn" id="checkin-btn" aria-label="签到" aria-haspopup="dialog" title="每日签到"><span aria-hidden="true">📅</span><b>签到</b></button>
       <button type="button" class="mail-btn fullscreen-btn" id="fullscreen-btn" aria-label="全屏显示游戏" aria-pressed="false" title="全屏显示游戏"><span aria-hidden="true">⛶</span><b>全屏</b></button>
+      <button type="button" class="mail-btn" id="client-btn" aria-label="客户端" aria-haspopup="dialog" aria-controls="client-downloads" title="客户端下载" hidden><span aria-hidden="true">⬇</span><b>客户端</b><i class="client-dot" aria-hidden="true"></i></button>
       <div class="who-menu" id="who-menu" hidden>
         <section class="soc-box personal-box" role="dialog" aria-modal="true" aria-labelledby="personal-heading">
           <header class="personal-header"><h2 id="personal-heading">个人信息</h2><button type="button" class="btn ghost" data-personal-close aria-label="关闭个人信息">×</button></header>
@@ -219,6 +220,18 @@
 
 <div class="display-status" id="display-status" role="status" aria-live="polite" hidden></div>
 
+<dialog class="soc-box client-downloads" id="client-downloads" aria-labelledby="client-heading">
+  <form method="dialog" class="client-download-head">
+    <h2 id="client-heading">客户端下载</h2>
+    <button class="btn ghost" aria-label="关闭客户端下载" autofocus>关闭</button>
+  </form>
+  <div class="client-platforms">
+    <a class="client-platform" href="/download/windows" target="_blank" rel="noopener" data-client-platform="windows"><span aria-hidden="true">🖥️</span><b>Windows</b><small class="client-recommend" hidden>推荐下载客户端</small></a>
+    <a class="client-platform" href="/download/android" target="_blank" rel="noopener" data-client-platform="android"><span aria-hidden="true">📱</span><b>Android</b><small class="client-recommend" hidden>推荐下载客户端</small></a>
+    <div class="client-platform client-unavailable"><span aria-hidden="true">📱</span><b>iOS</b><small>研发中</small></div>
+  </div>
+</dialog>
+
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="精灵大图">
   <div class="lb-box">
     <button type="button" class="lb-nav" id="lb-prev" aria-label="上一个形态">‹</button>
@@ -247,7 +260,7 @@ CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261209-1',
+  'js/data/changelog.js?v=20261209-2',
   'js/data/monchanges.js',
   'js/data/wild.js',
   'js/data/chatter.js',
@@ -295,7 +308,7 @@ CLOUD.boot([
   'js/ui/arena.js?v=20261203-4',
   'js/ui/broadcast.js?v=20261124-2',
   'js/ui/social.js?v=20261208-4',
-  'js/ui/board.js',
+  'js/ui/board.js?v=20261209-1',
   'js/ui/display.js',
   'js/ui/battle-layout.js?v=20261118-1',
   'js/ui/bag-layout.js?v=20261116-13',

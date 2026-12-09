@@ -24,6 +24,22 @@
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('top-dlg')) $('top-dlg').remove(); });
 
+  /* ---------- 客户端下载 ---------- */
+  function bindClientDownloads() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1);
+    // Android 已发布的安装包使用系统 WebView 的默认标识。
+    var app = /Flame1DownClient\/|Flame1DownAndroid\/|\bwv\b/i.test(ua) || (/Android/i.test(ua) && /Version\/4\.0/i.test(ua));
+    var button = $('client-btn'), panel = $('client-downloads');
+    if (!button || !panel || !panel.showModal || !/^https?:$/.test(location.protocol) || ios || app) return;
+    var platform = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : '';
+    if (platform) panel.querySelector('[data-client-platform="' + platform + '"] .client-recommend').hidden = false;
+    button.hidden = false;
+    button.addEventListener('click', function () { if (!panel.open) panel.showModal(); });
+    panel.addEventListener('click', function (e) { if (e.target === panel) panel.close(); });
+  }
+  bindClientDownloads();
+
   /* ---------- 关于 ---------- */
   function openAbout() {
     dialog('about-box',
