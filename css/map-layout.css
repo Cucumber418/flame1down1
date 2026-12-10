@@ -213,40 +213,65 @@ body.home-compact .home-page .home-empty { bottom: 28%; max-width: calc(100% - 2
   .home-page .home-friends-btn { right: 6px; }
 }
 
-/* 飞船和星系共用深色画框与图标按钮；所有舰内区域仍可从面板进入。 */
-.ship-map-page .shipmap { flex: 1 1 0; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 14px; background: #0d0e16; box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
-.ship-scene { position: relative; height: 100%; min-height: 0; isolation: isolate; }
-.ship-space-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.35); opacity: .65; z-index: -1; }
-.ship-map-page .sm-quick { position: absolute; top: 10px; left: 10px; right: 10px; max-width: 540px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; border: 0; z-index: 2; }
-.ship-map-page .sm-q { flex-direction: row; min-height: 44px; padding: 5px 3px; gap: 5px; border: 1px solid #8d94af; border-radius: 12px; background: #131a2be8; color: #f3efe2; }
-.ship-map-page .sm-q b { font-size: 12px; }
-.ship-map-page .sm-q span { font-size: 20px; }
-.ship-map-page .sm-wrap { position: absolute; inset: 64px 84px 12px 10px; display: block; }
-.ship-map-page .sm-wrap > svg { width: 100%; height: 100%; max-height: none; }
-.ship-map-page .sm-side { position: absolute; right: 10px; top: 64px; width: auto; display: grid; grid-template-columns: 62px; align-content: start; gap: 6px; padding: 0; }
-.ship-map-page .sm-it { width: 62px; min-height: 54px; padding: 4px 2px; gap: 2px; text-align: center; border: 1px solid #8d94af; background: #131a2be8; color: #f3efe2; }
-.ship-map-page .sm-ic { width: 26px; height: 26px; font-size: 24px; }
-.ship-map-page .sm-ic img, .ship-map-page .sm-ic svg { width: 26px; height: 26px; }
-.ship-map-page .sm-t { display: block; font-size: 11px; line-height: 13px; }
-.ship-map-page .sm-t b { display: block; font-size: 11px; line-height: 13px; font-weight: 500; }
-.ship-map-page .sm-pm { width: 24px; height: 24px; font-size: 13px; }
-.ship-map-page .sm-it:hover:not(:disabled), .ship-map-page .sm-q:hover { background: #29334b; border-color: #d2dcff; }
-body.ship-paired .ship-map-page .sm-side { grid-template-columns: repeat(2, 54px); gap: 5px; }
-body.ship-paired .ship-map-page .sm-it { width: 54px; min-height: 46px; }
-body.ship-paired .ship-map-page .sm-ic, body.ship-paired .ship-map-page .sm-ic img, body.ship-paired .ship-map-page .sm-ic svg { width: 22px; height: 22px; font-size: 20px; }
-body.ship-paired .ship-map-page .sm-wrap { right: 132px; }
+/* 飞船终端：舰体图居中，功能入口贴近手边。 */
+.ship-map-page .shipmap { flex: 1 1 0; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 14px; background: #070e20; box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
+.ship-scene {
+  position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  height: 100%; min-height: 0; padding: 10px 12px; gap: 8px 12px; isolation: isolate;
+  background: radial-gradient(ellipse at 42% 52%, #183b526e, #040b1abf 75%);
+}
+.ship-space-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.72); opacity: .38; z-index: -1; }
+.ship-map-page .sm-quick { grid-column: 1 / -1; justify-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: min(100%, 700px); padding: 0; margin: 0; border: 0; z-index: 1; }
+.ship-map-page :is(.sm-q, .sm-it) {
+  border: 1px solid #679bb088; border-radius: 11px; background: linear-gradient(155deg, #1d374de8, #0d1b32f5);
+  color: #e8f4fa; box-shadow: inset 0 1px #b1e0f015;
+}
+.ship-map-page .sm-q { flex-direction: row; min-height: 44px; padding: 5px 3px; gap: 6px; }
+.ship-map-page .sm-q b { font-size: 13px; }
+.ship-map-page .sm-q span { font-size: 19px; }
+.ship-map-page .sm-wrap { display: grid; place-items: center; min-width: 0; min-height: 0; }
+.ship-map-page .sm-wrap > svg { width: 100%; height: 100%; max-height: none; overflow: hidden; }
+.deck-chart .deck-scaffold { fill: none; stroke: #77b2d8; stroke-width: 1.4; opacity: .23; pointer-events: none; }
+.deck-chart .deck-scaffold ellipse { stroke-dasharray: 6 9; }
+.deck-chart .deck-shadow { fill: #040d1d; stroke: #36647b; stroke-width: 6; pointer-events: none; }
+.deck-chart .deck-hull { fill: url(#ship-deck-plating); pointer-events: none; }
+.deck-chart .deck-rim { fill: none; stroke: #83b9cc; stroke-width: 2.8; stroke-linejoin: round; pointer-events: none; }
+.deck-chart .deck-route { fill: none; stroke: #75bfc8; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 7; opacity: .64; }
+.shipmap .deck-chart .dept .deck-floor { fill: #28667948; stroke: #8bd1e280; stroke-width: 1.4; stroke-dasharray: none; }
+.shipmap .deck-chart .dept:nth-of-type(even) .deck-floor { fill: #3a617448; }
+.shipmap .deck-chart .dept.lockd { opacity: .52; }
+.shipmap .deck-chart .dept.lockd .deck-floor { fill: #17273d97; stroke: #7096ad66; }
+.deck-chart .deck-label rect { fill: #0c2539; stroke: #6296a9; stroke-width: 1.4; }
+.shipmap .deck-chart .dn { fill: #e8f7ff; font-size: 21px; font-weight: 800; }
+.shipmap .deck-chart .df { fill: #b0d6df; font-size: 13px; font-weight: 700; stroke: #102335; stroke-width: 4; paint-order: stroke; }
+.deck-chart .deck-notice { fill: #ffc574; stroke: #20192d; stroke-width: 2; }
+.shipmap .deck-chart .dept.open:is(:hover, :focus-visible) .deck-floor { fill: #83c4db55; stroke: #a7edfb; stroke-width: 3; }
+.deck-chart .dept.open:is(:hover, :focus-visible) rect { fill: #26566c; stroke: #fff0ae; stroke-width: 2.6; }
+.ship-map-page .sm-side { display: grid; align-content: center; justify-content: center; grid-template-columns: repeat(2, 60px); width: auto; gap: 6px; padding: 0; }
+.ship-map-page .sm-it { position: relative; inset: auto; width: 100%; min-height: 56px; padding: 5px 2px; gap: 2px; text-align: center; }
+.ship-map-page .sm-ic { width: 24px; height: 24px; font-size: 21px; }
+.ship-map-page .sm-ic img, .ship-map-page .sm-ic svg { width: 24px; height: 24px; }
+.ship-map-page .sm-t b { display: block; font-size: 11px; line-height: 13px; font-weight: 600; }
+.ship-map-page .sm-pm { width: 23px; height: 23px; font-size: 13px; }
+.ship-map-page :is(.sm-it, .sm-q):is(:hover, :focus-visible):not(:disabled) { background: #24465e; border-color: #bce7ee; }
 .ship-areas-box { display: flex; flex-direction: column; min-height: 0; max-width: 980px; overflow: hidden !important; }
 .ship-areas-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px; }
 .ship-areas-box .soc-foot { flex: 0 0 auto; }
 @media (max-width: 640px) {
-  .ship-map-page .sm-quick { top: 8px; left: 8px; right: 8px; gap: 4px; }
+  .ship-scene { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6px; padding: 7px; }
+  .ship-map-page .sm-quick { gap: 4px; }
   .ship-map-page .sm-q { flex-direction: column; gap: 2px; min-height: 46px; }
   .ship-map-page .sm-q b { font-size: 11px; }
-  .ship-map-page .sm-q span { font-size: 18px; }
+  .ship-map-page .sm-q span { font-size: 17px; }
+  .ship-map-page .sm-side { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .ship-map-page .sm-it { display: flex; flex-direction: row; justify-content: center; min-height: 42px; gap: 3px; }
+  .ship-map-page .sm-ic, .ship-map-page .sm-ic img { width: 20px; height: 20px; font-size: 17px; }
+  .shipmap .deck-chart .dn { font-size: 24px; }
+  .shipmap .deck-chart .df { display: none; }
 }
-@media (max-height: 410px) {
-  .ship-map-page .sm-side { top: 57px; }
-  body.ship-paired .ship-map-page .sm-it { min-height: 38px; gap: 0; padding-block: 2px; }
+@media (max-height: 430px) {
+  .ship-map-page .sm-it { min-height: 38px; padding-block: 3px; }
+  .ship-map-page .sm-ic, .ship-map-page .sm-ic img { width: 18px; height: 18px; font-size: 16px; }
 }
 
 .visit-challenge-btn { left: 50%; right: auto; transform: translateX(-50%); }
@@ -277,6 +302,9 @@ body.scene-page-active #pg-explore:has(> .station-page) {
 .ship-interior > .crumb { flex: none; margin: 0; }
 .ship-interior > :is(.area, .home-room, .spa-hall) { flex: 1 1 0; height: auto; min-height: 0; max-height: none; margin: 0; aspect-ratio: auto; }
 .ship-area-page .area-scene { height: 100%; max-height: none; aspect-ratio: auto; }
+.ship-area-page .ship-walk-arrow { top: 43%; border: 1px solid #cadfe8; background: #132d44df; }
+.ship-area-page .ship-walk-arrow:hover:not(:disabled), .ship-area-page .ship-walk-arrow:focus-visible { background: #315774; }
+.ship-area-page .ship-walk-arrow:disabled { opacity: .35; cursor: default; }
 .ship-room-page .npc-bar { flex: 0 1 auto; min-height: 0; max-height: 27%; margin: 0; overflow-y: auto; }
 .ship-spa-page .ship-spa-controls { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; overscroll-behavior: contain; }
 .ship-spa-controls .spa-ctl { margin-top: 0; }

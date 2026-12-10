@@ -28,7 +28,6 @@
     flag('log-page-active', on && journal);
     flag('social-page-active', on && socialMain);
     if (!on || items || !home) flag('home-compact', false);
-    if (!on || items || visitingEstate || !ship) flag('ship-paired', false);
     if (!on) { was = false; return; }
     if (!was) HSVIEW.to(0, 0);
     was = true;
@@ -37,7 +36,7 @@
     prop('--scene-full-height', full + 'px');
     var height = estate ? full : Math.max(0, full - HSVIEW.top(target) - 10);
     prop('--scene-view-height', height + 'px');
-    if (competitive || activity || journal || socialMain || exploring && !!(challenges || interior)) { flag('home-compact', false); flag('ship-paired', false); return; }
+    if (competitive || activity || journal || socialMain || exploring && !!(challenges || interior)) { flag('home-compact', false); return; }
     if (items) {
       var grid = inventory.querySelector('.ib-grid');
       if (grid && window.HSACC) {
@@ -46,12 +45,10 @@
       }
     } else if (planet && !visitingEstate) {
       prop('--planet-scene-height', planet.querySelector('.wf-scene').clientHeight + 'px');
-    } else if (ship && !visitingEstate) {
-      flag('ship-paired', height < 570);
     } else if (star && !visitingEstate) {
       var map = star.querySelector('.mayar-planets');
       if (map) prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
-    } else {
+    } else if (home) {
       var stage = home.querySelector('.base-stage');
       var ratio = home.matches('.farm-page, .nursery-page, .forge-room-page') ? 1672 / 941 : 1400 / 817;
       var width = Math.max(0, Math.min(stage.clientWidth, stage.clientHeight * ratio));
