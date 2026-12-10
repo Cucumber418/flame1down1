@@ -9264,10 +9264,17 @@
     el.appendChild(b);
     var box = el.closest('.wf-scene, .spa-hall, .home-room'), pr = box && box.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (pr) {
-      if (el.classList.contains('estate-walker') && br.top < pr.top + 6) {
-        b.classList.add('estate-chat-below');
-        br = b.getBoundingClientRect();
-        if (br.bottom > pr.bottom - 6) b.style.marginTop = (pr.bottom - 6 - br.bottom) + 'px';
+      if (el.classList.contains('estate-walker')) {
+        var staff = box.parentElement.querySelector('.nursery-arrange'), control = staff && staff.getBoundingClientRect();
+        if (control && br.right > control.left && br.left < control.right && br.bottom > control.top && br.top < control.bottom) {
+          b.style.marginBottom = (br.bottom - control.top + 6) + 'px';
+          br = b.getBoundingClientRect();
+        }
+        if (br.top < pr.top + 6) {
+          b.classList.add('estate-chat-below');
+          br = b.getBoundingClientRect();
+          if (br.bottom > pr.bottom - 6) b.style.marginTop = (pr.bottom - 6 - br.bottom) + 'px';
+        }
       }
       var dx = br.left < pr.left + 6 ? pr.left + 6 - br.left : br.right > pr.right - 6 ? pr.right - 6 - br.right : 0;
       if (dx) { b.style.marginLeft = dx + 'px'; b.style.setProperty('--tail', (-dx) + 'px'); }
