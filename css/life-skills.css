@@ -32,6 +32,12 @@
 }
 .estate-choice-scroll .farm-helper:disabled { pointer-events: none; }
 .estate-walker > .hm-tip { z-index: 31; }
+.estate-walker:has(> .hm-poke:is([aria-expanded="true"], :focus-visible)) > .chat-bub:not(.estate-chat-below) { bottom: calc(100% + 44px); }
+@media (hover: hover) {
+  .estate-walker:hover > .chat-bub:not(.estate-chat-below) { bottom: calc(100% + 44px); }
+}
+.estate-walker > .estate-chat-below { top: 100%; bottom: auto; transform: translate(-50%, 4px); animation: none; }
+.estate-chat-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
 .bs-it[data-fatigue="low"] small { color: #ffd383; }
 .bs-it[data-fatigue="empty"] small { color: #ffaba7; }
 

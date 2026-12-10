@@ -1,7 +1,7 @@
 /* ==========================================================
  * 背景音乐与声音设置
  *
- * 所有曲子都已经调成同样的响度（约 -16 LUFS），切换时不会忽大忽小。
+ * 大部分曲子约为 -16 LUFS，爱丁堡的风笛曲单独下调。
  * 界面音乐（不在对战时播放，由 game.js 按当前所在的界面决定，见 HSAUDIO.scene）：
  *   ui          一般界面：精灵背包、仓库、航行日志、社交、荆楚号等
  *   arena       竞技大厅：竞技对战页面（选精灵、匹配）
@@ -51,6 +51,7 @@
     mingFinal1: 'audio/bgm_ming_final1.mp3', mingFinal2: 'audio/bgm_ming_final2.mp3', pompeiiCity: 'audio/bgm_pompeii_city2.mp3',
     pompeii: 'audio/bgm_pompeii.mp3', pompeiiField: 'audio/bgm_pompeii_field.mp3', warriorsCity: 'audio/bgm_warriors_city.mp3'   // 2026-11-03：庞贝星主界面、熔岩原、庞贝星标题画面
   };
+  function trackSrc(k) { return TRACKS[k] + (k === 'scotlandTheBrave' ? '?v=6' : V); }
   // 曲名（2026-11-03 统一）：所有地方显示的曲名都从这里取（音乐鉴赏、基地音乐、温泉音乐、设置），统一格式：英文单词首字母大写、用空格分开，数字单独一节，不用连字符和下划线
   var NAMES = { christmasDay: 'Christmas Day', christmasEve: 'Christmas Eve', ui: 'HMS JC', uiOld: 'Lobby', base: 'Base', garden:'Garden', summon: 'Summon', arena: 'Arena', earth: 'Earth', faceEnemy: 'Face The Enemy', faceEnemyScene: 'Face The Enemy',
     scotlandTheBrave: 'Scotland the Brave', cityOfRome: 'City of Rome', sanctify: 'Sanctify',
@@ -150,7 +151,7 @@
     cur = k;
     try { if (window.HSHEARD) window.HSHEARD(k === 'ui' ? (cfg.uiTrack === 'christmas' ? 'christmasDay' : cfg.uiTrack === 'old' ? 'uiOld' : 'ui') : k); } catch (e) {}   // 剧情回顾 · 音乐鉴赏：记下听过的曲子
     el.loop = !ONESHOT[k] && k !== 'hotpotKing';
-    if (el.dataset.k !== k) { el.src = TRACKS[k] + V; el.dataset.k = k; }
+    if (el.dataset.k !== k) { el.src = trackSrc(k); el.dataset.k = k; }
     if (k === 'hotpotBeijing' || k === 'hotpotKing') seekHotpot(k);
     else { try { el.currentTime = fromStart ? 0 : (pos[k] || 0); } catch (e) {} }
     setLevel(0);
@@ -297,5 +298,5 @@
     });
   }
 
-  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, workVoice: workVoice, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? TRACKS[k] + V : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
+  window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, workVoice: workVoice, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? trackSrc(k) : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
 })();

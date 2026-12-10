@@ -3,7 +3,7 @@
   aspect-ratio: 1672 / 941; border: 0; border-radius: 0; background: #172d45; container-type: inline-size;
 }
 .forge-room .home-bg { object-fit: fill; }
-.forge-worker-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.forge-worker-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .forge-console {
   position: absolute; left: 50%; top: 53%; transform: translateX(-50%); z-index: 2;
   display: grid; justify-items: center; gap: 3px; min-width: 26%; max-width: 44%;

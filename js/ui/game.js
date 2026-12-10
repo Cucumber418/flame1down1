@@ -8377,7 +8377,7 @@
   }
   function renderForge() {
     var m = mon(GROW.forgeState(acc).staff), art = m && form(m), energy = m ? GROW.staffEnergy(acc, m.u, Date.now()) : null;
-    var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [55, 85, 22, 5],
+    var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [77, 87, 10, 4],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(m), 'data-staff-energy="' + m.u + '"')) : '';
     $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="forge-back">‹ 返回冶炼工坊</button><b class="home-name">黄石 · 冶炼房</b></div>' +
       '<div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
@@ -8616,8 +8616,10 @@
       if (old !== button) old.setAttribute('aria-expanded', 'false');
     });
     if (!button) return;
-    estateHop(button.closest('.estate-walker'));
-    button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+    var figure = button.closest('.estate-walker'), open = button.getAttribute('aria-expanded') !== 'true';
+    estateHop(figure);
+    button.setAttribute('aria-expanded', open);
+    if (open) estateSpeak(figure, estateIdleTalk(figure));
   });
   function farmHelperFigure(job, art, F) {
     var attrs = ' data-farm-agent="' + job + '"', control = ' type="button" data-fpanel="helper:' + job + '" aria-haspopup="dialog"';
@@ -9262,39 +9264,54 @@
     el.appendChild(b);
     var box = el.closest('.wf-scene, .spa-hall, .home-room'), pr = box && box.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (pr) {
+      if (el.classList.contains('estate-walker') && br.top < pr.top + 6) {
+        b.classList.add('estate-chat-below');
+        br = b.getBoundingClientRect();
+        if (br.bottom > pr.bottom - 6) b.style.marginTop = (pr.bottom - 6 - br.bottom) + 'px';
+      }
       var dx = br.left < pr.left + 6 ? pr.left + 6 - br.left : br.right > pr.right - 6 ? pr.right - 6 - br.right : 0;
       if (dx) { b.style.marginLeft = dx + 'px'; b.style.setProperty('--tail', (-dx) + 'px'); }
     }
     setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); }, 3200 + text.length * 90);
     return b;
   }
-  // 普通话短句由 Piper 的超文声线合成。下标与 audio/estate 中的录音一一对应。
-  var ESTATE_LINES = {
-    sow:['这块田种好啦！', '小种子，明天见！'], water:['水量刚刚好。', '小苗喝饱啦！'],
-    fertilize:['来点肥料，快快长！', '这株也施好肥啦。'], harvest:['这一筐装满啦！', '熟了，正好收回去。'],
-    nurse:['孵化仓准备好了。', '小家伙，安心睡吧。'],
-    smelt:['火候正好，开炉！', '这批交给我吧！'], low:['呼，有点累了。', '我还能再忙一小会儿。'],
-    tired:['让我歇一会儿吧。', '实在没力气啦。']
-  };
   var estateNextVoice = 0;
   function estateJob(el) { return el.dataset.farmAgent || (el.classList.contains('nursery-keeper') ? 'nurse' : 'smelt'); }
-  function estateWork(el, job) {
-    if (!el || !el.offsetParent || document.hidden || Date.now() < estateNextVoice || el.querySelector('.chat-bub') || Math.random() >= .24) return;
+  function estateIdleTalk(el) {
+    var job = estateJob(el), now = Date.now();
+    if (job === 'smelt') {
+      return GROW.forgeState(acc).jobs.some(function (j) { return j.from <= now && now < j.until; }) ? job : 'smeltIdle';
+    }
+    if (job === 'nurse') {
+      return nursery().slots.some(function (slot) { return slot && GROW.hatchLeft(acc, slot, now) > 0; }) ? job : 'nurseIdle';
+    }
+    return 'gardenIdle';
+  }
+  function estateSpeak(el, kind) {
+    var now = Date.now();
+    if (!el || !el.offsetParent || document.hidden || now < estateNextVoice || el.querySelector('.chat-bub')) return;
     var value = el.querySelector('[data-estate-energy]');
     if (!value) return;
-    var energy = +value.textContent, kind = energy === 0 ? 'tired' : energy < 20 ? 'low' : job;
-    var lines = ESTATE_LINES[kind], index = Math.floor(Math.random() * lines.length);
-    estateNextVoice = Date.now() + 7000;
+    var energy = +value.textContent;
+    kind = energy === 0 ? 'tired' : energy < 20 ? 'low' : kind;
+    var lines = ESTATE_CHATTER[kind], index = Math.floor(Math.random() * lines.length);
+    if (el.dataset.estateVoice === kind + '-' + (index + 1)) index = (index + 1) % lines.length;
+    var key = kind + '-' + (index + 1);
+    el.dataset.estateVoice = key;
+    estateNextVoice = now + 7000;
     var bubble = monChatBubble(el, lines[index]);
-    if (window.HSAUDIO) HSAUDIO.workVoice(kind + '-' + (index + 1), function () { return !!el.offsetParent && bubble.isConnected; });
+    if (window.HSAUDIO) HSAUDIO.workVoice(key, function () { return !!el.offsetParent && bubble.isConnected; });
+  }
+  function estateWork(el, job) {
+    if (Math.random() < .24) estateSpeak(el, job);
   }
   setInterval(function () {
     if (document.hidden || !ready()) return;
     if (page === 'explore' && Date.now() >= estateNextVoice && Math.random() < .08) {
-      var tired = Array.from($('pg-explore').querySelectorAll('.estate-walker [data-estate-energy]')).filter(function (el) { return +el.textContent < 20; });
-      if (tired.length) {
-        var worker = pickOne(tired).closest('.estate-walker');
-        estateWork(worker, estateJob(worker));
+      var workers = $('pg-explore').querySelectorAll('.estate-walker');
+      if (workers.length) {
+        var worker = pickOne(workers);
+        estateSpeak(worker, estateIdleTalk(worker));
       }
     }
     if (typeof CHATTER === 'undefined' || !hasTrans()) return;
