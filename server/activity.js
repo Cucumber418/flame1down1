@@ -43,7 +43,7 @@ function monClass(E,m,gift){if(!E||!m||!E.SPMAP[m.sid])return null;var tier=E.GR
 function bossMeta(E,key){
   if(!E||typeof key!=='string')return null;var parts=key.split(':'),B=E.PVE.BOSSES[parts[0]],d=parts.length===1?0:+parts[1];
   if(parts.length>2||!B)return null;
-  if(parts.length===2&&/^w[01]?$/.test(parts[1])){var W=E.PVE.WEEKLIES.find(function(w){return w.boss===parts[0]&&E.PVE.wkKey(w)===parts[1];});return W?{name:B.name,diff:B.lv[W.d].diff+' · 每周挑战',weekly:true}:null;}
+  if(parts.length===2&&/^w[01]?$/.test(parts[1])){var W=E.PVE.WEEKLIES.find(function(w){return w.boss===parts[0]&&E.PVE.wkKey(w)===parts[1];});return W?{name:B.name,diff:B.lv[W.d].diff+' · 日常挑战',weekly:true}:null;}
   return Number.isInteger(d)&&d>=0&&B.lv[d]?{name:B.name,diff:B.lv[d].diff,weekly:false}:null;
 }
 module.exports={notify:notify,monClass:monClass,bossMeta:bossMeta,onPublish:function(fn){listeners.push(fn);},prepare:prepare,publish:publish,page:page,KEEP:KEEP};

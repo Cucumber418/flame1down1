@@ -1003,7 +1003,7 @@
   MATS.m_sj = { name: '沙姜', d: '长在坎伯兰星深海礁石缝里的沙姜。辰爷说，捣碎了能消肿止痛。' };
   MATS.m_xml = { name: '小米辣', d: '长在坎伯兰星深海礁石缝里的小米辣，光是闻一下眼泪就要出来了。' };
   MATS.m_horn = { name: '奇声号角', d: '用 60 片赫菲角片做成的号角，吹起来声音很奇怪。在坎伯兰星 · 水面的「冥岛」吹响，会引来一只可以捕捉的塞米；和它进入战斗时，号角就会用掉。' };
-  MATS.m_mcry = { name: '马亚尔晶体', d: '泰戈尔每周挑战必掉的晶体，凝着马亚尔星系各处的能量。在黄石 · 冶炼坊每 10 个可以换成 10 个任意一种星球特产（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土）。' };
+  MATS.m_mcry = { name: '马亚尔晶体', d: '泰戈尔日常挑战必掉的晶体，凝着马亚尔星系各处的能量。在黄石 · 冶炼坊每 10 个可以换成 10 个任意一种星球特产（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土）。' };
   MATS.m_cu = { name: '马亚尔煤炭', d: '在芙罗拉星、坎伯兰星的野外挖到的煤炭。可以在荆楚号 · 宜昌的三峡能源核心换成能量。' };
   MATS.m_fe = { name: '马亚尔铁矿', d: '在芙罗拉星、坎伯兰星的野外挖到的铁矿石，比煤炭更值钱。可以在荆楚号 · 宜昌的三峡能源核心换成能量。' };
   // 2026-11-01 圣晶石召唤：当期 UP 精灵和稀有精灵的精元（孵化规则在 grow.js 的 HATCH）
@@ -1059,10 +1059,10 @@
     ivMoon: ['小月亮专用的天赋药剂。', '只能用在小月亮一系：六项天赋重新随机，每项掷两次取较高的一次。', '竞技代币商店（100 竞技代币）。'],
     ivBone: ['凶骨专用的天赋药剂。', '只能用在骨刃一系：六项天赋重新随机，每项掷两次取较高的一次。', '竞技代币商店（100 竞技代币）。'],
     natAny: ['一粒能改变精灵脾气的胶囊。', '用在任意一只精灵身上，把性格改成你指定的性格。', '先驱之塔的代币商店（2,000 先驱代币）。'],
-    natTagore: ['泰戈尔专用的性格药剂。', '用在泰戈尔一系（小胖虎、胖虎也可以），把性格改成你指定的性格。', '首次击败困难难度的泰戈尔得 3 个；泰戈尔每周挑战（普通、困难）有机会掉落。'],
+    natTagore: ['泰戈尔专用的性格药剂。', '用在泰戈尔一系（小胖虎、胖虎也可以），把性格改成你指定的性格。', '首次击败困难难度的泰戈尔得 3 个；泰戈尔日常挑战（普通、困难）有机会掉落。'],
     ev50: ['一管小份的学习力合剂。', '用在任意一只精灵身上，增加 50 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '明明代币抽奖。'],
-    evAny: ['一管学习力合剂。', '用在任意一只精灵身上，增加 100 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '竞技代币商店（100 竞技代币）；先驱之塔的代币商店（150 先驱代币）；BOSS 每周挑战、明明代币抽奖（每逢 4 的倍数的奖池）、排位赛季段位奖励。'],
-    evTagore: ['泰戈尔专用的学习力合剂。', '用在泰戈尔一系，增加 100 点可分配学习力。', '泰戈尔每周挑战有机会掉落。'],
+    evAny: ['一管学习力合剂。', '用在任意一只精灵身上，增加 100 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '竞技代币商店（100 竞技代币）；先驱之塔的代币商店（150 先驱代币）；BOSS 日常挑战、明明代币抽奖（每逢 4 的倍数的奖池）、排位赛季段位奖励。'],
+    evTagore: ['泰戈尔专用的学习力合剂。', '用在泰戈尔一系，增加 100 点可分配学习力。', '泰戈尔日常挑战有机会掉落。'],
     evReset: ['把学习力退回去的胶囊。', '用在一只精灵身上，已经分配的学习力全部退回「可分配学习力」，可以重新分配。', '竞技代币商店（80 竞技代币）；先驱之塔的代币商店（200 先驱代币）。'],
     fruit1: ['一颗饱满的果子。', '用在一只精灵身上，直接增加经验（每颗 = 精灵等级 × 100）。到了等级上限就不能用。', '竞技代币商店（30 竞技代币）；黄石 · 冶炼坊用经验原果 ×10 合成；Threego的苏格兰杂货铺（20 拐杖糖）。'],
     fruit2: ['长得特别快的果子。', '用在一只精灵身上，直接增加经验（每颗 = 精灵等级 × 250）。到了等级上限就不能用。', '竞技代币商店（60 竞技代币）；先驱之塔的代币商店（60 先驱代币）；明明代币抽奖；Threego的苏格兰杂货铺（50 拐杖糖）。'],
@@ -1071,8 +1071,8 @@
     earthShard: ['出发前从地球上带来的元素结晶，带着家乡的气息。', '每 100 个让三只初始精灵（叶粒之果、水臂领主、涅槃方头一系）领悟一个还没领悟的隐藏技能；三只初始精灵、幻境叶果、幽冥水臂、小月亮与骨刃一系到LV70后，用地球元素突破等级上限，每次500个，LV80后另需圣杯。', '读完黄冈 · 学院部的支线「隐藏技能」得 1,000 个。'],
     moonStone: ['一块映着新月微光的石头。', '每100个让小月亮一系领悟一个隐藏技能；等级上限突破使用地球元素，每次500个，LV80后另需圣杯。', '竞技代币商店（2 竞技代币）。'],
     boneDust: ['泛着幽光的骨粉，摸上去凉凉的。', '每100个让骨刃一系领悟一个隐藏技能；等级上限突破使用地球元素，每次500个，LV80后另需圣杯。', '竞技代币商店（2 竞技代币）。'],
-    tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
-    brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
+    tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
+    brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     snowCrystal: ['冰雪汇聚的晶石', '1个兑换1个雪精怪的精元或100个库珀石', '圣诞堆雪人 · 第三轮堆出库珀或库珀菲尔'],
     e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
     highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
@@ -1081,15 +1081,15 @@
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
     evilTouch: ['邪恶水臂一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '12月6日起在召唤代币商店兑换：100代币换100个'],
     phLeaf: ['叶粒魔种一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '召唤代币商店兑换：100代币换100个，精灵暂时绝版后仍可兑换'],
-    shipToken: ['飞船研发的机械精灵的培养凭证', '100个解锁至高之盾一系的一个隐藏技能；每次突破等级上限需要500个，LV80后另需圣杯', '飞船精灵挑战（每周挑战），简单 / 普通 / 困难分别掉落8–12 / 16–24 / 30–45个'],
+    shipToken: ['飞船研发的机械精灵的培养凭证', '100个解锁至高之盾一系的一个隐藏技能；每次突破等级上限需要500个，LV80后另需圣杯', '飞船精灵挑战（日常挑战），简单 / 普通 / 困难分别掉落8–12 / 16–24 / 30–45个'],
     cooperStone: ['雪精怪一系的专属培养道具', '每100个解锁一个隐藏技能；等级上限突破使用永久冻土', '圣诞堆雪人 · 1个雪晶石兑换100个'],
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
     xmasBell: ['Vanber准备的稀有圣诞铃铛', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物'],
     xmasCandy: ['红白相间的圣诞拐杖糖', '在Threego的苏格兰杂货铺兑换道具或能量', '圣诞活动 · Vanber的圣诞礼物；Threego的苏格兰杂货铺；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地 · 高地之王试炼'],
     crossEssence: ['凝聚着海伦娜星能量的十字精粹', '每100个解锁巴洛或巴利一系的一个隐藏技能，LV75、LV80突破各需500个', '击败圣诞城堡的野生精灵，每只掉落1–6个；Threego的苏格兰杂货铺可用1个拐杖糖兑换1个'],
-    fireNote: ['凝聚烈焰的音符', '每100个让克莱一系领悟一个隐藏技能，也用于突破等级上限', '普通 / 困难难度首次击败分别获得40 / 80个；每周挑战每次15 / 30 / 50个（简单 / 普通 / 困难）'],
-    odoFin: ['从深海的奥多亚克身上脱落的古老鳍甲。', '每 100 个让奥多亚克一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的奥多亚克得 40 个、困难难度得 80 个；奥多亚克每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
+    fireNote: ['凝聚烈焰的音符', '每100个让克莱一系领悟一个隐藏技能，也用于突破等级上限', '普通 / 困难难度首次击败分别获得40 / 80个；日常挑战每次15 / 30 / 50个（简单 / 普通 / 困难）'],
+    odoFin: ['从深海的奥多亚克身上脱落的古老鳍甲。', '每 100 个让奥多亚克一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的奥多亚克得 40 个、困难难度得 80 个；奥多亚克日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     hrDisk: ['盘面上的星点会自己转动的小星盘。', '每 100 个让幽灵鱼一系（幽灵鱼、哈蒙德、哈尔达蒙）领悟一个隐藏技能。', '击败野外随机出现的幽灵鱼，每只掉落 50–70 个。'],
     deathTok: ['先驱之塔死神留下的代币。', '1 颗让帕努托尔一系领悟一个隐藏技能；在先驱之塔的代币商店兑换「帕努托尔的精元」也要 1 颗。', '击败先驱之塔第 60 层的死神「帕努托尔」获得，一个账号最多 3 颗。'],
     mmEye: ['雷明灯一系的专属结晶。', '每 100 个让雷明灯一系领悟一个隐藏技能。', '明明代币抽奖：从第 5 个奖池起，每逢 5 的倍数的奖池里有 50 个。'],
@@ -1112,7 +1112,7 @@
     e_leiming: ['雷明灯的精元。', '放进神农架 · 精灵保育仓，孵化 8 小时后诞生一只雷明灯，有 10% 的概率是异色。', '明明代币抽奖：第 10、30、50、70……个奖池里各有 1 个。'],
     m_hfhorn: ['赫菲一系身上掉下来的角片，还带着一点余温。', '60 片在黄石 · 冶炼坊合成「奇声号角」。', '在庞贝星击败野生的赫菲一系，每只掉落 3–6 片；航行日志的「冥岛的歌声」每天可以领 12–15 片。'],
     m_horn: ['用赫菲角片做成的号角，吹起来声音很奇怪。', '在坎伯兰星 · 水面的「冥岛」吹响，会引来一只可以捕捉的塞米；和它进入战斗时号角就会用掉。', '黄石 · 冶炼坊用赫菲角片 ×60 合成。'],
-    m_mcry: ['凝着马亚尔星系各处能量的晶体。', '在黄石 · 冶炼坊的「特产互换」里，每 10 个换成 10 个任意一种星球特产（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土）。', '每个BOSS每档难度首次击败（简单 100、普通 200、困难 400）；BOSS 每周挑战每次掉落；深渊潜底。'],
+    m_mcry: ['凝着马亚尔星系各处能量的晶体。', '在黄石 · 冶炼坊的「特产互换」里，每 10 个换成 10 个任意一种星球特产（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土）。', '每个BOSS每档难度首次击败（简单 100、普通 200、困难 400）；BOSS 日常挑战每次掉落；深渊潜底。'],
     m_cu: ['在野外挖到的马亚尔煤炭。', '在荆楚号 · 宜昌的三峡能源核心换成能量（每块 150 能量，每天有上限）。', '芙罗拉星、坎伯兰星野外的矿点，每处每天挖 1 次（要挖矿钻头）。'],
     m_fe: ['在野外挖到的马亚尔铁矿石，比煤炭更值钱。', '在荆楚号 · 宜昌的三峡能源核心换成能量（每块 250 能量，每天有上限）。', '芙罗拉星、坎伯兰星野外的矿点，每处每天挖 1 次（要挖矿钻头）。'],
     mmTok: ['活动「明明教官的试炼」的代币。', '在全息作战场地或航行日志里抽奖：10 个抽一次，100 个十连。', '通过活动「明明教官的试炼」的关卡（首次通过另有奖励）；明明代币抽奖里也能抽到；读完活动任务「明明教官的试炼」送 500 个。'],
@@ -1120,7 +1120,7 @@
     ctTicket: ['第一届做题大王争霸赛的参赛奖励。', '在储存箱里使用：1 张兑换一只 LV10 的战斗系精灵「尖盔虫」，同时获得 200 个花剑圆弧（解锁它的隐藏技能用）。', '参加做题大王争霸赛，比赛结束后按名次发放。'],
     // 其他
     rename: ['一张可以重写名字的卡片。', '点右上角的名字，在菜单里使用，修改做题家名字（最多 ' + NAME_MAX + ' 个字）。', '荆门 · 物资仓储的商城（1,000 能量）。'],
-    permit: ['挑战BOSS每周挑战用的许可。', '进行「每周挑战」时消耗 1 枚。', '每 12 小时自动恢复 1 枚，最多同时持有 ' + PVE.PERMIT.max + ' 枚。'],
+    permit: ['用于参加日常挑战。', '日常挑战获胜后消耗 1 枚。', '每 12 小时自动恢复 1 枚，最多同时持有 ' + PVE.PERMIT.max + ' 枚。'],
     trans: ['汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。', '剧情道具：戴上后能听懂精灵说的话。不能使用，也不会消耗。', '主线剧情里获得。'],
     helmet: ['Bttp 用无人机空投下来的头盔，很容易摔坏。', '剧情道具：戴上后在浓密的瘴气里也能呼吸、看清路。不能使用，也不会消耗。', '主线剧情里获得。']
   };
@@ -1128,7 +1128,7 @@
     var P = SPEC_OF[k];
     ITEM_INFO[k] = [P[0] + '的特产。',
       '每 100 个让' + P[1] + '一系（进化前的形态也可以）领悟一个还没领悟的隐藏技能；' + P[2] + '系精灵到 LV70 后，也可以用它解锁更高的等级上限。',
-      P[3] + '的野外场景里每天有机会捡到 1~3 个；' + P[2] + '系每周挑战；先驱之塔的代币商店（10 先驱代币）；明明代币抽奖' + (k === 'floraJade' ? '；荒芜每周挑战、瘴气驱逐战的全服里程碑奖励、芙罗拉星挑战路线累计星数奖励' : k === 'kbDrop' ? '；奥多亚克每周挑战' : '') + '；也可以在黄石 · 冶炼坊用别的特产互换。'];
+      P[3] + '的野外场景里每天有机会捡到 1~3 个；' + P[2] + '系日常挑战；先驱之塔的代币商店（10 先驱代币）；明明代币抽奖' + (k === 'floraJade' ? '；荒芜日常挑战、瘴气驱逐战的全服里程碑奖励、芙罗拉星挑战路线累计星数奖励' : k === 'kbDrop' ? '；奥多亚克日常挑战' : '') + '；也可以在黄石 · 冶炼坊用别的特产互换。'];
   });
   function itemInfo(k) { var x = ITEM_INFO[k]; return x ? { intro: x[0], use: x[1], get: x[2] } : null; }
   // 形态切换装置还能解锁的形态：已经长到过、比原本形态小、还没解锁过的
@@ -1280,7 +1280,7 @@
     var k = ui.itSel;
     if (k) {
       var it = USE_ITEMS[k] && USE_ITEMS[k].kind ? USE_ITEMS[k] : null, inf = itemInfo(k), act = '', body = '';
-      if (k === 'permit') act = '<p class="hint">当前 ' + pn + ' 枚 · ' + permitNext() + '</p><button type="button" class="btn" data-itgo="weekly">去每周挑战</button>';
+      if (k === 'permit') act = '<p class="hint">当前 ' + pn + ' 枚 · ' + permitNext() + '</p><button type="button" class="btn" data-itgo="weekly">去日常挑战</button>';
       else if (k === 'rename') act = '<button type="button" class="btn primary" data-ituse="rename">使用改名卡</button>';
       else if (k === 'ctShare') act = '<button type="button" class="btn primary" data-ituse="ctShare">分享给好友</button>';
       else if (k === 'ctTicket') act = '<button type="button" class="btn primary" data-ituse="ctTicket">兑换尖盔虫（LV10）+ 200 花剑圆弧</button>';
@@ -2485,7 +2485,7 @@
     e.stopImmediatePropagation(); var y = ex.shipBack.y; ex.shipBack = null;
     ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, y || 0);
   }, true);
-  // 舰体图右边（同一个黑框里）：空间站、太空竞技场、BOSS挑战、每周挑战（2026-10-31，从星际探索的星图页搬过来）
+  // 舰体图右边（同一个黑框里）：空间站、太空竞技场、BOSS挑战、日常挑战（2026-10-31，从星际探索的星图页搬过来）
   function shipSide() {
     var item = function (attr, ic, t, sub, open) { return '<button type="button" class="sm-it mayar-tool' + (open ? '' : ' locked') + '" title="' + esc(t + (sub ? '：' + sub : '')) + '"' + (open ? ' ' + attr : ' disabled') + '><span class="sm-ic" aria-hidden="true">' + ic + '</span><span class="sm-t"><b>' + t + '</b></span></button>'; };
     var st = planetOf('station'), bk = Object.keys(BOSSES).filter(bossVisible), nOpen = bk.filter(bossOpen).length, wk = weeklyOpen();
@@ -2494,7 +2494,7 @@
       item('data-goarena="1"', '⚔', '竞技对战', arenaOpen() ? '沙盒调试 · 平衡排位 · 精灵大乱斗 · 争霸赛' : '读完荆楚号 · 孝感大厅的支线后开放', arenaOpen()) +   // 2026-11-02：太空竞技场拆成两项
       item('data-summon="1"', '<img src="images/items/saint_quartz.webp" alt="">', '召唤', '圣晶石召唤 · 友情点召唤', true) +
       item('data-bosshub="1"', '<img src="' + SPRITES[BOSSES[bk[0]].sid] + '" alt="">', 'BOSS挑战', '已开放 ' + nOpen + ' / ' + bk.length, true) +
-      item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '每周挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败首领后开放对应的每周挑战', wk) +
+      item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '日常挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败首领后开放对应的日常挑战', wk) +
       item('data-shipareas="1"', '🗺', '舰内区域', '', true) +
       '</div>';
   }
@@ -6283,10 +6283,10 @@
     [monChangesHTML(), contestLogHTML(), odoLogHTML(), coreLogHTML(), '<article class="log-card ev"><span class="tape l"></span><span class="chip log-tag">限时活动</span><h3>神秘精灵出没</h3>' +
         '<p>每天 <b>16:00–24:00</b>，在星际探索的任何场景，都有 <b>3%</b> 的概率刷出一只神秘精灵！</p><p class="hint">它是什么？只有遇到过的人才知道。</p>' +
         '<p class="log-st ' + (on ? 'on' : '') + '">' + (on ? '活动进行中，今天 24:00 结束' : wait) + '</p></article>',       (function () {   // 困难泰戈尔上线：按玩家进度提示下一步（不剧透隐藏特效）
-        var h = levelOpen('tiger', 2), won = bossWon('tiger', 2), tip = won ? '你已经击败了困难难度的泰戈尔，每周挑战已开放。' : h ? '在荆楚号 · 襄阳 · 古城防卫部挑战。' : bossWon('tiger', 1) ? '' : bossOpen('tiger') ? '先击败普通难度的泰戈尔，困难难度就会开放。' : '读完荆楚号 · 襄阳 · 古城防卫部的支线「东北来的泰戈尔」后，就能开始挑战泰戈尔。';
+        var h = levelOpen('tiger', 2), won = bossWon('tiger', 2), tip = won ? '你已经击败了困难难度的泰戈尔，日常挑战已开放。' : h ? '在荆楚号 · 襄阳 · 古城防卫部挑战。' : bossWon('tiger', 1) ? '' : bossOpen('tiger') ? '先击败普通难度的泰戈尔，困难难度就会开放。' : '读完荆楚号 · 襄阳 · 古城防卫部的支线「东北来的泰戈尔」后，就能开始挑战泰戈尔。';
         return '<article class="log-card next tiger-hard"><span class="tape l"></span><span class="chip log-tag">BOSS挑战</span><h3>泰戈尔 · 困难难度已上线</h3>' +
           '<div class="next-art"><img src="' + SPRITES.tagore + '" alt=""></div><p>古城防卫部的泰戈尔终于拿出了真本事！这是它最强的状态，来看看你的队伍能不能接住它的全力一击。</p>' +
-          '<p>首次击败获得称号<b>「原力掌控者」</b>、泰戈尔性格药剂 ×3、累积经验 ×50,000，并开放每周挑战。</p><p class="hint">据说……它还藏着一手。' + tip + '</p>' +
+          '<p>首次击败获得称号<b>「原力掌控者」</b>、泰戈尔性格药剂 ×3、累积经验 ×50,000，并开放日常挑战。</p><p class="hint">据说……它还藏着一手。' + tip + '</p>' +
           (h ? '<button type="button" class="btn" data-golog="boss-tiger">去挑战</button>' : '') + '</article>';
       })()].forEach(function (h) {
       if (!h) return; var tmp = document.createElement('div'); tmp.innerHTML = h;
@@ -6459,15 +6459,15 @@
   /* ---------- BOSS：常驻在舰上部门或星球上，可反复挑战；每个BOSS分几档难度 ----------
    * lv：各档难度，按顺序解锁（open 返回是否开放）。boss 是BOSS的特殊能力，规则写在 js/engine/battle.js 的 BOSS_FX 里：
    *   noStatus 免疫异常状态 · feud 东北的纷争（物攻 +30%） · ne 来东北试试 · dr 星球聚能（减伤比例） · mia 瘴气领域 · puppet 瘴毒傀儡 · pp BOSS技能的 PP
-   * 战绩存在 acc.bosses[记录名]：简单难度沿用BOSS id（兼容旧存档），其他难度是「id:序号」，每周挑战是「id:w」 */
-  // BOSS、每周挑战、属性每周挑战的数据和规则在 js/engine/pve.js（服务器和浏览器共用，2026-10-25）
+   * 战绩存在 acc.bosses[记录名]：简单难度沿用BOSS id（兼容旧存档），其他难度是「id:序号」，日常挑战是「id:w」 */
+  // BOSS、日常挑战、属性日常挑战的数据和规则在 js/engine/pve.js（服务器和浏览器共用，2026-10-25）
   var ONLY3 = PVE.ONLY3, BOSSES = PVE.BOSSES, BOSS_CRY = PVE.BOSS_CRY, WEEKLIES = PVE.WEEKLIES;
   function wkKey(W) { return PVE.wkKey(W); }   // 战绩：困难难度沿用原来的「id:w」，简单、普通是「id:w0」「id:w1」
   function wkOpen(W) { return PVE.wkOpen(acc, W); }
   function curWk() { var W = WEEKLIES[ex.wk | 0]; return wkOpen(W) ? W : WEEKLIES.filter(wkOpen)[0] || WEEKLIES[0]; }
-  /* ---------- 属性每周挑战（2026-10-20）：草、水、火、冰、电各一个BOSS，和泰戈尔、荒芜的每周挑战并列 ----------
+  /* ---------- 属性日常挑战（2026-10-20）：草、水、火、冰、电各一个BOSS，和泰戈尔、荒芜的日常挑战并列 ----------
    * BOSS 每周（北京时间周一 0 点）从该属性的野生精灵里随机抽一种（最终形态），分简单 / 普通 / 困难三档，都能直接挑战；
-   * 获胜消耗 1 枚挑战许可（和其他每周挑战共用），掉落对应属性的特产。战绩存在 acc.bosses['ewk_属性:难度'] */
+   * 获胜消耗 1 枚挑战许可（和其他日常挑战共用），掉落对应属性的特产。战绩存在 acc.bosses['ewk_属性:难度'] */
   var EWK = PVE.EWK;
   function wkNum(t) { return PVE.wkNum(t); }   // 按北京时间的周一分周
   function ewkPool(t) { return PVE.ewkPool(t); }
@@ -6476,13 +6476,15 @@
   function ewkBg(sid) { if (/^(leaf|squid|shroom)$/.test(sid) && BG.field) return BG.field;   // 地球挑战：放地球的操场
     for (var i = 0; i < WILD_REGIONS.length; i++) { var R = WILD_REGIONS[i]; if ((WILD[R.pool] || []).some(function (w) { return w.sid === sid; }) && R.bgs && BG[R.bgs[0]]) return BG[floraBg(R.bgs[0])]; } return null; }
   function ewkLeft() { var end = (wkNum(Date.now()) + 1) * 7 - 3, ms = end * 86400000 - 8 * 3600e3 - Date.now(), h = Math.max(0, Math.floor(ms / 3600000)); return h >= 24 ? Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小时' : h + ' 小时'; }
-  function ewkLabel(T) { return T.label || (T.team ? '地球挑战' : T.t + '系每周挑战'); }
+  function ewkLabel(T) { return T.label || (T.team ? '地球挑战' : T.t + '系日常挑战'); }
   function ewkName(T, sid) { return T.team ? T.team.map(function (x) { return SPMAP[x].name; }).join(' · ') : SPMAP[sid].name; }
   function challengeEntry(attrs, name, subtitle, sids, locked, lockText) {
     return '<button type="button" class="challenge-entry' + (locked ? ' locked' : '') + '" ' + attrs + (locked ? ' disabled title="' + esc(lockText || '暂未开放') + '"' : '') + '><span class="challenge-entry-art' + (sids.length > 1 ? ' trio' : '') + '">' + sids.map(function (sid) { return '<img src="' + SPRITES[sid] + '" alt="">'; }).join('') + '</span><b>' + esc(name) + '</b><small>' + esc(locked ? '未解锁' : subtitle) + '</small></button>';
   }
-  function weeklyPermitHTML(pn) {
-    return '<section class="challenge-permits" aria-label="挑战许可"><div class="challenge-permit-count"><span aria-hidden="true">🎫</span><b>挑战许可</b><strong>' + pn + '<small> / ' + PERMIT.max + '</small></strong></div><div class="challenge-permit-note"><span>' + permitNext() + '</span><small>获胜消耗1枚 · 每12小时恢复1枚</small></div></section>';
+  function dailyPermitHTML(pn) {
+    return '<details class="challenge-permits"><summary class="challenge-permit-count"><span aria-hidden="true" class="challenge-permit-icon">🎫</span><span>挑战许可</span><strong>' +
+      pn + '<small>/' + PERMIT.max + '</small></strong></summary><div class="challenge-permit-note"><span>' + permitNext() +
+      '</span><small>获胜消耗1枚 · 每12小时恢复1枚</small></div></details>';
   }
   function ewkCardHTML() {
     return EWK.types.map(function (T) {
@@ -6507,7 +6509,7 @@
   }
   function bossWhere(B) { return B.dept ? DEPTS[B.dept][0] : planetOf(B.planet).name + ' · ' + regionById(B.region).name + (B.fieldScene ? ' · ' + BG_NAME[B.fieldScene] : ''); }
   function weeklyOpen() { return PVE.weeklyOpen(acc); }
-  // 挑战许可：第一次开放每周挑战时送 1 枚，之后每 12 小时恢复 1 枚
+  // 挑战许可：第一次开放日常挑战时送 1 枚，之后每 12 小时恢复 1 枚
   function permits() { var o = JSON.stringify(acc.permit || null), n = PVE.permits(acc, Date.now()); if (JSON.stringify(acc.permit || null) !== o) save(); return n; }
   function permitNext() { var n = permits(); if (n >= PERMIT.max) return '已满'; var ms = Math.max(0, acc.permit.t + PERMIT.every - Date.now()), m = Math.ceil(ms / 60000); return '下一枚 ' + Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分后恢复'; }
   function bossSpots(n) {
@@ -6562,8 +6564,9 @@
   }
   function renderChallengeDetail(v) {
     $('pg-explore').innerHTML = '<section class="challenge-page boss-detail-page"><div class="crumb">' + v.back +
-      '<b>' + esc(v.title) + '</b><button type="button" class="btn boss-guide-open" data-boss-guide aria-haspopup="dialog">玩家攻略</button></div>' +
-      (v.permits == null ? '' : weeklyPermitHTML(v.permits)) + v.tabs + '<div class="boss-detail-content">' +
+      '<b title="' + esc(v.title) + '">' + esc(v.title) + '</b>' + (v.permits == null ? '' : dailyPermitHTML(v.permits)) +
+      '<button type="button" class="btn boss-guide-open" data-boss-guide aria-haspopup="dialog">玩家攻略</button></div>' +
+      v.tabs + '<div class="boss-detail-content">' +
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art">' + v.art + '</div>' +
       '<div class="boss-txt" tabindex="0" role="region" aria-label="' + esc(v.name) + '详情">' +
       '<span class="chip boss-diff d' + v.d + '">' + esc(v.badge) + '</span><h3>' + esc(v.name) + '</h3><p class="hint">' + esc(v.description) + '</p>' +
@@ -6590,10 +6593,10 @@
     var btn = weekly ? '<button type="button" class="btn primary" data-weeklygo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战</button>'
       : open ? '<button type="button" class="btn primary" data-bossgo="' + k + '" data-d="' + d + '">开始挑战</button>' : '<button type="button" class="btn" disabled>' + esc(L.lockText) + '</button>';
     renderChallengeDetail({
-      back: '<button type="button" class="btn ghost" id="boss-back">‹ 返回' + esc(weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button>',
-      title: (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name, name: B.name, permits: weekly ? pn : null, tabs: tabs,
+      back: '<button type="button" class="btn ghost" id="boss-back">‹ 返回' + esc(weekly ? '日常挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button>',
+      title: (weekly ? '日常挑战 · ' : 'BOSS · ') + B.name, name: B.name, permits: weekly ? pn : null, tabs: tabs,
       art: '<img src="' + BG[floraBg(B.bg)] + '" alt="" class="boss-bg"><img src="' + SPRITES[B.sid] + '" alt="' + esc(B.name) + '" class="boss-mon">',
-      d: d, badge: (weekly ? '每周挑战 · ' : '') + L.diff + '难度', description: B.d, effects: fxRules(L),
+      d: d, badge: (weekly ? '日常挑战 · ' : '') + L.diff + '难度', description: B.d, effects: fxRules(L),
       lv: L.lv, hp: L.hpText || fmt(L.hp), reward: rw, rec: rec, button: btn,
       hint: (weekly && srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') +
         (L.only ? '记得带上会' + L.only.join('、') + '系技能的精灵。' : '') + '对战中可以使用补药。'
@@ -6609,7 +6612,7 @@
     var k = mode === 'element' ? ex.ewkT : ex.boss;
     var d = mode === 'element' ? ex.ewkD | 0 : mode === 'weekly' ? curWk().d : bossSel(k);
     var diff = (mode === 'element' ? EWK : BOSSES[k]).lv[d].diff;
-    var title = mode === 'element' ? ewkLabel(ewkType(k)) : (mode === 'weekly' ? '每周挑战 · ' : '') + BOSSES[k].name;
+    var title = mode === 'element' ? ewkLabel(ewkType(k)) : (mode === 'weekly' ? '日常挑战 · ' : '') + BOSSES[k].name;
     var key = mode + ':' + k + ':' + d;
     if (!ex.bs || ex.bs.key !== key) ex.bs = { key:key, params:{ mode:mode, k:k, d:d }, diff:diff, data:null, edit:false, stars:0, draft:null };
     var dialog = document.createElement('dialog');
@@ -6744,7 +6747,7 @@
     if (W.cry) fix.m_mcry = (fix.m_mcry || 0) + W.cry[0] + Math.floor(Math.random() * (W.cry[1] - W.cry[0] + 1));
     var wi = Object.assign({}, fix); if (D.items) for (var wk in D.items) wi[wk] = (wi[wk] || 0) + D.items[wk];
     earn('weekly', '', { exp: W.exp + (D.exp || 0), energy: D.energy, items: wi });
-    return ['每周挑战奖励：累积经验 +' + fmt(W.exp) + '、' + rwList({ items: fix }).join('、') + '；掉落了「' + dropName(D) + '」！'];
+    return ['日常挑战奖励：累积经验 +' + fmt(W.exp) + '、' + rwList({ items: fix }).join('、') + '；掉落了「' + dropName(D) + '」！'];
   }
   /* ---------- 服务器结算的单人对战（2026-10-25）：用服务器网址玩时，BOSS、挑战等由服务器开打和结算 ----------
    * 规则在 js/engine/pve.js 的 MODES。服务器改完存档后把整份存档发回来，这里直接换上（adoptAcc），再照服务器给的结果写提示。
@@ -6884,14 +6887,14 @@
     if (fr.later) out.push('这一档难度的首次击败奖励将在之后添加，到时会通过邮箱补发给已经击败过的船员。');
     return out;
   }
-  // BOSS / 每周挑战结束后回到原来的界面
+  // BOSS / 日常挑战结束后回到原来的界面
   function bossBack(view, set) {
     ex.fighting = false; document.body.classList.remove('story-fight');
     ex.view = view; set();
     $('pg-arena').hidden = page !== 'arena'; $('pg-explore').hidden = page !== 'explore';
     renderTop(); syncBattle(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
   }
-  /* ---------- 自选出战面板（2026-10-27）：每周挑战、明明教官的试炼开打前，选好友的助战精灵、调整出战顺序（排第一的是首发） ----------
+  /* ---------- 自选出战面板（2026-10-27）：日常挑战、明明教官的试炼开打前，选好友的助战精灵、调整出战顺序（排第一的是首发） ----------
    * 自己的精灵来自当前配队，可以让某只休息；带助战时自己最多 4 只。选好后 go({ line: [精灵编号 或 'h'], helper: { user, u } 或 null, key: 助战的 key }) */
   function tpTeam() { return (acc.teams[acc.active] || []).map(mon).filter(Boolean).slice(0, TEAM_SIZE); }
   function tpHelpers() { return helperList().filter(function (h) { return h.key !== 'mm'; }); }
@@ -6981,21 +6984,21 @@
     var B = BOSSES[k], WK = weekly ? WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0] : null; if (weekly && !WK) return;
     var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : levelOpen(k, d))) return;
     if (weekly && permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
-    if (weekly && !tp) { openTeamPrep('每周挑战 · ' + B.name, function (t) { startBossRemote(k, d, true, t); }); return; }   // 2026-10-27：先选助战和出战顺序
-    pveRemote(weekly ? 'weekly' : 'boss', tpArgs({ k: k, d: d }, tp), { bg: BG[floraBg(B.bg)], back: weekly ? '每周挑战' : bossWhere(B) }, function (e, res) {
+    if (weekly && !tp) { openTeamPrep('日常挑战 · ' + B.name, function (t) { startBossRemote(k, d, true, t); }); return; }   // 2026-10-27：先选助战和出战顺序
+    pveRemote(weekly ? 'weekly' : 'boss', tpArgs({ k: k, d: d }, tp), { bg: BG[floraBg(B.bg)], back: weekly ? '日常挑战' : bossWhere(B) }, function (e, res) {
       var msg = [], first = false;
       if (e) {
         var r = e.rep;
         dailyHit('boss'); dailyHit('pve');
         if (r.res === 'win') {
           first = !!r.first;
-          msg.push(weekly ? '每周挑战：击败了BOSS「' + B.name + '」！' : '击败了' + L.diff + '难度的BOSS「' + B.name + '」！');
-          if (weekly) { msg.push('每周挑战奖励：累积经验 +' + fmt(r.wk.exp) + '、' + rwList({ items: r.wk.fix }).join('、') + '；掉落了「' + dropName(r.wk.drop) + '」！'); msg.push('消耗了 1 枚挑战许可。'); }
+          msg.push(weekly ? '日常挑战：击败了BOSS「' + B.name + '」！' : '击败了' + L.diff + '难度的BOSS「' + B.name + '」！');
+          if (weekly) { msg.push('日常挑战奖励：累积经验 +' + fmt(r.wk.exp) + '、' + rwList({ items: r.wk.fix }).join('、') + '；掉落了「' + dropName(r.wk.drop) + '」！'); msg.push('消耗了 1 枚挑战许可。'); }
           else if (first) {
             msg = msg.concat(firstMsg(r.fr));
             if (B.lv[d + 1] && levelOpen(k, d + 1)) msg.push(B.lv[d + 1].diff + '难度已开放。');
-            if (WEEKLIES.some(function (x) { return x.boss === k && x.d === d; })) msg.push('「' + B.name + '」' + L.diff + '难度的每周挑战已开放：在星际探索的星球列表上方进入，每次获胜消耗 1 枚挑战许可。');
-            if (r.weeklyNew) msg.push('「每周挑战」已开放：在星际探索的星球列表上方进入，每次获胜消耗 1 枚挑战许可（已送你 1 枚）。');
+            if (WEEKLIES.some(function (x) { return x.boss === k && x.d === d; })) msg.push('「' + B.name + '」' + L.diff + '难度的日常挑战已开放：从飞船终端进入，每次获胜消耗 1 枚挑战许可。');
+            if (r.weeklyNew) msg.push('「日常挑战」已开放：从飞船终端进入，每次获胜消耗 1 枚挑战许可（已送你 1 枚）。');
           }
         }
         msg = msg.concat(xpMsg(r.xp));
@@ -7029,19 +7032,19 @@
     var rec = bossRec(k, weekly ? wkKey(WK) : d); rec.tries++; save();
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: p, a: a, foe: 'BOSS', diff: weekly ? '每周挑战' : L.diff + '难度', bgm: L.bgm, bgmAt: L.bgmAt, items: invCopy(), onItem: useInv, bg: BG[floraBg(B.bg)], back: weekly ? '每周挑战' : bossWhere(B),
+    window.HSBATTLE.start({ p: p, a: a, foe: 'BOSS', diff: weekly ? '日常挑战' : L.diff + '难度', bgm: L.bgm, bgmAt: L.bgmAt, items: invCopy(), onItem: useInv, bg: BG[floraBg(B.bg)], back: weekly ? '日常挑战' : bossWhere(B),
       onEnd: function (res, seen, downs) {
         var msg = [], first = false, wasWeekly = weeklyOpen();
         dailyHit('boss'); dailyHit('pve');
         if (res === 'win') {
           first = !rec.wins; rec.wins++;
-          msg.push(weekly ? '每周挑战：击败了BOSS「' + B.name + '」！' : '击败了' + L.diff + '难度的BOSS「' + B.name + '」！');
+          msg.push(weekly ? '日常挑战：击败了BOSS「' + B.name + '」！' : '击败了' + L.diff + '难度的BOSS「' + B.name + '」！');
           if (weekly) { permits(); acc.permit.n = Math.max(0, acc.permit.n - 1); msg = msg.concat(weeklyReward(WK)); msg.push('消耗了 1 枚挑战许可。'); }
           else if (first) {
             msg = msg.concat(firstReward(L, k + ':' + d));
             if (B.lv[d + 1] && levelOpen(k, d + 1)) msg.push(B.lv[d + 1].diff + '难度已开放。');
-            if (WEEKLIES.some(function (x) { return x.boss === k && x.d === d; })) msg.push('「' + B.name + '」' + L.diff + '难度的每周挑战已开放：在星际探索的星球列表上方进入，每次获胜消耗 1 枚挑战许可。');
-            if (!wasWeekly && weeklyOpen()) msg.push('「每周挑战」已开放：在星际探索的星球列表上方进入，每次获胜消耗 1 枚挑战许可（已送你 1 枚）。');
+            if (WEEKLIES.some(function (x) { return x.boss === k && x.d === d; })) msg.push('「' + B.name + '」' + L.diff + '难度的日常挑战已开放：从飞船终端进入，每次获胜消耗 1 枚挑战许可。');
+            if (!wasWeekly && weeklyOpen()) msg.push('「日常挑战」已开放：从飞船终端进入，每次获胜消耗 1 枚挑战许可（已送你 1 枚）。');
           }
         }
         msg = msg.concat(battleRewards(team, seen, downs));
@@ -7072,7 +7075,8 @@
     return html + ewkCardHTML();
   }
   function renderWkHub() {
-    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="wkhub-back">‹ 返回飞船终端</button><b>每周挑战</b></div>' + weeklyPermitHTML(permits()) + '<div class="challenge-scroll"><div class="challenge-grid">' + weeklyCardsHTML() + '</div></div></section>';
+    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="wkhub-back">‹ 返回飞船终端</button><b>日常挑战</b>' + dailyPermitHTML(permits()) +
+      '</div><div class="challenge-scroll"><div class="challenge-grid">' + weeklyCardsHTML() + '</div></div></section>';
   }
   function renderEwk() {
     var T = ewkType(ex.ewkT), sid = ewkSid(T.t), S = SPMAP[sid], d = ex.ewkD | 0, L = EWK.lv[d], pn = permits(), DR = PVE.ewkDrop(T, L), nm0 = ewkName(T, sid), lb = ewkLabel(T);
@@ -7084,8 +7088,8 @@
         return '<img src="' + SPRITES[x] + '" alt="' + esc(SPMAP[x].name) + '">';
       }).join('') + '</span>' : '<img src="' + SPRITES[sid] + '" alt="' + esc(S.name) + '" class="boss-mon">');
     renderChallengeDetail({
-      back: '<button type="button" class="btn ghost" id="ewk-back">‹ 返回每周挑战</button>',
-      title: '每周挑战 · ' + (T.team ? lb : (T.label || T.t + '系') + ' · ' + S.name),
+      back: '<button type="button" class="btn ghost" id="ewk-back">‹ 返回日常挑战</button>',
+      title: '日常挑战 · ' + (T.team ? lb : (T.label || T.t + '系') + ' · ' + S.name),
       name: nm0, permits: pn, tabs: tabs, art: art, d: d, badge: lb + ' · ' + L.diff + '难度',
       description: T.team ? '三只轮流上场，打倒一只换下一只。' :
         (T.developed ? '每周从飞船研发的机械系精灵中随机选择一只，还剩 ' : '本周的' + T.t + '系BOSS，还剩 ') + ewkLeft() + ' 换下一只。',
@@ -7099,8 +7103,8 @@
   function startEwkRemote(t, d, tp) {
     var T = ewkType(t), sid = T && ewkSid(t), L = EWK.lv[d]; if (!sid || !L || !weeklyOpen()) return;
     if (permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
-    if (!tp) { openTeamPrep('每周挑战 · ' + (T.label ? T.label + ' · ' + SPMAP[sid].name : T.team ? '地球挑战' : t + '系 · ' + SPMAP[sid].name), function (x) { startEwkRemote(t, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
-    pveRemote('ewk', tpArgs({ t: t, d: d }, tp), { bg: ewkBg(sid), back: '每周挑战' }, function (e, res) {
+    if (!tp) { openTeamPrep('日常挑战 · ' + (T.label ? T.label + ' · ' + SPMAP[sid].name : T.team ? '地球挑战' : t + '系 · ' + SPMAP[sid].name), function (x) { startEwkRemote(t, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
+    pveRemote('ewk', tpArgs({ t: t, d: d }, tp), { bg: ewkBg(sid), back: '日常挑战' }, function (e, res) {
       var msg = [];
       if (e) {
         var r = e.rep, S = SPMAP[r.sid];
@@ -7124,7 +7128,7 @@
     var rec = bossRec('ewk_' + t, d); rec.tries++; save();
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: 'BOSS', diff: ewkLabel(T) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team, items: invCopy(), onItem: useInv, bg: ewkBg(sid), back: '每周挑战',
+    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: 'BOSS', diff: ewkLabel(T) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team, items: invCopy(), onItem: useInv, bg: ewkBg(sid), back: '日常挑战',
       onEnd: function (res, seen, downs) {
         var msg = [];
         dailyHit('boss'); dailyHit('pve');
@@ -7153,7 +7157,7 @@
     ['glory1', '爱丁堡 · 牛尉之家'], ['glory2', '爱丁堡 · 牛尉之家'], ['glory3', '爱丁堡 · 牛尉之家'],
     ['hotpotBeijing', '香巴辣火锅 · 开场'], ['hotpotKing', '香巴辣火锅 · 最后 30 秒'],
     ['faceEnemy', '剧情对战开场'], ['normal', '野外与剧情对战'], ['stage', '星球挑战'], ['pvp', '竞技对战与切磋'],
-    ['boss', '简单难度BOSS战'], ['boss2', '普通难度BOSS战'], ['boss3', '困难难度BOSS战与每周挑战'], ['tigerFinal', '？'],
+    ['boss', '简单难度BOSS战'], ['boss2', '普通难度BOSS战'], ['boss3', '困难难度BOSS战与日常挑战'], ['tigerFinal', '？'],
     ['flora', '芙罗拉星'], ['floraGrass', '芙罗拉星 · 草甸'], ['floraForest', '芙罗拉星 · 丛林'], ['floraFallen', '瘴气化之后的芙罗拉星'], ['floraLab', '盐碱地 · 地下实验室'],
     ['grassTalk', '剧情'], ['memory', '剧情'], ['saver', '剧情'], ['disCommunication', '瘴气化之后的野外对战'], ['beforeEnd', '？'],
     ['spa', '温泉疗养'], ['kb', '坎伯兰星'], ['kbSurface', '坎伯兰星 · 水面'], ['kbShallow', '坎伯兰星 · 浅海'], ['kbDeep', '坎伯兰星 · 深海'], ['kbDeep2', '坎伯兰星保卫战'], ['kbDeep3', '星云显现之后的坎伯兰星'],
@@ -7381,7 +7385,7 @@
       else if (/旅行精灵叶子喵/.test(t)) route = 'travel';
       else if (/幽灵鱼/.test(t)) route = 'mystery';
       else if (/化开.*冰块/.test(t)) route = 'ice|wh_snow';
-      else if (/每周挑战/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) route = 'weekly|' + (found || host); else if (SPEC_EWK[k]) route = 'ewk|' + SPEC_EWK[k]; }
+      else if (/(?:每周|日常)挑战/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) route = 'weekly|' + (found || host); else if (SPEC_EWK[k]) route = 'ewk|' + SPEC_EWK[k]; }
       else if (/瘴气驱逐战/.test(t)) route = 'purge';
       else if (/首次击败/.test(t)) { found = Object.keys(BOSSES).filter(function (id) { return t.indexOf(BOSSES[id].name) >= 0; })[0]; if (found || host) { found = found || host; if (/普通.*困难/.test(t)) {
         // 获取说明可能使用「普通 / 困难」或「普通…、困难…」，奖励和档位直接取BOSS规则。
@@ -10385,7 +10389,7 @@
     if (b.dataset.bossd) { ex.bossK = ex.boss; ex.bossD = +b.dataset.bossd; renderBoss(); $('pg-explore').querySelector('[data-bossd][aria-selected="true"]').focus({ preventScroll:true }); return; }
     if (b.dataset.bossgo) { startBoss(b.dataset.bossgo, +b.dataset.d || 0); return; }
     if (b.dataset.weekly) { ex.wk = (+b.dataset.weekly || 1) - 1; ex.view = 'weekly'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.wkd) { ex.wk = +b.dataset.wkd; renderExplore(); return; }   // 每周挑战里切换难度
+    if (b.dataset.wkd) { ex.wk = +b.dataset.wkd; renderExplore(); return; }   // 日常挑战里切换难度
     if (b.dataset.weeklygo) { startBoss(curWk().boss, curWk().d, true); return; }
     if (b.dataset.archive) { ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.hasAttribute('data-archive-home')) { ex.arcTab = 'main'; ex.arcChapter = null; renderArchive(); return; }

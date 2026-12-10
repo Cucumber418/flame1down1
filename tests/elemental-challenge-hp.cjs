@@ -21,8 +21,9 @@ if (process.env.ELEMENTAL_HP_WORKER) {
     return a;
   }
   function bounds(type, difficulty) {
-    const original = [1600, 4000, 8000][difficulty] * (type === '地球' ? .4 : 1);
-    return [Math.round(original * (type === '地球' ? .25 : .4)), Math.round(original * (type === '地球' ? .35 : .5))];
+    if (type !== '地球') return [[300, 500], [700, 900], [1100, 1400]][difficulty];
+    const original = [1600, 4000, 8000][difficulty] * .4;
+    return [Math.round(original * .25), Math.round(original * .35)];
   }
   function checkTeam(type, difficulty, foes) {
     const [lo, hi] = bounds(type, difficulty);

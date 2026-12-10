@@ -175,7 +175,7 @@ var QST = (function () {
       objective('lv60', '任意一只精灵达到 LV60', 'level', 60, 'bag', { exp: 30000 }),
       objective('fl5', '通过芙罗拉星挑战第 5 关', 'chal:fl5', 1, 'challenge:flora', { energy: 3000 }),
       objective('odo', '击败普通难度的奥多亚克', 'boss:odo:1', 1, 'boss:odo:1', { exp: 35000 }),
-      objective('weekly', '通关任意一场每周挑战', 'weekly', 1, 'weekly', { items: { g_core: 5 } }),
+      objective('weekly', '通关任意一场日常挑战', 'weekly', 1, 'weekly', { items: { g_core: 5 } }),
       objective('pp3', '完成第三章 · 庞贝星', 'chapter:ch3', 1, 'chapter:ch3', { energy: 5000 })
     ])
   ];

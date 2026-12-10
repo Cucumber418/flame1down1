@@ -88,7 +88,7 @@
   var ctx = null, gain = null, level = 0, fadeT = null, unlocked = false;
   var sfxGain = null, lastSfx = -Infinity;
   function updateSfxGain() {
-    if (sfxGain) sfxGain.gain.value = cfg.sfx && !document.hidden ? cfg.vol / 100 * .65 : 0;
+    if (sfxGain) sfxGain.gain.value = cfg.sfx && !document.hidden ? cfg.vol / 100 * .92 : 0;
   }
   function battleFx(event) {
     if (!cfg.sfx || !cfg.vol || document.hidden || !sfxGain || ctx.state !== 'running' ||

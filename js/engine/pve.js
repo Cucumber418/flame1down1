@@ -167,7 +167,7 @@ var PVE = (function () {
   function done(a, id) { return ACC.done(a, id); }
   function chalStars(a, id) { var r = a && a.chal && a.chal[id]; return r && Array.isArray(r.s) ? r.s.filter(Boolean).length : 0; }
   function myTeam(a) { var t = ACC.team(a); return { us: t.map(function (m) { return m.u; }), p: t.map(function (m) { return ACC.battleMon(a, m); }) }; }
-  // 自选出战（2026-10-27，每周挑战、明明教官的试炼）：args.line = [精灵编号, 或 'h' 表示助战]，按顺序出场；助战由服务器查好放在 args._helper。没有 line 时用当前配队
+  // 自选出战（2026-10-27，日常挑战、明明教官的试炼）：args.line = [精灵编号, 或 'h' 表示助战]，按顺序出场；助战由服务器查好放在 args._helper。没有 line 时用当前配队
   function lineTeam(a, args) {
     if (!args || !Array.isArray(args.line)) { var T0 = myTeam(a); return { p: T0.p, us: T0.us, slots: T0.us.slice() }; }
     var team = (a.teams[a.active | 0] || []).filter(function (u) { return ACC.mon(a, u); }), Hp = args._helper || null, used = {}, slots = [];
@@ -187,9 +187,9 @@ var PVE = (function () {
     return ACC.battleXp(a, us, seen, B.downs, env);
   }
 
-  /* ---------- BOSS、每周挑战、属性每周挑战 ----------
+  /* ---------- BOSS、日常挑战、属性日常挑战 ----------
    * lv：各档难度，按顺序解锁（open(a, now) 返回是否开放）。boss 是BOSS的特殊能力，规则写在 battle.js 的 BOSS_FX 里。
-   * 战绩存在 a.bosses[记录名]：简单难度沿用BOSS id（兼容旧存档），其他难度是「id:序号」，每周挑战是「id:w」 */
+   * 战绩存在 a.bosses[记录名]：简单难度沿用BOSS id（兼容旧存档），其他难度是「id:序号」，日常挑战是「id:w」 */
   var ONLY3 = ['水', '火', '草'];
   var BOSSES = {
     tiger: { name: '泰戈尔', sid: 'tagore', dept: '襄阳', bg: 'bridge_p', pos: [66, 52],
@@ -236,16 +236,16 @@ var PVE = (function () {
   Object.keys(BOSSES).forEach(function (k) { if (k === 'tiger' || k === 'clementi') return; BOSSES[k].lv.forEach(function (L) { if (L.diff !== '困难') return; if (L.boss) L.boss.immortal = 1; (L.team || []).forEach(function (T) { T.boss.immortal = 1; }); }); });
   var BOSS_CRY = [100, 200, 400];
   Object.keys(BOSSES).forEach(function (k) { BOSSES[k].lv.forEach(function (L, i) { if (!L.reward) L.reward = {}; if (!L.reward.items) L.reward.items = {}; L.reward.items.m_mcry = BOSS_CRY[i] || BOSS_CRY[BOSS_CRY.length - 1]; }); });
-  // BOSS难度与聚能等级统一；多形态与每周挑战复用同一份配置。
+  // BOSS难度与聚能等级统一；多形态与日常挑战复用同一份配置。
   Object.keys(BOSSES).forEach(function (k) {
     BOSSES[k].lv.forEach(function (L, d) {
       L.boss = L.boss || {}; L.boss.dr = PLANET_DR[d];
       (L.team || []).forEach(function (T) { T.boss = T.boss || {}; T.boss.dr = PLANET_DR[d]; });
     });
   });
-  // 每周挑战：击败困难难度的泰戈尔后开放，规则和困难难度一样，每次消耗 1 枚挑战许可
-  // 2026-10-18：每周挑战改成可以有多个BOSS（击败对应BOSS的困难难度后各自开放），挑战许可共用。item 是每次击败必得的BOSS专属道具
-  // 2026-10-24：每个BOSS的每一档难度都有每周挑战（击败该难度后开放），规则和对应难度一样
+  // 日常挑战：击败困难难度的泰戈尔后开放，规则和困难难度一样，每次消耗 1 枚挑战许可
+  // 2026-10-18：日常挑战改成可以有多个BOSS（击败对应BOSS的困难难度后各自开放），挑战许可共用。item 是每次击败必得的BOSS专属道具
+  // 2026-10-24：每个BOSS的每一档难度都有日常挑战（击败该难度后开放），规则和对应难度一样
   var WEEKLIES = [
     { boss: 'tiger', d: 0, exp: 2000, item: { tgPearl: 15 }, cry: [10, 20], drops: [{ items: { evTagore: 1 } }, { energy: 1000 }, { exp: 1000 }] },
     { boss: 'tiger', d: 1, exp: 3500, item: { tgPearl: 30 }, cry: [20, 40], drops: [{ items: { natTagore: 1 } }, { items: { evTagore: 1 } }, { energy: 1500 }, { exp: 1500 }] },
@@ -266,9 +266,9 @@ var PVE = (function () {
       { t: '地球', item: 'earthShard', team: ['leaf', 'squid', 'shroom'], hpMul: 0.4, dropMul: 1.5 },
       { t: '飞船', item: 'shipToken', label: '飞船精灵挑战', developed: true }],   // 地球三主宠轮流上场，保留每只原有的体力基准与额外掉落。
     lv: [
-      { diff: '简单', lv: 40, hp: 1600, boss: { stRes: .2, pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },   // 2026-11-01：三档都削弱（体力 −20%，减伤降一档）
-      { diff: '普通', lv: 60, hp: 4000, boss: { dr: 0.1, stRes: .4, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
-      { diff: '困难', lv: 80, hp: 8000, boss: { dr: 0.15, stRes: .6, pp: 99 }, bgm: 'boss3', drop: [30, 45], exp: 12000 }
+      { diff: '简单', lv: 40, hp: 1600, hpRange: [300, 500], boss: { stRes: .2, pp: 99 }, bgm: 'boss', drop: [8, 12], exp: 3000 },
+      { diff: '普通', lv: 60, hp: 4000, hpRange: [700, 900], boss: { dr: 0.1, stRes: .4, pp: 99 }, bgm: 'boss2', drop: [16, 24], exp: 6000 },
+      { diff: '困难', lv: 80, hp: 8000, hpRange: [1100, 1400], boss: { dr: 0.15, stRes: .6, pp: 99 }, bgm: 'boss3', drop: [30, 45], exp: 12000 }
     ]
   };
 
@@ -287,15 +287,17 @@ var PVE = (function () {
     return o.sort();
   }
   function ewkType(t) { return EWK.types.filter(function (x) { return x.t === t; })[0]; }
-  function ewkFoes(T, L, now, rand) {   // 每局只抽取一次体力系数；实际体力随战斗存档，续战不重抽。
-    var hp = Math.max(1, Math.round(Math.round(L.hp * (T.hpMul || 1)) * ((T.team ? .25 : .4) + rand() * .1)));
+  function ewkFoes(T, L, now, rand) {   // 每局只抽取一次体力；实际体力随战斗存档，续战不重抽。
+    var roll = rand(), range = L.hpRange;
+    var hp = T.team ? Math.max(1, Math.round(Math.round(L.hp * (T.hpMul || 1)) * (.25 + roll * .1))) :
+      range[0] + Math.floor(roll * (range[1] - range[0] + 1));
     var one = function (sid, hp) { return { id: sid, lv: L.lv, moves: ACC.defaultMoves(sid, L.lv), nick: SPMAP[sid].name, img: SPRITES[sid], maxhp: hp, boss: JSON.parse(JSON.stringify(L.boss)) }; };
     if (T.team) return T.team.map(function (sid) { return one(sid, hp); });
     var sid = ewkSid(T.t, now); return sid ? [one(sid, hp)] : [];
   }
   function ewkDrop(T, L) { var k = T.dropMul || 1; return [Math.round(L.drop[0] * k), Math.round(L.drop[1] * k)]; }
   function ewkSid(t, now) { var T0 = ewkType(t); if (T0 && T0.team) return T0.team[0]; var P = ewkPool(t), i = EWK.types.indexOf(ewkType(t)); return P.length ? P[ACC.thash(wkNum(now) * 7 + i * 131 + 17) % P.length] : null; }
-  // 挑战许可：第一次开放每周挑战时送 1 枚，之后每 12 小时恢复 1 枚，最多 24 枚。返回现在有几枚（会更新 a.permit）
+  // 挑战许可：第一次开放日常挑战时送 1 枚，之后每 12 小时恢复 1 枚，最多 24 枚。返回现在有几枚（会更新 a.permit）
   var PERMIT = { max: 24, every: 12 * 3600 * 1000 };
   function permits(a, now) {
     if (!weeklyOpen(a)) return 0;
@@ -367,10 +369,10 @@ var PVE = (function () {
   MODES.weekly = {
     start: function (a, args, env) {
       var k = String(args.k || ''), d = args.d | 0, B = BOSSES[k], WK = WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0];
-      if (!B || !WK || !wkOpen(a, WK)) return { err: '这个每周挑战还没有开放' };
+      if (!B || !WK || !wkOpen(a, WK)) return { err: '这个日常挑战还没有开放' };
       if (permits(a, env.now) < 1) return { err: '挑战许可用完了。' };
       var L = B.lv[d], x = bossStart(a, k, d, wkKey(WK), env, args); if (x.err) return { err: x.err };
-      return { p: x.T.p, a: x.foes, ctx: { k: k, d: d, team: x.T.us, slots: x.T.slots }, dirty: true, opt: { foe: 'BOSS', diff: '每周挑战', bgm: L.bgm, bgmAt: L.bgmAt || null }, S: { bgmAt: L.bgmAt || null } };
+      return { p: x.T.p, a: x.foes, ctx: { k: k, d: d, team: x.T.us, slots: x.T.slots }, dirty: true, opt: { foe: 'BOSS', diff: '日常挑战', bgm: L.bgm, bgmAt: L.bgmAt || null }, S: { bgmAt: L.bgmAt || null } };
     },
     end: function (a, c, B, env) {
       var WK = WEEKLIES.filter(function (x) { return x.boss === c.k && x.d === c.d; })[0], rec = bossRec(a, c.k, wkKey(WK)), rep = { k: c.k, d: c.d, res: B.res };
@@ -392,14 +394,14 @@ var PVE = (function () {
   MODES.ewk = {
     start: function (a, args, env) {
       var t = String(args.t || ''), d = args.d | 0, T = ewkType(t), sid = T && ewkSid(t, env.now), L = EWK.lv[d];
-      if (!sid || !L || !weeklyOpen(a)) return { err: '这个每周挑战还没有开放' };
+      if (!sid || !L || !weeklyOpen(a)) return { err: '这个日常挑战还没有开放' };
       if (permits(a, env.now) < 1) return { err: '挑战许可用完了。' };
       var Tm = lineTeam(a, args); if (Tm.err) return { err: Tm.err };
       seedSeenFx(a, env.now);
       var foes = ewkFoes(T, L, env.now, env.rand);
       foes.forEach(function (f) { ACC.seeMon(a, f.id, L.lv); }); bossRec(a, 'ewk_' + t, d).tries++;
       return { p: Tm.p, a: foes,
-        ctx: { t: t, d: d, sid: sid, team: Tm.us, slots: Tm.slots }, dirty: true, opt: { foe: 'BOSS', diff: (T.label || (T.team ? '地球挑战' : t + '系每周挑战')) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team }, S: { ordered: !!T.team } };
+        ctx: { t: t, d: d, sid: sid, team: Tm.us, slots: Tm.slots }, dirty: true, opt: { foe: 'BOSS', diff: (T.label || (T.team ? '地球挑战' : t + '系日常挑战')) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team }, S: { ordered: !!T.team } };
     },
     end: function (a, c, B, env) {
       var T = ewkType(c.t), L = EWK.lv[c.d], rec = bossRec(a, 'ewk_' + c.t, c.d), rep = { t: c.t, d: c.d, sid: c.sid, res: B.res };
