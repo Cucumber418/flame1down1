@@ -226,8 +226,8 @@ var HSBATTLE_SOUND = (function () {
         blast(s, v);
         s.noise('highpass', event.m === '爆燃炸弹' ? 2800 : 4900, 2200, .25, .23, .052);
       } else if (event.a === 'miss') {
-        s.noise('bandpass', 810, 2600, .15, .26);
-        chip(s, 550, .04, .11);
+        s.noise('bandpass', 980, 2900, .15, .45);
+        chip(s, 760, 0, .32);
       } else if (event.a === 'heal') restore(s, voice(event, mv));
       else status(s, event, mv);
     },

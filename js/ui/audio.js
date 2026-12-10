@@ -85,16 +85,35 @@
   function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 
   var el = new Audio(); el.loop = true; el.preload = 'none';
-  var ctx = null, gain = null, level = 0, fadeT = null, unlocked = false;
-  var sfxGain = null, lastSfx = -Infinity;
+  var ctx = null, gain = null, musicDuck = null, level = 0, fadeT = null, unlocked = false;
+  var sfxInput = null, sfxGain = null, lastSfx = -Infinity;
+  function connectSfx() {
+    // 抬高较轻的音效，并为暴击、连击和音乐同时发声留出峰值空间。
+    var curve = new Float32Array(2049);
+    for (var i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 1024 - 1) * 3.2) * .78;
+    sfxInput = ctx.createWaveShaper(); sfxInput.curve = curve; sfxInput.oversample = '2x';
+    sfxGain = ctx.createGain();
+    sfxInput.connect(sfxGain); sfxGain.connect(ctx.destination);
+    updateSfxGain();
+  }
   function updateSfxGain() {
-    if (sfxGain) sfxGain.gain.value = cfg.sfx && !document.hidden ? cfg.vol / 100 * .92 : 0;
+    var enabled = cfg.sfx && !document.hidden;
+    if (sfxGain) sfxGain.gain.value = enabled ? cfg.vol / 100 : 0;
+    if (!enabled && musicDuck) {
+      musicDuck.gain.cancelScheduledValues(ctx.currentTime);
+      musicDuck.gain.setValueAtTime(1, ctx.currentTime);
+    }
   }
   function battleFx(event) {
-    if (!cfg.sfx || !cfg.vol || document.hidden || !sfxGain || ctx.state !== 'running' ||
+    if (!cfg.sfx || !cfg.vol || document.hidden || !sfxInput || ctx.state !== 'running' ||
         !window.HSBATTLE_SOUND || !HSBATTLE_SOUND.supports(event) || ctx.currentTime - lastSfx < .055) return;
     lastSfx = ctx.currentTime;
-    HSBATTLE_SOUND.play(ctx, sfxGain, event);
+    if (musicDuck && cur && !el.paused) {
+      musicDuck.gain.cancelScheduledValues(lastSfx);
+      musicDuck.gain.setTargetAtTime(.35, lastSfx, .005);
+      musicDuck.gain.setTargetAtTime(1, lastSfx + .145, .085);
+    }
+    HSBATTLE_SOUND.play(ctx, sfxInput, event);
   }
   var battle = null, scene = null, cur = null, pos = {}, switching;   // switching：正在淡出、准备换成的曲目（undefined 表示没有在换）
   var hotpotDeadline = 0, HOTPOT_FINAL = 30000, BEIJING_FADE = 2000;
@@ -107,6 +126,7 @@
   function setLevel(v) {
     level = v;
     if (cur === 'hotpotBeijing' && hotpotDeadline) v *= beijingFade(hotpotDeadline);
+    if (battle && cur === battle && cfg.sfx && sfxInput) v *= .76;
     if (gain) { gain.gain.value = v; if (el.volume !== 1) el.volume = 1; } else el.volume = Math.max(0, Math.min(1, v));
   }
   function allowed(k) { return !!k && (SCENES[k] ? cfg.ui : cfg.music); }
@@ -152,7 +172,7 @@
   // 换的是同一首曲子（只是键名不同，比如剧情里的 disComScene 和战斗里的 disCommunication）：不重新开始，接着往下放
   function sameTrack(k) {
     if (!k || !cur || k === cur || TRACKS[k] !== TRACKS[cur] || el.paused) return false;
-    cur = k; el.dataset.k = k; el.loop = !ONESHOT[k]; return true;
+    cur = k; el.dataset.k = k; el.loop = !ONESHOT[k]; setLevel(level); return true;
   }
   function sync(fromStart, outMs) {
     var k = want();
@@ -177,20 +197,20 @@
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
-        try {
-          ctx = new AC();
-          gain = ctx.createGain();
-          ctx.createMediaElementSource(el).connect(gain);
-          gain.connect(ctx.destination);
-          el.volume = 1;
-          gain.gain.value = level;
-          sfxGain = ctx.createGain();
-          sfxGain.connect(ctx.destination);
-          updateSfxGain();
-        } catch (e) { ctx = gain = sfxGain = null; }
+        try { ctx = new AC(); } catch (e) {}
+        if (ctx) {
+          try { connectSfx(); } catch (e) { sfxInput = sfxGain = null; }
+          try {
+            gain = ctx.createGain();
+            musicDuck = ctx.createGain();
+            ctx.createMediaElementSource(el).connect(gain);
+            gain.connect(musicDuck); musicDuck.connect(ctx.destination);
+            setLevel(level);
+          } catch (e) { gain = musicDuck = null; }
+        }
       }
     }
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
+    if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(function () {});
     if (!unlocked) {
       unlocked = true;
       if (cur) startTrack(cur, false);
@@ -203,6 +223,7 @@
   }
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('pointerup', unlock, true);
+  document.addEventListener('click', unlock, true);
   document.addEventListener('keydown', unlock, true);
 
   function play(kind, then) {
@@ -290,7 +311,7 @@
       var setting = { 'snd-music':'music', 'snd-ui':'ui', 'snd-sfx':'sfx' }[e.target.id];
       if (!setting) return;
       cfg[setting] = e.target.checked; saveCfg(); drawBtn(); drawMenu();
-      if (setting === 'sfx') updateSfxGain(); else sync(false, 300);
+      if (setting === 'sfx') { updateSfxGain(); setLevel(level); } else sync(false, 300);
     });
     menu.addEventListener('keydown', function (e) {
       e.stopPropagation();
