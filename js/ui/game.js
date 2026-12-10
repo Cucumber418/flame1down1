@@ -2426,20 +2426,24 @@
   function deptOpen(n) { return n === '鄂州' || prog('board').done; }
   function deptSites(n) { return Object.keys(SITES).filter(function (id) { return SITES[id].dept === n; }); }
   function deptTodo(n) { return deptSites(n).filter(function (id) { return unlocked(id) && !prog(id).done; }).length; }
+  var SHIP_LABEL_POS = { 荆州: [392, 458], 黄石: [679, 442], 鄂州: [680, 403], 武汉: [593, 381], 仙桃: [532, 433], 黄冈: [711, 344] };
   // 舰体图、区域清单和左右切换都按同一条舰内环线排列。
   function shipMap() {
     var outline = sPath(SHIP.outline), regions = SHIP_ROUTE.map(function (n) {
       return SHIP.regions.find(function (region) { return region.n === n; });
     });
+    var floors = regions.map(function (r) {
+      return '<path class="deck-floor" d="' + sPath(r.p) + '"' + (deptOpen(r.n) ? ' data-deck-floor="' + r.n + '"' : '') + '/>';
+    }).join('');
     var decks = regions.map(function (r) {
-      var d = DEPTS[r.n], open = deptOpen(r.n), todo = open && deptTodo(r.n), wide = r.r > 27, labelWidth = r.n.length * 22 + 15;
-      return '<g class="dept' + (open ? ' open' : ' lockd') + '" role="button" aria-label="' + esc((open ? '前往' : '尚未开放 ') + r.n + ' · ' + d[0] + (todo ? '，有可继续的剧情' : '')) + '"' +
+      var d = DEPTS[r.n], open = deptOpen(r.n), todo = open && deptTodo(r.n), pos = SHIP_LABEL_POS[r.n] || r.c, labelWidth = d[0].length * 20 + 14;
+      return '<g class="dept' + (open ? ' open' : ' lockd') + '" role="button" aria-label="' + esc((open ? '前往' : '尚未开放 ') + d[0] + ' · ' + r.n + (todo ? '，有可继续的剧情' : '')) + '"' +
         (open ? ' data-area="' + r.n + '" tabindex="0"' : ' aria-disabled="true"') + '>' +
-        '<title>' + esc(r.n + ' · ' + d[0] + ' · ' + d[1] + (open ? '' : '（登船后开放）')) + '</title>' +
-        '<path class="deck-floor" d="' + sPath(r.p) + '"/>' +
-        '<g class="deck-label" transform="translate(' + r.c[0] + ',' + r.c[1] + ')"><rect x="' + (-labelWidth / 2) + '" y="-15" width="' + labelWidth + '" height="30" rx="8"/>' +
-        '<text class="dn" y="7">' + r.n + '</text>' + (wide ? '<text class="df" y="33">' + d[0] + '</text>' : '') +
-        (todo ? '<circle class="deck-notice" cx="' + (labelWidth / 2 - 4) + '" cy="-12" r="5"/>' : '') + '</g></g>';
+        '<title>' + esc(d[0] + ' · ' + r.n + ' · ' + d[1] + (open ? '' : '（登船后开放）')) + '</title>' +
+        (pos !== r.c ? '<line class="deck-label-leader" x1="' + r.c[0] + '" y1="' + r.c[1] + '" x2="' + pos[0] + '" y2="' + pos[1] + '"/>' : '') +
+        '<g class="deck-label" transform="translate(' + pos[0] + ',' + pos[1] + ')"><rect x="' + (-labelWidth / 2) + '" y="-19" width="' + labelWidth + '" height="37" rx="8"/>' +
+        '<text class="dn" y="0">' + d[0] + '</text><text class="df" y="14">' + r.n + '</text>' +
+        (todo ? '<circle class="deck-notice" cx="' + (labelWidth / 2 - 4) + '" cy="-15" r="5"/>' : '') + '</g></g>';
     }).join('');
     return '<div class="ship-map-page"><header class="crumb home-crumb"><b class="home-name">荆楚号 · 舰体图</b></header><figure class="shipmap"><div class="ship-scene"><img class="ship-space-bg" src="' + BG.mayar + '" alt="">' +
       shipQuick() + '<div class="sm-wrap"><svg class="deck-chart" viewBox="-48 8 868 588" role="group" aria-label="荆楚号舰体平面图">' +
@@ -2450,7 +2454,7 @@
       '<ellipse cx="414" cy="298" rx="410" ry="232" transform="rotate(-17 414 298)"/><path d="M-25 55V22H8M769 22h33v33M802 540v33h-33M8 573h-33v-33"/></g>' +
       '<path class="deck-shadow" d="' + outline + '" transform="translate(0 11)"/><path class="deck-hull" d="' + outline + '"/>' +
       '<g clip-path="url(#ship-deck-clip)" aria-hidden="true"><rect width="800" height="600" fill="url(#ship-deck-grid)"/>' +
-      '<path class="deck-route" d="' + sPath(regions.map(function (r) { return r.c; })) + '"/></g>' + decks +
+      '<path class="deck-route" d="' + sPath(regions.map(function (r) { return r.c; })) + '"/></g><g aria-hidden="true">' + floors + '</g>' + decks +
       '<path class="deck-rim" d="' + outline + '"/></svg></div>' + shipSide() + '</div></figure></div>';
   }
   // 舰体图上方（同一个黑框里）的快捷入口：基地、种植园、冶炼、孵化、商城（2026-10-31）
@@ -2546,7 +2550,7 @@
   }
   function shipWalkArrows(n) {
     return [-1, 1].map(function (step) {
-      var next = adjacentDeck(n, step), open = deptOpen(next), name = next + ' · ' + DEPTS[next][0];
+      var next = adjacentDeck(n, step), open = deptOpen(next), name = DEPTS[next][0] + ' · ' + next;
       return '<button type="button" class="wf-arrow ship-walk-arrow ' + (step < 0 ? 'l' : 'r') + '" data-ship-step="' + step +
         '" aria-label="前往' + name + '" title="' + name + (open ? '' : '（登船后开放）') + '"' + (open ? '' : ' disabled') +
         '>' + (step < 0 ? '‹' : '›') + '</button>';
@@ -2561,7 +2565,7 @@
       return '<button type="button" class="mk' + (S.side ? ' side' : '') + (pr.done ? ' done' : '') + (open ? '' : ' locked') + '"' + (open ? ' data-go="' + id + '" data-from="' + (started ? 'cont' : '0') + '"' : ' disabled') + ' style="left:' + pos[0] + '%;top:' + pos[1] + '%">' +
         '<span class="mk-dot">' + (pr.done ? '✓' : open ? '!' : '锁') + '</span><span class="mk-lab"><b>' + S.chapter + '</b><small>' + st + '</small></span></button>';
     }).join('');
-    $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + n + ' · ' + d[0] + '"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b><span class="hint">' + n + ' · ' + d[1] + '</span></div>' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b></div>' +
       '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene">' +
       '<img src="' + BG[bg] + '" alt="' + d[0] + '">' + shipWalkArrows(n) +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
@@ -5310,20 +5314,42 @@
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('cgv-dlg')) $('cgv-dlg').remove(); });
 
-  /* ---------- 对战结束后的奖励面板（2026-10-18） ----------
-   * 所有用 HSBATTLE.start 开始的对战（野外、剧情、挑战、BOSS、先驱之塔……），结束时的提示都收进一个面板：
-   *   上面一行一种奖励，下面是出战精灵的经验条特写（从原来的位置涨到现在的位置，升级的会先涨满）。点「确定」关闭。 */
+  /* ---------- 对战奖励 ---------- */
   var REW = { collect: false, capture: false, lines: [], gains: [] };
+  var REW_CURRENCIES = { energy: '能量', tokens: '竞技代币', twTok: '先驱代币', merit: '功勋点' };
+  function rewBalances() {
+    return { exp: acc.exp, energy: acc.energy, tokens: acc.tokens, merit: acc.merit, twTok: acc.tower && acc.tower.tok };
+  }
+  function rewLocal(snap) {
+    var loot = { items: {} };
+    if (!acc || !snap) return loot;
+    var current = rewBalances();
+    Object.keys(current).forEach(function (k) { loot[k] = Math.max(0, (current[k] || 0) - (snap.wallet[k] || 0)); });
+    Object.keys(acc.items || {}).forEach(function (k) {
+      var n = acc.items[k] - (snap.items[k] || 0);
+      if (n > 0) loot.items[k] = n;
+    });
+    return loot;
+  }
   function rewWrap() {
     if (!window.HSBATTLE || HSBATTLE._rew) return;
     var start0 = HSBATTLE.start;
     HSBATTLE.start = function (opt) {
       var end0 = opt.onEnd, customReward = opt.rewardPanel === false;
-      REW.exp0 = acc ? (acc.exp || 0) : 0;   // 2026-10-27：开战时的经验背包，结算时算这一场加了多少
+      var snap = acc && !customReward ? { wallet: rewBalances(), items: Object.assign({}, acc.items), next: acc.next } : null;
       opt.onEnd = function () {
-        REW = { collect: !customReward, capture: !customReward, lines: [], gains: [], res: arguments[0], exp0: REW.exp0 };
+        REW = { collect: !customReward, capture: !customReward, lines: [], gains: [], res: arguments[0] };
         try { return end0 && end0.apply(this, arguments); }
-        finally { REW.collect = false; if (!customReward) setTimeout(rewShow, 0); }   // 等同一轮里排队的提示（如新称号）也收进来，马上弹出
+        finally {
+          REW.collect = false;
+          if (!customReward) {
+            if (!REW.loot) {
+              REW.loot = rewLocal(snap);
+              REW.received = acc && snap ? acc.mons.filter(function (m) { return m.u >= snap.next; }) : [];
+            }
+            setTimeout(rewShow, 0);
+          }
+        }
       };
       return start0(opt);
     };
@@ -5333,10 +5359,21 @@
     REW.capture = false;
     var rows = [];
     REW.lines.forEach(function (t) { String(t).split(/(?<=[。！：])/).forEach(function (x) { x = x.trim().replace(/：$/, '。'); if (x && !/^[^，。]*获得了 [\d,]+ 点经验/.test(x) && !/^经验背包 \+[\d,]+。?$/.test(x)) rows.push(x); }); });
-    var pool = acc && REW.exp0 != null ? Math.max(0, Math.round((acc.exp || 0) - REW.exp0)) : 0;   // 这一场进经验背包的经验（单独一块显示）   // 每只精灵各自的经验在下面的经验条里显示
+    var pool = Math.round(REW.loot.exp || 0), win = REW.res === 'win';
+    function tile(icon, name, count) {
+      return '<li><span class="rw-loot-icon">' + icon + '</span><b>' + esc(name) + '</b><strong>×' + fmt(count) + '</strong></li>';
+    }
+    var loots = Object.keys(REW_CURRENCIES).filter(function (k) { return REW.loot[k] > 0; }).map(function (k) {
+      return tile(H.itemIcon(k), REW_CURRENCIES[k], REW.loot[k]);
+    }).concat(Object.keys(REW.loot.items).map(function (k) {
+      return tile(H.itemIcon(k), itemName(k), REW.loot.items[k]);
+    }), REW.received.map(function (m) {
+      var f = form(m);
+      return tile('<img src="' + f.img + '" alt="">', f.name, 1);
+    })).join('');
     var g = {}, order = [];
     REW.gains.forEach(function (x) { if (!g[x.u]) { g[x.u] = { u: x.u, lv0: x.lv0, exp0: x.exp0, amt: 0 }; order.push(x.u); } g[x.u].amt += x.amt; });
-    if (!rows.length && !order.length && !pool) return;
+    if (!win && !rows.length && !order.length && !pool && !loots) return;
     var old = $('rew-dlg'); if (old) old.remove();
     var frac = function (lv, exp) { if (lv >= MAX_LV) return 1; var a = expAt(lv), b = expAt(lv + 1); return Math.max(0, Math.min(1, (exp - a) / (b - a))); };
     var monsH = order.map(function (u) {
@@ -5344,27 +5381,37 @@
       var f = form(m), up = m.lv > x.lv0, f0 = frac(x.lv0, x.exp0), f1 = atCap(m) ? 1 : frac(m.lv, m.exp);
       return '<li class="rw-mon"><img src="' + f.img + '" alt=""><div class="rw-mt"><b>' + esc(f.name) + '</b><span class="rw-lv">LV' + x.lv0 + (up ? ' → <em>LV' + m.lv + '</em>' : '') + '</span>' +
         '<div class="rw-bar" data-f0="' + f0 + '" data-f1="' + f1 + '" data-up="' + (m.lv - x.lv0) + '"><i style="width:' + (f0 * 100) + '%"></i></div>' +
-        '<b class="rw-num" data-n="' + x.amt + '">+0 经验</b>' + (up || atCap(m) ? '<small>' + (up ? '升级了！' : '') + (atCap(m) ? (up ? ' · ' : '') + '已到等级上限' : '') + '</small>' : '') + '</div></li>';
+        (atCap(m) ? '<small>已到等级上限</small>' : '') + '</div><strong class="rw-num" data-n="' + x.amt + '">+' + fmt(x.amt) + ' 经验</strong></li>';
     }).join('');
     var d = document.createElement('div'); d.className = 'soc-dlg rew-dlg'; d.id = 'rew-dlg';
-    d.innerHTML = '<div class="soc-box rew-box" role="dialog" aria-modal="true" aria-label="战斗奖励"><span class="tape l"></span><span class="tape r"></span><h2>' + ({ win: '胜利！', lose: '失败了', caught: '捕捉成功！', flee: '顺利逃走了', spared: '手下留情' }[REW.res] || '战斗结算') + '</h2>' +
-      (rows.length ? '<ul class="rw-rows">' + rows.map(function (t, i) { return '<li style="animation-delay:' + (i * 70) + 'ms">' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-      (pool ? '<h4 class="rw-h">经验背包</h4><div class="rw-pool"><img src="images/items/exp.png" alt=""><div><b class="rw-pool-n rw-num" data-n="' + pool + '">+0 经验</b><small>现在共有 ' + fmt(acc.exp || 0) + ' 点，可以分配给任意精灵</small></div></div>' : '') +
-      (monsH ? '<h4 class="rw-h">出战精灵</h4><ul class="rw-mons">' + monsH + '</ul>' : '') +
-      '<div class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></div></div>';
+    var notes = rows.length ? '<ul class="rw-rows">' + rows.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '';
+    d.innerHTML = '<section class="soc-box rew-box rw-settlement' + (win ? ' rw-win' : '') + '" role="dialog" aria-modal="true" aria-labelledby="rw-title">' +
+      '<header class="rw-head"><h2 id="rw-title">' + ({ win: '胜利！', lose: '失败了', caught: '捕捉成功！', flee: '顺利逃走了', spared: '手下留情' }[REW.res] || '战斗结算') + '</h2></header>' +
+      '<div class="rw-body">' +
+      (loots ? '<section><h3 class="rw-h">战利品</h3><ul class="rw-loot">' + loots + '</ul></section>' : '') +
+      (pool || monsH ? '<section><h3 class="rw-h">经验增加</h3>' +
+        (pool ? '<div class="rw-pool"><img src="images/items/exp.png" alt=""><b>经验背包</b><strong class="rw-num" data-n="' + pool + '">+' + fmt(pool) + ' 经验</strong></div>' : '') +
+        (monsH ? '<ul class="rw-mons" aria-label="出战精灵">' + monsH + '</ul>' : '') + '</section>' : '') +
+      (notes && win && (loots || pool || monsH) ? '<details class="rw-details"><summary>结算明细</summary>' + notes + '</details>' : notes) +
+      (!loots && !pool && !monsH && !notes ? '<p class="hint">本场没有获得战利品或经验。</p>' : '') +
+      '</div><footer class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></footer></section>';
     document.body.appendChild(d);
     // 经验条动画：升级的先涨满（每升一级涨满一次），再涨到现在的位置
     // 经验背包、出战精灵的经验数字：从 0 滚到这一场加的数
-    Array.prototype.forEach.call(d.querySelectorAll('.rw-num'), function (pn) { var tgt = +pn.dataset.n, t0 = performance.now(); (function tick(now) { var k = Math.min(1, (now - t0) / 900); pn.textContent = '+' + fmt(Math.round(tgt * (1 - Math.pow(1 - k, 3)))) + ' 经验'; if (k < 1 && pn.isConnected) requestAnimationFrame(tick); })(t0); });
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) Array.prototype.forEach.call(d.querySelectorAll('.rw-num'), function (pn) { var tgt = +pn.dataset.n, t0 = performance.now(); (function tick(now) { var k = Math.min(1, (now - t0) / 900); pn.textContent = '+' + fmt(Math.round(tgt * (1 - Math.pow(1 - k, 3)))) + ' 经验'; if (k < 1 && pn.isConnected) requestAnimationFrame(tick); })(t0); });
     Array.prototype.forEach.call(d.querySelectorAll('.rw-bar'), function (bar) {
       var i = bar.querySelector('i'), f1 = +bar.dataset.f1, up = +bar.dataset.up, step = 0;
+      if (reducedMotion) { i.style.width = (f1 * 100) + '%'; return; }
       var next = function () {
+        if (!bar.isConnected) return;
         if (step < up) { step++; i.style.transition = 'width .45s ease-in'; i.style.width = '100%'; setTimeout(function () { i.style.transition = 'none'; i.style.width = '0%'; void i.offsetWidth; next(); }, 480); }
         else { i.style.transition = 'width .7s ease-out'; i.style.width = (f1 * 100) + '%'; }
       };
       setTimeout(next, 350);
     });
     d.addEventListener('click', function (e) { if (e.target.closest('[data-rewok]')) d.remove(); });
+    d.querySelector('[data-rewok]').focus({ preventScroll: true });
   }
   rewWrap();
   /* ---------- 获得物品弹窗（2026-10-19）：战斗以外拿到道具（采集、领取、合成、邮件、兑换……）也弹一个和战斗结算一样的面板 ----------
@@ -6892,6 +6939,12 @@
         onEnd: function (res, seen, downs, quit, endS) {
           var e = endE || (endS && endS.srvEnd) || null;
           if (e && !endE && e.acc) adoptAcc(e.acc);
+          if (e && e.rewards && REW.collect) {
+            var rep = e.rep || {}, first = rep.fr && rep.fr.mon, caught = rep.caught;
+            REW.loot = e.rewards;
+            REW.received = [first, caught].filter(Boolean).map(function (x) { return mon(x.u); }).filter(Boolean);
+            REW.gains = (rep.xp && rep.xp.gains) || [];
+          }
           done(e && !e.err ? e : null, res);
         } });
     }
@@ -6902,7 +6955,8 @@
     var out = [];
     if (x.xp > 0) {
       out.push('击败了 ' + x.n + ' 只精灵，共获得 ' + fmt(x.xp) + ' 点经验' + (x.xp < x.raw ? '（今天的战斗经验已达上限 ' + fmt(PVE_XP_CAP) + '）' : '') + '：');
-      out.push((x.gains || []).map(function (g) { if (REW.collect) REW.gains.push({ u: g.u, lv0: g.lv0, exp0: g.exp0, amt: g.amt }); return gainMsg(g); }).join(''));
+      if (REW.collect && !REW.loot) REW.gains = REW.gains.concat(x.gains || []);
+      out.push((x.gains || []).map(gainMsg).join(''));
       out.push('经验背包 +' + fmt(x.pool) + '。');
     } else out.push('击败了 ' + x.n + ' 只精灵。今天通过战斗获得的经验已达上限（' + fmt(PVE_XP_CAP) + '），明天再来吧。');
     var got = (x.evGot || []).map(function (u) { var m = mon(u); return m ? form(m).name : ''; }).filter(Boolean);
@@ -10379,7 +10433,8 @@
     if (e.target.classList.contains('planet-challenge-dialog')) { planetChallengeClose(); return; }
     if (e.target.classList.contains('planet-helper-dialog')) { PM.helpers = false; renderField(); return; }
     if (e.target.classList.contains('planet-panel')) { PM.panel = null; PM.helpers = false; renderField(); return; }
-    var b = e.target.closest('button, .dept.open'); if (!b) return;
+    var b = e.target.closest('button, .dept.open, [data-deck-floor]'); if (!b) return;
+    if (b.dataset.deckFloor) { teleport(b.dataset.deckFloor); return; }
     if (b.dataset.shipareas) {
       if (document.querySelector('.ship-areas-dialog')) return;
       var panel = document.createElement('div'); panel.className = 'soc-dlg ship-areas-dialog';
@@ -11219,6 +11274,7 @@
     signin: function (ok, fail) { txRun('signin', {}, ok, fail); },
     resumePending: function () { return srvMode() && (!pveChecked || pveResumeBusy); },
     inBattle: function () { return battlePending() || !$('battle').hidden; },
+    rewardPending: function () { return REW.capture; },
     cancelDestinationLoad: cancelDestinationLoad,
     // 联网切磋：像剧情对战一样切到对战画面，锁住其他大栏
     enterBattle: function () {

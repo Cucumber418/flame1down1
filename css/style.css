@@ -2167,16 +2167,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .rw-rows { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
 .rw-rows li { padding: 7px 10px; background: #fff; border: 1.5px solid var(--rule); border-left: 4px solid #f2c46b; border-radius: 8px; font-size: 13.5px; line-height: 1.5; animation: rwIn .3s ease-out both; }
 @keyframes rwIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
-.rw-h { margin: 6px 0 6px; }
-.rw-mons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rw-mon { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; padding: 6px 8px; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; }
-.rw-mon img { width: 56px; height: 56px; object-fit: contain; }
-.rw-mt { display: grid; gap: 3px; }
-.rw-lv { font-size: 12.5px; color: #555; }
-.rw-lv em { font-style: normal; color: #c42f3a; font-weight: 700; }
-.rw-bar { height: 10px; border-radius: 99px; background: var(--paper-2); border: 1px solid var(--ink); overflow: hidden; }
-.rw-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6fc3e8, #3577c9); }
-.rw-mt small { color: #3577c9; font-weight: 700; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .rw-rows li { animation: none; } }
 /* 温泉大更新（2026-10-18）：大厅 + 水面 + 浮动的精灵 + 醒目的计时 / 经验 + 休息室 */
 .spa-hall { position: relative; height: 420px; border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; background: #2a2a30 center / cover no-repeat; box-shadow: 4px 4px 0 var(--ink); }
@@ -2773,16 +2763,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 
 /* 空间站立绘 */
 .station-ic { width: auto; max-width: 150px; height: 96px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(2px 3px 0 rgba(0,0,0,.18)); }
-/* 战斗结算：经验背包单独一块（2026-10-27） */
-.rw-pool { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 4px; background: #f2f8ff; border: 1.5px solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--blue); }
-.rw-pool img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; justify-self: center; }
-.rw-pool-n { display: block; font-size: 24px; color: var(--blue); font-variant-numeric: tabular-nums; }
-.rw-pool small { color: var(--pencil); font-size: 12px; }
-
-/* 出战精灵的经验也用同样的样式（2026-10-27） */
-.rw-mon { background: #f2f8ff; box-shadow: 2px 2px 0 var(--blue); }
-.rw-num { display: block; font-size: 20px; color: var(--blue); font-variant-numeric: tabular-nums; margin-top: 2px; }
-.rw-pool-n.rw-num { font-size: 24px; }
 .gx-rows + .boss-row { margin-top: 14px; }
 
 /* 舰内区域板块：区域里有什么（2026-10-27） */
@@ -3754,6 +3734,49 @@ body {
 .soc-dlg > .soc-box { width: 100%; }
 .soc-dlg > .soc-box.news-box { max-height: min(640px, calc(var(--game-view-height) * .62), var(--dialog-height)); min-height: min(420px, calc(var(--game-view-height) * .46)); }
 .soc-box .news-list, .soc-box .bd-list, .soc-box .av-grid { min-height: 0; }
+.soc-dlg#rew-dlg { overflow: hidden; }
+body:has(#rew-dlg) .global-broadcast { z-index: 340; }
+.soc-dlg > .rw-settlement { max-width: 640px; padding: 0; gap: 0; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.rw-head { padding: 12px 16px; background: #fbf5e5; border-bottom: 1px solid var(--rule); }
+.rw-win .rw-head { background: linear-gradient(110deg, #fff0c7, #fff9eb); }
+.rw-head h2 { margin: 0; color: #51422b; }
+.rw-win .rw-head h2 { color: #7d4618; font-weight: 700; }
+.rw-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; display: grid; align-content: start; gap: 12px; }
+.rw-settlement > .soc-foot { padding: 8px 16px; border-top: 1px solid var(--rule); background: var(--paper-2); }
+.rw-h { margin: 0 0 6px; font-size: 14px; }
+.rw-loot, .rw-mons { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.rw-loot { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+.rw-loot li { border: 1px solid #d5c6a9; border-radius: 8px; background: #fffaf0; padding: 4px; text-align: center; display: grid; justify-items: center; align-content: start; gap: 1px; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.rw-loot strong { color: #784718; font-variant-numeric: tabular-nums; }
+.rw-loot-icon { display: grid; place-items: center; width: 36px; height: 36px; }
+.rw-settlement .rw-loot-icon :is(svg,img), .rw-settlement .rw-loot-icon .it-ess { width: 100%; height: 100%; object-fit: contain; }
+.rw-mons { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.rw-mon, .rw-pool { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #b8d2ea; background: #f2f8ff; border-radius: 8px; line-height: 1.2; }
+.rw-pool + .rw-mons { margin-top: 6px; }
+.rw-mon img, .rw-pool img { width: 36px; height: 36px; object-fit: contain; }
+.rw-pool img { image-rendering: pixelated; }
+.rw-mt { min-width: 0; }
+.rw-mt b { font-size: 13px; overflow-wrap: anywhere; }
+.rw-lv { font-size: 11px; color: #555; margin-left: 4px; white-space: nowrap; }
+.rw-lv em { font-style: normal; color: #a42533; font-weight: 700; }
+.rw-bar { height: 5px; border-radius: 99px; background: #dce8f4; overflow: hidden; margin-top: 4px; }
+.rw-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6fc3e8, #3577c9); }
+.rw-mt small { font-size: 11px; color: #455e7b; }
+.rw-num { color: #285d97; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rw-pool .rw-num { font-size: 16px; }
+.rw-settlement .rw-rows { max-height: none; overflow: visible; margin: 0; }
+.rw-settlement .rw-rows li { animation: none; }
+.rw-details summary { font-size: 13px; color: var(--pencil); cursor: pointer; }
+.rw-details[open] summary { margin-bottom: 6px; }
+@media (max-height: 450px) {
+  .rw-head, .rw-body { padding-block: 7px; }
+  .rw-head h2 { font-size: 26px; }
+  .rw-settlement > .soc-foot { padding-block: 5px; }
+}
+@media (min-width: 560px) and (max-height: 450px) {
+  .rw-body:has(.rw-loot):has(.rw-pool, .rw-mons) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .rw-body > :is(details, ul, p) { grid-column: 1 / -1; }
+}
 .lb-box img { max-height: min(520px, calc(var(--game-view-height) * .62)); }
 .lb-box figcaption { overflow-wrap: anywhere; }
 

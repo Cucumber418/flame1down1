@@ -237,15 +237,17 @@ body.home-compact .home-page .home-empty { bottom: 28%; max-width: calc(100% - 2
 .deck-chart .deck-hull { fill: url(#ship-deck-plating); pointer-events: none; }
 .deck-chart .deck-rim { fill: none; stroke: #83b9cc; stroke-width: 2.8; stroke-linejoin: round; pointer-events: none; }
 .deck-chart .deck-route { fill: none; stroke: #75bfc8; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 7; opacity: .64; }
-.shipmap .deck-chart .dept .deck-floor { fill: #28667948; stroke: #8bd1e280; stroke-width: 1.4; stroke-dasharray: none; }
-.shipmap .deck-chart .dept:nth-of-type(even) .deck-floor { fill: #3a617448; }
+.deck-chart .deck-floor { fill: #28667948; stroke: #8bd1e280; stroke-width: 1.4; stroke-linejoin: round; }
+.deck-chart .deck-floor:nth-of-type(even) { fill: #3a617448; }
+.deck-chart .deck-floor:not([data-deck-floor]) { fill: #17273d97; stroke: #7096ad66; opacity: .52; }
+.deck-chart .deck-floor[data-deck-floor] { cursor: pointer; }
+.deck-chart .deck-floor[data-deck-floor]:hover { fill: #83c4db55; stroke: #a7edfb; stroke-width: 3; }
 .shipmap .deck-chart .dept.lockd { opacity: .52; }
-.shipmap .deck-chart .dept.lockd .deck-floor { fill: #17273d97; stroke: #7096ad66; }
 .deck-chart .deck-label rect { fill: #0c2539; stroke: #6296a9; stroke-width: 1.4; }
-.shipmap .deck-chart .dn { fill: #e8f7ff; font-size: 21px; font-weight: 800; }
-.shipmap .deck-chart .df { fill: #b0d6df; font-size: 13px; font-weight: 700; stroke: #102335; stroke-width: 4; paint-order: stroke; }
+.deck-chart .deck-label-leader { stroke: #8bd1e2; stroke-width: 1.5; pointer-events: none; }
+.shipmap .deck-chart .dn { fill: #e8f7ff; font-size: 19px; font-weight: 800; }
+.shipmap .deck-chart .df { fill: #b0d6df; font-size: 12.5px; font-weight: 600; }
 .deck-chart .deck-notice { fill: #ffc574; stroke: #20192d; stroke-width: 2; }
-.shipmap .deck-chart .dept.open:is(:hover, :focus-visible) .deck-floor { fill: #83c4db55; stroke: #a7edfb; stroke-width: 3; }
 .deck-chart .dept.open:is(:hover, :focus-visible) rect { fill: #26566c; stroke: #fff0ae; stroke-width: 2.6; }
 .ship-map-page .sm-side { display: grid; align-content: center; justify-content: center; grid-template-columns: repeat(2, 60px); width: auto; gap: 6px; padding: 0; }
 .ship-map-page .sm-it { position: relative; inset: auto; width: 100%; min-height: 56px; padding: 5px 2px; gap: 2px; text-align: center; }
@@ -266,8 +268,6 @@ body.home-compact .home-page .home-empty { bottom: 28%; max-width: calc(100% - 2
   .ship-map-page .sm-side { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .ship-map-page .sm-it { display: flex; flex-direction: row; justify-content: center; min-height: 42px; gap: 3px; }
   .ship-map-page .sm-ic, .ship-map-page .sm-ic img { width: 20px; height: 20px; font-size: 17px; }
-  .shipmap .deck-chart .dn { font-size: 24px; }
-  .shipmap .deck-chart .df { display: none; }
 }
 @media (max-height: 430px) {
   .ship-map-page .sm-it { min-height: 38px; padding-block: 3px; }

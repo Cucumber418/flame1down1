@@ -30,7 +30,7 @@
   }
   function blocked(next) {
     var A = window.HSACC, battle = document.getElementById('battle'), vn = document.getElementById('vn');
-    if (!A || !A.ready() || document.hidden || (A.inBattle && A.inBattle()) || (battle && battle.offsetParent && !battle.hidden) ||
+    if (!A || !A.ready() || document.hidden || (A.inBattle && A.inBattle()) || (A.rewardPending && A.rewardPending()) || (battle && battle.offsetParent && !battle.hidden) ||
         (vn && vn.offsetParent && !vn.hidden) || document.body.classList.contains('story-fight')) return true;
     return Array.from(document.querySelectorAll('.soc-dlg, .cloud-dlg, .cgv-dlg, .ld-wrap, #mailbox, #news, #story-news')).some(function (d) {
       if (!d.getClientRects().length || d.querySelector('.bp-nursery')) return false;

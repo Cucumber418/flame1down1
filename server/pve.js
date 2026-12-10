@@ -96,7 +96,8 @@ function finish(name, sess) {
   var E = X(), S = sess.S, u = A.loadUser(name), acc = u && accOf(u);
   sess.done = true;   // 留着这场对战一会儿：浏览器没收到结果、重发同一个请求时还能回给它
   if (!acc) return { res: S.over, err: '存档不见了' };
-  var now = Date.now(), reward0 = { items: Object.assign({}, acc.items || {}), energy: acc.energy || 0, tokens: acc.tokens || 0 };
+  var now = Date.now(), items0 = Object.assign({}, acc.items || {});
+  var reward0 = { energy: acc.energy, tokens: acc.tokens, exp: acc.exp, merit: acc.merit, twTok: acc.tower && acc.tower.tok };
   var seen = S.sides[0].team.map(function (x) { return !!x.seen; });
   var downs = S.sides[1].team.filter(function (x) { return x.fainted; }).map(function (x) { return { id: x.id, lv: x.lv }; });
   var end;
@@ -124,8 +125,12 @@ function finish(name, sess) {
   try { rankStats.record(sess, now); } catch (err) { console.error('排位周榜写入失败',err.message); }
   require('./battle-announcements').pve(u, sess, now);
   end.rev = u.save.rev; end.seen = seen; end.downs = downs;
-  end.rewards = { items: {}, energy: Math.max(0, (acc.energy || 0) - reward0.energy), tokens: Math.max(0, (acc.tokens || 0) - reward0.tokens) };
-  Object.keys(acc.items || {}).forEach(function (k) { var n = acc.items[k] - (reward0.items[k] || 0); if (n > 0) end.rewards.items[k] = n; });
+  end.rewards = { items: {} };
+  Object.keys(reward0).forEach(function (k) {
+    var balance = k === 'twTok' ? acc.tower && acc.tower.tok : acc[k];
+    end.rewards[k] = Math.max(0, (balance || 0) - (reward0[k] || 0));
+  });
+  Object.keys(acc.items || {}).forEach(function (k) { var n = acc.items[k] - (items0[k] || 0); if (n > 0) end.rewards.items[k] = n; });
   if (!sess.legacy) end.acc = u.save.data['hs-account-v1'];
   if (end.rep && end.rep.keys) { end.keys = {}; end.rep.keys.forEach(function (k) { end.keys[k] = u.save.data[k]; }); }
   return end;
