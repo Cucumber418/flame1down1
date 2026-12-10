@@ -562,7 +562,7 @@
       if (st.match) {
         closeMatchIntro();
         if (HB.pvpActive()) { st.match.aborted = 'self'; HB.pvpAbort('你和服务器的连接断开了，对战中止', 'lose'); }
-        else st.match = null;
+        else { cancelMatchLoad(); st.match = null; }
       }
       if (st.bw.wait) { st.bw.wait = null; A.toast('和服务器的连接断开了，大乱斗匹配已取消'); }
       closeBwInvite(); renderBrawl();
@@ -617,7 +617,7 @@
         if (st.match && st.match.id === m.id && m.reason === 'left') {
           closeMatchIntro(); st.match.aborted = 'peer';
           if (HB.pvpActive()) { HB.pvpAbort(st.match.foe + ' 离开了对战，你获胜', 'win'); stopHost(); }
-          else st.match = null;
+          else { cancelMatchLoad(); A.toast(st.match.foe + ' 离开了对战'); st.match = null; }
         }
         break;
     }
@@ -733,6 +733,8 @@
   /* ---------- 对战 ---------- */
   function startMatch(m) {
     closeMatchIntro();
+    cancelMatchLoad();
+    A.cancelDestinationLoad();
     watchClose(true);
     closePend(); if (st.inc) { st.inc.close(); st.inc = null; }
     st.bw.wait = null; closeBwInvite();
@@ -743,8 +745,12 @@
     if (m.brawl && m.teams) st.match.notes = brawlNotes(m);
     if (m.bal) st.match.notes = balNotes(m);
     var match = st.match;
+    match.pending = [];
     match.closeIntro = vsSplash(m, match.label, function () {
-      if (st.match === match && m.brawl && m.teams) match.closeDraw = brawlShow(m);
+      if (st.match !== match) return;
+      if (m.brawl && m.teams) match.closeDraw = brawlShow(m);
+      match.introDone = true;
+      if (match.initial) begin(match.initial);
     });
     // 2026-10-24：服务器当裁判（m.srv）时双方都等服务器发来 init；旧办法（发起方结算）只在对方还是旧页面时用
     if (m.side === 0 && !m.srv) {
@@ -764,6 +770,7 @@
     if (st.match.closeIntro) st.match.closeIntro();
     if (st.match.closeDraw) st.match.closeDraw();
   }
+  function cancelMatchLoad() { if (st.match && st.match.closeLoad) st.match.closeLoad(); }
   function vsSide(profile, own) {
     var name = profile.name || (own ? '己方' : '对手'), side = own ? '蓝方' : '红方';
     var rank = profile.rankInfo, rankText = rank && rankLabel(rank.r, rank.stars, rank.dv);
@@ -810,6 +817,16 @@
   }
   function begin(S) {
     var M0 = st.match;
+    M0.initial = S;
+    if (!M0.introDone || M0.closeLoad || HB.pvpActive()) return;
+    M0.closeLoad = HB.prepare(S, null, { pvp:true }, function () {
+      M0.closeLoad = null;
+      if (st.match !== M0) return;
+      enterMatch(M0, S);
+      M0.pending.splice(0).forEach(mmMsg);
+    });
+  }
+  function enterMatch(M0, S) {
     A.enterBattle();
     HB.startPvp({ S: S, side: M0.side, foe: M0.foe, mode: M0.mode, label: M0.label, seconds: TURN_SEC, notes: M0.notes, brawl: M0.brawl,
       onAct: function (a) { if (M0.side === 0 && !M0.srv) hostGot(0, 'act', a); else send({ type: 'mm', id: M0.id, data: { k: 'act', a: a } }); },
@@ -838,6 +855,7 @@
     if (M0.side === 1 || M0.srv) {   // 应战方，或者服务器当裁判时的双方：只播放结果
       if (d.k === 'init') begin(d.S);
       else if (d.k === 'turn') {
+        if (!HB.pvpActive()) { M0.pending.push(d); return; }
         if (d.quit != null) M0.quitSide = d.quit;
         if (d.S && d.S.over) closeMatchIntro();
         HB.pvpApply(d.evs || [], d.S, d.sec);

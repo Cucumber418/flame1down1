@@ -322,13 +322,16 @@
     if (acc && acc.farm && acc.farm.assist && acc.farm.assist.garden) setTimeout(farmSyncHelpers, 0);
     $('res').textContent = ''; $('res').hidden = true; setTimeout(renderQBadge, 0); }
   // 导航高亮：飞船内的场景归「飞船终端」，精灵相关页面归「精灵一览」。
-  // 现在是不是在荆楚号里（舰体图、区域、区域里的设施）：导航亮「飞船终端」
+  // 舰内场景也会在打开其他大栏后保留，用场景本身判断它属于哪个入口。
   var SHIP_VIEWS = { summon: 1, area: 1, shop: 1, forge: 1, nursery: 1, medal: 1, farm: 1, seedshop: 1, spa: 1, home: 1, room: 1, teashop: 1, baseshop: 1 };
-  // 2026-10-31：空间站、太空竞技场、BOSS挑战、每周挑战也挂在飞船终端里
-  var SHIP_SIDE = { jingchu: 1, station: 1, sarena: 1 }, SHIP_HUBS = { bosshub: 1, wkhub: 1, weekly: 1, ewk: 1 };
-  function shipCtx() { if (!(page === 'explore' && typeof ex !== 'undefined' && ex && !ex.mode)) return false; var P = ex.view === 'sites' && planetOf(ex.planet); return !!(SHIP_VIEWS[ex.view] || SHIP_HUBS[ex.view] || (ex.view === 'boss' && ex.bossFrom === 'hub') || (P && (SHIP_SIDE[P.id] || P.inStation))); }
+  var SHIP_SIDE = { jingchu: 1, station: 1, sarena: 1 }, SHIP_HUBS = { bosshub: 1, wkhub: 1, weekly: 1, ewk: 1, endless: 1, mmArena: 1, mmGacha: 1 };
+  function isShipView() {
+    if (!ex || ex.mode) return false;
+    var P = ex.view === 'sites' && planetOf(ex.planet);
+    return !!(SHIP_VIEWS[ex.view] || SHIP_HUBS[ex.view] || (ex.view === 'boss' && ex.bossFrom === 'hub') || (P && (SHIP_SIDE[P.id] || P.inStation)));
+  }
   function navSync() {
-    var ship = shipCtx();
+    var ship = page === 'explore' && isShipView();
     [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
       var pg = b.dataset.page, on = ship ? pg === 'ship' : pg === page || (page === 'arena' && pg === 'ship') || ((page === 'store' || page === 'release' || page === 'dex') && pg === 'bag');   // 精灵仓库、图鉴在「精灵一览」里；荆楚号在「飞船终端」里
       b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
@@ -336,6 +339,7 @@
     setTimeout(navDots, 0);
   }
   function go(p) {
+    if (battlePending()) return;
     cancelDestinationLoad();
     if (p === 'arena' && page !== 'arena' && window.HSARENA) HSARENA.home();
     if (p === 'christmas' && PVE.helenaOpen(acc) && !prog('helenaArrival').done && !(typeof SPA !== 'undefined' && SPA.on && ex.view === 'spa')) {
@@ -346,18 +350,35 @@
       return;
     }
     if (p !== 'explore' && $('en-modal')) $('en-modal').remove(); if (typeof SPA !== 'undefined' && SPA.on && page === 'explore' && ex.view === 'spa' && p !== 'explore') { spaLeaveAsk(function () { go(p); }); return; }
-    if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; } PAGE_Y[page] = HSVIEW.y(); if (p === 'log' && page !== 'log') ui.logSel = null; page = p; ui.pick = -1; savePage(); renderTop(); var y0 = PAGE_Y[p] || 0; HSVIEW.to(0, y0); requestAnimationFrame(function () { if (page === p) HSVIEW.to(0, y0); }); }
+    if (p === 'items' && page !== 'items') {
+      loadDestination('正在打开储存箱～', storageImages(), function () { switchPage(p); }, { delay:0, failed:'储存箱的图片还没加载好' });
+      return;
+    }
+    if (p === 'arena' && page !== 'arena' && arenaOpen() && $('arena-home')) {
+      loadDestination('正在进入竞技对战～', htmlImages($('arena-home').innerHTML), function () { switchPage(p); }, { delay:0, failed:'竞技大厅的图片还没加载好' });
+      return;
+    }
+    switchPage(p);
+  }
+  function switchPage(p) {
+    if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
+    PAGE_Y[page] = HSVIEW.y();
+    if (p === 'log' && page !== 'log') ui.logSel = null;
+    page = p; ui.pick = -1; savePage(); renderTop();
+    var y0 = PAGE_Y[p] || 0;
+    HSVIEW.to(0, y0);
+    requestAnimationFrame(function () { if (page === p) HSVIEW.to(0, y0); });
+  }
   var PAGE_Y = {};   // 2026-11-01：切换大栏时记住每一栏的滚动位置，回来时停在原来的地方
   $('mainnav').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-page]'); if (!b || b.disabled) return;
+    var b = e.target.closest('[data-page]'); if (!b || b.disabled || battlePending()) return;
     if (b.classList.contains('lockA')) {
       if (b.dataset.page === 'dex') toast('读完星际探索 · 荆楚号 · 学院部的剧情后，「黄冈秘鉴」才会开放。', prog('board').done ? '前往学院部' : '', '黄冈');
       else toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感');
       return;
     }
     if (b.dataset.page === 'christmas') ui.xmasPanel = 'home';
-    if (b.dataset.page === 'explore' && (ex.view === 'mmArena' || ex.view === 'mmGacha')) { ex.view = 'sites'; ex.planet = 'station'; }
-    if (b.dataset.page === 'explore' && shipCtx()) ex.view = 'planets';   // 在荆楚号里点「星际探索」：回到星图   // 在全息作战里点「星际探索」：回到空间站
+    if (b.dataset.page === 'explore' && isShipView()) ex.view = 'planets';
     go(b.dataset.page);
   });
   function toast(msg, act, area) {
@@ -1211,6 +1232,25 @@
       { id: 'other', n: '其他', subs: [['召唤', ['sumTok', 'fPt']], ['功能道具', ['rename', 'auto'].concat(wk ? ['permit'] : [])], ['剧情道具', Object.keys(KEY_ITEMS)]] }
     ];
   }
+  function storageIcon(k) {
+    var img = KEY_ITEMS[k] && KEY_ITEMS[k].img && ITEM_IMG[KEY_ITEMS[k].img];
+    return img ? '<img class="it-ic" src="' + img + '" alt="">' : H.itemIcon(k);
+  }
+  function storageImages() {
+    var wk = weeklyOpen(), srcs = new Set(htmlImages(itemsHTML()).concat(HSWARDROBE.images(acc))), keys = new Set();
+    ibGroups(wk).forEach(function (group) {
+      group.subs.forEach(function (sub) {
+        sub[1].forEach(function (k) { if (acc.items[k] > 0 || (k === 'permit' && wk)) keys.add(k); });
+      });
+    });
+    keys.forEach(function (k) {
+      htmlImages(storageIcon(k)).forEach(function (src) { srcs.add(src); });
+      if (USE_ITEMS[k] && USE_ITEMS[k].kind) acc.mons.forEach(function (m) {
+        if (itemFits(k, m)) srcs.add(form(m).img);
+      });
+    });
+    return Array.from(srcs);
+  }
   function itemsHTML() {
     var wk = weeklyOpen(), pn = wk ? permits() : 0, G = ibGroups(wk);
     var owned = function (k) { return k === 'permit' ? wk : acc.items[k] > 0; };
@@ -1222,8 +1262,7 @@
     var size = ui.itPageSize || 12, pages = Math.max(1, Math.ceil(keys.length / size));
     ui.itPage = Math.max(0, Math.min(pages - 1, ui.itPage || 0));
     var cell = function (k) {
-      var kimg = KEY_ITEMS[k] && KEY_ITEMS[k].img && ITEM_IMG[KEY_ITEMS[k].img];
-      var ic = kimg ? '<img class="it-ic" src="' + kimg + '" alt="">' : H.itemIcon(k);
+      var ic = storageIcon(k);
       var n = k === 'permit' ? pn + '/' + PERMIT.max : KEY_ITEMS[k] ? '' : '×' + fmt(acc.items[k]);
       return '<button type="button" class="ib-it' + (ui.itSel === k ? ' sel' : '') + '" data-itsel="' + k + '"><span class="ib-ic">' + ic + '</span><b>' + (k === 'permit' ? '挑战许可' : itemName(k)) + '</b>' + (n ? '<span class="cnt">' + n + '</span>' : '') + '</button>';
     };
@@ -2879,10 +2918,11 @@
   }
   var destinationLoad = null;
   function cancelDestinationLoad() { if (destinationLoad) destinationLoad.close(); }
-  function loadDestination(message, srcs, enter) {
+  function loadDestination(message, srcs, enter, opt) {
     cancelDestinationLoad();
+    opt = opt || {};
     var from = page, owner = acc && acc.name, host = $('pg-' + page), inert = host && host.inert;
-    var L = LOADER.show(message, { delay: 120 }), error, oldFocus = document.activeElement;
+    var L = LOADER.show(message, { delay: opt.delay == null ? 120 : opt.delay }), error, oldFocus = document.activeElement;
     if (host) { host.inert = true; host.setAttribute('aria-busy', 'true'); }
     var visit = destinationLoad = { close: function () {
       if (destinationLoad !== visit) return;
@@ -2898,10 +2938,10 @@
       if (!current()) { visit.close(); return; }
       L.close();
       error = document.createElement('div'); error.className = 'soc-dlg';
-      error.innerHTML = '<section class="soc-box xmas-load-error" role="alertdialog" aria-modal="true" aria-labelledby="destination-load-title"><h3 id="destination-load-title">场景贴图还没加载好</h3><p>可以重新加载，或返回当前页面。</p><div class="soc-foot"><button type="button" class="btn" data-destination-back>返回</button><button type="button" class="btn primary" data-destination-retry>重新加载</button></div></section>';
+      error.innerHTML = '<section class="soc-box xmas-load-error" role="alertdialog" aria-modal="true" aria-labelledby="destination-load-title"><h3 id="destination-load-title">' + (opt.failed || '场景贴图还没加载好') + '</h3><p>可以重新加载，或返回当前页面。</p><div class="soc-foot"><button type="button" class="btn" data-destination-back>返回</button><button type="button" class="btn primary" data-destination-retry>重新加载</button></div></section>';
       document.body.appendChild(error);
       error.addEventListener('click', function (e) {
-        if (e.target.closest('[data-destination-retry]')) loadDestination(message, srcs, enter);
+        if (e.target.closest('[data-destination-retry]')) loadDestination(message, srcs, enter, opt);
         else if (e.target.closest('[data-destination-back]')) back();
       });
       error.addEventListener('keydown', function (e) { if (e.key === 'Escape') back(); });
@@ -3327,7 +3367,7 @@
   /* 做题大王争霸赛（2026-10-19）：进游戏后先读一次赛事状态。报名期间还没报名的弹报名窗（每次打开游戏一次）；没看过的全服公告补弹最新一条 */
   var ctPopped = false;
   function ctPopCheck() {
-    if (ex.baseEdit || !ready() || !acc.introDone || ex.fighting || ex.view === 'vn' || ($('battle') && !$('battle').hidden)) return;
+    if (ex.baseEdit || !ready() || !acc.introDone || battlePending() || ex.fighting || ex.view === 'vn' || ($('battle') && !$('battle').hidden)) return;
     if (!CT.data) { if (!CT.busy && !CT.err) contestLoad(); return; }
     if (document.querySelector('.soc-dlg') || document.querySelector('.ctd')) return;
     if (ctNoticeQ.length) { ctNoticePop(ctNoticeQ.shift()); return; }
@@ -6663,17 +6703,11 @@
     try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; acc = a; save(); return true; } catch (e) { return false; }
   }
   var pveBusy = false;
+  function battlePending() { return pveBusy || !!(window.HSBATTLE && HSBATTLE.loading()); }
   // kind、args：服务器上的模式和参数；ui = { bg, back, pre() }；done(e, res)：e 是服务器的结算结果（作废时为 null）
-  // 对战用到的图（双方精灵、背景）：进对战前先下载好，加载面板的进度条跟着走
-  function battleImgs(S, bg) {
-    var out = [];
-    (S && S.sides || []).forEach(function (sd) { (sd.team || []).forEach(function (t) { var sp = t && SPMAP[t.id]; out.push(t && t.img ? t.img : sp ? formImg(sp, stageOf(sp, t.lv || 1)) : null); }); });
-    if (typeof bg === 'string' && /[\/.]/.test(bg)) out.push(bg);
-    return out;
-  }
   var pveChecked = false, pveResumeBusy = false;
   function pveResumeCheck() {
-    if (pveChecked || pveResumeBusy || !ready() || !srvMode() || ex.fighting || !$('battle').hidden || document.querySelector('.soc-dlg')) return;
+    if (pveChecked || pveResumeBusy || battlePending() || !ready() || !srvMode() || ex.fighting || !$('battle').hidden || document.querySelector('.soc-dlg')) return;
     pveResumeBusy = true;
     CLOUD.pve({ op: 'status' }).then(function (r) {
       pveResumeBusy = false;
@@ -6737,7 +6771,7 @@
   setInterval(pveResumeCheck, 1500);
   function pveRemote(kind, args, ui, done, resumeReply) {
     if (pveBusy) return; pveBusy = true;
-    var L = LOADER.show(ui.loadText || '正在进入对战系统～'); L.to(0.7);   // 加载面板（js/ui/loader.js）：很快就进去时不会出现
+    var L = LOADER.show(ui.loadText || '正在进入对战系统～', { delay:0 }); L.to(0.7);
     var presentation = {}, route = {};
     ['bg','back','where','corrupt','cuts','stars','env'].forEach(function (k) { if (ui[k] != null && typeof ui[k] !== 'function') presentation[k] = ui[k]; });
     ['view','planet','region','site','i','mode','area','boss','bossFrom','twPick','room'].forEach(function (k) { if (ex[k] != null) route[k] = ex[k]; });
@@ -6746,19 +6780,18 @@
     (resumeReply ? Promise.resolve(resumeReply) : CLOUD.pve({ op: 'start', kind: kind, args: args, ui: presentation })).then(function (r) {
       if (!r || !r.ok) { pveBusy = false; L.close(); if (r && r.err) toast(r.err); if (ui.fail) ui.fail(r); if (r && r.pending) { pveChecked = false; pveResumeCheck(); } return; }
       if (r.acc) adoptAcc(r.acc);
-      L.set(0.72).text(ui.loadText2 || '正在布置战场～');
-      var finishLoad = function () { L.done(function () { pveBusy = false; go(r); }); };
-      if (kind === 'christmasKnight' || ['hl_castle','hl_cabin','hl_shop','hl_wonderland','hl_highland'].some(function (k) { return BG[k] === ui.bg; })) HSCHRISTMAS.images(battleImgs(r.S, ui.bg), function (n,t) { L.set(.72 + .27*n/t); }).then(finishLoad, function () { L.close(); pveBusy = false; toast('战斗图片未加载完成，请继续保存的战斗重试'); pveChecked = false; pveResumeCheck(); });
-      else LOADER.images(battleImgs(r.S, ui.bg), function (n, t) { L.set(0.72 + 0.27 * n / t); }, function () { L.done(function () { pveBusy = false; go(r); }); });
+      if (ui.adjust) ui.adjust(r, ui);
+      HSBATTLE.prepare(r.S, ui.bg, { loader:L, corrupt:ui.corrupt || ui.env === 'miasma', pre:r.pre }, function () {
+        pveBusy = false; go(r);
+      });
     }, function () { pveBusy = false; L.close(); });
     function go(r) {
       var o = r.opt || {}, endE = null;
-      if (ui.adjust) ui.adjust(r, ui);
       if (r.S.wild) { r.S.wild.where = ui.where || ''; r.S.wild.back = ui.back || ''; }
       stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
       if (ui.pre) ui.pre(); else $('pg-explore').hidden = true;
       $('pg-arena').hidden = false;
-      window.HSBATTLE.start({ rewardPanel: kind !== 'highland', S: r.S, seq: r.seq || 0, resume: !!r.resume, remote: CLOUD.pve, foe: o.foe, diff: o.diff, bgm: o.bgm || null, bgmAt: o.bgmAt || null, back: ui.back || null, bg: ui.bg || null, corrupt: !!ui.corrupt, cuts: ui.cuts || null, stars: ui.stars || null, preEvs: r.pre || null, env: ui.env || null, wild: r.S.wild || null, onItem: useInv,
+      window.HSBATTLE.start({ prepared:true, rewardPanel: kind !== 'highland', S: r.S, seq: r.seq || 0, resume: !!r.resume, remote: CLOUD.pve, foe: o.foe, diff: o.diff, bgm: o.bgm || null, bgmAt: o.bgmAt || null, back: ui.back || null, bg: ui.bg || null, corrupt: !!ui.corrupt, cuts: ui.cuts || null, stars: ui.stars || null, preEvs: r.pre || null, env: ui.env || null, wild: r.S.wild || null, onItem: useInv,
         onSrvEnd: function (e) { endE = e; if (e && e.acc) adoptAcc(e.acc); },
         onEnd: function (res, seen, downs, quit, endS) {
           var e = endE || (endS && endS.srvEnd) || null;
@@ -11022,7 +11055,8 @@
     loginVisit: function (ok, fail) { txRun('loginVisit', {}, ok, fail); },
     signin: function (ok, fail) { txRun('signin', {}, ok, fail); },
     resumePending: function () { return srvMode() && (!pveChecked || pveResumeBusy); },
-    inBattle: function () { return !$('battle').hidden; },
+    inBattle: function () { return battlePending() || !$('battle').hidden; },
+    cancelDestinationLoad: cancelDestinationLoad,
     // 联网切磋：像剧情对战一样切到对战画面，锁住其他大栏
     enterBattle: function () {
       stopTimers(); ex.fighting = true; document.body.classList.add('story-fight');
@@ -11112,5 +11146,6 @@
 
   // 2026-11-03：每次打开游戏（登录后）默认进自己的基地；基地还没开放的照旧回到上次的页面
   if (ready() && homeOpen()) { page = 'explore'; ex.planet = 'jingchu'; ex.area = '天门'; ex.view = 'home'; ex.mode = null; }
+  if (ready() && page === 'items') { page = 'log'; go('items'); }
   renderTop(); syncBattle(); bgmScene();
 })();

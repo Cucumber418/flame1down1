@@ -71,7 +71,8 @@ var LOADER = (function () {
     if (cur) hide(cur);
     var h = { msg: msg || '加载中～', p: 0, goal: 0, cap: 0, closed: false, shown: false, mon: null };
     cur = h;
-    h.wait = setTimeout(function () { open(h); }, opt.delay == null ? 350 : opt.delay);
+    if (opt.delay === 0) open(h);
+    else h.wait = setTimeout(function () { open(h); }, opt.delay == null ? 350 : opt.delay);
     // 每 80 毫秒走一步：离目标越近走得越慢（只是让等待看起来在动，不会超过 to() 给的上限）
     h.tick = setInterval(function () {
       if (h.p < h.goal) h.p = Math.min(h.goal, h.p + Math.max(0.006, (h.goal - h.p) * 0.25));
@@ -124,5 +125,37 @@ var LOADER = (function () {
       return decodeImage(src).then(function () { if (step) step(++n, list.length); });
     }));
   }
-  return { show: show, images: images, decodeImages: decodeImages, decodeImage: decodeImage, pickMon: pickMon };
+  function prepare(srcs, opt, ready) {
+    var stopped = false, error, loading = opt.loader, host = opt.host, wasInert = host && host.inert;
+    if (host) host.inert = true;
+    function close() {
+      if (stopped) return;
+      stopped = true;
+      if (loading) loading.close();
+      if (error) error.remove();
+      if (host) host.inert = wasInert;
+    }
+    function attempt() {
+      if (error) { error.remove(); error = null; }
+      var from = loading ? opt.from || 0 : 0;
+      if (loading) loading.set(from).text(opt.message);
+      else loading = show(opt.message, { delay:0 });
+      var attemptLoader = loading;
+      decodeImages(srcs, function (n, total) { attemptLoader.set(from + (1 - from) * n / total); }).then(function () {
+        if (!stopped) attemptLoader.done(function () { if (!stopped) { close(); ready(); } });
+      }, function () {
+        if (stopped) return;
+        loading.close(); loading = null;
+        error = document.createElement('div'); error.className = 'soc-dlg';
+        error.innerHTML = '<div class="soc-box xmas-load-error" role="alertdialog" aria-modal="true" aria-label="图片加载失败">' +
+          '<h3>图片还没加载好</h3><div class="soc-foot"><button type="button" class="btn primary">重新加载</button></div></div>';
+        document.body.appendChild(error);
+        var retry = error.querySelector('button');
+        retry.addEventListener('click', attempt); retry.focus();
+      });
+    }
+    attempt();
+    return close;
+  }
+  return { show: show, images: images, decodeImages: decodeImages, decodeImage: decodeImage, prepare:prepare, pickMon: pickMon };
 })();

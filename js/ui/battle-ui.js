@@ -590,9 +590,49 @@
   function drawCastPop() { var pop = $('cast-pop'); pop.innerHTML = '<b>' + castNames.length + ' 人观战中</b>' + (castNames.length ? '<ul>' + castNames.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''); }
   $('cast-n').addEventListener('click', function (e) { e.stopPropagation(); var pop = $('cast-pop'); pop.hidden = !pop.hidden; if (!pop.hidden) drawCastPop(); });
   document.addEventListener('click', function () { var pop = $('cast-pop'); if (pop) pop.hidden = true; });
+  var battleLoad = null, battleRequest = false;
+  function prepareBattle(S, bg, opt, open) {
+    var sources = [bg], variants = FORM_FX_SPRITES || {};
+    S.sides.forEach(function (sd) {
+      sd.team.forEach(function (t) {
+        var src = t.img || SPRITES[t.id];
+        sources.push(src, liveImg(t));
+        if (t.boss) sources.push(AWAKE_SPRITES[t.id]);
+        Object.keys(variants).forEach(function (k) {
+          if (src && (PRE_SPRITES[k] === src || SPRITES[k] === src)) {
+            var V = variants[k];
+            sources.push(V.full, V.dark, V.atk, V.def, V.rainbow);
+            if (opt.corrupt || S.env === 'miasma') sources.push(t.shiny === 2 ? V.miasmaShiny2 || V.miasma : t.shiny ? V.miasmaShiny || V.miasma : V.miasma);
+          }
+        });
+        if (t.id === 'rosette') sources.push('images/cg/nebula_reveal.webp');
+        if ((t.moves || []).some(function (m) { return m.n === '雪人替身'; })) sources.push(PRE_SPRITES.cooper_s2, SPRITES.cooper);
+      });
+    });
+    (S.rankRoster || []).forEach(function (m) { sources.push(m.img || SPRITES[m.id]); });
+    (opt.pre || []).forEach(function (event) {
+      if (event.snap) event.snap.sides.forEach(function (sd) { if (!sd.concealed) sources.push(sd.img || SPRITES[sd.id]); });
+    });
+    if (opt.pvp) EMOTES.forEach(function (emote) { sources.push(emote.img); });
+    var items = opt.items || S.items;
+    if (items) {
+      var tmpl = document.createElement('template');
+      tmpl.innerHTML = (S.endless ? Object.keys(items).filter(function (k) { return ITEMS[k]; }) : ITEM_ORDER).map(itemIcon).join('');
+      tmpl.content.querySelectorAll('img[src]').forEach(function (img) { sources.push(img.getAttribute('src')); });
+    }
+    if (window.HSACC) HSACC.cancelDestinationLoad();
+    var cancel = LOADER.prepare(sources, { host:document.querySelector('.sheet'), message:'正在布置战场～', loader:opt.loader, from:0.72 },
+      function () { battleLoad = null; open(); });
+    battleLoad = function () { cancel(); battleLoad = null; };
+    return battleLoad;
+  }
   function startTraining() {
-    var id = app.sel; bgm('pvp');
-    app.S = newTraining({ id: id, moves: app.loadout[id].slice() }, app.train.lv, app.train.def);
+    var id = app.sel, S = newTraining({ id: id, moves: app.loadout[id].slice() }, app.train.lv, app.train.def);
+    prepareBattle(S, null, {}, function () { showTraining(id, S); });
+  }
+  function showTraining(id, S) {
+    setFieldBg(null); bgm('pvp');
+    app.S = S;
     app.screen = 'battle'; app.logHTML = ''; $('log').innerHTML = '';
     $('builder').hidden = true; $('battle').hidden = false; $('endcard').hidden = true;
     shownIds = [null, null]; castBegin();
@@ -625,17 +665,18 @@
     if (rank && (!app.draft || app.draft.pick == null)) return;
     var mv = {}; ids.forEach(function (id) { mv[id] = app.loadout[id].slice(); });
     var body = rank ? { op: 'start', kind: 'rank', args: { pick: app.draft.pick, order: ids, moves: mv } } : { op: 'start', kind: 'sandbox', args: { source: app.source, team: ids.map(function (id) { return { id: id, moves: mv[id] }; }) } };
+    battleRequest = true;
     $('btn-start').disabled = true;
-    var L = LOADER.show('正在进入对战系统～'); L.to(0.7);   // 加载面板（js/ui/loader.js）
+    var L = LOADER.show('正在进入对战系统～', { delay:0 }); L.to(0.7);
     CLOUD.pve(body).then(function (r) {
+      battleRequest = false;
       if (!r || !r.ok) { $('btn-start').disabled = false; L.close(); $('bag-msg').textContent = (r && r.err) || '没能开始，请稍后再试。'; $('bag-msg').className = 'hint red'; if (r && r.draft) { app.draft = null; ensureDraft(); renderBuilder(); } return; }
       if (r.acc && window.HSACC && HSACC.adopt) HSACC.adopt(r.acc);
       if (r.keys) applyKeys(r.keys);
-      L.set(0.72).text('正在布置战场～');
-      var imgs = rank ? [BG.rankArena] : []; r.S.sides.forEach(function (sd) { sd.team.forEach(function (t) { var sp = SPMAP[t.id]; if (sp) imgs.push(t.img || formImg(sp, ACC.stageOf(sp, t.lv || 100))); }); });
-      LOADER.images(imgs, function (n, t) { L.set(0.72 + 0.27 * n / t); }, function () { L.done(function () { $('btn-start').disabled = false; go(r); }); });
-    }, function () { $('btn-start').disabled = false; L.close(); });
+      prepareBattle(r.S, rank ? BG.rankArena : null, { loader:L }, function () { $('btn-start').disabled = false; go(r); });
+    }, function () { battleRequest = false; $('btn-start').disabled = false; L.close(); });
     function go(r) {
+      setFieldBg(rank ? BG.rankArena : null);
       bgm('pvp');
       remote = CLOUD.pve; rSeq = 0;
       srvEnd = function (e) { if (e.acc && window.HSACC && HSACC.adopt) HSACC.adopt(e.acc); if (e.keys) applyKeys(e.keys); if (app.S) { app.S.srvRep = e.rep || {}; if (e.rep && e.rep.x) app.S.rankApplied = e.rep.x; } };
@@ -654,17 +695,20 @@
     }
   }
   function startBattle() {
+    if (battleRequest || battleLoad) return;
     quitArmed = 0;
-    setFieldBg(app.mode === 'rank' ? BG.rankArena : null);
     if (training()) return startTraining();
     remote = null;
     if (srvOn()) return startBattleRemote();
-    bgm('pvp');
     var p = ownSandbox() ? ownTeam().map(function (m) { return ACC.battleMon(HSACC.acc(), m); }) : B().map(function (id) { return { id: id, moves: app.loadout[id].slice() }; });
     var rank = app.mode === 'rank';
     var a = rank ? buildAITeam(app.rank.r, B(), app.rank.stars, app.rank.dv) : (function () { var ids = shuffle(WIKI_SP.map(function (s) { return s.id; })).slice(0, 5); return ids.map(function (id) { return { id: id, lv: ownSandbox() ? Math.round(ownTeam().reduce(function (n, m) { return n + m.lv; }, 0) / ownTeam().length) : undefined, moves: smartLoadout(id, 6, ids) }; }); })();
-    app.lastP = p;
-    app.S = newBattle(p, a);
+    var S = newBattle(p, a), bg = rank ? BG.rankArena : null;
+    prepareBattle(S, bg, {}, function () { showLocalBattle(p, a, S, rank, bg); });
+  }
+  function showLocalBattle(p, a, S, rank, bg) {
+    setFieldBg(bg); bgm('pvp');
+    app.lastP = p; app.S = S;
     if (rank) { app.S.mode = 'rank'; app.S.rankRoster = battleTeamRoster(app.S, 1); app.S.rankAt = app.rank.r; app.S.rankDv = app.rank.dv; app.S.ai = rankAI(app.rank.r, app.rank.stars, app.rank.dv); app.draft.used = true; saveDraft(); }
     app.screen = 'battle'; app.logHTML = ''; $('log').innerHTML = '';
     $('builder').hidden = true; $('battle').hidden = false; $('endcard').hidden = true;
@@ -684,6 +728,13 @@
     f.style.backgroundImage = src ? (rank ? '' : 'linear-gradient(rgba(251,250,243,.32), rgba(251,250,243,.18)), ') + 'url(' + src + ')' : '';
   }
   function startStory(opt) {
+    if (opt.prepared) { showStoryBattle(opt); return; }
+    opt.S = opt.S || newBattle(opt.p, opt.a);
+    var bg = opt.bg || (opt.S.mode === 'rank' ? BG.rankArena : null);
+    prepareBattle(opt.S, bg, { items:opt.items, corrupt:opt.corrupt || opt.env === 'miasma', pre:opt.preEvs },
+      function () { showStoryBattle(opt); });
+  }
+  function showStoryBattle(opt) {
     quitArmed = 0;
     setFieldBg(opt.bg || (opt.S && opt.S.mode === 'rank' ? BG.rankArena : null), opt.corrupt);
     // 战斗里一律放战斗曲：默认「寻常」，剧情可以指定专属曲（如第八段的变异玛西露姆用 dis-communication）。
@@ -691,7 +742,7 @@
     bgm(opt.bgm || 'normal');
     // opt.remote：由服务器结算的对战（2026-10-24，先驱之塔）。opt.S 是服务器开好的对战，出招都交给 opt.remote(body) 发给服务器
     remote = opt.remote || null; rSeq = opt.seq || 0; srvEnd = opt.onSrvEnd || null;   // seq：断点续打时接着上次的请求编号
-    app.S = opt.S || newBattle(opt.p, opt.a); app.S.story = { foe: opt.foe, back: opt.back || null, diff: opt.diff || null };
+    app.S = opt.S; app.S.story = { foe: opt.foe, back: opt.back || null, diff: opt.diff || null };
     app.S.noLimit = true;   // 2026-10-24：所有 PVE（剧情、野外、BOSS、挑战、先驱之塔、茶室等）不限回合
     if (opt.items && !remote) app.S.items = opt.items;
     if (opt.env) app.S.env = opt.env;
@@ -911,6 +962,8 @@
     peerEmote: function (id) { if (!pvp) return; showEmote(1, id); castFx({ a: 'emote', i: 1, e: id }); },
     setLoadout: function (id, mv) { if (!SPMAP[id] || !Array.isArray(mv) || !mv.length) return; app.loadout[id] = mv.slice(0, 4); saveLoadout(); } };
   var shownIds = [null, null];
+  window.HSBATTLE.prepare = prepareBattle;
+  window.HSBATTLE.loading = function () { return battleRequest || !!battleLoad; };
   /* ---------- 联网切磋：PV 是「我」在对战里的位置（0 发起方 / 1 应战方），画面始终把自己放在下方 ---------- */
   var PV = 0, pvp = null;
   function V(i) { return i ^ PV; }

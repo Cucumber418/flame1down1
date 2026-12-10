@@ -74,11 +74,30 @@ var HSWARDROBE = (function () {
     if (!slot.item) return [];
     return [slot.item].concat(WARDROBE.ITEMS.filter(function (item) { return item.slot === slot.key && WARDROBE.owns(a, item.id); }));
   }
+  function icon(item, slot) {
+    return slot.key === 'background' ? BG[item.id] : item.thumb ? ITEM_IMG[item.thumb] : root + 'icon-' + item.icon + '.webp';
+  }
+  function images(a) {
+    var srcs = [], preferences = WARDROBE.outfit(a);
+    slots.forEach(function (slot) {
+      var items = choices(a, slot);
+      if (items.length && !slot.fixed && slot.key !== 'background') items.push(null);
+      items.forEach(function (item) {
+        if (item) srcs.push(icon(item, slot));
+        if (slot.key === 'background') return;
+        var outfit = Object.assign({}, preferences); outfit[slot.key] = item ? item.id : null;
+        var template = document.createElement('template'); template.innerHTML = figureHTML(a, outfit);
+        template.content.querySelectorAll('img').forEach(function (img) { srcs.push(img.getAttribute('src')); });
+        if (item && item.id === 'threegoSkirt') srcs.push(root + 'threego-skirt-cut.webp');
+      });
+    });
+    return srcs;
+  }
   function chooser(a) {
     var items = choices(a, selected), current = worn(a, selected), backgrounds = selected.key === 'background';
     var cards = items.map(function (item) {
       var on = current === item.id;
-      var src = backgrounds ? BG[item.id] : item.thumb ? ITEM_IMG[item.thumb] : root + 'icon-' + item.icon + '.webp';
+      var src = icon(item, selected);
       return '<button type="button" class="ib-it wardrobe-item' + (on ? ' sel' : '') +
         '" data-wear-item="' + item.id + '" aria-pressed="' + on + '"><span class="ib-ic"><img class="it-ic" src="' +
         esc(src) + '" alt=""></span><b>' + esc(item.name) + '</b>' + (on ? '<small>已装备</small>' : '') + '</button>';
@@ -113,5 +132,5 @@ var HSWARDROBE = (function () {
     }
     return true;
   }
-  return { preview:preview, figureHTML:figureHTML, chooser:chooser, selectSlot:selectSlot, click:click };
+  return { preview:preview, figureHTML:figureHTML, chooser:chooser, images:images, selectSlot:selectSlot, click:click };
 })();
