@@ -30,6 +30,7 @@ var HSWARDROBE = (function () {
     var hair = preferences.hair === 'threegoHair', top = preferences.top === 'threegoTop';
     var skirt = preferences.pants === 'threegoSkirt', socks = preferences.socks === 'threegoSocks';
     var shoes = preferences.shoes === 'threegoShoes', schoolCap = hair && preferences.head === undefined;
+    var extendSchoolSocks = shoes && !socks && preferences.socks !== null && !montPants;
     var hat = WARDROBE.ITEMS.find(function (item) { return item.slot === 'head' && item.id === preferences.head; });
     var figure = 'full-' + gender +
       (hair || hat || preferences.head === null ? '-no-cap' : '') + (socks || preferences.socks === null ? '-no-socks' : '');
@@ -59,10 +60,12 @@ var HSWARDROBE = (function () {
     if (schoolCap) clothes += garment('threego-school-cap-' + gender, 'wardrobe-headwear threego-school-cap-' + gender);
     if (hat) clothes += garment(hat.icon, 'wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender);
     var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', miepuCoat && 'in-miepu-coat', hair && 'in-threego-hair',
-      top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes'].filter(Boolean).join(' ');
+      top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes',
+      extendSchoolSocks && 'in-school-socks-threego-shoes'].filter(Boolean).join(' ');
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
       ' wardrobe-figure-' + gender + (layers ? ' ' + layers : '') +
-      '"><div class="wardrobe-underlay"><img class="wardrobe-body" src="' + figureSrc + '" alt="" draggable="false"></div>' +
+      '"><div class="wardrobe-underlay">' + (extendSchoolSocks ? '<span class="school-sock-extension" aria-hidden="true"></span>' : '') +
+      '<img class="wardrobe-body" src="' + figureSrc + '" alt="" draggable="false"></div>' +
       clothes + '</div></div>';
   }
   function preview(a, preferences, showName) {

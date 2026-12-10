@@ -72,6 +72,15 @@
 }
 .wardrobe-figure.in-threego-skirt { --skirt-cut: url('../images/wardrobe/threego-skirt-cut.webp'); }
 .wardrobe-figure.in-threego-shoes { --shoe-cut: linear-gradient(white 92.15%, transparent 92.15%); }
+/* 省实验短袜延伸到 Threego 鞋口内，原球鞋的边线由遮罩去掉。 */
+.wardrobe-figure.in-school-socks-threego-shoes { --shoe-cut: linear-gradient(white 91.8%, transparent 91.8%); }
+.school-sock-extension { position: absolute; inset: 0; }
+.school-sock-extension::before, .school-sock-extension::after {
+  content: ''; position: absolute; top: 91.25%; height: 3%; width: 9.4%;
+  background: linear-gradient(90deg, #4c1519 11%, #e6e3df 11% 89%, #4c1519 89%);
+}
+.school-sock-extension::before { left: 34.9%; }
+.school-sock-extension::after { left: 55.35%; }
 .wardrobe-figure .threego-skirt { left: 23.524%; top: 50.127%; width: 54.601%; height: 32.075%; }
 .wardrobe-figure .threego-skirt-full { left: 23.524%; top: 49.873%; width: 54.601%; height: 32.329%; }
 .wardrobe-figure .threego-top { left: 3.299%; top: 22.874%; width: 88.802%; height: 37.151%; }
