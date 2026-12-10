@@ -29,6 +29,8 @@
 .wardrobe-figure .mont-pants { left: 26.562%; top: 48.731%; width: 46.788%; height: 47.557%; }
 .wardrobe-figure .school-shirt-hem { left: 26.562%; top: 48.731%; width: 46.788%; height: 3.902%; }
 .wardrobe-figure .mont-top { left: 14.497%; top: 21.478%; width: 71.354%; height: 31.885%; }
+.wardrobe-figure .miepu-coat { left: 6.5972%; top: 23.8579%; width: 85.5035%; height: 52.4429%; }
+.wardrobe-figure .miepu-coat-m { top: 22.0495%; height: 54.2513%; }
 .wardrobe-figure .wardrobe-headwear { z-index: 1; }
 .wardrobe-figure .miepu-hat { left: 19.444%; top: 2.887%; width: 59.201%; height: 41.593%; }
 .wardrobe-figure .miepu-hat-m { top: 1.079%; }
@@ -52,8 +54,8 @@
   clip-path: polygon(0 0, 100% 0, 100% 31%, 77% 31%, 77% 43.5%, 100% 43.5%,
     100% 100%, 0 100%, 0 43.5%, 23% 43.5%, 23% 31%, 0 31%);
 }
-/* Threego 的部件分别遮去原立绘对应区域，混搭时保留其他部位。 */
-.wardrobe-figure:is(.in-threego-hair, .in-threego-top, .in-threego-skirt, .in-threego-shoes) .wardrobe-body {
+/* 外套与 Threego 部件只遮去原立绘的对应区域。 */
+.wardrobe-figure:is(.in-miepu-coat, .in-threego-hair, .in-threego-top, .in-threego-skirt, .in-threego-shoes) .wardrobe-body {
   --wardrobe-no-cut: linear-gradient(white 0 0);
   mask-image: var(--hair-cut, var(--wardrobe-no-cut)), var(--upper-cut, var(--wardrobe-no-cut)),
     var(--skirt-cut, var(--wardrobe-no-cut)), var(--shoe-cut, var(--wardrobe-no-cut));
@@ -61,6 +63,9 @@
 }
 .wardrobe-figure { --threego-neck-line: 24.36%; }
 .wardrobe-figure-m { --threego-neck-line: 22.68%; }
+.wardrobe-figure.in-miepu-coat {
+  --upper-cut: linear-gradient(white var(--threego-neck-line), transparent var(--threego-neck-line) 65.05%, white 65.05%);
+}
 .wardrobe-figure.in-threego-hair { --hair-cut: linear-gradient(transparent var(--threego-neck-line), white var(--threego-neck-line)); }
 .wardrobe-figure.in-threego-top {
   --upper-cut: linear-gradient(white var(--threego-neck-line), transparent var(--threego-neck-line) 57.04%, white 57.04%);

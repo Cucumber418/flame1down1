@@ -7745,7 +7745,7 @@
     else if (kind === 'wardrobe') {
       var product = WARDROBE.offer(k);
       if (!product) return null;
-      var owned = WARDROBE.shopOwned(acc, product), ended = product.saleEnd && Date.now() >= product.saleEnd;
+      var owned = WARDROBE.shopOwned(acc, product), ended = !WARDROBE.onSale(product, Date.now());
       offer.name = product.name; offer.icon = wardrobeShopIcon(product); offer.owned = owned ? 1 : 0;
       if (product.parts) {
         offer.unit = '套';
@@ -7753,10 +7753,12 @@
         offer.note = '每个账号限购 1 套。';
       } else {
         var lastMinute = new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
-          timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
+          timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
         });
-        offer.desc = '购入后可在「储存」的玩家装扮 → 头部穿戴。';
-        offer.note = '每个账号限购 1 个，售至北京时间 ' + lastMinute + '。';
+        var top = product.slot === 'top';
+        offer.unit = top ? '件' : '个';
+        offer.desc = '购入后可在「储存 → 玩家装扮 → ' + (top ? '上衣' : '头部') + '」穿戴。';
+        offer.note = '每个账号限购 1 ' + offer.unit + '，售至北京时间 ' + lastMinute + '。';
       }
       offer.limit = owned || ended ? 0 : 1;
       offer.reason = owned ? '已拥有' + offer.name : ended ? '限时售卖已结束' : itemName(product.coin) + '不足';
@@ -7859,9 +7861,9 @@
   function goods(k) { return ITEMS[k] || SHOP_X[k]; }
   function wardrobeShopIcon(item) { return '<img class="it-ic" src="images/wardrobe/icon-' + item.icon + '.webp" alt="">'; }
   function renderShop() {
-    var hat = WARDROBE.MIEPU_HAT;
+    var limited = WARDROBE.limitedShop(Date.now());
     var groups = [['玩家装扮', [WARDROBE.THREEGO.id]], ['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
-    if (Date.now() < hat.saleEnd) groups.unshift(['限时装扮', [hat.id]]);
+    if (limited.length) groups.unshift(['限时装扮', limited.map(function (item) { return item.id; })]);
     renderTradePage('荆门 · 物资仓储', '<button type="button" class="btn ghost" id="ex-area">‹ 返回荆门</button>',
       tradeStock(groups, function (k) {
         var product = WARDROBE.offer(k);

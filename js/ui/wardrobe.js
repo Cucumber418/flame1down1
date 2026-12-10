@@ -26,6 +26,7 @@ var HSWARDROBE = (function () {
     preferences = preferences || {};
     var gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
+    var miepuCoat = preferences.top === 'miepuCoat';
     var hair = preferences.hair === 'threegoHair', top = preferences.top === 'threegoTop';
     var skirt = preferences.pants === 'threegoSkirt', socks = preferences.socks === 'threegoSocks';
     var shoes = preferences.shoes === 'threegoShoes', schoolCap = hair && preferences.head === undefined;
@@ -46,6 +47,8 @@ var HSWARDROBE = (function () {
       if (!skirt && !montPants) clothes += garment('threego-shorts-waist-' + gender);
       if (gender === 'm') clothes += garment('threego-neck-m');
       clothes += garment('threego-top');
+    } else if (miepuCoat) {
+      clothes += garment(gender === 'm' ? 'miepu-coat-m' : 'miepu-coat', 'miepu-coat miepu-coat-' + gender);
     } else if (montTop) {
       clothes += garment('mont-top');
     } else if (montPants) {
@@ -55,7 +58,7 @@ var HSWARDROBE = (function () {
     else if (montTop) clothes += garment(figure, 'wardrobe-head wardrobe-head-' + gender);
     if (schoolCap) clothes += garment('threego-school-cap-' + gender, 'wardrobe-headwear threego-school-cap-' + gender);
     if (hat) clothes += garment(hat.icon, 'wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender);
-    var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', hair && 'in-threego-hair',
+    var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', miepuCoat && 'in-miepu-coat', hair && 'in-threego-hair',
       top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes'].filter(Boolean).join(' ');
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
       ' wardrobe-figure-' + gender + (layers ? ' ' + layers : '') +
