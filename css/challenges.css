@@ -32,6 +32,7 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
 }
 .boss-detail-page .boss-art { aspect-ratio:auto; min-width:0; min-height:0; }
 .boss-detail-page .boss-mon { bottom:50%; transform:translate(-50%,50%); height:82%; }
+.boss-detail-page .ewk-trio { align-items:center; padding:4%; }
 .boss-detail-page .boss-txt {
   min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain;
   padding:2px 6px 4px 2px; scrollbar-width:thin; overflow-wrap:anywhere;
@@ -117,6 +118,8 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-permit-note { align-items:flex-start; font-size:11px; }
  .challenge-page .boss-txt h3 { font-size:30px; } .challenge-page .boss-rules { font-size:13px; }
  .boss-detail-page .boss-card { grid-template-columns:minmax(0,1fr) minmax(0,1.62fr); padding:8px; gap:8px; }
+ .boss-detail-page .ewk-trio { flex-direction:column; }
+ .boss-detail-page .ewk-trio img { width:82%; max-height:31%; }
  .boss-detail-page .boss-txt { gap:5px; }
  .boss-detail-page .boss-txt h3 { font-size:clamp(21px, 7vw, 30px); }
  .boss-guide-head, .bsoc { padding-inline:12px; }

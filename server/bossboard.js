@@ -1,12 +1,13 @@
 /*
- * BOSS攻略板：每个BOSS的每个难度都有一块
+ * 挑战攻略板：BOSS、每周首领和每周属性挑战按项目与难度各有一块
  *   - 已通过的玩家：从所有人的存档里读（存档 bosses 里这一档 wins > 0 就算通过），所以不能作假
  *   - 攻略 / 留言：只有通过了这一档的玩家能发，每人每档一条（再发就是修改），带 1~5 星评分
  *   - 每条留言可以点赞、踩、欢乐（赞和踩只能二选一，欢乐单独算；不能给自己点）
  *
  * 留言存在 DATA_DIR/bossboard.json（每次读写都直接读文件）。
  *
- * HTTP 接口（需要登录），k 是BOSS代号（tiger / barren），d 是难度（0 简单、1 普通、2 困难）：
+ * HTTP 接口（需要登录），mode 可传 weekly（每周首领）或 element（每周属性、地球、飞船），省略时为普通 BOSS。
+ * k 是BOSS代号或每周属性挑战项目，d 是难度编号。
  *   GET  /api/boss?k=&d=                     已通过的玩家、我能不能发、所有留言和平均分
  *   POST /api/boss-post { k, d, text, stars } 发表或修改自己的攻略
  *   POST /api/boss-vote { k, d, id, v }      v = up 赞 / down 踩 / fun 欢乐，再点一次取消
@@ -18,6 +19,7 @@ var path = require('path');
 var fs = require('fs');
 var crypto = require('crypto');
 var A = require('./accounts');
+var T = require('./tx');
 var CONTENT = require('../js/engine/content');
 
 var FILE = path.join(A.DATA_DIR, 'bossboard.json');
@@ -26,7 +28,19 @@ var lastPost = {};
 
 function load() { try { var d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return d && typeof d.levels === 'object' ? d : { levels: {} }; } catch (e) { return { levels: {} }; } }
 function store(d) { var tmp = FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(d)); fs.renameSync(tmp, FILE); }
-function lvKey(k, d) { k = String(k || ''); d = parseInt(d, 10); if (!/^[a-z]{2,16}$/.test(k) || !(d >= 0 && d <= 5)) return null; return d ? k + ':' + d : k; }   // 和存档里 bosses 的键名一样
+function lvKey(k, d, mode) {
+  if (typeof k !== 'string' || (typeof d !== 'string' && typeof d !== 'number') || !/^[0-5]$/.test(String(d))) return null;
+  d = Number(d);
+  if (mode == null || mode === '' || mode === 'boss') return /^[a-z]{2,16}$/.test(k) ? (d ? k + ':' + d : k) : null;
+  var E = T.engine(), P = E && E.PVE;
+  if (!P) return null;
+  if (mode === 'weekly') {
+    var W = P.WEEKLIES.find(function (w) { return w.boss === k && w.d === d; });
+    return W ? P.recKey(k, P.wkKey(W)) : null;
+  }
+  if (mode === 'element' && P.ewkType(k) && P.EWK.lv[d]) return P.recKey('ewk_' + k, d);
+  return null;
+}
 function accOf(u) { try { var a = JSON.parse((u && u.save && u.save.data && u.save.data['hs-account-v1']) || 'null'); return a && typeof a.name === 'string' ? a : null; } catch (e) { return null; } }
 function cleared(acc, key) { var r = acc && acc.bosses && acc.bosses[key]; return !!(r && r.wins > 0); }
 function avatarOf(acc) {
@@ -49,8 +63,8 @@ A.use(function (req, res, url) {
   if (!me) { A.reply(res, 401, { error: '登录已失效，请重新登录' }); return true; }
 
   if (url === '/api/boss' && req.method === 'GET') {
-    var q = {}; (req.url.split('?')[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ''); });
-    var key = lvKey(q.k, q.d); if (!key) { A.reply(res, 400, { error: '参数不对' }); return true; }
+    var q = new URL(req.url, 'http://localhost').searchParams;
+    var key = lvKey(q.get('k'), q.get('d'), q.get('mode')); if (!key) { A.reply(res, 400, { error: '参数不对' }); return true; }
     var info = {}, clears = [];
     A.allUsers().forEach(function (u) {
       var acc = accOf(u); if (!acc) return;
@@ -70,7 +84,7 @@ A.use(function (req, res, url) {
   if (req.method !== 'POST') { A.reply(res, 405, { error: '不支持' }); return true; }
   A.readBody(req, function (err, body) {
     if (err) return A.reply(res, 400, { error: '请求格式不对' });
-    var key = lvKey(body.k, body.d); if (!key) return A.reply(res, 400, { error: '参数不对' });
+    var key = lvKey(body.k, body.d, body.mode); if (!key) return A.reply(res, 400, { error: '参数不对' });
     var d = load(), L = d.levels[key] || (d.levels[key] = { posts: [] }), now = Date.now();
     var find = function (id) { for (var i = 0; i < L.posts.length; i++) if (L.posts[i].id === id) return i; return -1; };
     if (url === '/api/boss-post') {
