@@ -1217,7 +1217,8 @@
     }).join('') + '</div></div>';
   }
   function growText(min) { return min >= 60 && min % 60 === 0 ? (min / 60) + ' 小时' : min + ' 分钟'; }
-  function itemName(k) { if (k === 'energy') return '能量'; var it = INS_ITEMS[k] || ITEMS[k] || USE_ITEMS[k] || SHOP_X[k] || KEY_ITEMS[k] || GATHER_ITEMS[k] || SEEDS[k] || CROPS[k] || MATS[k]; return it ? it.name : k; }
+  function itemRecord(k) { return INS_ITEMS[k] || ITEMS[k] || USE_ITEMS[k] || SHOP_X[k] || KEY_ITEMS[k] || GATHER_ITEMS[k] || SEEDS[k] || CROPS[k] || MATS[k]; }
+  function itemName(k) { if (k === 'energy') return '能量'; var it = itemRecord(k); return it ? it.name : k; }
   function evRoom(m) { return GROW.evRoom(m); }
   /* 储存箱分类（2026-10-19 整理）：精灵培养 / 战斗道具 / 材料 / 其他，每类下面再分小组；每个道具都带图标 */
   function ibGroups(wk) {
@@ -5316,7 +5317,12 @@
 
   /* ---------- 对战奖励 ---------- */
   var REW = { collect: false, capture: false, lines: [], gains: [] };
-  var REW_CURRENCIES = { energy: '能量', tokens: '竞技代币', twTok: '先驱代币', merit: '功勋点' };
+  var REW_CURRENCIES = {
+    energy: ['能量', '用于购买道具、扩建区域和兑换部分活动货币。'],
+    tokens: ['竞技代币', '在竞技对战的代币商店兑换奖励。'],
+    twTok: ['先驱代币', '在先驱之塔的代币商店兑换道具。'],
+    merit: ['功勋点', '获得功勋点时同步积累功勋经验，可在授勋馆晋升军衔。']
+  };
   function rewBalances() {
     return { exp: acc.exp, energy: acc.energy, tokens: acc.tokens, merit: acc.merit, twTok: acc.tower && acc.tower.tok };
   }
@@ -5331,12 +5337,126 @@
     });
     return loot;
   }
+  function rewQuestState() {
+    var out = {}, now = Date.now(), day = PVE.bjDay(now);
+    function add(key, category, name, value, target) {
+      if (value > 0) out[key] = { category: category, name: name, value: Math.min(value, target), target: target };
+    }
+    var D = acc.daily;
+    if (D && D.date === day) (D.list || []).forEach(function (t) {
+      var spec = QST.DAILY[t.id];
+      if (spec && !t.c) add(day + ':daily:' + t.id, '每日任务', spec.t, t.p, spec.n);
+    });
+    QST.pathState(acc, questRankData()).forEach(function (L) {
+      var category = '挑战任务 · LEVEL ' + L.level.n;
+      L.steps.forEach(function (S) { add('path:' + S.spec.id, category, S.spec.label, S.value, S.spec.target); });
+      if (L.open && L.done && !L.claimed) add('stage:' + L.level.n, category, L.level.name + ' · 阶段大奖可领取', 1, 1);
+    });
+    var story = acc.story || {};
+    Object.keys(story).forEach(function (id) {
+      if (!SITES[id] || (!story[id].done && story[id].bt !== 'win')) return;
+      var W = WQ.find(function (w) { return w.site === id; }), key = W ? W.id : id;
+      if (story[id].done) add('story:' + key, qCategoryName(key), qName(key), 1, 1);
+      else add('fight:' + key, qCategoryName(key), qName(key) + ' · 剧情对战', 1, 1);
+    });
+    if (story.flora2 && story.flora2.done) add('spare', '主线任务', '引出猎杀者', spareN(), SPARE_N);
+    if (story.rare && story.rare.done) add('rare', '支线任务', '捕捉一种稀有精灵', Number(!!rareOwned()), 1);
+    add('purge', '星球任务', '祛除瘴气', acc.purge && acc.purge.n, PURGE.goal);
+    add('kbw', '主线任务', '坎伯兰星保卫战 · 击破奥多亚克', acc.kbwK, KBW.need);
+    if (acc.pwd && acc.pwd.d === day) add(day + ':pw', '星球任务', '瘴气驱逐战 · 今日击破', acc.pwd.n, PW.cap);
+    if (acc.kbwd && acc.kbwd.d === day) add(day + ':kbw', '星球任务', '坎伯兰星保卫战 · 今日击破', acc.kbwd.n, KBW.cap);
+    if (CHRISTMAS.sceneOpen(acc, 1)) {
+      var C = CHRISTMAS.read(acc, now);
+      CHRISTMAS.TASKS.forEach(function (t) {
+        if (!C.claimed[t.id]) add(day + ':xmas:' + t.id, '活动任务 · Vanber 的圣诞任务', t.t, C.progress[t.id], t.n);
+      });
+    }
+    if (HIGHLAND.ready(acc)) add('knight', '活动任务', '首次击败鲁普雷希特骑士的召唤精灵', 1, 1);
+    return out;
+  }
+  function rewQuestHTML(tasks) {
+    if (!tasks.length) return '';
+    return '<section class="rw-quests"><h3 class="rw-h">任务进度</h3><ul>' + tasks.map(function (t) {
+      var done = t.value >= t.target;
+      return '<li' + (done ? ' class="rw-quest-done"' : '') + '><div><small>' + esc(t.category) + '</small><b>' + esc(t.name) + '</b></div>' +
+        '<strong>' + (done ? '✓ 已完成' : fmt(t.value) + ' / ' + fmt(t.target)) + '</strong></li>';
+    }).join('') + '</ul></section>';
+  }
+  function rewItemInfo(k) {
+    var info = itemInfo(k);
+    if (info) return '<dl><div><dt>简介</dt><dd>' + esc(info.intro) + '</dd></div><div><dt>用途</dt><dd>' + esc(info.use) +
+      '</dd></div><div><dt>获得方式</dt><dd>' + esc(info.get) + '</dd></div></dl>';
+    var it = itemRecord(k);
+    var description = SUMMON.INS[k] ? SUMMON.insDesc(k) : it && (it.d || it.sd);
+    return description ? '<p>' + esc(description) + '</p>' : '';
+  }
+  function rewLootEvents(d) {
+    var panel = d.querySelector('.rw-settlement'), detail = d.querySelector('#rw-loot-detail');
+    var closeButton = detail.querySelector('[data-rwdetail-close]'), content = detail.querySelector('[data-rwdetail-content]');
+    var anchor = null, pinned = false;
+    function close(restoreFocus) {
+      if (!anchor) return;
+      if (restoreFocus) anchor.focus({ preventScroll: true });
+      anchor.removeAttribute('aria-describedby');
+      anchor.setAttribute('aria-expanded', 'false');
+      detail.hidden = true;
+      anchor = null;
+      pinned = false;
+    }
+    function show(button, pin) {
+      if (anchor !== button) {
+        close(false);
+        anchor = button;
+        content.replaceChildren(button.nextElementSibling.content.cloneNode(true));
+      }
+      pinned = pin;
+      anchor.setAttribute('aria-describedby', detail.id);
+      anchor.setAttribute('aria-expanded', 'true');
+      closeButton.hidden = !pin;
+      detail.classList.toggle('is-pinned', pin);
+      detail.hidden = false;
+      var a = button.getBoundingClientRect(), box = panel.getBoundingClientRect();
+      var top = a.bottom - box.top, height = detail.offsetHeight;
+      if (top + height + 8 > panel.clientHeight) top = a.top - box.top - height;
+      detail.style.left = Math.max(8, Math.min(a.left - box.left, panel.clientWidth - detail.offsetWidth - 8)) + 'px';
+      detail.style.top = Math.max(8, Math.min(top, panel.clientHeight - height - 8)) + 'px';
+      if (pin) closeButton.focus({ preventScroll: true });
+    }
+    d.addEventListener('pointerover', function (e) {
+      var b = e.target.closest('.rw-loot-card');
+      if (e.pointerType === 'mouse' && b && !pinned && b !== anchor) show(b, false);
+    });
+    d.addEventListener('pointerout', function (e) {
+      if (!pinned && anchor && anchor.contains(e.target) && !anchor.contains(e.relatedTarget)) close(false);
+    });
+    d.addEventListener('focusin', function (e) {
+      if (!pinned && e.target.matches('.rw-loot-card:focus-visible') && e.target !== anchor) show(e.target, false);
+    });
+    d.addEventListener('focusout', function (e) {
+      if (!pinned && e.target === anchor) close(false);
+    });
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-rewok]')) { d.remove(); return; }
+      var b = e.target.closest('.rw-loot-card');
+      if (b) {
+        if (pinned && b === anchor) close(false);
+        else show(b, true);
+      } else if (e.target.closest('[data-rwdetail-close]')) close(true);
+      else if (!detail.contains(e.target)) close(false);
+    });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && anchor) {
+        e.preventDefault(); e.stopPropagation(); close(pinned);
+      }
+    });
+    d.querySelector('.rw-body').addEventListener('scroll', function () { close(detail.contains(document.activeElement)); }, { passive: true });
+  }
   function rewWrap() {
     if (!window.HSBATTLE || HSBATTLE._rew) return;
     var start0 = HSBATTLE.start;
     HSBATTLE.start = function (opt) {
       var end0 = opt.onEnd, customReward = opt.rewardPanel === false;
-      var snap = acc && !customReward ? { wallet: rewBalances(), items: Object.assign({}, acc.items), next: acc.next } : null;
+      var snap = acc && !customReward ? { wallet: rewBalances(), items: Object.assign({}, acc.items), next: acc.next, quests: rewQuestState() } : null;
       opt.onEnd = function () {
         REW = { collect: !customReward, capture: !customReward, lines: [], gains: [], res: arguments[0] };
         try { return end0 && end0.apply(this, arguments); }
@@ -5347,6 +5467,8 @@
               REW.loot = rewLocal(snap);
               REW.received = acc && snap ? acc.mons.filter(function (m) { return m.u >= snap.next; }) : [];
             }
+            var quests = acc && snap ? rewQuestState() : {};
+            REW.tasks = Object.keys(quests).filter(function (k) { return quests[k].value > (snap.quests[k] && snap.quests[k].value || 0); }).map(function (k) { return quests[k]; });
             setTimeout(rewShow, 0);
           }
         }
@@ -5360,20 +5482,27 @@
     var rows = [];
     REW.lines.forEach(function (t) { String(t).split(/(?<=[。！：])/).forEach(function (x) { x = x.trim().replace(/：$/, '。'); if (x && !/^[^，。]*获得了 [\d,]+ 点经验/.test(x) && !/^经验背包 \+[\d,]+。?$/.test(x)) rows.push(x); }); });
     var pool = Math.round(REW.loot.exp || 0), win = REW.res === 'win';
-    function tile(icon, name, count) {
-      return '<li><span class="rw-loot-icon">' + icon + '</span><b>' + esc(name) + '</b><strong>×' + fmt(count) + '</strong></li>';
+    function tile(icon, name, count, detail, stock) {
+      return '<li><button type="button" class="rw-loot-card" aria-controls="rw-loot-detail" aria-expanded="false"><span class="rw-loot-icon">' + icon +
+        '</span><b>' + esc(name) + '</b><strong>×' + fmt(count) + '</strong></button><template><div class="rw-loot-caption"><span class="rw-loot-icon">' + icon +
+        '</span><div><b>' + esc(name) + '</b><small>本场获得 ×' + fmt(count) + (stock == null ? '' : ' · 现有 ' + fmt(stock)) + '</small></div></div>' + detail + '</template></li>';
     }
+    var balances = acc ? rewBalances() : {};
     var loots = Object.keys(REW_CURRENCIES).filter(function (k) { return REW.loot[k] > 0; }).map(function (k) {
-      return tile(H.itemIcon(k), REW_CURRENCIES[k], REW.loot[k]);
+      var currency = REW_CURRENCIES[k];
+      return tile(H.itemIcon(k), currency[0], REW.loot[k], '<p>' + esc(currency[1]) + '</p>', balances[k]);
     }).concat(Object.keys(REW.loot.items).map(function (k) {
-      return tile(H.itemIcon(k), itemName(k), REW.loot.items[k]);
+      return tile(storageIcon(k), itemName(k), REW.loot.items[k], rewItemInfo(k), acc && acc.items[k]);
     }), REW.received.map(function (m) {
       var f = form(m);
-      return tile('<img src="' + f.img + '" alt="">', f.name, 1);
+      var info = '<p>LV' + m.lv + ' · ' + esc(SPMAP[m.sid].types.join('／')) + ' · ' + esc(m.nat) + (m.shiny ? ' · 异色' : '') + '</p>';
+      if (f.d) info += '<p>' + esc(f.d) + '</p>';
+      return tile('<img src="' + f.img + '" alt="">', f.name, 1, info);
     })).join('');
     var g = {}, order = [];
     REW.gains.forEach(function (x) { if (!g[x.u]) { g[x.u] = { u: x.u, lv0: x.lv0, exp0: x.exp0, amt: 0 }; order.push(x.u); } g[x.u].amt += x.amt; });
-    if (!win && !rows.length && !order.length && !pool && !loots) return;
+    var tasks = rewQuestHTML(REW.tasks);
+    if (!win && !rows.length && !order.length && !pool && !loots && !tasks) return;
     var old = $('rew-dlg'); if (old) old.remove();
     var frac = function (lv, exp) { if (lv >= MAX_LV) return 1; var a = expAt(lv), b = expAt(lv + 1); return Math.max(0, Math.min(1, (exp - a) / (b - a))); };
     var monsH = order.map(function (u) {
@@ -5389,12 +5518,15 @@
       '<header class="rw-head"><h2 id="rw-title">' + ({ win: '胜利！', lose: '失败了', caught: '捕捉成功！', flee: '顺利逃走了', spared: '手下留情' }[REW.res] || '战斗结算') + '</h2></header>' +
       '<div class="rw-body">' +
       (loots ? '<section><h3 class="rw-h">战利品</h3><ul class="rw-loot">' + loots + '</ul></section>' : '') +
+      '<div class="rw-summary">' +
       (pool || monsH ? '<section><h3 class="rw-h">经验增加</h3>' +
         (pool ? '<div class="rw-pool"><img src="images/items/exp.png" alt=""><b>经验背包</b><strong class="rw-num" data-n="' + pool + '">+' + fmt(pool) + ' 经验</strong></div>' : '') +
         (monsH ? '<ul class="rw-mons" aria-label="出战精灵">' + monsH + '</ul>' : '') + '</section>' : '') +
-      (notes && win && (loots || pool || monsH) ? '<details class="rw-details"><summary>结算明细</summary>' + notes + '</details>' : notes) +
-      (!loots && !pool && !monsH && !notes ? '<p class="hint">本场没有获得战利品或经验。</p>' : '') +
-      '</div><footer class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></footer></section>';
+      tasks + '</div>' +
+      (notes && (win || tasks) && (loots || pool || monsH || tasks) ? '<details class="rw-details"><summary>结算明细</summary>' + notes + '</details>' : notes) +
+      (!loots && !pool && !monsH && !notes && !tasks ? '<p class="hint">本场没有获得战利品或经验。</p>' : '') +
+      '</div><footer class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></footer>' +
+      '<aside id="rw-loot-detail" class="rw-loot-detail" aria-label="战利品详情" hidden><button type="button" class="btn ghost rw-loot-close" data-rwdetail-close aria-label="关闭战利品详情" hidden>×</button><div data-rwdetail-content></div></aside></section>';
     document.body.appendChild(d);
     // 经验条动画：升级的先涨满（每升一级涨满一次），再涨到现在的位置
     // 经验背包、出战精灵的经验数字：从 0 滚到这一场加的数
@@ -5410,7 +5542,7 @@
       };
       setTimeout(next, 350);
     });
-    d.addEventListener('click', function (e) { if (e.target.closest('[data-rewok]')) d.remove(); });
+    rewLootEvents(d);
     d.querySelector('[data-rewok]').focus({ preventScroll: true });
   }
   rewWrap();
@@ -5977,7 +6109,7 @@
   function dailyNote(kind) {
     var D = daily(); if (!D) return; var out = [];
     D.list.forEach(function (t) { var d = DAILY[t.id], k = D.date + ':' + t.id; if (d && (!kind || d.kind === kind) && t.p >= d.n && !t.c && !dailyTold[k]) { dailyTold[k] = 1; out.push(d.t); } });
-    if (out.length) setTimeout(function () { toast('每日任务完成：' + out.join('、') + '。到航行日志或任务面板领取奖励。'); }, 1200);
+    if (out.length && !REW.collect) setTimeout(function () { toast('每日任务完成：' + out.join('、') + '。到航行日志或任务面板领取奖励。'); }, 1200);
   }
   function dailyClaimable() { var D = daily(); return D ? D.list.filter(function (t) { return !t.c && t.p >= DAILY[t.id].n; }).length + (!D.allClaimed && QST.dailyAllReady(acc, Date.now()) ? 1 : 0) : 0; }
   function claimDaily(i, after) {
