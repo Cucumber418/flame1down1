@@ -2788,6 +2788,11 @@
       { scene: 'rome_vittorio_bridge', x: 36.82, y: 41.67 },
       { scene: 'rome_forum', x: 61.63, y: 64.48, left: true }, { scene: 'rome_colosseum', x: 69.86, y: 70.53 }
     ] } },
+    tenerife: { name: '特内里费', lon: -16.65, lat: 28.03, entry: 1, scenes: [
+      ['tenerife_district', '海岛街区'], ['tenerife_island', '绝地海岛']
+    ], miniMap: { image: 'tenerife_city_map', backdrop: 'tenerife_palms', alt: '特内里费南岸小地图', pins: [
+      { scene: 'tenerife_district', x: 24.64, y: 60.97 }, { scene: 'tenerife_island', x: 70.26, y: 44.77, left: true }
+    ] } },
     edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, music: 'scotlandTheBrave', scenes: [
       ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇'],
       ['edinburgh_the_mont', '牛尉之家', ['glory1', 'glory2', 'glory3']], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅']
@@ -2825,7 +2830,7 @@
       return '<button type="button" class="earth-city-pin' + (pin.side ? ' label-' + pin.side : pin.left ? ' label-left' : '') + '" data-earth-jump="' + pin.scene + '" title="' + esc(scene[1]) + '" aria-label="传送到' + esc(label) + '"' + (pin.scene === current ? ' aria-current="location"' : '') + ' style="--pin-x:' + pin.x + '%;--pin-y:' + pin.y + '%"><i aria-hidden="true"></i><b>' + esc(label) + '</b></button>';
     }).join('');
     var backdrop = map.backdrop ? '<img class="earth-city-overlook" src="' + BG[map.backdrop] + '" alt="">' : '';
-    return starMapFrame('<section class="earth-place earth-city-map" aria-label="' + place.name + '小地图">' + backdrop +
+    return starMapFrame('<section class="earth-place earth-city-map" data-earth-city="' + ex.earthPlace + '" aria-label="' + place.name + '小地图">' + backdrop +
       '<header class="earth-city-head"><h2>' + place.name + ' · 小地图</h2><button type="button" class="btn ghost" data-earth-mini-close>返回场景</button></header>' +
       '<div class="earth-city-fit"><div class="earth-city-atlas"><img class="earth-city-plan" src="' + BG[map.image] + '" alt="' + esc(map.alt || place.name + '街道平面图') + '">' + pins + '</div></div>' +
       '<footer class="earth-city-foot"><small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · OpenFreeMap · © OpenMapTiles</small></footer></section>');
@@ -2838,23 +2843,32 @@
     var mini = '<nav class="planet-map-tools earth-map-tools" aria-label="场景导航"><button type="button" data-earth-mini-open><span aria-hidden="true">🗺</span><b>小地图</b></button></nav>';
     var hotpot = scene[0] === 'edinburgh_hotpot' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-open>🍲 煮火锅</button>' :
       scene[0] === 'edinburgh_princes_street' ? '<button type="button" class="scene-go hotpot-scene-action" data-hotpot-exchange>£ 兑换英镑</button>' : '';
+    var shirt = WARDROBE.LAOFUZI_SHIRT;
+    var market = scene[0] === shirt.scene ? '<button type="button" class="scene-go tenerife-market" ' + shopTileAction('wardrobe', shirt.id) +
+      ' aria-haspopup="dialog"><span aria-hidden="true">🛒</span><b>Supermercado</b></button>' : '';
     var clothing = scene[0] === WARDROBE.MONT_SCENE && !WARDROBE.montComplete(acc) ?
       '<button type="button" class="earth-outfit-pick" data-mont-outfit aria-haspopup="dialog" aria-label="捡起牛尉的衣服" title="捡起牛尉的衣服">' +
       WARDROBE.MONT.map(function (item) {
         return '<img class="pile-' + item.slot + '" src="images/wardrobe/icon-' + item.icon + '.webp" alt="" draggable="false">';
       }).join('') + '</button>' : '';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing +
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
   function openEarthPlace(id, sceneIndex) {
-    var place = EARTH_PLACES[id], scene = place && place.scenes[sceneIndex];
+    var place = EARTH_PLACES[id];
+    if (!place) return;
+    if (sceneIndex == null) sceneIndex = place.entry || 0;
+    var scene = place.scenes[sceneIndex];
     if (!scene) return;
     var srcs = place.scenes.map(function (s) { return BG[s[0]]; }).concat(BG[place.miniMap.image], BG[place.miniMap.backdrop]);
     var fromMap = ex.view === 'earthPlace' && ex.earthMiniMap;
     if (place.scenes.some(function (s) { return s[0] === 'gate'; })) srcs = srcs.concat(CHARS.zwg, htmlImages(H.itemIcon('ins_reunion')));
     if (place.scenes.some(function (s) { return s[0] === WARDROBE.MONT_SCENE; })) {
       srcs = srcs.concat(WARDROBE.MONT.map(function (item) { return 'images/wardrobe/icon-' + item.icon + '.webp'; }));
+    }
+    if (place.scenes.some(function (s) { return s[0] === WARDROBE.LAOFUZI_SHIRT.scene; })) {
+      srcs.push('images/wardrobe/icon-' + WARDROBE.LAOFUZI_SHIRT.icon + '.webp');
     }
     loadDestination('正在前往' + (fromMap ? scene[1] : place.name) + '～', srcs, function () {
       ex.planet = 'earth'; ex.starMap = 'earth'; ex.view = 'earthPlace';
@@ -6445,6 +6459,7 @@
     var g = e.target.closest('[data-golog]'); if (g) { if (g.dataset.golog === 'boss-barren') { ex.view = 'boss'; ex.boss = 'barren'; go('explore'); return; } if (g.dataset.golog === 'boss-odo') { ex.view = 'boss'; ex.boss = 'odo'; go('explore'); return; }
       if (g.dataset.golog === 'christmas') { go('christmas'); return; }
       if (g.dataset.golog === 'hotpot') { HSACC.goHotpot(false); return; }
+      if (g.dataset.golog === 'tenerife') { openEarthPlace('tenerife'); return; }
       if (g.dataset.golog === 'boss-clementi') { if (!bossOpen('clementi')) return; ex.view = 'boss'; ex.boss = ex.bossK = 'clementi'; ex.bossD = 0; ex.planet = 'pompeii'; go('explore'); return; }
       if (g.dataset.golog === 'boss-list') { ex.view = 'bosshub'; go('explore'); return; }
       if (g.dataset.golog === 'myfarm') { HSACC.goFarm(); return; }
@@ -7816,6 +7831,11 @@
     else if (kind === 'wardrobe') {
       var product = WARDROBE.offer(k);
       if (!product) return null;
+      if (product.scene) {
+        var place = EARTH_PLACES[ex.earthPlace];
+        var scene = place && place.scenes[ex.earthScene];
+        if (ex.view !== 'earthPlace' || ex.earthMiniMap || !scene || scene[0] !== product.scene) return null;
+      }
       var owned = WARDROBE.shopOwned(acc, product), ended = !WARDROBE.onSale(product, Date.now());
       offer.name = product.name; offer.icon = wardrobeShopIcon(product); offer.owned = owned ? 1 : 0;
       if (product.parts) {
@@ -7823,19 +7843,22 @@
         offer.desc = '一套包含发型、上衣、裙子、袜子和鞋子。购入后可在「储存 → 玩家装扮」分别穿戴。';
         offer.note = '每个账号限购 1 套。';
       } else {
-        var lastMinute = new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
-          timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
-        });
         var top = product.slot === 'top';
         offer.unit = top ? '件' : '个';
         offer.desc = '购入后可在「储存 → 玩家装扮 → ' + (top ? '上衣' : '头部') + '」穿戴。';
-        offer.note = '每个账号限购 1 ' + offer.unit + '，售至北京时间 ' + lastMinute + '。';
+        offer.note = '每个账号限购 1 ' + offer.unit;
+        if (product.saleEnd) offer.note += '，售至北京时间 ' + new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
+          timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
+        });
+        offer.note += '。';
+        if (product.scene) offer.desc = '海岛街区 Supermercado 售卖的蓝花衬衫。' + offer.desc;
       }
       offer.limit = owned || ended ? 0 : 1;
       offer.reason = owned ? '已拥有' + offer.name : ended ? '限时售卖已结束' : itemName(product.coin) + '不足';
       if (product.coin === 'energy') energy(product.price);
       else pay(product.coin, product.price, I[product.coin]);
       op = 'wardrobe'; args = {a:'buy', k:k};
+      if (product.scene) args.scene = product.scene;
     }
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
@@ -7943,7 +7966,7 @@
       else if(kind==='spa'||kind==='spaBgm'){renderSpa();if($('spa-room'))openSpaRoom();}
       else if(kind==='endless')renderEndless();
       else if(kind==='shop'){renderShop();renderRename();}
-      else if(kind==='wardrobe')renderShop();
+      else if(kind==='wardrobe' && !args.scene)renderShop();
       else if(kind==='ore')exchangeOre();
     };
     return offer;
@@ -10535,7 +10558,7 @@
       });
       return;
     }
-    if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace, 0); return; }
+    if (b.dataset.earthPlace && Object.prototype.hasOwnProperty.call(EARTH_PLACES, b.dataset.earthPlace)) { openEarthPlace(b.dataset.earthPlace); return; }
     if (ex.view === 'earthPlace') {
       if (b.hasAttribute('data-mont-outfit')) { pickMontOutfit(b); return; }
       if (b.hasAttribute('data-earth-mini-open')) { setEarthMiniMap(true); return; }

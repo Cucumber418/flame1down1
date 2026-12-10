@@ -55,7 +55,7 @@
     100% 100%, 0 100%, 0 43.5%, 23% 43.5%, 23% 31%, 0 31%);
 }
 /* 外套与 Threego 部件只遮去原立绘的对应区域。 */
-.wardrobe-figure:is(.in-miepu-coat, .in-threego-hair, .in-threego-top, .in-threego-skirt, .in-threego-shoes) .wardrobe-body {
+.wardrobe-figure:is(.in-miepu-coat, .in-laofuzi-shirt, .in-threego-hair, .in-threego-top, .in-threego-skirt, .in-threego-shoes) .wardrobe-body {
   --wardrobe-no-cut: linear-gradient(white 0 0);
   mask-image: var(--hair-cut, var(--wardrobe-no-cut)), var(--upper-cut, var(--wardrobe-no-cut)),
     var(--skirt-cut, var(--wardrobe-no-cut)), var(--shoe-cut, var(--wardrobe-no-cut));
@@ -70,6 +70,8 @@
 .wardrobe-figure.in-threego-top {
   --upper-cut: linear-gradient(white var(--threego-neck-line), transparent var(--threego-neck-line) 57.04%, white 57.04%);
 }
+.wardrobe-figure.in-laofuzi-shirt { --upper-cut: url('../images/wardrobe/laofuzi-shirt-cut-f.webp'); }
+.wardrobe-figure-m.in-laofuzi-shirt { --upper-cut: url('../images/wardrobe/laofuzi-shirt-cut-m.webp'); }
 .wardrobe-figure.in-threego-skirt { --skirt-cut: url('../images/wardrobe/threego-skirt-cut.webp'); }
 .wardrobe-figure.in-threego-shoes { --shoe-cut: linear-gradient(white 92.15%, transparent 92.15%); }
 /* 省实验短袜延伸到 Threego 鞋口内，原球鞋的边线由遮罩去掉。 */

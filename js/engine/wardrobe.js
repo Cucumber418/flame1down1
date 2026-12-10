@@ -10,6 +10,7 @@ var WARDROBE = (function () {
   var MIEPU_SALE_END = Date.UTC(2027, 0, 30, 16); // 北京时间 2027 年 1 月 31 日零点下架
   var MIEPU_HAT = { id:'miepuHat', slot:'head', name:'咩扑帽子', icon:'miepu-hat', coin:'energy', price:5000, saleEnd:MIEPU_SALE_END };
   var MIEPU_COAT = { id:'miepuCoat', slot:'top', name:'咩扑大衣', icon:'miepu-coat', coin:'energy', price:5000, saleEnd:MIEPU_SALE_END };
+  var LAOFUZI_SHIRT = { id:'laofuziShirt', slot:'top', name:'老夫子衬衫', icon:'laofuzi-shirt', coin:'energy', price:3000, scene:'tenerife_district' };
   var DIVE_HELMET = { id:'diveHelmet', slot:'head', name:'潜水头盔', icon:'dive-helmet', thumb:'dive' };
   var THREEGO = { id:'threegoSet', name:'Threego套装', icon:'threego-set', coin:'g_core', price:10, parts:[
     { id:'threegoHair', slot:'hair', name:'Threego的发型', icon:'threego-hair' },
@@ -18,8 +19,8 @@ var WARDROBE = (function () {
     { id:'threegoSocks', slot:'socks', name:'Threego的袜子', icon:'threego-socks' },
     { id:'threegoShoes', slot:'shoes', name:'Threego的鞋子', icon:'threego-shoes' }
   ] };
-  var LIMITED = [MIEPU_HAT, MIEPU_COAT], SHOP = LIMITED.concat(THREEGO);
-  var SHOP_PARTS = LIMITED.concat(THREEGO.parts);
+  var LIMITED = [MIEPU_HAT, MIEPU_COAT], SHOP = LIMITED.concat(THREEGO, LAOFUZI_SHIRT);
+  var SHOP_PARTS = LIMITED.concat(THREEGO.parts, LAOFUZI_SHIRT);
   var ITEMS = MONT.concat(SHOP_PARTS, DIVE_HELMET);
   function owns(a, id) {
     // 已经读完「远航」的存档也可穿戴，无需重新领奖。
@@ -53,6 +54,7 @@ var WARDROBE = (function () {
     if (args.a === 'buy') {
       var product = offer(args.k);
       if (!a.introDone || !product || args.n !== 1) return { ok:false, err:'购买请求不正确。' };
+      if (product.scene && args.scene !== product.scene) return { ok:false, err:'请到海岛街区的 Supermercado 购买。' };
       if (!onSale(product, env.now)) return { ok:false, err:product.name + '已结束售卖。' };
       if (shopOwned(a, product)) return { ok:false, err:'你已拥有' + product.name + '。' };
       var energy = product.coin === 'energy', balance = Number(energy ? a.energy : a.items && a.items[product.coin]);
@@ -67,7 +69,7 @@ var WARDROBE = (function () {
     grant(a, MONT);
     return { ok:true };
   });
-  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, THREEGO:THREEGO,
+  return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, THREEGO:THREEGO, LAOFUZI_SHIRT:LAOFUZI_SHIRT,
     ITEMS:ITEMS, SHOP_PARTS:SHOP_PARTS, offer:offer, onSale:onSale, limitedShop:limitedShop,
     shopOwned:shopOwned, owns:owns, montComplete:montComplete, outfit:outfit };
 })();

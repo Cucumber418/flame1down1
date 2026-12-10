@@ -27,6 +27,7 @@ var HSWARDROBE = (function () {
     var gender = a.gender === 'f' ? 'f' : 'm';
     var montPants = preferences.pants === 'montPants', montTop = preferences.top === 'montShirt';
     var miepuCoat = preferences.top === 'miepuCoat';
+    var blueShirt = preferences.top === WARDROBE.LAOFUZI_SHIRT.id;
     var hair = preferences.hair === 'threegoHair', top = preferences.top === 'threegoTop';
     var skirt = preferences.pants === 'threegoSkirt', socks = preferences.socks === 'threegoSocks';
     var shoes = preferences.shoes === 'threegoShoes', schoolCap = hair && preferences.head === undefined;
@@ -50,6 +51,8 @@ var HSWARDROBE = (function () {
       clothes += garment('threego-top');
     } else if (miepuCoat) {
       clothes += garment(gender === 'm' ? 'miepu-coat-m' : 'miepu-coat', 'miepu-coat miepu-coat-' + gender);
+    } else if (blueShirt) {
+      clothes += garment('laofuzi-shirt-' + gender);
     } else if (montTop) {
       clothes += garment('mont-top');
     } else if (montPants) {
@@ -59,7 +62,7 @@ var HSWARDROBE = (function () {
     else if (montTop) clothes += garment(figure, 'wardrobe-head wardrobe-head-' + gender);
     if (schoolCap) clothes += garment('threego-school-cap-' + gender, 'wardrobe-headwear threego-school-cap-' + gender);
     if (hat) clothes += garment(hat.icon, 'wardrobe-headwear ' + hat.icon + ' ' + hat.icon + '-' + gender);
-    var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', miepuCoat && 'in-miepu-coat', hair && 'in-threego-hair',
+    var layers = [montPants && 'in-mont-pants', montTop && 'in-mont-top', miepuCoat && 'in-miepu-coat', blueShirt && 'in-laofuzi-shirt', hair && 'in-threego-hair',
       top && 'in-threego-top', skirt && 'in-threego-skirt', shoes && 'in-threego-shoes',
       extendSchoolSocks && 'in-school-socks-threego-shoes'].filter(Boolean).join(' ');
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure' +
@@ -95,6 +98,7 @@ var HSWARDROBE = (function () {
         var template = document.createElement('template'); template.innerHTML = figureHTML(a, outfit);
         template.content.querySelectorAll('img').forEach(function (img) { srcs.push(img.getAttribute('src')); });
         if (item && item.id === 'threegoSkirt') srcs.push(root + 'threego-skirt-cut.webp');
+        if (item && item.id === WARDROBE.LAOFUZI_SHIRT.id) srcs.push(root + 'laofuzi-shirt-cut-' + (a.gender === 'f' ? 'f' : 'm') + '.webp');
       });
     });
     return srcs;

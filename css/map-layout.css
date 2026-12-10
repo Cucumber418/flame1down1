@@ -74,6 +74,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-place-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .earth-place[data-earth-scene="rome_court"] .earth-place-art { object-position: center 76%; }
 .earth-place[data-earth-scene="edinburgh_docks"] .earth-place-art { object-position: 70% center; }
+.earth-place .tenerife-market { left: auto; right: 7%; bottom: 17%; min-height: 44px; }
 .earth-place .earth-map-tools {
   position: static; transform: none; width: 112px; grid-template-columns: 1fr; margin: 8px auto 0;
 }
@@ -86,6 +87,8 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-place .earth-map-tools > button > b { font-size: 14px; }
 .earth-city-map { display: flex; flex-direction: column; padding: 8px 12px 5px; background: #101b2a; color: #eef4fa; }
 .earth-city-overlook { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .31; }
+.earth-city-map[data-earth-city="tenerife"] .earth-city-overlook { opacity: .52; }
+.earth-city-map[data-earth-city="tenerife"] .earth-city-plan { opacity: .88; }
 .earth-city-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 5px; }
 .earth-city-head h2 { margin: 0; font-size: clamp(17px, 2.8vw, 23px); line-height: 1.15; }
 .earth-city-head .btn { padding: 4px 8px; color: #eef4fa; border-color: #9daec0; background: #19283dee; font-size: 12px; }
@@ -130,6 +133,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
   .earth-pin[data-earth-place="wuchang"] b { top: 21px; left: 1px; }
 }
 @media (max-width: 640px) {
+  .earth-place[data-earth-scene="tenerife_district"] .earth-place-art { object-position: 68% center; }
   .star-map-page .mayar-planets { right: 68px; left: 16px; }
   .star-map-page .mp { min-width: 36px; }
   .star-map-page .mp-lb b { font-size: 14px; }
