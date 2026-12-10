@@ -130,7 +130,7 @@
   }
   function positionEffect() {
     if (!effectSource) return;
-    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.field-status, .row1, .challenge-scroll');
+    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.field-status, .row1, .challenge-scroll, .boss-detail-page .boss-txt');
     var clip = area && area.getBoundingClientRect();
     if (!effectSource.isConnected || !tip || !r.width || (clip && (r.right <= clip.left || r.left >= clip.right || r.bottom <= clip.top || r.top >= clip.bottom))) { hideEffect(); return; }
     if (effectContent.innerHTML !== tip.innerHTML) effectContent.innerHTML = tip.innerHTML;

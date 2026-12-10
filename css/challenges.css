@@ -24,14 +24,90 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
 .challenge-permit-note { display:flex; align-items:flex-end; flex-direction:column; gap:3px; font-size:12px; }
 .challenge-permit-note small { font-size:11px; color:var(--pencil); }
 .challenge-scroll .boss-card { margin-bottom:12px; }
-.boss-detail-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex:none; }
-.boss-detail-tabs .tab { justify-content:center; padding:6px 10px; font-size:13px; }
+.boss-guide-open { margin-left:auto; white-space:nowrap; }
+.boss-detail-content { flex:1 1 0; min-height:0; min-width:0; padding:3px 4px 4px 1px; }
+.boss-detail-page .boss-card {
+  height:100%; min-height:0; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  grid-template-rows:minmax(0,1fr);
+}
+.boss-detail-page .boss-art { aspect-ratio:auto; min-width:0; min-height:0; }
+.boss-detail-page .boss-mon { bottom:50%; transform:translate(-50%,50%); height:82%; }
+.boss-detail-page .boss-txt {
+  min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain;
+  padding:2px 6px 4px 2px; scrollbar-width:thin; overflow-wrap:anywhere;
+}
+.boss-detail-page .boss-txt:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; border-radius:5px; }
 .boss-detail-actions { display:flex; justify-content:flex-end; flex:none; }
 .boss-detail-actions .btn { min-width:min(160px,100%); }
-.boss-detail-page .bsoc { margin:0 2px 6px; }
 .boss-traits { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:4px 0; }
 .boss-traits > b { font-size:13px; color:var(--blue); }
 .boss-effect-icons { display:flex; flex-wrap:wrap; gap:6px; }
+
+.boss-guide-dialog {
+  width:min(660px, calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px);
+  padding:0; overflow:hidden; border:1.5px solid var(--ink); border-radius:16px;
+  background:var(--paper-2); color:var(--ink); box-shadow:3px 3px 0 var(--ink);
+}
+.boss-guide-dialog[open] { display:flex; flex-direction:column; }
+.boss-guide-dialog::backdrop { background:rgba(35,34,43,.5); }
+.boss-guide-head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 16px; border-bottom:1px solid var(--rule);
+}
+.boss-guide-head h2 { margin:0; font-size:20px; line-height:1.3; }
+.boss-guide-head p { margin:3px 0 0; }
+.boss-guide-head .btn { flex:none; }
+.bsoc {
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:8px;
+  min-height:0; padding:12px 16px 16px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.bsoc h4 { margin:6px 0 0; font-size:14px; }
+.bsoc h4 small { font-weight:400; color:var(--pencil); margin-left:4px; }
+.bs-top { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
+.bs-avg b { font-size:18px; }
+.bs-avg small { color:var(--pencil); }
+.bs-stars { white-space:nowrap; }
+.bs-stars i { font-style:normal; color:var(--rule); letter-spacing:1px; }
+.bs-stars i.on { color:#e0a51b; }
+.bs-clears { display:flex; flex-wrap:wrap; gap:6px; }
+.bs-clr {
+  display:inline-flex; align-items:center; gap:5px; padding:2px 9px 2px 2px;
+  min-width:0; max-width:100%; border:1px solid var(--rule); border-radius:999px;
+  background:var(--paper); font-size:13px; overflow-wrap:anywhere;
+}
+.bs-clr.me { border-color:var(--red); }
+.bs-clr .pav { width:24px; height:24px; font-size:13px; }
+.bs-form { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:10px 12px; border:1.5px dashed var(--red); border-radius:12px; }
+.bs-form textarea {
+  width:100%; min-width:0; resize:vertical; padding:8px 10px;
+  border:1.5px solid var(--ink); border-radius:10px; background:var(--paper);
+  color:inherit; font:inherit; font-size:16px; line-height:1.55;
+}
+.bs-pick { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.bs-pick button { cursor:pointer; border:0; background:none; font-size:26px; line-height:1; color:var(--rule); padding:0 2px; }
+.bs-pick button.on { color:#e0a51b; }
+.bs-pick .hint { margin-left:4px; }
+.bs-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.bs-row .hint { margin-right:auto; }
+.bs-lock { padding:8px 10px; border:1px dashed var(--rule); border-radius:10px; }
+.boss-guide-posts { list-style:none; margin:0; padding:0; }
+.bs-post { display:grid; grid-template-columns:34px minmax(0,1fr); gap:10px; padding:12px 0; border-top:1px dashed var(--rule); }
+.bs-post:first-child { border-top:0; }
+.bs-post .pav { width:34px; height:34px; font-size:17px; }
+.bs-who { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 10px; overflow-wrap:anywhere; }
+.bs-text { margin:5px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; text-align:start; line-height:1.7; font-size:15px; }
+.bs-acts { margin:8px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.bs-v {
+  cursor:pointer; padding:2px 9px; border:1px solid var(--rule); border-radius:999px;
+  background:var(--paper); font:inherit; font-size:13px; color:var(--ink);
+}
+.bs-v b { font-weight:600; font-variant-numeric:tabular-nums; }
+.bs-v.on { border-color:var(--blue); background:#e8eefb; color:var(--blue); }
+.bs-v:disabled { cursor:default; opacity:.7; }
+.bs-none { padding:8px 0; }
+.boss-guide-feedback { padding:8px 16px; border-top:1px solid var(--rule); font-size:13px; overflow-wrap:anywhere; }
+.boss-guide-feedback:empty { padding:0; border:0; }
+
 @media (max-width:640px) {
  .challenge-page { gap:8px; } .challenge-page > .crumb { gap:7px; } .challenge-page > .crumb .btn { font-size:12px; padding:6px 8px; } .challenge-page > .crumb b { font-size:13px; }
  .challenge-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
@@ -40,9 +116,10 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-permits { padding:8px 10px; gap:5px 12px; } .challenge-permit-count { font-size:13px; gap:6px; } .challenge-permit-count strong { font-size:20px; }
  .challenge-permit-note { align-items:flex-start; font-size:11px; }
  .challenge-page .boss-txt h3 { font-size:30px; } .challenge-page .boss-rules { font-size:13px; }
- .boss-detail-page .boss-card { padding:9px; gap:9px; }
- .boss-detail-page .boss-art { width:100%; aspect-ratio:16 / 7; max-height:clamp(124px, 24dvh, 185px); }
+ .boss-detail-page .boss-card { grid-template-columns:minmax(0,1fr) minmax(0,1.62fr); padding:8px; gap:8px; }
  .boss-detail-page .boss-txt { gap:5px; }
+ .boss-detail-page .boss-txt h3 { font-size:clamp(21px, 7vw, 30px); }
+ .boss-guide-head, .bsoc { padding-inline:12px; }
 }
 @media (max-height:550px) and (orientation:landscape) {
  .challenge-page { gap:6px; } .challenge-page > .crumb .btn { font-size:11px; padding:4px 8px; } .challenge-page > .crumb b { font-size:13px; }
@@ -52,5 +129,5 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-permit-note { gap:1px; font-size:11px; } .challenge-permit-note small { font-size:10px; }
  .challenge-page > .boss-tabs .tab { font-size:12px; padding:5px 10px; }
  .challenge-page .boss-card { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; padding:10px; } .challenge-page .boss-txt h3 { font-size:28px; }
- .boss-detail-tabs .tab, .boss-detail-actions .btn { padding:4px 10px; font-size:12px; }
+ .boss-detail-actions .btn { padding:4px 10px; font-size:12px; }
 }

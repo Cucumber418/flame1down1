@@ -6562,8 +6562,6 @@
   }
   function renderBoss(weekly) {
     var WK = weekly ? curWk() : null, k = ex.boss, B = BOSSES[k], d = weekly ? WK.d : bossSel(k), L = B.lv[d], won = bossWon(k, d);
-    if (ex.bossPanelKey !== k) { ex.bossPanelKey = k; ex.bossPanel = 'info'; }
-    var guide = !weekly && ex.bossPanel === 'guide';
     var rec = (acc.bosses && acc.bosses[recKey(k, weekly ? wkKey(WK) : d)]) || {}, open = weekly ? weeklyOpen() : levelOpen(k, d), pn = weekly ? permits() : 0;
     var tabs = weekly ? '<div class="fparts boss-tabs" role="tablist">' + WEEKLIES.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].boss === k; }).map(function (p) {
       var op = wkOpen(p[0]), on = p[0] === WK;
@@ -6576,38 +6574,65 @@
       : (won ? '已领取（首次击败：' + rewardText(L.reward) + '）；再次击败只获得经验和学习力' : '首次击败：' + rewardText(L.reward) + '；另有经验和学习力');
     var btn = weekly ? '<button type="button" class="btn primary" data-weeklygo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战</button>'
       : open ? '<button type="button" class="btn primary" data-bossgo="' + k + '" data-d="' + d + '">开始挑战</button>' : '<button type="button" class="btn" disabled>' + esc(L.lockText) + '</button>';
-    var sectionTabs = weekly ? '' : '<nav class="boss-detail-tabs" aria-label="BOSS详情">' +
-      [['info','基本信息'],['guide','玩家攻略']].map(function (x) {
-        var on = guide === (x[0] === 'guide');
-        return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-boss-panel="' + x[0] + '" aria-pressed="' + on + '" aria-controls="boss-detail-content">' + x[1] + '</button>';
-      }).join('') + '</nav>';
-    var effects = guide ? [] : fxRules(L);
+    var effects = fxRules(L);
     var rules = weekly ? effects.map(function (r) { return '<li><b>特殊</b>' + esc(r[0]) + '：' + esc(r[1]) + '</li>'; }).join('') : '';
-    var content = guide ? '<section class="bsoc" id="bsoc" data-bskey="' + k + ':' + d + '"><p class="hint" role="status">读取攻略中……</p></section>' :
+    var content =
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art"><img src="' + BG[floraBg(B.bg)] + '" alt="" class="boss-bg"><img src="' + SPRITES[B.sid] + '" alt="' + B.name + '" class="boss-mon"></div>' +
-      '<div class="boss-txt"><span class="chip boss-diff d' + d + '">' + (weekly ? '每周挑战 · ' : '') + L.diff + '难度</span><h3>' + B.name + '</h3><p class="hint">' + esc(B.d) + '</p>' +
+      '<div class="boss-txt"' + (weekly ? '' : ' tabindex="0" role="region" aria-label="' + esc(B.name) + '详情"') + '><span class="chip boss-diff d' + d + '">' + (weekly ? '每周挑战 · ' : '') + L.diff + '难度</span><h3>' + B.name + '</h3><p class="hint">' + esc(B.d) + '</p>' +
       (weekly ? '' : '<section class="boss-traits" aria-label="特性"><b>特性</b>' + (effects.length ? '<div id="boss-effect-icons" class="boss-effect-icons"></div>' : '<span class="hint">暂无额外特性</span>') + '</section>') +
       '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (L.hpText || fmt(L.hp)) + '</li>' + rules +
       '<li><b>奖励</b>' + rw + '</li><li><b>战绩</b>' + (rec.wins || 0) + ' 胜 / ' + (rec.tries || 0) + ' 次挑战</li></ul>' +
       '<p class="hint">' + (weekly && srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') + (L.only ? '记得带上会' + L.only.join('、') + '系技能的精灵。' : '') + '对战中可以使用补药。</p>' +
       (weekly ? btn : '') + '</div></article>';
-    $('pg-explore').innerHTML = '<section class="challenge-page' + (weekly ? '' : ' boss-detail-page') + '"><div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b></div>' +
-      (weekly ? weeklyPermitHTML(pn) : '') + tabs + sectionTabs + '<div class="challenge-scroll" id="boss-detail-content">' + content + '</div>' +
+    $('pg-explore').innerHTML = '<section class="challenge-page' + (weekly ? '' : ' boss-detail-page') + '"><div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b>' +
+      (weekly ? '' : '<button type="button" class="btn boss-guide-open" data-boss-guide aria-haspopup="dialog">玩家攻略</button>') + '</div>' +
+      (weekly ? weeklyPermitHTML(pn) : '') + tabs + '<div class="' + (weekly ? 'challenge-scroll' : 'boss-detail-content') + '">' + content + '</div>' +
       (weekly ? '' : '<footer class="boss-detail-actions">' + btn + '</footer>') + '</section>';
-    if (guide) bsocLoad(k, d);
-    else if (!weekly && effects.length) H.battleStatuses($('boss-effect-icons'), effects.map(function (r) { return { k:'ab', t:r[0], h:r[0], d:r[1] }; }));
+    if (!weekly && effects.length) H.battleStatuses($('boss-effect-icons'), effects.map(function (r) { return { k:'ab', t:r[0], h:r[0], d:r[1] }; }));
     if (H.updateBattleEffect) H.updateBattleEffect();
   }
   /* ---------- BOSS攻略板（每个难度一块，服务器见 server/bossboard.js）----------
    * 已通过的玩家（服务器从存档里读）、攻略留言（通过后才能发，每人一条，1~5 星评分）、赞 / 踩 / 欢乐 */
   var BS_MAX = 500;
   function bsOnline() { return !!(window.CLOUD && CLOUD.user && CLOUD.user()); }
+  function openBossGuide() {
+    if ($('boss-guide-dialog')) return;
+    var k = ex.boss, B = BOSSES[k], d = bossSel(k);
+    var dialog = document.createElement('dialog');
+    dialog.id = 'boss-guide-dialog';
+    dialog.className = 'boss-guide-dialog';
+    dialog.setAttribute('aria-labelledby', 'boss-guide-title');
+    dialog.innerHTML = '<header class="boss-guide-head"><div><h2 id="boss-guide-title">玩家攻略</h2><p class="hint">' + B.name + ' · ' + B.lv[d].diff + '难度</p></div>' +
+      '<button type="button" class="btn ghost" data-bsguideclose autofocus>关闭</button></header>' +
+      '<section class="bsoc" id="bsoc" data-bskey="' + k + ':' + d + '"><p class="hint" role="status">读取攻略中……</p></section>' +
+      '<div class="boss-guide-feedback" role="status"></div>';
+    dialog.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (e.target === dialog || e.target.closest('[data-bsguideclose]')) dialog.close();
+      else bsocClick(e);
+    });
+    dialog.addEventListener('input', function (e) {
+      if (e.target.id !== 'bs-text' || !ex.bs) return;
+      ex.bs.draft = e.target.value;
+      $('bs-cnt').textContent = Array.from(e.target.value).length + ' / ' + BS_MAX;
+    });
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    if (H.closeBattleEffect) H.closeBattleEffect();
+    $('pg-explore').appendChild(dialog);
+    dialog.showModal();
+    bsocLoad(k, d);
+  }
+  function bsocFeedback(state, text) {
+    var el = $('bsoc');
+    if (!el || el.dataset.bskey !== state.key) return;
+    el.parentElement.querySelector('.boss-guide-feedback').textContent = text;
+  }
   function bsocLoad(k, d) {
-    var key = k + ':' + d; ex.bs = ex.bs && ex.bs.key === key ? ex.bs : { key: key, k: k, d: d, data: null, edit: false, stars: 0, draft: '' };
+    var key = k + ':' + d; ex.bs = ex.bs && ex.bs.key === key ? ex.bs : { key: key, k: k, d: d, data: null, edit: false, stars: 0, draft: null };
     var state = ex.bs, req = {};
     state.request = req;
     function current() { return ex.bs === state && state.request === req && $('bsoc') && $('bsoc').dataset.bskey === key; }
-    if (!bsOnline()) { var el0 = $('bsoc'); if (el0) el0.innerHTML = '<h3 class="bs-h">通关玩家 · 攻略</h3><p class="hint">攻略板需要联网：用服务器网址打开游戏并登录后才能看到。</p>'; return; }
+    if (!bsOnline()) { var el0 = $('bsoc'); if (el0) el0.innerHTML = '<p class="hint">联网并登录后即可查看玩家攻略。</p>'; return; }
     if (state.data) bsocDraw();
     CLOUD.api('GET', '/api/boss?k=' + k + '&d=' + d).then(function (r) {
       if (!current()) return;
@@ -6622,16 +6647,16 @@
   function bsAgo(t) { var s0 = (Date.now() - t) / 1000; if (s0 < 60) return '刚刚'; if (s0 < 3600) return Math.floor(s0 / 60) + ' 分钟前'; if (s0 < 86400) return Math.floor(s0 / 3600) + ' 小时前'; var dd = new Date(t); return (dd.getMonth() + 1) + '月' + dd.getDate() + '日'; }
   function bsocDraw() {
     var el = $('bsoc'), S = ex.bs, r = S && S.data; if (!el || !r || el.dataset.bskey !== S.key) return;
-    var B = BOSSES[S.k], L = B.lv[S.d], mine = r.posts.filter(function (p) { return p.me; })[0];
+    var L = BOSSES[S.k].lv[S.d], mine = r.posts.filter(function (p) { return p.me; })[0];
     var clears = r.clears.length ? r.clears.slice(0, 40).map(function (c) { return '<span class="bs-clr' + (c.me ? ' me' : '') + '" title="@' + esc(c.user) + '"><span class="pav' + (c.avatar ? ' img' : '') + '">' + avatarInner(c.avatar, c.name) + '</span>' + esc(c.name) + '</span>'; }).join('') + (r.clears.length > 40 ? '<span class="hint">等 ' + r.clears.length + ' 人</span>' : '')
       : '<p class="hint">还没有人通过' + L.diff + '难度。第一个通过的会是你吗？</p>';
     var form = '';
     if (r.canPost && (!mine || S.edit)) {
-      var st = S.stars || 0;
+      var st = S.stars || 0, draft = S.draft == null ? (mine ? mine.text : '') : S.draft;
       form = '<div class="bs-form"><b>' + (mine ? '修改你的攻略' : '你已经通过了这个难度，写一份攻略吧') + '</b>' +
         '<div class="bs-pick" role="radiogroup" aria-label="评分">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="' + (n <= st ? 'on' : '') + '" data-bsstar="' + n + '" aria-label="' + n + ' 星">★</button>'; }).join('') + '<span class="hint">' + (st ? st + ' 星' : '给这个难度打个分（1~5 星）') + '</span></div>' +
-        '<textarea id="bs-text" rows="4" maxlength="' + BS_MAX + '" placeholder="带了哪几只精灵、怎么打的、要注意什么……">' + esc(S.draft || (mine ? mine.text : '')) + '</textarea>' +
-        '<div class="bs-row"><span class="hint" id="bs-cnt">' + Array.from(S.draft || (mine ? mine.text : '')).length + ' / ' + BS_MAX + '</span>' + (mine ? '<button type="button" class="btn ghost" data-bsx="1">取消</button>' : '') + '<button type="button" class="btn primary" data-bssend="1">' + (mine ? '保存修改' : '发表攻略') + '</button></div></div>';
+        '<textarea id="bs-text" rows="4" maxlength="' + BS_MAX + '" placeholder="带了哪几只精灵、怎么打的、要注意什么……">\n' + esc(draft) + '</textarea>' +
+        '<div class="bs-row"><span class="hint" id="bs-cnt">' + Array.from(draft).length + ' / ' + BS_MAX + '</span>' + (mine ? '<button type="button" class="btn ghost" data-bsx="1">取消</button>' : '') + '<button type="button" class="btn primary" data-bssend="1">' + (mine ? '保存修改' : '发表攻略') + '</button></div></div>';
     } else if (!r.canPost) form = '<p class="hint bs-lock">通过' + L.diff + '难度之后，可以在这里发攻略、给这个难度打分。</p>';
     var posts = r.posts.length ? r.posts.map(function (p) {
       var vb = function (v, ico, lab) { return '<button type="button" class="bs-v' + (p.my[v] ? ' on' : '') + '" data-bsvote="' + v + '" data-id="' + esc(p.id) + '"' + (p.me ? ' disabled title="不能给自己投票"' : ' title="' + lab + '"') + '>' + ico + ' <b>' + p[v] + '</b></button>'; };
@@ -6640,45 +6665,48 @@
         '<p class="bs-text">' + esc(p.text) + '</p><p class="bs-acts">' + vb('up', '👍', '赞') + vb('down', '👎', '踩') + vb('fun', '😂', '欢乐') +
         (p.me ? '<button type="button" class="linkbtn" data-bsedit="1">修改</button><button type="button" class="linkbtn red" data-bsdel="' + esc(p.id) + '">删除</button>' : '') + '</p></div></li>';
     }).join('') : '<li class="hint bs-none">还没有攻略。</li>';
-    el.innerHTML = '<span class="tape r"></span><div class="bs-top"><h3 class="bs-h">' + B.name + ' · ' + L.diff + '难度</h3>' +
+    el.innerHTML = '<div class="bs-top">' +
       (r.posts.length ? '<span class="bs-avg">' + starsTxt(Math.round(r.avg)) + ' <b>' + r.avg.toFixed(1) + '</b> <small>' + r.posts.length + ' 份评价</small></span>' : '<span class="hint">暂无评分</span>') + '</div>' +
       '<h4>已通过的玩家 <small>' + r.clears.length + ' 人</small></h4><div class="bs-clears">' + clears + '</div>' +
-      '<h4>攻略 · 留言 <small>按赞数排序</small></h4>' + form + '<ul class="bs-list">' + posts + '</ul>';
+      '<h4>攻略 · 留言 <small>按赞数排序</small></h4>' + form + '<ul class="boss-guide-posts">' + posts + '</ul>';
   }
   function bsocClick(e) {
     var S = ex.bs, t; if (!S) return;
     if ((t = e.target.closest('[data-bsstar]'))) { var ta = $('bs-text'); if (ta) S.draft = ta.value; S.stars = +t.dataset.bsstar; bsocDraw(); return; }
-    if (e.target.closest('[data-bsedit]')) { S.edit = true; S.draft = ''; bsocDraw(); var t2 = $('bs-text'); if (t2) t2.focus(); return; }
-    if (e.target.closest('[data-bsx]')) { S.edit = false; S.draft = ''; bsocLoad(S.k, S.d); return; }
+    if (e.target.closest('[data-bsedit]')) { S.edit = true; S.draft = null; bsocFeedback(S, ''); bsocDraw(); var t2 = $('bs-text'); if (t2) t2.focus(); return; }
+    if (e.target.closest('[data-bsx]')) { S.edit = false; S.draft = null; bsocFeedback(S, ''); bsocLoad(S.k, S.d); return; }
     if ((t = e.target.closest('[data-bssend]'))) {
       var text = ($('bs-text') || {}).value || '';
-      if (!S.stars) { toast('先点星星给这个难度打个分（1~5 星）。'); return; }
-      if (!text.trim()) { toast('攻略不能是空的。'); return; }
+      if (!S.stars) { bsocFeedback(S, '先点星星给这个难度打个分（1~5 星）。'); return; }
+      if (!text.trim()) { bsocFeedback(S, '攻略不能是空的。'); return; }
       t.disabled = true;
       CLOUD.api('POST', '/api/boss-post', { k: S.k, d: S.d, text: text, stars: S.stars }).then(function (r) {
-        if (r._code !== 200) { t.disabled = false; toast(r.error || '发表失败'); return; }
-        S.edit = false; S.draft = ''; toast(r.edited ? '攻略已修改。' : '攻略已发表，其他船员可以看到了。'); if (ex.bs === S) bsocLoad(S.k, S.d);
-      }).catch(function () { t.disabled = false; toast('连不上服务器'); });
+        if (r._code !== 200) { t.disabled = false; bsocFeedback(S, r.error || '发表失败'); return; }
+        S.edit = false; S.draft = null;
+        bsocFeedback(S, r.edited ? '攻略已修改。' : '攻略已发表。');
+        if (ex.bs === S && $('bsoc')) bsocLoad(S.k, S.d);
+      }).catch(function () { t.disabled = false; bsocFeedback(S, '连不上服务器'); });
       return;
     }
     if ((t = e.target.closest('[data-bsvote]'))) {
       if (t.disabled) return;
       CLOUD.api('POST', '/api/boss-vote', { k: S.k, d: S.d, id: t.dataset.id, v: t.dataset.bsvote }).then(function (r) {
-        if (r._code !== 200) { toast(r.error || '操作失败'); return; }
+        if (r._code !== 200) { bsocFeedback(S, r.error || '操作失败'); return; }
         var P = S.data.posts.filter(function (p) { return p.id === t.dataset.id; })[0]; if (P) { P.up = r.up; P.down = r.down; P.fun = r.fun; P.my = r.my; }
         if (ex.bs === S) bsocDraw();
-      }).catch(function () { toast('连不上服务器'); });
+      }).catch(function () { bsocFeedback(S, '连不上服务器'); });
       return;
     }
     if ((t = e.target.closest('[data-bsdel]'))) {
       if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = '确认删除？'; return; }
       CLOUD.api('POST', '/api/boss-del', { k: S.k, d: S.d, id: t.dataset.bsdel }).then(function (r) {
-        if (r._code !== 200) { toast(r.error || '删除失败'); return; }
-        S.stars = 0; if (ex.bs === S) bsocLoad(S.k, S.d);
-      }).catch(function () { toast('连不上服务器'); });
+        if (r._code !== 200) { bsocFeedback(S, r.error || '删除失败'); return; }
+        S.stars = 0;
+        bsocFeedback(S, '攻略已删除。');
+        if (ex.bs === S && $('bsoc')) bsocLoad(S.k, S.d);
+      }).catch(function () { bsocFeedback(S, '连不上服务器'); });
     }
   }
-  $('pg-explore').addEventListener('input', function (e) { if (e.target.id === 'bs-text' && ex.bs) { ex.bs.draft = e.target.value; var c = $('bs-cnt'); if (c) c.textContent = Array.from(e.target.value).length + ' / ' + BS_MAX; } });
   function dropName(D) { return D.items ? Object.keys(D.items).map(function (k) { return itemName(k) + (D.items[k] > 1 ? ' ×' + D.items[k] : ''); }).join('、') : D.energy ? '能量 ×' + fmt(D.energy) : '累积经验 ×' + fmt(D.exp); }
   // 每档难度第一次击败的奖励
   function firstReward(L, fk) {
@@ -10261,7 +10289,6 @@
   $('pg-explore').addEventListener('click', function (e) {
     if (e.target.classList.contains('ship-areas-dialog') || e.target.closest('[data-shipareasclose]')) { var areas = document.querySelector('.ship-areas-dialog'); if (areas) areas.remove(); return; }
     if (ex.mode === 'replay' && $('vn')) { vnClick(e); return; }
-    if (e.target.closest('#bsoc')) { bsocClick(e); return; }
     if (e.target.classList.contains('planet-challenge-dialog')) { planetChallengeClose(); return; }
     if (e.target.classList.contains('planet-helper-dialog')) { PM.helpers = false; renderField(); return; }
     if (e.target.classList.contains('planet-panel')) { PM.panel = null; PM.helpers = false; renderField(); return; }
@@ -10310,12 +10337,8 @@
     if (b.dataset.endless) { ex.view = 'endless'; ex.planet = 'station'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.summon) { ex.view = 'summon'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.bosshub) { ex.view = 'bosshub'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.boss) { var BB = BOSSES[b.dataset.boss]; ex.bossFrom = b.dataset.from || null; ex.view = 'boss'; ex.boss = b.dataset.boss; ex.bossPanel = 'info'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll(BB.dept ? '荆楚号 · ' + DEPTS[BB.dept][0] : bossWhere(BB)); return; }
-    if (b.dataset.bossPanel && ['info','guide'].indexOf(b.dataset.bossPanel) >= 0) {
-      if (ex.bossPanel === b.dataset.bossPanel) return;
-      ex.bossPanel = b.dataset.bossPanel; renderBoss();
-      $('pg-explore').querySelector('[data-boss-panel][aria-pressed="true"]').focus({ preventScroll:true }); return;
-    }
+    if (b.dataset.boss) { var BB = BOSSES[b.dataset.boss]; ex.bossFrom = b.dataset.from || null; ex.view = 'boss'; ex.boss = b.dataset.boss; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll(BB.dept ? '荆楚号 · ' + DEPTS[BB.dept][0] : bossWhere(BB)); return; }
+    if (b.hasAttribute('data-boss-guide')) { openBossGuide(); return; }
     if (b.dataset.bossd) { ex.bossK = ex.boss; ex.bossD = +b.dataset.bossd; renderBoss(); $('pg-explore').querySelector('[data-bossd][aria-selected="true"]').focus({ preventScroll:true }); return; }
     if (b.dataset.bossgo) { startBoss(b.dataset.bossgo, +b.dataset.d || 0); return; }
     if (b.dataset.weekly) { ex.wk = (+b.dataset.weekly || 1) - 1; ex.view = 'weekly'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
