@@ -2729,23 +2729,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .arena-crumb { margin-bottom: 8px; }
 .story-fight .arena-crumb { display: none; }
 
-/* 舰体图下方的区域板块（2026-10-27） */
-.st-h { margin: 6px 0 10px; }
-.ship-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.st-tile { position: relative; display: grid; grid-template-rows: auto auto; padding: 0; overflow: hidden; text-align: left; font: inherit; color: inherit; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
-.st-tile:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-.st-tile.todo { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
-.st-tile.locked { opacity: .5; filter: grayscale(1); cursor: not-allowed; box-shadow: none; }
-.st-img { position: relative; display: block; aspect-ratio: 16 / 9; background: radial-gradient(ellipse at 50% 40%, #12284a, #060c1c 75%); }
-.st-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.st-img img.st-ph { object-fit: contain; padding: 18%; opacity: .7; }
-.st-pin { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff; animation: stPin 1.4s ease-in-out infinite; }
-@keyframes stPin { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-.st-lock { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 22px; }
-.st-txt { display: grid; gap: 1px; padding: 7px 10px 9px; }
-.st-txt b { font-size: 15px; } .st-txt small { font-size: 11.5px; color: var(--pencil); }
-@media (max-width: 560px) { .ship-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
-
 /* 精灵一览：背包 / 仓库切换（2026-10-27） */
 .mons-tabs { margin: 0 0 12px; }
 /* 配队：最多 10 个，当前出战的展开，其他收起（2026-10-27） */
@@ -2764,15 +2747,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 /* 空间站立绘 */
 .station-ic { width: auto; max-width: 150px; height: 96px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(2px 3px 0 rgba(0,0,0,.18)); }
 .gx-rows + .boss-row { margin-top: 14px; }
-
-/* 舰内区域板块：区域里有什么（2026-10-27） */
-.st-feat { list-style: none; margin: 5px 0 0; padding: 0; display: grid; gap: 2px; }
-.st-feat li { font-size: 12px; line-height: 1.35; padding-left: 10px; position: relative; }
-.st-feat li::before { content: ''; position: absolute; left: 1px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
-.st-feat li.hot { color: var(--red); font-weight: 700; } .st-feat li.hot::before { background: var(--red); }
-.st-feat em { font-style: normal; color: var(--pencil); font-weight: 400; margin-left: 4px; }
-.st-feat em::before { content: '· '; }
-.st-tile { align-content: start; }
 
 /* 进入星球 / 场景时图片没加载完：先藏起来（2026-10-27） */
 .page.gating { visibility: hidden; }

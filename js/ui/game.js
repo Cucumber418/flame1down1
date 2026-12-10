@@ -2446,13 +2446,13 @@
         '<text class="dn" y="0">' + d[0] + '</text><text class="df" y="14">' + r.n + '</text>' +
         (todo ? '<circle class="deck-notice" cx="' + (labelWidth / 2 - 4) + '" cy="-15" r="5"/>' : '') + '</g></g>';
     }).join('');
-    return '<div class="ship-map-page"><header class="crumb home-crumb"><b class="home-name">荆楚号 · 舰体图</b></header><figure class="shipmap"><div class="ship-scene"><img class="ship-space-bg" src="' + BG.mayar + '" alt="">' +
-      shipQuick() + '<div class="sm-wrap"><svg class="deck-chart" viewBox="-48 8 868 588" role="group" aria-label="荆楚号舰体平面图">' +
+    return '<div class="ship-map-page"><figure class="mayar shipmap"><div class="ship-scene"><img class="ship-space-bg" src="' + BG.mayar + '" alt="">' +
+      shipQuick() + '<div class="sm-wrap"><svg class="deck-chart" viewBox="0 24 798 556" role="group" aria-label="荆楚号舰体平面图">' +
       '<defs><linearGradient id="ship-deck-plating" x2="0" y2="1"><stop stop-color="#173d52"/><stop offset="1" stop-color="#0b2238"/></linearGradient>' +
       '<pattern id="ship-deck-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 22V0H22" fill="none" stroke="#8bd3e8" stroke-opacity=".14"/></pattern>' +
       '<clipPath id="ship-deck-clip"><path d="' + outline + '"/></clipPath></defs>' +
       '<g class="deck-scaffold" aria-hidden="true"><ellipse cx="414" cy="298" rx="380" ry="209" transform="rotate(-17 414 298)"/>' +
-      '<ellipse cx="414" cy="298" rx="410" ry="232" transform="rotate(-17 414 298)"/><path d="M-25 55V22H8M769 22h33v33M802 540v33h-33M8 573h-33v-33"/></g>' +
+      '<ellipse cx="414" cy="298" rx="410" ry="232" transform="rotate(-17 414 298)"/></g>' +
       '<path class="deck-shadow" d="' + outline + '" transform="translate(0 11)"/><path class="deck-hull" d="' + outline + '"/>' +
       '<g clip-path="url(#ship-deck-clip)" aria-hidden="true"><rect width="800" height="600" fill="url(#ship-deck-grid)"/>' +
       '<path class="deck-route" d="' + sPath(regions.map(function (r) { return r.c; })) + '"/></g><g aria-hidden="true">' + floors + '</g>' + decks +
@@ -2520,30 +2520,36 @@
       item('data-shipareas="1"', '🗺', '舰内区域', '', true) +
       '</div>';
   }
-  // 舰体图下方的区域板块（2026-10-27）：只列出有功能的区域（不列剧情），每块写明有什么功能；点击传送过去（和点舰体图一样）
+  // 舰内区域列表显示已经开放的功能。
   function areaFeats(n) {
     var out = [];
-    Object.keys(BOSSES).forEach(function (k) { var B = BOSSES[k]; if (B.dept === n && bossOpen(k)) out.push({ t: 'BOSS「' + B.name + '」', s: B.lv.filter(function (L, i) { return levelOpen(k, i); }).map(function (L) { return L.diff; }).join(' / ') }); });
-    if (n === '荆门' && shopOpen()) out.push({ t: '商城 · 物资兑换' });
-    if (n === '黄石') { out.push({ t: '冶炼坊' , s: '合成捕捉装置、药水等' }); }
-    if (n === '咸宁' && spaOpen()) out.push({ t: '温泉疗养' });
-    if (n === '恩施' && farmOpen()) { out.push({ t: '太空种植园' }); out.push({ t: '种植商店' }); }
-    if (n === '黄冈' && medalOpen()) out.push({ t: '授勋馆' });
-    if (n === '宜昌' && coreOpen()) out.push({ t: '星球采矿 · 能量兑换' });
-    if (n === '神农架') out.push({ t: '精灵保育仓', s: '孵化精元' });
-    if (n === '武汉') out.push({ t: '星战训练', s: '弹幕飞行模拟' });
-    if (n === '天门' && homeOpen()) { out.push({ t: '我的房间' }); out.push({ t: '茶室商店' }); out.push({ t: '拜访船员的房间' }); }
+    Object.keys(BOSSES).forEach(function (k) { var B = BOSSES[k]; if (B.dept === n && bossOpen(k)) out.push('挑战' + B.name); });
+    if (n === '荆门' && shopOpen()) out.push('商城', '物资兑换');
+    if (n === '黄石') out.push('合成捕捉装置和药水');
+    if (n === '咸宁' && spaOpen()) out.push('温泉疗养');
+    if (n === '恩施' && farmOpen()) out.push('太空种植园', '种植商店');
+    if (n === '黄冈' && medalOpen()) out.push('授勋馆');
+    if (n === '宜昌' && coreOpen()) out.push('星球采矿', '能量兑换');
+    if (n === '神农架') out.push('孵化精元');
+    if (n === '武汉') out.push('星战训练');
+    if (n === '天门' && homeOpen()) out.push('我的房间', '茶室商店', '拜访船员');
     return out;
   }
-  function shipTiles() {
-    var tiles = SHIP_ROUTE.filter(deptOpen).map(function (n) {
-      var d = DEPTS[n], F = areaFeats(n);
-      return '<button type="button" class="st-tile" data-area="' + n + '">' +
-        '<span class="st-img"><img src="' + BG[AREA_BG[n]] + '" alt="" loading="lazy"></span>' +
-        '<span class="st-txt"><b>' + d[0] + '</b><small>' + n + '</small>' +
-        '<ul class="st-feat">' + F.map(function (f) { return '<li' + (f.hot ? ' class="hot"' : '') + '>' + esc(f.t) + (f.s ? '<em>' + esc(f.s) + '</em>' : '') + '</li>'; }).join('') + '</ul></span></button>';
-    });
-    return '<h3 class="sec st-h">舰内区域</h3>' + (tiles.length ? '<div class="ship-tiles">' + tiles.join('') + '</div>' : '<p class="hint">暂时还没有可以去的区域。</p>');
+  function openShipAreas(trigger) {
+    if ($('ship-areas')) return;
+    var rows = SHIP_ROUTE.filter(deptOpen).map(function (n) {
+      var d = DEPTS[n], features = areaFeats(n);
+      return '<li><button type="button" class="ship-area-row" data-area="' + n + '"><b>' + esc(d[0]) +
+        '</b><span>' + esc(features.length ? features.join('、') : d[1]) + '</span><span aria-hidden="true">›</span></button></li>';
+    }).join('');
+    var panel = document.createElement('div'); panel.id = 'ship-areas'; panel.className = 'soc-dlg ship-areas-dialog';
+    panel.innerHTML = '<section class="soc-box ship-areas-box" role="dialog" aria-modal="true" aria-labelledby="ship-areas-title">' +
+      '<header><h2 id="ship-areas-title">舰内区域</h2><button type="button" class="btn ghost" data-shipareasclose>关闭</button></header>' +
+      '<div class="ship-areas-list">' + (rows ? '<ul>' + rows + '</ul>' : '<p class="hint">暂时还没有可以去的区域。</p>') + '</div></section>';
+    function close() { panel.remove(); trigger.focus({ preventScroll: true }); }
+    panel.addEventListener('click', function (e) { if (e.target === panel || e.target.closest('[data-shipareasclose]')) close(); });
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+    $('pg-explore').appendChild(panel); panel.querySelector('[data-shipareasclose]').focus();
   }
   function adjacentDeck(n, step) {
     var index = SHIP_ROUTE.indexOf(n), count = SHIP_ROUTE.length;
@@ -10560,19 +10566,13 @@
   }
 
   $('pg-explore').addEventListener('click', function (e) {
-    if (e.target.classList.contains('ship-areas-dialog') || e.target.closest('[data-shipareasclose]')) { var areas = document.querySelector('.ship-areas-dialog'); if (areas) areas.remove(); return; }
     if (ex.mode === 'replay' && $('vn')) { vnClick(e); return; }
     if (e.target.classList.contains('planet-challenge-dialog')) { planetChallengeClose(); return; }
     if (e.target.classList.contains('planet-helper-dialog')) { PM.helpers = false; renderField(); return; }
     if (e.target.classList.contains('planet-panel')) { PM.panel = null; PM.helpers = false; renderField(); return; }
     var b = e.target.closest('button, .dept.open, [data-deck-floor]'); if (!b) return;
     if (b.dataset.deckFloor) { teleport(b.dataset.deckFloor); return; }
-    if (b.dataset.shipareas) {
-      if (document.querySelector('.ship-areas-dialog')) return;
-      var panel = document.createElement('div'); panel.className = 'soc-dlg ship-areas-dialog';
-      panel.innerHTML = '<div class="soc-box ship-areas-box" role="dialog" aria-modal="true" aria-label="舰内区域"><div class="ship-areas-list">' + shipTiles() + '</div><div class="soc-foot"><button type="button" class="btn primary" data-shipareasclose="1">关闭</button></div></div>';
-      $('pg-explore').appendChild(panel); panel.querySelector('[data-shipareasclose]').focus(); return;
-    }
+    if (b.dataset.shipareas) { openShipAreas(b); return; }
     if (b.dataset.labScene != null && ex.region === 'salt' && prog('flora7').done) { enterField('salt', +b.dataset.labScene); return; }
     if (b.dataset.mapPanel) {
       if (b.dataset.mapPanel === 'scroll' && !planetLabScrollOpen()) return;
