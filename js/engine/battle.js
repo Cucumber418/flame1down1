@@ -469,6 +469,10 @@ function battleEventView(ev, viewer) {
       if (out.t === 'use') { out.move = '未知技能'; out.type = '无'; }
       if (out.eff != null) delete out.eff;
     }
+    if (out.side === viewer) {
+      delete out.impact;
+      if (out.t === 'land') { out.move = '未知技能'; out.type = '无'; }
+    }
   }
   out.snap = battleSnapshotView(ev.snap, viewer); return out;
 }
@@ -603,6 +607,7 @@ function applyDamage(S, evs, j, amount, src, o) {
   var amt = Math.floor(amount), excess = 0;
   if (t.tm.cap > 0 && amt > 250 && src != null) { excess = amt - 250; amt = 250; }
   var willEx = 0; if (t.boss && t.boss.odoWill && amt > 200 && src != null && src !== j) { willEx = amt - 200; amt = 200; RV(t, 'odoWill'); }   // 护阵意志：单次受伤不超过 200，超出的反弹
+  var beforeShield = amt;
   if (t.fx.prideShield && t.fx.prideShield.hp > 0) {
     var prideAbs = Math.min(t.fx.prideShield.hp, amt); t.fx.prideShield.hp -= prideAbs; amt -= prideAbs;
     if (prideAbs) log(S, evs, nm(t) + '的孤王之傲护盾吸收了 ' + prideAbs + ' 点伤害');
@@ -612,17 +617,18 @@ function applyDamage(S, evs, j, amount, src, o) {
     var ab = Math.min(t.fx.shield, amt); t.fx.shield -= ab; amt -= ab;
     if (ab) log(S, evs, nm(t) + '的护盾吸收了 ' + ab + ' 点伤害');
   }
+  var guarded = o.impact && beforeShield > 0 && amt === 0;
   if (t.fx.endure && src != null && amt >= t.hp && t.hp > 1) {
     amt = t.hp - 1; t.fx.endure = 0; log(S, evs, nm(t) + '的不灭之躯撑住了，残留 1 点体力！', 'fxl'); hqGet(S, evs, t, '寂灭幽映');
   }
-  if (t.id === 'dummy' && !t.breakable) { recordDummy(S, amt, src == null ? (S.dotSrc || '持续/附加效果') : null); E(S, evs, 'hit', { side: j, amount: amt, crit: o.crit, eff: o.eff }); return amt; }
+  if (t.id === 'dummy' && !t.breakable) { recordDummy(S, amt, src == null ? (S.dotSrc || '持续/附加效果') : null); E(S, evs, 'hit', { side: j, amount: amt, crit: o.crit, eff: o.eff, impact: o.impact, guarded: guarded }); return amt; }
   if (t.boss && t.boss.guard && !t.boss.guardUsed && amt >= t.hp && t.hp > 1) { amt = t.hp - 1; t.boss.guardUsed = 1; RV(t, 'guard'); log(S, evs, nm(t) + '的「坚壁」发动了，残留 1 点体力！', 'fxl'); }
   if (j === 1 && src === 0 && !S.pvp) { var cs = CS(S); if (o.crit) cs.crit++; if (amount > cs.maxHit) cs.maxHit = Math.floor(amount); if (t.hp >= t.maxhp && amount >= t.maxhp) cs.oneShot++; }
   var shown = amt;   // 2026-10-19：伤害溢出时界面和日志仍显示完整伤害（实际扣血不超过剩余体力）
   amt = Math.min(t.hp, amt); t.hp -= amt; S.lastShown = shown;
   if (S.worldBoss && j === 1 && !o.cost && src !== j) S.worldBoss.damage += Math.max(0, amt);
   if (amt > 0 && t.st['睡眠'] > 0 && src != null) { delete t.st['睡眠']; log(S, evs, nm(t) + '被打醒了'); }
-  E(S, evs, 'hit', { side: j, amount: shown, crit: o.crit, eff: o.eff, kind: o.eff === undefined && !o.crit ? 'fixed' : undefined });
+  E(S, evs, 'hit', { side: j, amount: shown, crit: o.crit, eff: o.eff, kind: o.eff === undefined && !o.crit ? 'fixed' : undefined, impact: o.impact, guarded: guarded });
   if (t.insFx && t.insFx.water && src != null && src !== j && amt > 0 && !t.fainted && t.hp > 0 && !act(S, src).fainted && RNG() < 0.2) { var wk = RNG() < 0.5 ? { atk: -1 } : { spa: -1 }; log(S, evs, nm(t) + '的刻印「幽静之水」发动了', 'fxl'); changeStages(S, evs, src, wk, j); }   // 2026-11-01
   if (t.tm.counter > 0 && src != null && src !== j && amt > 0 && !act(S, src).fainted) { var cs0 = Math.max(1, Math.floor(amt * 0.25)); loseHp(S, evs, src, cs0, nm(t) + '的反击风暴反弹了 ' + cs0 + ' 点伤害'); }   // 2026-11-02
   if (t.boss && src === 0 && j === 1 && amt > 0 && !act(S, src).fainted && (t.boss.eRef || t.boss.rPhys || t.boss.rSpec)) {   // 无尽作战：反弹 / 反弹物攻 / 反弹特攻
@@ -1495,6 +1501,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     E(S, evs, 'stage', { side: j });
   }
   var icePierceBoost = mv.custom === 'icePierce' && foe.stages.spd > 0;
+  var impact = { move: mv.name, type: mt };
   glenAttackStart(S, i, mv);
   var total = 0, shownT = 0, lastEff = 1, n = 0, hits = 1, raw = 0, burnX = 0, pBoost = 1, fixedHits = 0, scorch = 1;
   var glenFixedPerHit = !!S.glenAttack && !!mv.fixedHit;
@@ -1504,7 +1511,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     scorch = scorchSound(S, evs, i, mv);
     var fa = fixedAmount(me, foe, mv) * scorch;
     log(S, evs, '造成 ' + fa + ' 点固定伤害', 'fxl');
-    S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fa, i, { noFaint: true })); boneBleed(S, evs, i, extra);
+    S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fa, i, { noFaint: true, impact: impact })); boneBleed(S, evs, i, extra);
   } else {
     if (mv.hits) {
       if (mv.custom === 'fireHits' && foe.st['烧伤'] > 0) hits = 9;
@@ -1525,7 +1532,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       if (res.crit) log(S, evs, '致命一击！', 'crit');
       if (res.petri) log(S, evs, '石化中被暴击，伤害翻倍！', 'crit');
       if (me.boss && me.boss.kill) res.dmg = Math.max(res.dmg, foe.hp * 20 + 99999);   // 剧情限定（2026-10-31 第十六段最后那只奥多亚克）：打中必定秒杀，不显示
-      S.lastShown = null; dmgAdd(applyDamage(S, evs, j, res.dmg, i, { crit: res.crit, eff: res.eff, noFaint: true }));
+      S.lastShown = null; dmgAdd(applyDamage(S, evs, j, res.dmg, i, { crit: res.crit, eff: res.eff, noFaint: true, impact: impact }));
       if (glenFixedPerHit && foe.hp > 0 && !me.fainted) {
         log(S, evs, '本次命中附加 ' + (mv.fixedHit * scorch) + ' 点固定伤害', 'fxl');
         S.lastShown = null; dmgAdd(applyDamage(S, evs, j, mv.fixedHit * scorch, i, { noFaint: true }));
@@ -1739,6 +1746,7 @@ function doStatus(S, evs, i, mv) {
     if (foe.fainted) { log(S, evs, '但是没有目标'); return; }
     if (hitBlocked(foe, mvType(me, mv))) { log(S, evs, nm(foe) + '毫发无伤！只有' + foe.onlyHit.join('、') + '系技能才能命中它', 'bad'); return; }
     if (RNG() >= hitChance(me, foe, mv)) { E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！'); return; }
+    E(S, evs, 'land', { side: j, move: mv.name, type: mvType(me, mv) });
     hqLand(me, foe, mv.name, i);
     if (mv.tgtStage) {
       var ts = mv.tgtStage;
@@ -1940,7 +1948,7 @@ function bombTick(S, evs) {
     var res = calcDamage(b.mon, t, b.mv, false, false); res.dmg *= scorch;
     if (res.crit) log(S, evs, '致命一击！', 'crit');
     if (res.petri) log(S, evs, '石化中被暴击，伤害翻倍！', 'crit');
-    S.lastShown = null; var dmg = applyDamage(S, evs, j, res.dmg, b.from, { crit: res.crit, eff: res.eff, noFaint: true });
+    S.lastShown = null; var dmg = applyDamage(S, evs, j, res.dmg, b.from, { crit: res.crit, eff: res.eff, noFaint: true, impact: { move: b.mv.name, type: b.mv.type, bomb: true } });
     if (res.petri) petriBreak(S, evs, j);
     if (res.crit && t.hp > 0 && !t.fainted) changeStages(S, evs, j, b.mv.cat === '物攻' ? { def: -1 } : { spd: -1 }, b.from);
     log(S, evs, '对' + nm(t) + '造成 ' + (S.lastShown != null ? S.lastShown : dmg) + ' 点伤害', 'dmg'); S.lastShown = null;

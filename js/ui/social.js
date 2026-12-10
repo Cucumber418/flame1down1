@@ -1498,9 +1498,10 @@
       setTimeout(function () {
         if (st.watch !== W || !f) return;
         var mon = $('wt-m' + (f.i ? 1 : 0)); if (!mon) return;
-        if (window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
-          if (f.a === 'bomb') { if (window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon); }
+          if (f.a === 'bomb' && window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon, function () {
+            if (st.watch === W && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
+          }, f.quick === true);
           else if (f.a === 'use') wtAnim(mon, 'lunge' + (f.i ? 1 : 0));
           var b = $('wt-banner'); b.textContent = (f.m || '') + (f.a === 'bomb' ? '引爆' : ''); b.style.color = (typeof TYPE_COLOR !== 'undefined' && TYPE_COLOR[f.ty]) || 'var(--ink)'; wtAnim(b, 'show');
         }
@@ -1508,9 +1509,11 @@
           wtAnim(mon, f.a === 'hit' ? 'hit' : 'heal');
           H.battleFloat(mon.parentNode, mon, f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : ''), f.a === 'heal' ? 'heal' : f.c ? 'crit' : '');
           if (f.a === 'hit' && f.c) { var wf = mon.parentNode; if (wf) wtAnim(wf, 'bshake'); }
-        } else if (f.a === 'miss') H.battleFloat(mon.parentNode, mon, '未命中', 'miss');
+        } else if ((f.a === 'land' || f.a === 'guard') && window.HSFX && HSFX.statusLand) HSFX.statusLand(mon.parentNode, mon, f.ty, f.a === 'guard');
+        else if (f.a === 'miss') H.battleFloat(mon.parentNode, mon, '未命中', 'miss');
         else if (f.a === 'throw') wtAnim(mon, 'throw');
         else if (f.a === 'emote' && typeof emoteOf === 'function' && emoteOf(f.e)) { var ob = mon.querySelector('.emote-bub'); if (ob) ob.remove(); var eb = document.createElement('div'); eb.className = 'emote-bub' + (f.i ? '' : ' flip'); eb.innerHTML = '<img src="' + emoteOf(f.e).img + '" alt="">'; mon.appendChild(eb); setTimeout(function () { eb.remove(); }, 3200); }
+        if (f.a !== 'bomb' && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
       }, k * 120);
     });
   }

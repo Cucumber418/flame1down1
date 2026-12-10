@@ -583,7 +583,7 @@
     castViewers(0, []); $('btn-invite').hidden = true; $('btn-emote').hidden = true; var ep = $('emote-pop'); if (ep) ep.hidden = true;
   }
   function castFx(o) {
-    if (window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(o);
+    if (o.a !== 'bomb' && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(o);
     if (CAST.on) { CAST.fx.push(o); castQueue(); }
   }
   // 有几个人在看
@@ -987,51 +987,54 @@
   window.HSFX = { on: function () { try { return localStorage.getItem(FX_KEY) !== '0'; } catch (e) { return true; } }, set: function (v) { try { localStorage.setItem(FX_KEY, v ? '1' : '0'); } catch (e) {} },
     shake: function () { try { return localStorage.getItem('hs-shake-v1') !== '0'; } catch (e) { return true; } }, setShake: function (v) { try { localStorage.setItem('hs-shake-v1', v ? '1' : '0'); } catch (e) {} } };   // 普通命中的抖动开关
   var FX_EMO = { 火: '🔥', 水: '💧', 草: '🍃', 电: '⚡', 冰: '❄️', 普通: '👊', 机械: '⚙️', 超能: '🔮', 暗影: '🌑', 光: '✨', 龙: '🐉', 飞行: '🌪️', 远古: '🗿', 地面: '🪨' };
-  var fxLastType = null;
   function fxPos(i) { var f = $('field'), m = $('mon' + i); if (!f || !m) return null; var a = f.getBoundingClientRect(), b = (m.querySelector('.face') || m).getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2 }; }
-  function fxSpawn(cls, emo, x, y, vars, ms) {
-    var f = $('field'); if (!f) return; var el = document.createElement('span'); el.className = 'bfx ' + cls; el.textContent = emo;
+  function fxSpawn(cls, emo, x, y, vars, ms, field) {
+    var f = field || $('field'); if (!f) return; var el = document.createElement('span'); el.className = 'bfx ' + cls; el.textContent = emo; el.setAttribute('aria-hidden', 'true');
     el.style.left = x + 'px'; el.style.top = y + 'px'; for (var k in vars || {}) el.style.setProperty(k, vars[k]);
     f.appendChild(el); setTimeout(function () { el.remove(); }, ms || 700);
   }
   // 引爆只在受击方身上播放；观战共用此特效，不让当前在场精灵代替炸弹出招。
-  function bombBurst(field, mon) {
-    if (!HSFX.on() || !field || !mon) return;
+  function fieldFxPos(field, mon) {
+    if (!field || !mon) return null;
     var f = field.getBoundingClientRect(), face = mon.querySelector('.face') || mon.querySelector('img') || mon, p = face.getBoundingClientRect();
-    if (!f.width || !f.height) return;
+    if (!f.width || !f.height) return null;
     var sx = field.offsetWidth / f.width, sy = field.offsetHeight / f.height;
-    var x = (p.left + p.width / 2 - f.left) * sx - field.clientLeft, y = (p.top + p.height / 2 - f.top) * sy - field.clientTop;
-    function spawn(cls, emoji, vars, ms) {
-      if (!field.isConnected || !mon.isConnected) return;
-      var el = document.createElement('span'); el.className = 'bfx ' + cls; el.textContent = emoji; el.setAttribute('aria-hidden', 'true');
-      el.style.left = x + 'px'; el.style.top = y + 'px';
-      for (var key in vars || {}) el.style.setProperty(key, vars[key]);
-      field.appendChild(el); setTimeout(function () { el.remove(); }, ms);
-    }
-    spawn('bomb-core', '💣', null, 440);
+    return { x: (p.left + p.width / 2 - f.left) * sx - field.clientLeft,
+      y: (p.top + p.height / 2 - f.top) * sy - field.clientTop, width: p.width * sx };
+  }
+  function bombBurst(field, mon, onBurst, quick) {
+    if (!field || !mon) return;
+    var p = HSFX.on() && fieldFxPos(field, mon);
+    if (p) fxSpawn('bomb-core', '💣', p.x, p.y, null, 440, field);
     setTimeout(function () {
-      var radius = Math.max(48, Math.min(110, p.width * sx * .7));
-      for (var k = 0; k < 20; k++) {
-        var angle = k * Math.PI * 2 / 10 + (k >= 10 ? .23 : 0), distance = radius * (k >= 10 ? .62 : 1);
-        spawn('bomb-flame', '🔥', { '--dx': (Math.cos(angle) * distance) + 'px', '--dy': (Math.sin(angle) * distance * .8 - 18) + 'px', '--rot': ((k % 2 ? 1 : -1) * 35) + 'deg', '--d': ((k % 3) * 25) + 'ms' }, 900);
+      if (!field.isConnected || !mon.isConnected) return;
+      if (p) {
+        var radius = Math.max(48, Math.min(110, p.width * .7));
+        for (var k = 0; k < 20; k++) {
+          var angle = k * Math.PI * 2 / 10 + (k >= 10 ? .23 : 0), distance = radius * (k >= 10 ? .62 : 1);
+          fxSpawn('bomb-flame', '🔥', p.x, p.y, { '--dx': (Math.cos(angle) * distance) + 'px', '--dy': (Math.sin(angle) * distance * .8 - 18) + 'px', '--rot': ((k % 2 ? 1 : -1) * 35) + 'deg', '--d': ((k % 3) * 25) + 'ms' }, 900, field);
+        }
       }
-    }, 280);
+      if (onBurst) onBurst();
+    }, quick ? 100 : 280);
   }
   HSFX.bomb = bombBurst;
+  HSFX.statusLand = function (field, mon, type, shield) {
+    var p = HSFX.on() && fieldFxPos(field, mon);
+    if (p) fxSpawn('boom status-land', shield ? '🛡️' : FX_EMO[type] || '✦', p.x, p.y, null, 600, field);
+  };
   // 出招：攻击技能从自己飞向对方；变化技能里作用在对方身上的飞过去，作用在自己身上的在自己身边冒出来
   function fxUse(e) {
-    if (!HSFX.on()) return; var mv = M[e.move] || {}, emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
-    fxLastType = e.type || mv.type;
+    if (!HSFX.on()) return; var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
     var a = fxPos(me), b = fxPos(foe); if (!a || !b) return;
     // 2026-10-25：物理攻击用身体撞过去；特殊攻击是远程特效（从自己飞向对方）
     if (mv.cat === '物攻') {
       var mon = $('mon' + me), img = mon && mon.querySelector('.face img');
       if (img) { img.style.setProperty('--rx', ((b.x - a.x) * 0.62 * (me === 1 ? -1 : 1)) + 'px');   /* 右边的立绘是镜像的，横向要反过来 */ img.style.setProperty('--ry', ((b.y - a.y) * 0.62) + 'px'); mon.classList.remove('lunge0', 'lunge1'); restartAnim(mon, 'ram' + me); }
-      setTimeout(function () { fxSpawn('aura', emo, b.x - (b.x - a.x) * 0.2, b.y, null, 500); }, 170);
       return true;
     }
-    var toFoe = mv.cat !== '变化' || mv.status || mv.tgtStage || mv.clearTgtUp;
-    if (toFoe) { for (var n = 0; n < 3; n++) (function (n) { setTimeout(function () { fxSpawn('fly', emo, a.x, a.y, { '--dx': (b.x - a.x) + 'px', '--dy': (b.y - a.y + (n - 1) * 18) + 'px' }, 520); }, n * 70); })(n); }
+    var toFoe = mv.cat !== '变化' || targetsFoe(mv);
+    if (toFoe) { for (var n = 0; n < 3; n++) (function (n) { setTimeout(function () { fxSpawn('fly', emo, a.x, a.y, { '--dx': ((b.x - a.x) * .83) + 'px', '--dy': ((b.y - a.y) * .83 + (n - 1) * 18) + 'px' }, 520); }, n * 70); })(n); }
     else { for (var k = 0; k < 4; k++) fxSpawn('aura', mv.heal || mv.healLost ? '💚' : mv.selfStage ? '💪' : emo, a.x + (k - 1.5) * 26, a.y + 20, { '--d': (k * 80) + 'ms' }, 900); }
   }
   // 命中：在对方身上炸开；暴击更大
@@ -1039,7 +1042,8 @@
     if (!HSFX.on() || !(e.amount > 0)) return; var p = fxPos(V(e.side)); if (!p) return;
     var emo = e.kind && e.kind !== 'fixed' ? ({ 寄生: '🌱', 溺水: '🫧', 流血: '🩸', 中毒: '☠️', 烧伤: '🔥', 冻伤: '🧊', 凋零之蚀: '🥀' })[e.kind] || '💥' : e.kind === 'fixed' ? '💢' : '💥';
     fxSpawn('boom' + (e.crit ? ' crit' : ''), emo, p.x, p.y, null, 600);
-    if (!e.kind && fxLastType && FX_EMO[fxLastType]) for (var k = 0; k < (e.crit ? 5 : 3); k++) fxSpawn('spark', FX_EMO[fxLastType], p.x, p.y, { '--dx': (Math.cos(k * 2.1) * 60) + 'px', '--dy': (Math.sin(k * 2.1) * 50) + 'px' }, 650);
+    var type = e.impact && e.impact.type;
+    if (FX_EMO[type]) for (var k = 0; k < (e.crit ? 5 : 3); k++) fxSpawn('spark', FX_EMO[type], p.x, p.y, { '--dx': (Math.cos(k * 2.1) * 60) + 'px', '--dy': (Math.sin(k * 2.1) * 50) + 'px' }, 650);
   }
   function fxHeal(e) { if (!HSFX.on()) return; var p = fxPos(V(e.side)); if (!p) return; for (var k = 0; k < 3; k++) fxSpawn('aura', '💚', p.x + (k - 1) * 28, p.y + 20, { '--d': (k * 90) + 'ms' }, 900); }
   function fxMiss(e) { if (!HSFX.on()) return; var p = fxPos(V(e.side)); if (p) fxSpawn('aura', '💨', p.x + 30, p.y, null, 700); }
@@ -1218,24 +1222,36 @@
           renderSnap(e.snap);
           if (e.bomb) {
             var target = V(e.target === 0 || e.target === 1 ? e.target : 1 - e.side);
-            fxLastType = e.type; bombBurst($('field'), $('mon' + target));
-            castFx({ a: 'bomb', i: target, m: e.move, ty: e.type }); banner(e.move + '引爆', e.type); await wait(700);
+            var bomb = { a: 'bomb', i: target, m: e.move, ty: e.type, quick: !!app.fast };
+            bombBurst($('field'), $('mon' + target), function () { if (window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(bomb); }, bomb.quick);
+            castFx(bomb); banner(e.move + '引爆', e.type); await wait(700);
           } else {
-            var rammed = fxUse(e); castFx({ a: 'use', i: V(e.side), m: e.move, ty: e.type });
-            if (!rammed) restartAnim($('mon' + V(e.side)), 'lunge' + V(e.side)); banner(e.move, e.type); await wait(450);
+            var rammed = fxUse(e);
+            if (!rammed) restartAnim($('mon' + V(e.side)), 'lunge' + V(e.side));
+            banner(e.move, e.type); castFx({ a: 'use', i: V(e.side), m: e.move, ty: e.type }); await wait(450);
           }
           break;
+        case 'land':
+          renderSnap(e.snap);
+          var landed = V(e.side);
+          HSFX.statusLand($('field'), $('mon' + landed), e.type);
+          castFx({ a: 'land', i: landed, m: e.move, ty: e.type });
+          await wait(180); break;
         case 'hit':
           renderSnap(e.snap);
           fxHit(e);
           var label = e.kind === 'fixed' ? '固伤' : e.kind || hitLabel(e), side = V(e.side);
-          if (e.amount > 0) castFx({ a:'hit', i:side, n:e.amount, c:!!e.crit, kind:e.kind, lb:label });
+          var impact = e.impact || {};
           if (app.S && app.S.training && e.side === 1) renderStats();
           if (e.amount > 0) {
             restartAnim($('mon' + side), 'hit');
             var style = e.kind === 'fixed' ? 'fixed' : e.kind ? 'dot' : e.crit ? 'crit' : e.eff > 1 ? 'super' : e.eff > 0 && e.eff < 1 ? 'resist' : '';
             floatNum(side, label + '-' + e.amount, style, DOT_COLOR[e.kind]);
             if (!e.kind) shakeField(!e.crit);
+            castFx({ a: 'hit', i: side, n: e.amount, c: !!e.crit, kind: e.kind, lb: label, m: impact.move, ty: impact.type, bomb: impact.bomb });
+          } else if (e.guarded) {
+            HSFX.statusLand($('field'), $('mon' + side), e.impact && e.impact.type, true);
+            castFx({ a: 'guard', i: side, m: impact.move, ty: impact.type, bomb: impact.bomb });
           }
           await wait(480); break;
         case 'cant': renderSnap(e.snap); floatNum(V(e.side), e.st + '无法行动', 'cant', CANT_COLOR[e.st]); await wait(420); break;
