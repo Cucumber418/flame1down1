@@ -9282,7 +9282,7 @@
     setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); }, 3200 + text.length * 90);
     return b;
   }
-  var estateNextVoice = 0;
+  var estateNextTalk = 0;
   function estateJob(el) { return el.dataset.farmAgent || (el.classList.contains('nursery-keeper') ? 'nurse' : 'smelt'); }
   function estateIdleTalk(el) {
     var job = estateJob(el), now = Date.now();
@@ -9296,25 +9296,23 @@
   }
   function estateSpeak(el, kind) {
     var now = Date.now();
-    if (!el || !el.offsetParent || document.hidden || now < estateNextVoice || el.querySelector('.chat-bub')) return;
+    if (!el || !el.offsetParent || document.hidden || now < estateNextTalk || el.querySelector('.chat-bub')) return;
     var value = el.querySelector('[data-estate-energy]');
     if (!value) return;
     var energy = +value.textContent;
     kind = energy === 0 ? 'tired' : energy < 20 ? 'low' : kind;
     var lines = ESTATE_CHATTER[kind], index = Math.floor(Math.random() * lines.length);
-    if (el.dataset.estateVoice === kind + '-' + (index + 1)) index = (index + 1) % lines.length;
-    var key = kind + '-' + (index + 1);
-    el.dataset.estateVoice = key;
-    estateNextVoice = now + 7000;
-    var bubble = monChatBubble(el, lines[index]);
-    if (window.HSAUDIO) HSAUDIO.workVoice(key, function () { return !!el.offsetParent && bubble.isConnected; });
+    if (el.dataset.estateLine === lines[index]) index = (index + 1) % lines.length;
+    el.dataset.estateLine = lines[index];
+    estateNextTalk = now + 7000;
+    monChatBubble(el, lines[index]);
   }
   function estateWork(el, job) {
     if (Math.random() < .24) estateSpeak(el, job);
   }
   setInterval(function () {
     if (document.hidden || !ready()) return;
-    if (page === 'explore' && Date.now() >= estateNextVoice && Math.random() < .08) {
+    if (page === 'explore' && Date.now() >= estateNextTalk && Math.random() < .08) {
       var workers = $('pg-explore').querySelectorAll('.estate-walker');
       if (workers.length) {
         var worker = pickOne(workers);

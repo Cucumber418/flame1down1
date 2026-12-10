@@ -1496,8 +1496,9 @@
     var W = st.watch;
     (list || []).forEach(function (f, k) {
       setTimeout(function () {
-        if (st.watch !== W) return;
+        if (st.watch !== W || !f) return;
         var mon = $('wt-m' + (f.i ? 1 : 0)); if (!mon) return;
+        if (window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
           if (f.a === 'bomb') { if (window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon); }
           else if (f.a === 'use') wtAnim(mon, 'lunge' + (f.i ? 1 : 0));

@@ -582,7 +582,10 @@
     $('field').querySelectorAll('.spectator-emotes').forEach(function (el) { el.remove(); });
     castViewers(0, []); $('btn-invite').hidden = true; $('btn-emote').hidden = true; var ep = $('emote-pop'); if (ep) ep.hidden = true;
   }
-  function castFx(o) { if (CAST.on) { CAST.fx.push(o); castQueue(); } }
+  function castFx(o) {
+    if (window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(o);
+    if (CAST.on) { CAST.fx.push(o); castQueue(); }
+  }
   // 有几个人在看
   var castNames = [];
   function castViewers(n, names) {
@@ -1222,7 +1225,19 @@
             if (!rammed) restartAnim($('mon' + V(e.side)), 'lunge' + V(e.side)); banner(e.move, e.type); await wait(450);
           }
           break;
-        case 'hit': renderSnap(e.snap); fxHit(e); if (e.amount > 0) castFx({ a: 'hit', i: V(e.side), n: e.amount, c: !!e.crit, lb: e.kind ? (e.kind === 'fixed' ? '固伤' : e.kind) : hitLabel(e) }); if (app.S && app.S.training && e.side === 1) renderStats(); if (e.amount > 0) { restartAnim($('mon' + V(e.side)), 'hit'); if (e.kind) floatNum(V(e.side), (e.kind === 'fixed' ? '固伤' : e.kind) + '-' + e.amount, e.kind === 'fixed' ? 'fixed' : 'dot', DOT_COLOR[e.kind]); else floatNum(V(e.side), hitLabel(e) + '-' + e.amount, e.crit ? 'crit' : e.eff > 1 ? 'super' : e.eff > 0 && e.eff < 1 ? 'resist' : ''); if (!e.kind) shakeField(!e.crit); } await wait(480); break;
+        case 'hit':
+          renderSnap(e.snap);
+          fxHit(e);
+          var label = e.kind === 'fixed' ? '固伤' : e.kind || hitLabel(e), side = V(e.side);
+          if (e.amount > 0) castFx({ a:'hit', i:side, n:e.amount, c:!!e.crit, kind:e.kind, lb:label });
+          if (app.S && app.S.training && e.side === 1) renderStats();
+          if (e.amount > 0) {
+            restartAnim($('mon' + side), 'hit');
+            var style = e.kind === 'fixed' ? 'fixed' : e.kind ? 'dot' : e.crit ? 'crit' : e.eff > 1 ? 'super' : e.eff > 0 && e.eff < 1 ? 'resist' : '';
+            floatNum(side, label + '-' + e.amount, style, DOT_COLOR[e.kind]);
+            if (!e.kind) shakeField(!e.crit);
+          }
+          await wait(480); break;
         case 'cant': renderSnap(e.snap); floatNum(V(e.side), e.st + '无法行动', 'cant', CANT_COLOR[e.st]); await wait(420); break;
         case 'banner': renderSnap(e.snap); banner(e.text, e.type); castFx({ a: 'banner', i: V(e.side), m: e.text, ty: e.type }); await wait(650); break;
         case 'bossfx': renderSnap(e.snap); if (window.HSEV) window.HSEV('bossfx', { k: e.k }); await wait(120); break;   // BOSS特性第一次发动：揭晓
