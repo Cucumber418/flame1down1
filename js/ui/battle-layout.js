@@ -32,7 +32,11 @@
     frame = 0;
     var active = !battle.hidden && !arena.hidden;
     flag('battle-active', active);
-    if (!active) { desktopLayout(false); hideEffect(); close(false); return; }
+    if (!active) {
+      desktopLayout(false); close(false);
+      if (effectSource && effectSource.closest('#battle')) hideEffect(); else positionEffect();
+      return;
+    }
     var z = parseFloat(body.style.zoom) || 1;
     var height = parseFloat(body.style.getPropertyValue('--game-view-height')) || (window.visualViewport ? visualViewport.height : root.clientHeight) / z;
     var width = parseFloat(body.style.width) || root.clientWidth / z;
@@ -115,7 +119,10 @@
   effectPop.id = 'battle-effect-popover'; effectPop.hidden = true; effectPop.setAttribute('role', 'tooltip');
   var effectContent = document.createElement('div'); effectContent.className = 'battle-effect-content'; effectPop.appendChild(effectContent);
   document.body.appendChild(effectPop);
-  function effectAt(target) { var el = target.closest && target.closest('#battle .plate [tabindex="0"], #battle .status-icon'); return el && el.querySelector('.tip') ? el : null; }
+  function effectAt(target) {
+    var el = target.closest && target.closest('#battle .plate [tabindex="0"], #battle .status-icon, .watch-battle .plate .abil, .watch-battle .status-icon, .boss-traits .status-icon');
+    return el && el.querySelector('.tip') ? el : null;
+  }
   function hideEffect() {
     clearTimeout(effectTimer);
     if (effectSource) { effectSource.removeAttribute('aria-describedby'); if (effectSource.hasAttribute('aria-expanded')) effectSource.setAttribute('aria-expanded', 'false'); }
@@ -123,7 +130,7 @@
   }
   function positionEffect() {
     if (!effectSource) return;
-    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.field-status, .row1');
+    var tip = effectSource.querySelector('.tip'), r = effectSource.getBoundingClientRect(), area = effectSource.closest('.field-status, .row1, .challenge-scroll');
     var clip = area && area.getBoundingClientRect();
     if (!effectSource.isConnected || !tip || !r.width || (clip && (r.right <= clip.left || r.left >= clip.right || r.bottom <= clip.top || r.top >= clip.bottom))) { hideEffect(); return; }
     if (effectContent.innerHTML !== tip.innerHTML) effectContent.innerHTML = tip.innerHTML;
@@ -141,7 +148,7 @@
     effectPop.classList.toggle('above', above);
   }
   function showEffect(source, pinned) {
-    if (current || !body.classList.contains('battle-active')) return;
+    if (current || (source.closest('#battle') && !body.classList.contains('battle-active'))) return;
     if (effectSource !== source) hideEffect();
     clearTimeout(effectTimer); effectSource = source; effectPinned = !!pinned;
     var tip = source.querySelector('.tip');
@@ -152,20 +159,27 @@
     positionEffect();
   }
   function dismissEffectLater() { if (!effectPinned) { clearTimeout(effectTimer); effectTimer = setTimeout(hideEffect, 140); } }
-  battle.addEventListener('pointerover', function (e) {
+  document.addEventListener('pointerover', function (e) {
     if (e.pointerType !== 'mouse') return;
     var source = effectAt(e.target); if (source && !source.contains(e.relatedTarget)) showEffect(source, false);
   });
-  battle.addEventListener('pointerout', function (e) {
+  document.addEventListener('pointerout', function (e) {
     var source = effectAt(e.target); if (source && !source.contains(e.relatedTarget) && !effectPop.contains(e.relatedTarget)) dismissEffectLater();
   });
-  battle.addEventListener('focusin', function (e) { var source = effectAt(e.target); if (source && source.matches(':focus-visible')) showEffect(source, false); });
-  battle.addEventListener('focusout', function (e) { if (effectSource && effectSource.contains(e.target)) dismissEffectLater(); });
+  document.addEventListener('focusin', function (e) { var source = effectAt(e.target); if (source && source.matches(':focus-visible')) showEffect(source, false); });
+  document.addEventListener('focusout', function (e) { if (effectSource && effectSource.contains(e.target)) dismissEffectLater(); });
   effectPop.addEventListener('pointerenter', function () { clearTimeout(effectTimer); });
   effectPop.addEventListener('pointerleave', dismissEffectLater);
   document.addEventListener('pointerdown', function (e) { if (effectSource && !effectSource.contains(e.target) && !effectPop.contains(e.target)) hideEffect(); }, true);
   document.addEventListener('scroll', function (e) { if (effectSource && e.target.contains && e.target.contains(effectSource)) positionEffect(); }, true);
   function toggleEffect(source) { if (effectSource === source && effectPinned) hideEffect(); else showEffect(source, true); }
+  HSUI.updateBattleEffect = positionEffect;
+  HSUI.closeBattleEffect = hideEffect;
+
+  document.addEventListener('click', function (e) {
+    var source = effectAt(e.target);
+    if (source && !source.closest('#battle')) { e.preventDefault(); toggleEffect(source); }
+  });
 
   battle.addEventListener('click', function (e) {
     if (e.target.closest('[data-battle-close]')) { close(true); return; }

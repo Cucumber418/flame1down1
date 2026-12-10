@@ -24,6 +24,14 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
 .challenge-permit-note { display:flex; align-items:flex-end; flex-direction:column; gap:3px; font-size:12px; }
 .challenge-permit-note small { font-size:11px; color:var(--pencil); }
 .challenge-scroll .boss-card { margin-bottom:12px; }
+.boss-detail-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex:none; }
+.boss-detail-tabs .tab { justify-content:center; padding:6px 10px; font-size:13px; }
+.boss-detail-actions { display:flex; justify-content:flex-end; flex:none; }
+.boss-detail-actions .btn { min-width:min(160px,100%); }
+.boss-detail-page .bsoc { margin:0 2px 6px; }
+.boss-traits { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:4px 0; }
+.boss-traits > b { font-size:13px; color:var(--blue); }
+.boss-effect-icons { display:flex; flex-wrap:wrap; gap:6px; }
 @media (max-width:640px) {
  .challenge-page { gap:8px; } .challenge-page > .crumb { gap:7px; } .challenge-page > .crumb .btn { font-size:12px; padding:6px 8px; } .challenge-page > .crumb b { font-size:13px; }
  .challenge-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
@@ -32,6 +40,9 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-permits { padding:8px 10px; gap:5px 12px; } .challenge-permit-count { font-size:13px; gap:6px; } .challenge-permit-count strong { font-size:20px; }
  .challenge-permit-note { align-items:flex-start; font-size:11px; }
  .challenge-page .boss-txt h3 { font-size:30px; } .challenge-page .boss-rules { font-size:13px; }
+ .boss-detail-page .boss-card { padding:9px; gap:9px; }
+ .boss-detail-page .boss-art { width:100%; aspect-ratio:16 / 7; max-height:clamp(124px, 24dvh, 185px); }
+ .boss-detail-page .boss-txt { gap:5px; }
 }
 @media (max-height:550px) and (orientation:landscape) {
  .challenge-page { gap:6px; } .challenge-page > .crumb .btn { font-size:11px; padding:4px 8px; } .challenge-page > .crumb b { font-size:13px; }
@@ -41,4 +52,5 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-permit-note { gap:1px; font-size:11px; } .challenge-permit-note small { font-size:10px; }
  .challenge-page > .boss-tabs .tab { font-size:12px; padding:5px 10px; }
  .challenge-page .boss-card { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; padding:10px; } .challenge-page .boss-txt h3 { font-size:28px; }
+ .boss-detail-tabs .tab, .boss-detail-actions .btn { padding:4px 10px; font-size:12px; }
 }

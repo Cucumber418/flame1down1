@@ -23,6 +23,11 @@ const read=user=>JSON.parse(A.loadUser(user).save.data['hs-account-v1']),write=(
  const host=socket('cleanpeer'),viewer=socket('filtertest');S.onMessage(host,{type:'cast',op:'start',head:{label:'测试对战'}});viewer.watching=host;host.cast.viewers.push(viewer);viewer.messages=[];
  S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',text:'习近平'});assert(viewer.messages.some(x=>x.type==='content-error'));assert.equal(viewer.dmAt,undefined);assert(!viewer.messages.some(x=>x.op==='dm'));
  viewer.messages=[];S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',text:'加油'});assert(viewer.messages.some(x=>x.op==='dm'&&x.text==='加油'));
+ assert(!host.messages.some(x=>x.type==='cast-emote'));
+ const react=(e)=>{viewer.dmAt=0;S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',e,name:'冒名',from:'other'});};
+ react('unknown');assert(!host.messages.some(x=>x.type==='cast-emote'));
+ react('bttp');assert.deepEqual(host.messages.filter(x=>x.type==='cast-emote'),[{type:'cast-emote',user:'filtertest',e:'bttp'}]);
+ S.onMessage(viewer,{type:'watch-stop'});react('bttp');assert.equal(host.messages.filter(x=>x.type==='cast-emote').length,1);
  let legacy=read('filtertest');legacy.name='傻逼';write('filtertest',legacy);assert.equal((await put(a=>a.active=0)).status,200);assert.equal((await api(null,'/api/login',{user:'filtertest',pass:'习近平傻逼password'})).status,200);
  console.log('PASS content API: raw registration/save bypasses rejected, legacy and passwords preserved, rename atomicity, public/private messages, boss guide, home events and WebSocket filtering without rate consumption');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{sockets.forEach(w=>S.onClose(w));server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

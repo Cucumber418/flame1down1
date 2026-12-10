@@ -6562,6 +6562,8 @@
   }
   function renderBoss(weekly) {
     var WK = weekly ? curWk() : null, k = ex.boss, B = BOSSES[k], d = weekly ? WK.d : bossSel(k), L = B.lv[d], won = bossWon(k, d);
+    if (ex.bossPanelKey !== k) { ex.bossPanelKey = k; ex.bossPanel = 'info'; }
+    var guide = !weekly && ex.bossPanel === 'guide';
     var rec = (acc.bosses && acc.bosses[recKey(k, weekly ? wkKey(WK) : d)]) || {}, open = weekly ? weeklyOpen() : levelOpen(k, d), pn = weekly ? permits() : 0;
     var tabs = weekly ? '<div class="fparts boss-tabs" role="tablist">' + WEEKLIES.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].boss === k; }).map(function (p) {
       var op = wkOpen(p[0]), on = p[0] === WK;
@@ -6570,19 +6572,31 @@
       var op = levelOpen(k, i);
       return '<button type="button" role="tab" class="tab' + (i === d ? ' on' : '') + (op ? '' : ' lock') + '" aria-selected="' + (i === d) + '"' + (op ? ' data-bossd="' + i + '"' : ' disabled title="' + esc(x.lockText) + '"') + '>' + (op ? '' : '🔒 ') + x.diff + (bossWon(k, i) ? ' ✓' : '') + '</button>';
     }).join('') + '</div>';
-    var rules = fxRules(L).map(function (r) { return '<li><b>特殊</b>' + esc(r[0]) + '：' + esc(r[1]) + '</li>'; }).join('');
     var rw = weekly ? '每次击败获得累积经验 ×' + fmt(WK.exp) + '、' + rwList({ items: WK.item }).join('、') + (WK.cry ? '、' + itemName('m_mcry') + ' ×' + WK.cry[0] + '–' + WK.cry[1] : '') + '，并随机掉落 ' + WK.drops.map(dropName).join(' / ') + ' 之一'
       : (won ? '已领取（首次击败：' + rewardText(L.reward) + '）；再次击败只获得经验和学习力' : '首次击败：' + rewardText(L.reward) + '；另有经验和学习力');
     var btn = weekly ? '<button type="button" class="btn primary" data-weeklygo="1"' + (pn > 0 ? '' : ' disabled') + '>开始挑战</button>'
       : open ? '<button type="button" class="btn primary" data-bossgo="' + k + '" data-d="' + d + '">开始挑战</button>' : '<button type="button" class="btn" disabled>' + esc(L.lockText) + '</button>';
-    $('pg-explore').innerHTML = '<section class="challenge-page"><div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b></div>' + (weekly ? weeklyPermitHTML(pn) : '') + tabs + '<div class="challenge-scroll">' +
+    var sectionTabs = weekly ? '' : '<nav class="boss-detail-tabs" aria-label="BOSS详情">' +
+      [['info','基本信息'],['guide','玩家攻略']].map(function (x) {
+        var on = guide === (x[0] === 'guide');
+        return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-boss-panel="' + x[0] + '" aria-pressed="' + on + '" aria-controls="boss-detail-content">' + x[1] + '</button>';
+      }).join('') + '</nav>';
+    var effects = guide ? [] : fxRules(L);
+    var rules = weekly ? effects.map(function (r) { return '<li><b>特殊</b>' + esc(r[0]) + '：' + esc(r[1]) + '</li>'; }).join('') : '';
+    var content = guide ? '<section class="bsoc" id="bsoc" data-bskey="' + k + ':' + d + '"><p class="hint" role="status">读取攻略中……</p></section>' :
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art"><img src="' + BG[floraBg(B.bg)] + '" alt="" class="boss-bg"><img src="' + SPRITES[B.sid] + '" alt="' + B.name + '" class="boss-mon"></div>' +
       '<div class="boss-txt"><span class="chip boss-diff d' + d + '">' + (weekly ? '每周挑战 · ' : '') + L.diff + '难度</span><h3>' + B.name + '</h3><p class="hint">' + esc(B.d) + '</p>' +
+      (weekly ? '' : '<section class="boss-traits" aria-label="特性"><b>特性</b>' + (effects.length ? '<div id="boss-effect-icons" class="boss-effect-icons"></div>' : '<span class="hint">暂无额外特性</span>') + '</section>') +
       '<ul class="boss-rules"><li><b>等级</b>LV' + L.lv + '</li><li><b>体力</b>' + (L.hpText || fmt(L.hp)) + '</li>' + rules +
       '<li><b>奖励</b>' + rw + '</li><li><b>战绩</b>' + (rec.wins || 0) + ' 胜 / ' + (rec.tries || 0) + ' 次挑战</li></ul>' +
       '<p class="hint">' + (weekly && srvMode() ? '开打前可以选择好友的助战精灵和出战顺序（精灵来自' + tName(acc.active) + '）。' : '会使用你当前的出战配队（' + tName(acc.active) + '）。') + (L.only ? '记得带上会' + L.only.join('、') + '系技能的精灵。' : '') + '对战中可以使用补药。</p>' +
-      btn + '</div></article>' + (weekly ? '' : '<section class="bsoc" id="bsoc"><p class="hint">读取攻略中……</p></section>') + '</div></section>';
-    if (!weekly) bsocLoad(k, d);
+      (weekly ? btn : '') + '</div></article>';
+    $('pg-explore').innerHTML = '<section class="challenge-page' + (weekly ? '' : ' boss-detail-page') + '"><div class="crumb"><button type="button" class="btn ghost" id="boss-back">‹ 返回' + (weekly ? '每周挑战' : ex.bossFrom === 'hub' ? 'BOSS挑战' : bossWhere(B)) + '</button><b>' + (weekly ? '每周挑战 · ' : 'BOSS · ') + B.name + '</b></div>' +
+      (weekly ? weeklyPermitHTML(pn) : '') + tabs + sectionTabs + '<div class="challenge-scroll" id="boss-detail-content">' + content + '</div>' +
+      (weekly ? '' : '<footer class="boss-detail-actions">' + btn + '</footer>') + '</section>';
+    if (guide) bsocLoad(k, d);
+    else if (!weekly && effects.length) H.battleStatuses($('boss-effect-icons'), effects.map(function (r) { return { k:'ab', t:r[0], h:r[0], d:r[1] }; }));
+    if (H.updateBattleEffect) H.updateBattleEffect();
   }
   /* ---------- BOSS攻略板（每个难度一块，服务器见 server/bossboard.js）----------
    * 已通过的玩家（服务器从存档里读）、攻略留言（通过后才能发，每人一条，1~5 星评分）、赞 / 踩 / 欢乐 */
@@ -6590,20 +6604,24 @@
   function bsOnline() { return !!(window.CLOUD && CLOUD.user && CLOUD.user()); }
   function bsocLoad(k, d) {
     var key = k + ':' + d; ex.bs = ex.bs && ex.bs.key === key ? ex.bs : { key: key, k: k, d: d, data: null, edit: false, stars: 0, draft: '' };
+    var state = ex.bs, req = {};
+    state.request = req;
+    function current() { return ex.bs === state && state.request === req && $('bsoc') && $('bsoc').dataset.bskey === key; }
     if (!bsOnline()) { var el0 = $('bsoc'); if (el0) el0.innerHTML = '<h3 class="bs-h">通关玩家 · 攻略</h3><p class="hint">攻略板需要联网：用服务器网址打开游戏并登录后才能看到。</p>'; return; }
+    if (state.data) bsocDraw();
     CLOUD.api('GET', '/api/boss?k=' + k + '&d=' + d).then(function (r) {
-      if (!ex.bs || ex.bs.key !== key) return;
+      if (!current()) return;
       if (r._code !== 200) { var e1 = $('bsoc'); if (e1) e1.innerHTML = '<p class="hint">' + esc(r.error || '读取失败') + '</p>'; return; }
       ex.bs.data = r;
       var mine = r.posts.filter(function (p) { return p.me; })[0];
       if (mine && !ex.bs.edit) { ex.bs.stars = mine.stars; }
       bsocDraw();
-    }).catch(function () { var e2 = $('bsoc'); if (e2) e2.innerHTML = '<p class="hint">连不上服务器</p>'; });
+    }).catch(function () { if (current()) $('bsoc').innerHTML = '<p class="hint">连不上服务器</p>'; });
   }
   function starsTxt(n) { var h = ''; for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= n ? 'on' : '') + '">★</i>'; return '<span class="bs-stars">' + h + '</span>'; }
   function bsAgo(t) { var s0 = (Date.now() - t) / 1000; if (s0 < 60) return '刚刚'; if (s0 < 3600) return Math.floor(s0 / 60) + ' 分钟前'; if (s0 < 86400) return Math.floor(s0 / 3600) + ' 小时前'; var dd = new Date(t); return (dd.getMonth() + 1) + '月' + dd.getDate() + '日'; }
   function bsocDraw() {
-    var el = $('bsoc'), S = ex.bs, r = S && S.data; if (!el || !r) return;
+    var el = $('bsoc'), S = ex.bs, r = S && S.data; if (!el || !r || el.dataset.bskey !== S.key) return;
     var B = BOSSES[S.k], L = B.lv[S.d], mine = r.posts.filter(function (p) { return p.me; })[0];
     var clears = r.clears.length ? r.clears.slice(0, 40).map(function (c) { return '<span class="bs-clr' + (c.me ? ' me' : '') + '" title="@' + esc(c.user) + '"><span class="pav' + (c.avatar ? ' img' : '') + '">' + avatarInner(c.avatar, c.name) + '</span>' + esc(c.name) + '</span>'; }).join('') + (r.clears.length > 40 ? '<span class="hint">等 ' + r.clears.length + ' 人</span>' : '')
       : '<p class="hint">还没有人通过' + L.diff + '难度。第一个通过的会是你吗？</p>';
@@ -6639,7 +6657,7 @@
       t.disabled = true;
       CLOUD.api('POST', '/api/boss-post', { k: S.k, d: S.d, text: text, stars: S.stars }).then(function (r) {
         if (r._code !== 200) { t.disabled = false; toast(r.error || '发表失败'); return; }
-        S.edit = false; S.draft = ''; toast(r.edited ? '攻略已修改。' : '攻略已发表，其他船员可以看到了。'); bsocLoad(S.k, S.d);
+        S.edit = false; S.draft = ''; toast(r.edited ? '攻略已修改。' : '攻略已发表，其他船员可以看到了。'); if (ex.bs === S) bsocLoad(S.k, S.d);
       }).catch(function () { t.disabled = false; toast('连不上服务器'); });
       return;
     }
@@ -6648,7 +6666,7 @@
       CLOUD.api('POST', '/api/boss-vote', { k: S.k, d: S.d, id: t.dataset.id, v: t.dataset.bsvote }).then(function (r) {
         if (r._code !== 200) { toast(r.error || '操作失败'); return; }
         var P = S.data.posts.filter(function (p) { return p.id === t.dataset.id; })[0]; if (P) { P.up = r.up; P.down = r.down; P.fun = r.fun; P.my = r.my; }
-        bsocDraw();
+        if (ex.bs === S) bsocDraw();
       }).catch(function () { toast('连不上服务器'); });
       return;
     }
@@ -6656,7 +6674,7 @@
       if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = '确认删除？'; return; }
       CLOUD.api('POST', '/api/boss-del', { k: S.k, d: S.d, id: t.dataset.bsdel }).then(function (r) {
         if (r._code !== 200) { toast(r.error || '删除失败'); return; }
-        S.stars = 0; bsocLoad(S.k, S.d);
+        S.stars = 0; if (ex.bs === S) bsocLoad(S.k, S.d);
       }).catch(function () { toast('连不上服务器'); });
     }
   }
@@ -10292,8 +10310,13 @@
     if (b.dataset.endless) { ex.view = 'endless'; ex.planet = 'station'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.summon) { ex.view = 'summon'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.bosshub) { ex.view = 'bosshub'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.boss) { var BB = BOSSES[b.dataset.boss]; ex.bossFrom = b.dataset.from || null; ex.view = 'boss'; ex.boss = b.dataset.boss; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll(BB.dept ? '荆楚号 · ' + DEPTS[BB.dept][0] : bossWhere(BB)); return; }
-    if (b.dataset.bossd) { ex.bossK = ex.boss; ex.bossD = +b.dataset.bossd; renderBoss(); return; }
+    if (b.dataset.boss) { var BB = BOSSES[b.dataset.boss]; ex.bossFrom = b.dataset.from || null; ex.view = 'boss'; ex.boss = b.dataset.boss; ex.bossPanel = 'info'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll(BB.dept ? '荆楚号 · ' + DEPTS[BB.dept][0] : bossWhere(BB)); return; }
+    if (b.dataset.bossPanel && ['info','guide'].indexOf(b.dataset.bossPanel) >= 0) {
+      if (ex.bossPanel === b.dataset.bossPanel) return;
+      ex.bossPanel = b.dataset.bossPanel; renderBoss();
+      $('pg-explore').querySelector('[data-boss-panel][aria-pressed="true"]').focus({ preventScroll:true }); return;
+    }
+    if (b.dataset.bossd) { ex.bossK = ex.boss; ex.bossD = +b.dataset.bossd; renderBoss(); $('pg-explore').querySelector('[data-bossd][aria-selected="true"]').focus({ preventScroll:true }); return; }
     if (b.dataset.bossgo) { startBoss(b.dataset.bossgo, +b.dataset.d || 0); return; }
     if (b.dataset.weekly) { ex.wk = (+b.dataset.weekly || 1) - 1; ex.view = 'weekly'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.wkd) { ex.wk = +b.dataset.wkd; renderExplore(); return; }   // 每周挑战里切换难度

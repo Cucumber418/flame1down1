@@ -582,6 +582,7 @@
       case 'cast-viewers': if (HB.castViewers) HB.castViewers(m.n, m.names); break;
       case 'cast-invited': if (HB.castInvited) HB.castInvited(m.ok, m.ok ? '已向 ' + m.n + ' 位在线船员发出观战邀请，现在所有人都可以观战这场对战' : m.msg); break;
       case 'cast-note': if (HB.castNote) HB.castNote(m.msg); break;
+      case 'cast-emote': HB.spectatorEmote(m.user, m.e); break;
       case 'watch-invite': watchInvite(m); break;
       case 'watch': onWatch(m); break;
       case 'dm': dmGot(m); break;
@@ -1319,7 +1320,7 @@
   }
 
   /* ---------- 观战 ----------
-   * 对战中的玩家把画面发给服务器，服务器转给观众（见 server/social.js）。这里画观战窗口：上方两块信息牌、中间战场、下方战斗记录。
+   * 对战中的玩家把画面发给服务器，服务器转给观众（见 server/social.js）。
    * 画面里下方（左边）是被观战的玩家，上方（右边）是他的对手。 */
   if (HB.setCaster) HB.setCaster(function (op, data) { if (op === 'invite') send({ type: 'cast-invite' }); else send(Object.assign({ type: 'cast', op: op }, data)); });
   function watchStart(user) {
@@ -1331,7 +1332,7 @@
     wtOpen(false);
     send({ type: 'watch-start', user: user });
   }
-  // 弹幕：观众发的文字 / 表情从右往左飘过战场（只有观众看得到，回放里也有）
+  // 观战和回放里的弹幕共用同一个战场图层。
   function bulletShow(name, text, e) {
     var f = document.querySelector('.wt-field'); if (!f) return;
     var lay = f.querySelector('.bl-layer'); if (!lay) { lay = document.createElement('div'); lay.className = 'bl-layer'; f.appendChild(lay); }
@@ -1342,28 +1343,41 @@
     lay.appendChild(el); setTimeout(function () { el.remove(); }, 8200);
   }
   function wtOpen(replay) {
-    var d = dialog('watch', '<div class="wt-head"><div><span class="step" id="wt-label">' + (replay ? '回放' : '观战') + '</span><h2 id="wt-title">' + esc(st.watch.name) + ' 的对战</h2></div>' + (replay ? '<button type="button" class="btn ghost" id="wt-speed">2 倍速</button>' : '<span class="cast-wrap wt-wrap"><button type="button" class="cast-n" id="wt-n" title="点击查看谁在观战"></button><span class="cast-pop" id="wt-pop" hidden></span></span>') + '<button type="button" class="btn ghost" data-wx="1">' + (replay ? '关闭回放' : '退出观战') + '</button></div>' +
-      '<div class="wt-stage"><div class="plates"><div class="plate" id="wt-p0"></div><div class="vs">第<b id="wt-turn">1</b>回合</div><div class="plate r" id="wt-p1"></div></div>' +
-      '<div class="field wt-field"><div class="mon p0" id="wt-m0"><div class="ground"></div><div class="face"><img alt=""></div></div><div class="mon p1" id="wt-m1"><div class="ground"></div><div class="face"><img alt=""></div></div>' +
+    var opener = document.activeElement;
+    var d = dialog('watch watch-battle', '<div class="wt-head"><div><span class="step" id="wt-label">' + (replay ? '回放' : '观战') + '</span><h2 id="wt-title">' + esc(st.watch.name) + ' 的对战</h2></div>' + (replay ? '<button type="button" class="btn ghost" id="wt-speed">2 倍速</button>' : '<span class="cast-wrap wt-wrap"><button type="button" class="cast-n" id="wt-n" aria-controls="wt-pop" aria-expanded="false" title="点击查看谁在观战">👁 0</button><span class="cast-pop" id="wt-pop" hidden></span></span>') + '<button type="button" class="btn ghost" data-wx="1">' + (replay ? '关闭回放' : '退出观战') + '</button></div>' +
+      '<div class="wt-stage"><div class="plates"><div class="plate" id="wt-p0"></div><div class="vs"><span class="battle-round">第<b id="wt-turn">1</b>回合</span><span class="tmax" id="wt-limit" hidden></span></div><div class="plate r" id="wt-p1"></div></div>' +
+      '<div class="field wt-field"><div class="field-effects" aria-label="场上状态"><div class="field-status" id="wt-status0" role="group" aria-label="左侧精灵状态"></div><div class="field-status opponent" id="wt-status1" role="group" aria-label="右侧精灵状态"></div></div>' +
+      '<div class="mon p0" id="wt-m0"><div class="ground"></div><div class="face"><img alt=""></div></div><div class="mon p1" id="wt-m1"><div class="ground"></div><div class="face"><img alt=""></div></div>' +
       '<div class="banner" id="wt-banner"></div><div class="wt-wait" id="wt-wait">正在连接对战画面……</div><div class="endcard" id="wt-end" hidden><div class="box"><h3 id="wt-end-t"></h3><p class="hint" id="wt-end-s"></p><div class="row"><button type="button" class="btn" data-wx="1">关闭</button></div></div></div></div>' +
-      '<div class="bl-bar">' + (replay ? '<span class="hint">回放里的弹幕会按当时的时间出现</span>' : '<input type="text" id="bl-in" maxlength="30" placeholder="发条弹幕（只有观众看得到）"><button type="button" class="btn" id="bl-go">发送</button><span class="bl-emo">' + (typeof EMOTES !== 'undefined' ? EMOTES.slice(0, 8).map(function (x) { return '<button type="button" data-ble="' + x.id + '" title="' + esc(x.n) + '"><img src="' + x.img + '" alt="' + esc(x.n) + '"></button>'; }).join('') : '') + '</span>') + '</div>' +
-      '<div class="logbox"><h4>战斗记录</h4><div class="log" id="wt-log"></div></div></div>', function (el) {
+      '<div class="wt-console"><div class="logbox"><h4>战斗记录</h4><div class="log" id="wt-log" tabindex="0"></div></div>' +
+      (replay ? '' : '<section class="wt-chat"><div class="bl-bar"><input type="text" id="bl-in" maxlength="30" aria-label="观众弹幕" placeholder="给其他观众发弹幕"><button type="button" class="btn" id="bl-go">发送</button><div class="wt-emote-wrap"><button type="button" class="btn" id="wt-emote" aria-expanded="false" aria-controls="wt-emotes">表情</button><div class="bl-emo" id="wt-emotes" hidden aria-label="发给参与战斗的玩家">' +
+        EMOTES.map(function (x) { return '<button type="button" data-ble="' + x.id + '" title="' + esc(x.n) + '"><img src="' + x.img + '" alt="' + esc(x.n) + '"></button>'; }).join('') + '</div></div></div><small class="hint">参战玩家也会收到表情</small></section>') + '</div></div>', function (el) {
         el.dataset.sticky = '1';
+        el.classList.add('watch-layer');
+        el.firstElementChild.setAttribute('aria-labelledby', 'wt-title');
+        el.querySelector('[data-wx]').focus({ preventScroll:true });
         el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'bl-in') { e.preventDefault(); bulletSend(); } });
         el.addEventListener('click', function (e) {
           if (e.target.closest('[data-wx]')) { watchClose(); return; }
           if (e.target.id === 'bl-go') { bulletSend(); return; }
-          var de = e.target.closest('[data-ble]'); if (de) { bulletSend(de.dataset.ble); return; }
+          var de = e.target.closest('[data-ble]');
+          if (e.target.closest('#wt-emote')) { setEmotes($('wt-emotes').hidden); return; }
+          if (de) { bulletSend(de.dataset.ble); setEmotes(false); $('wt-emote').focus(); return; }
+          if ($('wt-emotes')) setEmotes(false);
           if (e.target.id === 'wt-speed' && st.watch) { st.watch.speed = st.watch.speed === 2 ? 1 : 2; e.target.textContent = st.watch.speed === 2 ? '1 倍速' : '2 倍速'; return; }
           var pop = el.querySelector('#wt-pop');
-          if (e.target.closest('#wt-n')) { pop.hidden = !pop.hidden; wtViewers(); return; }
-          if (!e.target.closest('#wt-pop')) pop.hidden = true;
+          if (pop && e.target.closest('#wt-n')) { pop.hidden = !pop.hidden; wtViewers(); return; }
+          if (pop && !e.target.closest('#wt-pop')) { pop.hidden = true; $('wt-n').setAttribute('aria-expanded', 'false'); }
         });
       });
+    function setEmotes(show) { $('wt-emotes').hidden = !show; $('wt-emote').setAttribute('aria-expanded', String(show)); }
+    st.watch.opener = opener;
+    var sheet = document.querySelector('.sheet'); st.watch.sheetInert = sheet.inert; sheet.inert = true;
+    document.body.classList.add('watch-active');
     st.watch.dlg = d;
   }
   function bulletSend(e) {
-    var W = st.watch; if (!W || W.replay) return;
+    var W = st.watch; if (!W || W.replay || !W.ready || W.over) return;
     var inp = $('bl-in'), t = e ? '' : (inp ? inp.value.trim() : '');
     if (!t && !e) return;
     var contentErr = CONTENT.error(t, '弹幕') || CONTENT.error(e, '弹幕');
@@ -1376,6 +1390,10 @@
   function watchClose(silent) {
     var W = st.watch; if (!W) return;
     st.watch = null; if (W.dlg) W.dlg.close();
+    if (H.closeBattleEffect) H.closeBattleEffect();
+    document.querySelector('.sheet').inert = !!W.sheetInert;
+    document.body.classList.remove('watch-active');
+    if (W.opener && W.opener.isConnected) W.opener.focus({ preventScroll:true });
     if (W.replay) { clearTimeout(W.rt); return; }
     if (!W.over) send({ type: 'watch-stop' });
   }
@@ -1387,6 +1405,7 @@
       watchClose(true);
       var W = st.watch = { user: '', name: (r.names && r.names[0]) || (r.head && r.head.name) || '选手', head: r.head || {}, ready: true, shown: [null, null], replay: true, speed: 1, i: 0 };
       wtOpen(true);
+      wtBackdrop();
       $('wt-label').textContent = '回放 · ' + (r.label || (r.head && r.head.label) || '对战');
       $('wt-title').textContent = W.name + ' vs ' + ((r.names && r.names[1]) || (r.head && r.head.foe) || '对手');
       var F = r.frames, t0 = Date.now(), base = 0;
@@ -1410,7 +1429,7 @@
   function wtViewers() {
     var W = st.watch; if (!W) return;
     var me = A.acc() && A.acc().name, list = W.viewers || [];
-    var b = $('wt-n'); if (b) b.textContent = '👁 ' + list.length;
+    var b = $('wt-n'); if (b) { b.textContent = '👁 ' + list.length; b.setAttribute('aria-expanded', String(!$('wt-pop').hidden)); }
     var pop = $('wt-pop'); if (pop && !pop.hidden) pop.innerHTML = '<b>' + list.length + ' 人在观战</b><ul>' + list.map(function (x) { return '<li>' + esc(x) + (x === me ? '（你）' : '') + '</li>'; }).join('') + '</ul>';
   }
   function wtLog(list) {
@@ -1422,42 +1441,62 @@
   // 战斗记录是被观战的玩家视角写的（「你派出了……」），观众看到的换成他的名字
   function you(t) { var W = st.watch; return W ? String(t).replace(/你们/g, '大家').replace(/你/g, W.name) : String(t); }
   function hpCls(h, m) { var r = h / m; return r > 0.5 ? '' : r > 0.2 ? 'mid' : 'low'; }
-  function wtPlateHTML(sd, who, i) {
-    return '<span class="tape ' + (i ? 'r' : 'l') + '"></span><div class="row1"><span class="pn">' + esc(sd.name) + '</span>' + tchips(sd.types || []) +
-        '<span class="chip sc lvc">' + (sd.lv ? 'LV' + sd.lv : 'LV ??') + '</span><span class="abil" tabindex="0">特性 · ' + esc(sd.ability ? sd.ability.n : '') + '<span class="tip" role="tooltip"><b>特性 · ' + esc(sd.ability ? sd.ability.n : '') + '</b>' + esc(sd.ability ? sd.ability.d : '') + '</span></span><span class="who">' + esc(who) + '</span></div>' +
-        '<div class="hpbar"><i class="' + hpCls(sd.hp, sd.maxhp) + '" style="width:' + (sd.hp / sd.maxhp * 100) + '%"></i></div>' +
-        '<div class="hprow"><span>' + (sd.dummy ? '体力 ∞' : sd.hp + ' / ' + sd.maxhp) + '</span><span class="pips">' + (sd.team || []).map(function (t) { if (sd.entryPending) return '<span class="' + (t.fainted ? 'dead' : '') + '" title="' + (t.fainted ? '已倒下' : '尚可出战') + '"></span>'; return '<span class="' + (!t.id ? 'unk' : t.fainted ? 'dead' : '') + (t.active ? ' cur' : '') + '" title="' + esc(!t.id ? '还没派出' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '">' + (!t.id ? '?' : '') + '</span>'; }).join('') + '</span></div>' +
-        '<div class="chips">' + (sd.chips || []).map(function (c) { return '<span class="chip sc ' + esc(c.k || '') + '" tabindex="0">' + esc(c.t) + (c.d ? '<span class="tip" role="tooltip"><b>' + esc(c.h || c.t) + '</b>' + esc(c.d) + '</span>' : '') + '</span>'; }).join('') + '</div>';
+  function wtPlateHTML(sd, who) {
+    var bars = Array.isArray(sd.bars) && sd.bars.length === 2 && sd.bars.every(Number.isInteger) ? sd.bars : null;
+    var types = Array.isArray(sd.types) ? sd.types.filter(function (type) { return Object.prototype.hasOwnProperty.call(TYPE_COLOR, type); }) : [];
+    var hp = sd.dummy ? '体力 ∞' : esc(sd.hp) + ' / ' + esc(sd.maxhp);
+    if (bars) hp += ' · ' + (bars[0] + 1) + '/' + bars[1] + ' 管';
+    var ab = sd.ability, fill = Math.max(0, Math.min(100, sd.hp / sd.maxhp * 100)) || 0;
+    return '<div class="row1"><span class="who">' + esc(who) + '</span><span class="pn">' + esc(sd.name) + '</span>' + tchips(types) +
+      '<span class="chip sc lvc">' + (sd.lv ? 'LV' + esc(sd.lv) : 'LV ??') + '</span>' + (ab ? '<button type="button" class="abil">特性 · ' + esc(ab.n) + '<span class="tip" role="tooltip"><b>' + esc(ab.n) + '</b>' + esc(ab.d) + '</span></button>' : '') + '</div>' +
+      '<div class="hpbar' + (bars ? ' mb mb' + bars[0] + (bars[0] < bars[1] - 1 ? ' mbn' : '') : '') + '"><i class="' + hpCls(sd.hp, sd.maxhp) + (bars ? ' nb' + bars[0] : '') + '" style="width:' + fill + '%"></i></div>' +
+      '<div class="hprow"><span>' + hp + '</span><span class="pips">' + (sd.team || []).map(function (t) {
+        return '<span class="' + (t.fainted ? 'dead' : '') + (t.active && !sd.entryPending ? ' cur' : '') + '" title="' +
+          esc(sd.entryPending || !t.id ? t.fainted ? '已倒下' : '尚可出战' : t.nick || (SPMAP[t.id] ? SPMAP[t.id].name : '')) + '"></span>';
+      }).join('') + '</span></div>';
+  }
+  function wtBackdrop() {
+    var W = st.watch, h = W.head || {}, field = W.dlg.el.querySelector('.wt-field'), limit = $('wt-limit');
+    var bg = typeof h.bg === 'string' && /^images\/backgrounds\/[\w.-]+\.(?:webp|png|jpe?g)(?:\?v=\d+)?$/i.test(h.bg) ? h.bg : null;
+    H.battleBackground(field, bg, !!h.corrupt);
+    limit.hidden = !Number.isInteger(h.turnLimit);
+    if (!limit.hidden) limit.textContent = h.turnLimit ? '上限 ' + h.turnLimit : '不限回合';
   }
   function wtSnap(sn) {
-    var W = st.watch; if (!W || !sn || !sn.sides) return;
+    var W = st.watch; if (!W || !sn || !Array.isArray(sn.sides) || sn.sides.length !== 2 || !sn.sides.every(Boolean)) return;
     $('wt-turn').textContent = sn.turn;
     sn.sides.forEach(function (sd, i) {
-      var pl = $('wt-p' + i), who = i ? (W.head && W.head.foe) || '对手' : W.name, figure = $('wt-m' + i);
+      var pl = $('wt-p' + i), who = i ? (W.head && W.head.foe) || '对手' : W.name, figure = $('wt-m' + i), status = $('wt-status' + i);
       pl.classList.remove('battle-entry-empty'); pl.inert = false; pl.removeAttribute('aria-hidden');
       figure.classList.toggle('battle-entry-empty', !!sd.concealed); figure.inert = !!sd.concealed; figure.setAttribute('aria-hidden', String(!!sd.concealed));
       if (sd.concealed) {
         var previous = sd.previous && Object.assign({}, sd.previous, { team: sd.team || [], entryPending: true });
-        pl.innerHTML = previous ? wtPlateHTML(previous, who, i) : HSUI.entryCountHTML(sd.team || [], true); W.shown[i] = null;
+        wtDrawPlate(pl, previous ? wtPlateHTML(previous, who) : H.entryCountHTML(sd.team || [], false)); W.shown[i] = null;
+        H.battleStatuses(status, []);
         var image = figure.querySelector('img'); image.removeAttribute('src'); image.alt = '';
         return;
       }
-      pl.innerHTML = wtPlateHTML(sd, who, i);
+      wtDrawPlate(pl, wtPlateHTML(sd, who));
+      H.battleStatuses(status, (Array.isArray(sd.chips) ? sd.chips : []).filter(function (c) { return c && typeof c.t === 'string'; }));
       var mon = $('wt-m' + i), img = mon.querySelector('img'), key = sd.id + '|' + (sd.img || '');
       var formScale = HSUI.battleFormScale(sd);
       mon.style.setProperty('--battle-form-scale', formScale);
       mon.classList.toggle('colossus', sd.id === 'odo' && formScale === 1);
+      mon.classList.toggle('giant', i === 1 && sd.id === 'rosette');
       if (W.shown[i] !== key) { W.shown[i] = key; img.src = sd.img || SPRITES[sd.id] || ''; img.alt = sd.name; mon.classList.remove('fainted'); wtAnim(mon, 'enter'); }
       mon.classList.toggle('fainted', !!sd.fainted);
       mon.classList.toggle('miasma', (sd.chips || []).some(function (c) { return String(c.t).indexOf('瘴气') === 0; }));
     });
     $('wt-wait').hidden = true;
+    if (H.updateBattleEffect) H.updateBattleEffect();
   }
+  function wtDrawPlate(el, html) { if (el._watchHTML !== html) { el._watchHTML = html; el.innerHTML = html; } }
   function wtAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 900); }
   function wtFx(list) {
+    var W = st.watch;
     (list || []).forEach(function (f, k) {
       setTimeout(function () {
-        if (!st.watch) return;
+        if (st.watch !== W) return;
         var mon = $('wt-m' + (f.i ? 1 : 0)); if (!mon) return;
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
           if (f.a === 'bomb') { if (window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon); }
@@ -1466,10 +1505,9 @@
         }
         else if (f.a === 'hit' || f.a === 'heal') {
           wtAnim(mon, f.a === 'hit' ? 'hit' : 'heal');
-          var n = document.createElement('div'); n.className = 'float ' + (f.a === 'heal' ? 'heal' : f.c ? 'crit' : ''); n.textContent = f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : '');
+          H.battleFloat(mon.parentNode, mon, f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : ''), f.a === 'heal' ? 'heal' : f.c ? 'crit' : '');
           if (f.a === 'hit' && f.c) { var wf = mon.parentNode; if (wf) wtAnim(wf, 'bshake'); }
-          mon.appendChild(n); setTimeout(function () { n.remove(); }, 950);
-        } else if (f.a === 'miss') { var mn = document.createElement('div'); mn.className = 'float miss'; mn.textContent = '未命中'; mon.appendChild(mn); setTimeout(function () { mn.remove(); }, 950); }
+        } else if (f.a === 'miss') H.battleFloat(mon.parentNode, mon, '未命中', 'miss');
         else if (f.a === 'throw') wtAnim(mon, 'throw');
         else if (f.a === 'emote' && typeof emoteOf === 'function' && emoteOf(f.e)) { var ob = mon.querySelector('.emote-bub'); if (ob) ob.remove(); var eb = document.createElement('div'); eb.className = 'emote-bub' + (f.i ? '' : ' flip'); eb.innerHTML = '<img src="' + emoteOf(f.e).img + '" alt="">'; mon.appendChild(eb); setTimeout(function () { eb.remove(); }, 3200); }
       }, k * 120);
@@ -1480,6 +1518,7 @@
     if (m.op === 'err') { watchClose(true); A.toast(m.msg || '现在看不了这场对战'); return; }
     if (m.op === 'full') {
       W.head = m.head; W.name = (m.head && m.head.name) || W.name; W.ready = true; W.shown = [null, null];
+      wtBackdrop();
       $('wt-label').textContent = '观战 · ' + ((m.head && m.head.label) || '对战');
       $('wt-title').textContent = W.name + ' vs ' + ((m.head && m.head.foe) || '对手');
       W.viewers = m.names || []; wtViewers();
@@ -1493,6 +1532,8 @@
     if (m.op === 'dm') { bulletShow(m.name, m.text, m.e); return; }
     if (m.op === 'end') {
       W.over = true;
+      ['bl-in','bl-go','wt-emote'].forEach(function (id) { if ($(id)) $(id).disabled = true; });
+      if ($('wt-emotes')) $('wt-emotes').hidden = true;
       $('wt-end-t').textContent = '对战结束';
       $('wt-end-s').textContent = W.name + '：' + (m.title || '') + (m.sub ? ' · ' + you(m.sub) : '');
       $('wt-end').hidden = false;

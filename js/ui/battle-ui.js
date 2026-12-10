@@ -318,6 +318,9 @@
       }).join('') + '</span></div>' + (watching ? '<div class="chips"></div>' : '');
   }
   window.HSUI = { entryCountHTML: entryCountHTML, sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
+  HSUI.battleStatuses = fieldStatuses;
+  HSUI.battleFloat = fieldFloat;
+  HSUI.battleBackground = paintField;
   // 技能属性标签：显示这个属性打别人时克制谁、被谁抵抗
   function atkTip(t) {
     var all = Object.keys(TYPE_COLOR), up = [], dn = [];
@@ -552,14 +555,16 @@
   function castSnap(sn) {
     var hide = rankOn();
     return { turn: sn.turn, sides: sn.sides.map(function (sd, i) {
-      return { previous: sd.previous ? Object.assign({}, sd.previous, { lv: hide && i === 1 ? null : sd.previous.lv, stats: [] }) : null, concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, fainted: sd.fainted,
+      return { previous: sd.previous ? Object.assign({}, sd.previous, { lv: hide && i === 1 ? null : sd.previous.lv, stats: [] }) : null, concealed: !!sd.concealed, id: sd.id, name: sd.name, img: sd.img, types: sd.types, lv: hide && i === 1 ? null : sd.lv, lvq: sd.lvq, dummy: sd.dummy, ability: { n: sd.ability.n, d: sd.ability.d }, hp: sd.hp, maxhp: sd.maxhp, bars: sd.bars, fainted: sd.fainted,
         chips: sd.chips.map(function (c) { return { k: c.k, t: c.t, h: c.h, d: c.d }; }),
         team: sd.team.map(function (t) { var u = sd.concealed; return { id: u ? null : t.id, nick: u ? null : t.nick, fainted: t.fainted, active: t.active }; }) };
     }) };
   }
   function castBegin() {
     CAST.on = true; CAST.snap = null; CAST.log = []; CAST.fx = []; CAST.all = [];
-    CAST.head = { label: castLabel(), foe: castFoe() };
+    var S = app.S, field = $('field');
+    CAST.head = { label: castLabel(), foe: castFoe(), bg: field.dataset.bg, corrupt: field.classList.contains('miasma-bg'),
+      turnLimit: S.worldBoss ? S.worldBoss.limit : S.training || S.noLimit ? 0 : MAX_TURNS };
     if (caster) caster('start', { head: CAST.head });
     castViewers(0, []);
   }
@@ -574,6 +579,7 @@
     if (!CAST.on) return;
     castFlush(); CAST.on = false;
     if (caster) caster('end', { title: title, sub: sub });
+    $('field').querySelectorAll('.spectator-emotes').forEach(function (el) { el.remove(); });
     castViewers(0, []); $('btn-invite').hidden = true; $('btn-emote').hidden = true; var ep = $('emote-pop'); if (ep) ep.hidden = true;
   }
   function castFx(o) { if (CAST.on) { CAST.fx.push(o); castQueue(); } }
@@ -723,7 +729,12 @@
 
   // 剧情对战（由星际探索调用）：opt = { p, a, foe, onEnd(result) }
   function setFieldBg(src, corrupt) {
-    var f = $('field'), rank = !!src && src === BG.rankArena;
+    var f = $('field');
+    f.dataset.bg = src || '';
+    paintField(f, src, corrupt);
+  }
+  function paintField(f, src, corrupt) {
+    var rank = !!src && src === BG.rankArena;
     f.classList.toggle('scene', !!src); f.classList.toggle('rank-scene', rank); f.classList.toggle('miasma-bg', !!corrupt);
     f.style.backgroundImage = src ? (rank ? '' : 'linear-gradient(rgba(251,250,243,.32), rgba(251,250,243,.18)), ') + 'url(' + src + ')' : '';
   }
@@ -955,10 +966,11 @@
     loadout: function (id) { return app.loadout[id] ? app.loadout[id].slice() : []; },
     // 观战转播：social.js 连上服务器后把发送函数交给这里
     setCaster: function (fn) { caster = fn; },
-    castResync: function () { if (CAST.on && caster && app.S) { caster('start', { head: Object.assign({ resume: 1 }, CAST.head), snap: castSnap(flipSnap(snap(app.S))), log: CAST.all.slice(-60) }); } },
+    castResync: function () { if (CAST.on && caster && app.S) { caster('start', { head: Object.assign({ resume: 1 }, CAST.head), snap: castSnap(flipSnap(battleSnapshotView(snap(app.S), PV))), log: CAST.all.slice(-60) }); } },
     castViewers: castViewers,
     castInvited: function (ok, msg) { var b = $('btn-invite'); if (ok) { b.disabled = true; b.textContent = '已邀请全服观战'; } else b.disabled = false; if (CAST.on) addLog(msg, 'dmg'); },
     castNote: function (msg) { if (CAST.on) addLog(msg, 'dmg'); },
+    spectatorEmote: spectatorEmote,
     peerEmote: function (id) { if (!pvp) return; showEmote(1, id); castFx({ a: 'emote', i: 1, e: id }); },
     setLoadout: function (id, mv) { if (!SPMAP[id] || !Array.isArray(mv) || !mv.length) return; app.loadout[id] = mv.slice(0, 4); saveLoadout(); } };
   var shownIds = [null, null];
@@ -1051,12 +1063,13 @@
     物伤减半: '🛡️', 特伤减半: '🔰', 纯净护盾: '🛡️', 纯净领域: '🕊️', 黑雾潮汐: '🌫️',
     易伤: '💔', 伤害: '📉', 孢子沼泽: '🍄', 白雾: '🌫️', 丛林法则: '🌳', 海妖之歌: '🎵',
     减伤: '🛡️', 必定暴击: '💥', 寂灭幽映: '👤', 坚不可摧: '🏰', 磁暴反冲: '🧲',
+    元素亲和: '🔮', 双管体力: '❤️', 第二乐章: '🎵',
     谛听: '👂', 灵耳谛听: '👂', 禁疗: '🚫', '？？？': '❔'
   };
   function fieldStatuses(box, chips) {
     var old = Array.from(box.children);
     chips.forEach(function (c, n) {
-      var name = c.t.replace(/(?:\s*[+−-]?\d|\s*×|\s+·).*$/, ''), key = c.k + '|' + name + '|' + n;
+      var label = c.t.match(/【([^】]+)】/), name = (label ? label[1] : c.t).replace(/(?:\s*[+−-]?\d|\s*×|\s+·).*$/, ''), key = c.k + '|' + name + '|' + n;
       var node = old[n];
       if (!node || node.dataset.statusKey !== key) {
         node = document.createElement('button'); node.type = 'button'; node.dataset.statusKey = key;
@@ -1141,7 +1154,10 @@
   var CANT_COLOR = { 麻痹: '#ffd21f', 害怕: '#9b4fd6', 冰冻: '#6fd3f5', 睡眠: '#7d8ec9', 石化: '#a08c72', 疲惫: '#9aa0a8' };   // 无法行动提示：每种状态各自的颜色
   var DOT_COLOR = { 寄生: '#2f8f3a', 溺水: '#1d3a8f', 流血: '#a3161c', 中毒: '#7b34b8', 烧伤: '#e35a12', 冻伤: '#2a9fd0', 凋零之蚀: '#5a4636' };
   function floatNum(i, text, cls, color) {
-    var field = $('field'), mon = $('mon' + i), face = mon.querySelector('.face');
+    fieldFloat($('field'), $('mon' + i), text, cls, color);
+  }
+  function fieldFloat(field, mon, text, cls, color) {
+    var face = mon.querySelector('.face');
     var f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text; if (color) f.style.color = color;
     f.style.left = (mon.offsetLeft + face.offsetLeft + face.offsetWidth / 2) + 'px';
     // 巨型立绘会伸出战场；数字仍落在画面内，并留出向上飘动的空间。
@@ -1466,6 +1482,21 @@
   });
   /* 联网对战里发表情：自己这边立刻显示，再通过 social.js 发给对方；观众也能看到。3 秒内只能发一个 */
   var emoteAt = 0;
+  function spectatorEmote(user, id) {
+    var emote = emoteOf(id), field = $('field');
+    if (!emote || !user || !CAST.on || $('battle').hidden) return;
+    var lane = field.querySelector('.spectator-emotes');
+    if (!lane) {
+      lane = document.createElement('div'); lane.className = 'spectator-emotes';
+      lane.setAttribute('role', 'status'); lane.setAttribute('aria-live', 'polite'); field.appendChild(lane);
+    }
+    if (lane.children.length >= 3) lane.firstElementChild.remove();
+    var bubble = document.createElement('span'), sender = document.createElement('b'), art = document.createElement('img');
+    bubble.className = 'spectator-emote'; sender.textContent = '@' + user; sender.title = sender.textContent;
+    art.src = emote.img; art.alt = emote.n;
+    bubble.append(sender, art); lane.appendChild(bubble);
+    setTimeout(function () { bubble.remove(); }, 3200);
+  }
   function showEmote(i, id) {   // i：画面上的位置（0 下方的自己，1 上方的对手）
     var E0 = typeof emoteOf === 'function' ? emoteOf(id) : null; if (!E0) return;
     var mon = $('mon' + i); if (!mon) return;

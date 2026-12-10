@@ -49,6 +49,7 @@
  *   → { type:'cast', op:'f', snap, log:[[文字, 样式]], fx:[...] }   画面更新（大约每 0.25 秒一次）
  *   → { type:'cast', op:'end', title, sub }                   对战结束
  *   ← { type:'cast-viewers', n, names }                       有几个人在看你
+ *   ← { type:'cast-emote', user, e }                          观众发的表情（发给正在参战的玩家）
  *   → { type:'cast-invite' }                                  两名玩家对战时，任一方都可以向全服在线玩家发观战邀请
  *   ← { type:'watch-invite', user, name, peerName, label }    收到全服观战邀请
  *   → { type:'watch-start', user } / { type:'watch-stop' }    开始 / 停止观战。全服其他船员互为好友，可以观看正在转播的对战
@@ -574,7 +575,11 @@ function onCast(ws, msg) {
   if (!ws.user) return;
   if (msg.op === 'start') {
     var old = ws.cast, h = msg.head || {};
-    ws.cast = { head: { label: str(h.label, 40) || '对战', foe: str(h.foe, 30), pvp: !!ws.match, name: gameName(ws.user) }, snap: null, log: [], viewers: old ? old.viewers : [], open: !!(old && old.open && ws.match), t: Date.now() };
+    var bg = str(h.bg, 160);
+    if (!/^images\/backgrounds\/[\w.-]+\.(?:webp|png|jpe?g)(?:\?v=\d+)?$/i.test(bg)) bg = '';
+    ws.cast = { head: { label: str(h.label, 40) || '对战', foe: str(h.foe, 30), pvp: !!ws.match, name: gameName(ws.user),
+      bg: bg, corrupt: !!h.corrupt, turnLimit: Number.isInteger(h.turnLimit) && h.turnLimit >= 0 && h.turnLimit <= 999 ? h.turnLimit : null },
+      snap: null, log: [], viewers: old ? old.viewers : [], open: !!(old && old.open && ws.match), t: Date.now() };
     if (ws.match && matches[ws.match]) ws.cast.open = ws.cast.open || !!matches[ws.match].open;
     if (h.resume && Array.isArray(msg.log)) ws.cast.log = cleanLog(msg.log).slice(-CAST_LOG);
     if (msg.snap && typeof msg.snap === 'object') ws.cast.snap = msg.snap;
@@ -785,7 +790,7 @@ function onMessage(ws, msg) {
       if (r === 'win') mr.ct.res = sd; else if (r === 'lose') mr.ct.res = 1 - sd;   // 平局不计，重打这一局
       return true;
     }
-    case 'danmaku': {   // 观众发弹幕 / 表情：只有观众能看到，争霸赛的回放里也会保留
+    case 'danmaku': {
       var dw = castOf(String(msg.user || ''));
       if (!dw || ws.watching !== dw || !ws.user) return true;
       var contentErr = CONTENT.error(msg.text, '弹幕') || CONTENT.error(msg.e, '弹幕');
@@ -793,9 +798,17 @@ function onMessage(ws, msg) {
       if (ws.dmAt && Date.now() - ws.dmAt < 1500) return true;
       ws.dmAt = Date.now();
       var dtx = str(msg.text, 30).replace(/[\u0000-\u001f]/g, '').trim(), de = str(msg.e, 32);
+      var E = de && require('./tx').engine();
+      if (de && (!E || !E.emoteOf(de))) de = '';
       if (!dtx && !de) return true;
       var dmo = { type: 'watch', op: 'dm', user: dw.user, name: gameName(ws.user), text: dtx, e: de || undefined };
       dw.cast.viewers.forEach(function (v) { out(v, dmo); });
+      if (de) {
+        var battle = dw.match && matches[dw.match], bubble = { type: 'cast-emote', user: ws.user, e: de };
+        if (battle && !battle.prep && battle.socks.indexOf(dw) >= 0) {
+          battle.socks.forEach(function (w) { out(w, bubble); });
+        } else out(dw, bubble);
+      }
       if (dw.rec) dw.rec.frames.push([Date.now() - dw.rec.t0, null, null, null, [dmo.name, dtx, de || '']]);
       return true;
     }

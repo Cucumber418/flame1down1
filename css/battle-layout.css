@@ -35,21 +35,21 @@ body.battle-active #battle .hprow { gap: 3px; font-size: calc(11px * var(--battl
 body.battle-active #battle .pips { gap: 3px; }
 body.battle-active #battle .pips span { width: 8px; height: 8px; border-width: 1px; }
 /* 状态分属战场两侧，自动换行，无需横向翻动。 */
-#battle .field-effects { position: absolute; inset: 8px 8px auto; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; pointer-events: none; }
-#battle .field-status { display: flex; align-content: start; flex-wrap: wrap; gap: 6px; min-width: 0; }
-#battle .field-status.opponent { justify-content: flex-end; }
-#battle .status-icon { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: var(--status-width, 34px); height: 34px; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 9px; background: rgba(255, 253, 245, .94); color: var(--ink); box-shadow: 0 2px 3px #0002; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
-#battle .status-icon.st, #battle .status-icon.bad, #battle .status-icon.down { border-color: #b65c58; background: #fff0ed; }
-#battle .status-icon.up { border-color: var(--blue); background: #edf6fc; }
-#battle .status-icon.ab { border-style: dashed; }
-#battle .status-icon.on { border-color: var(--red); }
-#battle .status-icon:hover, #battle .status-icon[aria-expanded="true"] { background: var(--tape); border-color: var(--ink); }
-#battle .status-icon:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-#battle .status-emoji { font-size: 22px; line-height: 1; }
-#battle .status-count { position: absolute; right: 0; bottom: -2px; min-width: 14px; padding: 1px 3px; border: 1px solid var(--paper-2); border-radius: 5px; background: var(--ink); color: white; font: 700 10px/1.1 var(--f-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#battle .status-icon.up .status-count { background: var(--blue); }
-#battle .status-icon.down .status-count, #battle .status-icon.st .status-count { background: var(--red); }
-#battle .status-icon .tip { display: none !important; }
+:is(#battle, .watch-battle) .field-effects { position: absolute; inset: 8px 8px auto; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; pointer-events: none; }
+:is(#battle, .watch-battle) .field-status { display: flex; align-content: start; flex-wrap: wrap; gap: 6px; min-width: 0; }
+:is(#battle, .watch-battle) .field-status.opponent { justify-content: flex-end; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: var(--status-width, 34px); height: 34px; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 9px; background: rgba(255, 253, 245, .94); color: var(--ink); box-shadow: 0 2px 3px #0002; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.st, :is(#battle, .watch-battle, .boss-traits) .status-icon.bad, :is(#battle, .watch-battle, .boss-traits) .status-icon.down { border-color: #b65c58; background: #fff0ed; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.up { border-color: var(--blue); background: #edf6fc; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.ab { border-style: dashed; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.on { border-color: var(--red); }
+:is(#battle, .watch-battle, .boss-traits) .status-icon:hover, :is(#battle, .watch-battle, .boss-traits) .status-icon[aria-expanded="true"] { background: var(--tape); border-color: var(--ink); }
+:is(#battle, .watch-battle, .boss-traits) .status-icon:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:is(#battle, .watch-battle, .boss-traits) .status-emoji { font-size: 22px; line-height: 1; }
+:is(#battle, .watch-battle, .boss-traits) .status-count { position: absolute; right: 0; bottom: -2px; min-width: 14px; padding: 1px 3px; border: 1px solid var(--paper-2); border-radius: 5px; background: var(--ink); color: white; font: 700 10px/1.1 var(--f-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.up .status-count { background: var(--blue); }
+:is(#battle, .watch-battle, .boss-traits) .status-icon.down .status-count, :is(#battle, .watch-battle, .boss-traits) .status-icon.st .status-count { background: var(--red); }
+:is(#battle, .watch-battle, .boss-traits) .status-icon .tip { display: none !important; }
 #battle .banner { z-index: 5; }
 body.battle-short #battle .field-effects { inset: 6px 6px auto; gap: 14px; }
 body.battle-short #battle .field-status { gap: 5px; }
@@ -62,10 +62,10 @@ body.battle-touch:not(.battle-desktop) #battle .status-count { min-width: 12px; 
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-icon { width: var(--status-width, 26px); height: 26px; }
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font-size: 17px; }
 /* 数字直接属于战场，避开立绘（含巨型BOSS）的堆叠上下文。 */
-#battle .field > .float { z-index: 60; }
-#battle .endcard { z-index: 70; }
+:is(#battle, .watch-battle) .field > .float { z-index: 60; }
+:is(#battle, .watch-battle) .endcard { z-index: 70; }
 /* 浮层挂在 body，保留原有深色说明样式。 */
-body.battle-active #battle .plate .tip { display: none !important; }
+body.battle-active #battle .plate .tip, .watch-battle .plate .tip { display: none !important; }
 .battle-effect-popover { position: fixed; z-index: 1200; width: max-content; max-width: min(280px, calc(100vw - 16px)); border-radius: 10px; background: var(--ink); color: #fff; box-shadow: 3px 3px 0 var(--red); font-size: 12.5px; line-height: 1.55; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
 .battle-effect-content { padding: 9px 11px; max-height: inherit; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .battle-effect-popover::before { content: ''; position: absolute; top: -5px; left: var(--effect-arrow-left, 16px); width: 10px; height: 10px; background: var(--ink); transform: translateX(-50%) rotate(45deg); }
@@ -361,4 +361,97 @@ body.battle-active #battle .mon.colossus { width: 54%; }
   .rank-roster-grid { margin: 10px 0; }
   .rank-roster-grid img { height: 75px; }
   .rank-roster-grid li { gap: 5px; padding: 7px 4px; }
+}
+
+/* 观战和回放使用与对战相同的双侧信息栏、状态栏与战场。 */
+body.watch-active { overflow: hidden; }
+.watch-layer { padding: 0; overflow: hidden; background: var(--paper); }
+.soc-box.watch-battle {
+  --battle-type-scale: 1;
+  width: 100%; max-width: var(--page-width, 1180px); height: var(--game-view-height, 100dvh); max-height: none;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px; padding: 8px var(--page-gutter, 12px); border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.watch-battle > .tape { display: none; }
+.watch-battle .wt-head { flex-wrap: nowrap; gap: 8px; }
+.watch-battle .wt-head h2 { margin: 0; font: 700 20px/1.2 var(--f-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-battle .wt-head .step { font-size: 11px; }
+.watch-battle .wt-head .btn { flex: 0 0 auto; padding: 5px 9px; white-space: nowrap; font-size: 12px; }
+.watch-battle .wt-stage { min-width: 0; min-height: 0; grid-template-rows: 100px minmax(0, 1fr) clamp(130px, 26vh, 228px); gap: 8px; }
+.watch-battle .plates { grid-template-columns: minmax(0, 1fr) clamp(36px, 12%, 150px) minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.watch-battle .plate { min-width: 0; gap: 4px; padding: 7px 9px; border-radius: 11px; grid-template-rows: minmax(0, 1fr) 9px 16px; }
+.watch-battle .plate .row1 { min-width: 0; gap: 3px 5px; align-content: start; }
+.watch-battle .plate .pn { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 23px; line-height: 1; }
+.watch-battle .plate .who { flex-basis: 100%; margin: 0; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch-battle .plate .chip, .watch-battle .plate .abil { font-size: 10px; padding: 2px 4px; }
+.watch-battle .plate .abil { cursor: pointer; font-family: inherit; }
+.watch-battle .plate .hpbar { height: 9px; }
+.watch-battle .hprow { gap: 4px; font-size: 11px; white-space: nowrap; }
+.watch-battle .pips { gap: 3px; }
+.watch-battle .pips span { width: 8px; height: 8px; border-width: 1px; }
+.watch-battle .vs { display: grid; align-content: center; gap: 3px; font: 600 12px/1.15 var(--f-body); }
+.watch-battle .battle-round { display: flex; align-items: baseline; justify-content: center; column-gap: 3px; }
+.watch-battle .vs b { font-size: 25px; }
+.watch-battle .vs .tmax { font-size: 10px; }
+.watch-battle .field { width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 12px; }
+.watch-battle .mon { width: 40%; }
+.watch-battle .mon.colossus { width: 54%; }
+.watch-battle .mon.p1.giant { width: 138%; }
+.watch-battle .banner { max-width: 95%; overflow: hidden; text-overflow: ellipsis; font-size: 24px; }
+.wt-console { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
+.wt-console .logbox { min-width: 0; min-height: 0; margin: 0; border-radius: 12px; padding: 7px 10px; }
+.wt-console .logbox:only-child { grid-column: 1 / -1; }
+.wt-console .logbox h4 { margin: 0 0 3px; font-size: 20px; }
+.watch-battle .wt-console .log { min-height: 0; max-height: none; font-size: 12px; overscroll-behavior: contain; }
+.wt-chat { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 8px; background: var(--paper-2); border: 1.5px solid var(--ink); border-radius: 12px; }
+.wt-chat .bl-bar { flex-wrap: nowrap; min-width: 0; gap: 4px; }
+.wt-chat .bl-bar input { min-width: 0; }
+.wt-chat .btn { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+.wt-chat .hint { margin: 0; font-size: 11px; }
+.wt-emote-wrap { flex: 0 0 auto; }
+.wt-chat .bl-emo {
+  position: absolute; z-index: 80; bottom: calc(100% + 5px); right: 0;
+  display: grid; grid-template-columns: repeat(4, 36px); gap: 4px; padding: 7px;
+  border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper-2); box-shadow: 2px 2px 0 var(--ink);
+}
+.wt-chat .bl-emo[hidden] { display: none; }
+.wt-chat .bl-emo button { min-height: 36px; border-radius: 6px; }
+.wt-chat .bl-emo button:hover, .wt-chat .bl-emo button:focus-visible { background: var(--tape); }
+.spectator-emotes { position: absolute; z-index: 10; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; justify-content: center; max-width: 94%; pointer-events: none; }
+.spectator-emote { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper-2); color: var(--ink); box-shadow: 0 2px 4px #0003; font-size: 11px; }
+.spectator-emote b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.spectator-emote img { width: 23px; height: 23px; flex: none; object-fit: contain; }
+@media (max-width: 620px) {
+  .soc-box.watch-battle { gap: 5px; padding: 6px; }
+  .watch-battle .wt-head h2 { font-size: 15px; }
+  .watch-battle .wt-stage { grid-template-rows: 89px minmax(0, 1fr) clamp(135px, 31vh, 220px); gap: 5px; }
+  .watch-battle .plates { gap: 4px; }
+  .watch-battle .plate { padding: 5px; }
+  .watch-battle .plate .pn { font-size: 19px; }
+  .watch-battle .battle-round { flex-direction: column; align-items: center; }
+  .watch-battle .field-effects { inset: 5px 5px auto; gap: 8px; }
+  .watch-battle .field-status { gap: 4px; }
+  .watch-battle .status-icon { width: var(--status-width, 27px); height: 27px; border-radius: 6px; }
+  .watch-battle .status-emoji { font-size: 17px; }
+  .wt-console { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 5px; }
+  .wt-console .logbox:only-child { grid-row: 1 / -1; }
+  .wt-chat { padding: 5px; }
+}
+@media (min-width: 621px) and (max-height: 550px) {
+  .soc-box.watch-battle { gap: 5px; padding-block: 5px; }
+  .watch-battle .wt-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(238px, 35%); grid-template-rows: 86px minmax(0, 1fr);
+    grid-template-areas: "plates console" "field console"; gap: 6px;
+  }
+  .watch-battle .plates { grid-area: plates; }
+  .watch-battle .field { grid-area: field; }
+  .watch-battle .wt-console { grid-area: console; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .watch-battle .status-icon { width: var(--status-width, 27px); height: 27px; }
+  .watch-battle .status-emoji { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-battle .bl-item { left: auto; right: 8px; animation: none; }
 }
