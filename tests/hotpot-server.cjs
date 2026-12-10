@@ -36,6 +36,7 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   }
   async function register(user) {
     const account = { v:1, name:user, gender:user === 'diner' ? 'f' : 'm', created:now, introDone:true, next:1, mons:[], teams:[[]], active:0, energy:1600, items:{} };
+    if (user === 'diner') { account.wardrobeFound = { montShirt:true }; account.outfit = { top:'montShirt', head:null }; }
     const r = await api(null,'/api/register',{ user, pass:'hotpot-server-test-password', data:{ 'hs-account-v1':JSON.stringify(account) } });
     assert(r.token);
     const messages = [], ws = { readyState:1, send(data) { messages.push(JSON.parse(data)); } };
@@ -77,6 +78,7 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   assert((await command(b,r,'drink',{ drink:'scottish',ice:true })).ok);
   const seats = (await a.get()).room.players;
   assert.deepEqual(seats.map(p => [p.user,p.gender,p.drinkChosen]),[['host','m',true],['diner','f',true]]);
+  assert.deepEqual(seats[1].outfit,{head:null,top:'montShirt'});
   assert.equal(seats[1].ice,true);
   assert.equal((await c.tx({a:'pay',id})).status,400);
   assert.equal((await c.tx({a:'settle',id})).status,400);
@@ -171,7 +173,7 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   now = r.deadline;
   const result = (await b.get()).room.result;
   const {players, ...total} = result;
-  assert.deepEqual(total,{points:195,count:2,drinks:1,mean:100,golden:2,wasted:5,penalty:25,reward:1,shared:true});
+  assert.deepEqual(total,{points:195,count:2,drinks:1,brothBonus:0,mean:100,golden:2,wasted:5,penalty:25,reward:1,shared:true});
   const announced = c.messages.filter(m => m.type === 'global-announcement' && m.event.game === 'hotpot' && m.event.id === 'hotpot:' + id);
   assert.equal(announced.length, 1);
   assert.equal(announced[0].event.diners, 2);
@@ -277,6 +279,25 @@ const read = user => JSON.parse(A.loadUser(user).save.data['hs-account-v1']);
   assert.equal(H.action(five,'c',{action:'drop',food:'duckBlood',zone:2},orderStart+25000),undefined);
   assert(H.outcome(H.FOOD.crab,1000).points < H.outcome(H.FOOD.crab,18000).points);
   assert(H.outcome(H.FOOD.crab,60000).points < H.outcome(H.FOOD.crab,18000).points);
+
+  five.stock.beef = 3;
+  const dropAt = orderStart + 30000;
+  for (const [user, zone] of [['a', 2], ['b', 0], ['a', 0]]) {
+    assert.equal(H.action(five,user,{action:'drop',food:'beef',zone},dropAt),undefined);
+  }
+  const dropped = five.boiling.slice(-3);
+  assert.deepEqual(dropped.map(f=>f.brothBonus),[0,H.BROTH_SWITCH_POINTS,0]);
+  const scoreBeforeBonus = H.score(five).points;
+  const dishId = dropped[1].id;
+  assert.equal(H.action(five,'a',{action:'scoop',id:dishId},dropAt+5000),undefined);
+  assert.equal(H.action(five,'b',{action:'eat',id:dishId},dropAt+5000),undefined);
+  assert.equal(H.score(five).points,scoreBeforeBonus);
+  H.advance(five,dropAt+5000+H.eatTime('beef'));
+  assert.equal(H.score(five).points,scoreBeforeBonus+100+H.BROTH_SWITCH_POINTS);
+  assert.equal(H.score(five,H.member(five,'b')).brothBonus,H.BROTH_SWITCH_POINTS);
+  H.advance(five,five.deadline);
+  assert.equal(five.result.brothBonus,H.BROTH_SWITCH_POINTS);
+  assert.equal(five.result.mean,100);
 
   console.log('PASS 首单限时、同桌点菜通知、饮料确认、共享盘与总分、并发防重、私密聊天、浪费扣分、加菜送达、零余额宾客、请客退款、排行榜和存档保护');
 })().catch(err => { console.error(err); process.exitCode = 1; }).finally(() => {

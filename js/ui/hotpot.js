@@ -5,6 +5,7 @@ var HSHOTPot = (function () {
   var dialog, opener, notice, room, invitations = [], online = [], panel = '', category = 0, zone = 0;
   var clockOffset = 0, snapshotAt = 0, busy = false, reading = false, lastRead = 0, seq = 0, selectedMenu = false;
   var board, boardPage = 0, loadingBoard = false, mealPending = false;
+  var chatOpen = false, chatRoom = '';
   var waiterNoticeTimer;
   var drag, ignoreClick = 0;
   var boilBubbles = '<span class="hp-bubbles" aria-hidden="true">' + Array.from({length:10}, function () { return '<i></i>'; }).join('') + '</span>';
@@ -37,10 +38,12 @@ var HSHOTPot = (function () {
       dialog.innerHTML = '<section class="soc-box hp-dialog" role="dialog" aria-modal="true" aria-labelledby="hp-title">' +
         '<header class="hp-head"></header><div class="hp-message" role="status"></div><div class="hp-order-notice" role="status"></div>' +
         '<div class="hp-workspace"><div class="hp-main"><div class="hp-body"></div><footer class="hp-footer"></footer></div>' +
-        '<aside class="hp-side" hidden><ul class="hp-seats" aria-label="同桌玩家"></ul>' +
-        '<section class="hp-chat" aria-label="同桌聊天" hidden><div class="hp-chat-log" role="log" aria-label="聊天消息"></div>' +
+        '<aside class="hp-side" hidden><ul class="hp-seats" aria-label="同桌玩家"></ul></aside></div>' +
+        '<div class="hp-chat-dock" hidden><section id="hp-chat" class="hp-chat" aria-label="同桌聊天记录" hidden>' +
+        '<div class="hp-chat-log" role="log" aria-label="聊天消息"></div></section>' +
         '<form class="hp-chat-form"><input type="text" maxlength="160" placeholder="和同桌说点什么…" aria-label="聊天消息" required>' +
-        '<button type="submit" class="btn primary">发送</button></form></section></aside></div>' +
+        '<button type="submit" class="btn primary" aria-label="发送消息" title="回车发送">↵ 发送</button>' +
+        '<button type="button" class="btn" data-hp="chatToggle" aria-expanded="false" aria-controls="hp-chat">聊天记录</button></form></div>' +
         '<aside class="hp-waiter-notice" hidden><span aria-hidden="true">🍽️</span><strong role="status"></strong></aside>' +
         '<div class="hp-meal-overlay" role="group" tabindex="-1" aria-labelledby="hp-meal-title" hidden><div class="hp-meal-panel">' +
         '<div class="hp-meal-icon" aria-hidden="true"></div><h3 id="hp-meal-title" role="status"></h3>' +
@@ -66,12 +69,18 @@ var HSHOTPot = (function () {
     if (window.HSAUDIO && HSAUDIO.hotpot) HSAUDIO.hotpot(0);
     clearTimeout(waiterNoticeTimer);
     cleanDrag(); dialog.remove(); dialog = null; panel = '';
+    chatOpen = false; chatRoom = '';
     document.removeEventListener('keydown', keys, true);
     if (opener && opener.isConnected) opener.focus({ preventScroll:true });
   }
   function keys(e) {
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
+      if (chatOpen && canChat() && !eating()) {
+        chatOpen = false; drawChat();
+        dialog.querySelector('[data-hp="chatToggle"]').focus();
+        return;
+      }
       close();
     }
     if (e.key !== 'Tab' || !dialog) return;
@@ -209,19 +218,21 @@ var HSHOTPot = (function () {
   function stockCard(k) {
     var cold = H.FOOD[k][2] === 0;
     return '<button type="button" class="hp-food" data-hp="' + (cold ? 'cold' : 'drop') + '" data-value="' + k +
-      '" data-hp-drag="' + (cold ? 'cold' : 'raw') + '">' + icon(k) + '<span>' + foodName(k) + ' <b>×' + room.stock[k] +
+      '" data-hp-drag="' + (cold ? 'cold' : 'raw') + '"' + (cold ? '' : ' aria-describedby="hp-cooking-help"') + '>' + icon(k) + '<span>' + foodName(k) + ' <b>×' + room.stock[k] +
       '</b></span><small>' + tasteHint(k) + '</small></button>';
   }
   function cookingFood(f) {
     return '<button type="button" class="hp-food hp-in-soup" data-hp="scoop" data-hp-drag="cooked" data-value="' + f.id +
       '" data-food="' + f.food + '" data-since="' + f.since + '">' + icon(f.food, now() - f.since) +
+      '<span class="hp-cook-state"><span aria-hidden="true"></span><span></span></span>' +
       '<span>' + foodName(f.food) + '</span><small data-hp-age></small></button>';
   }
   function platedFood(f) {
     var eater = H.eatingDish(room, f.id), label = H.FOOD[f.food][2] ? f.label : '冷菜';
     var quality = f.label === '煮过头了' ? 'over' : f.points === 100 ? 'best' : 'under';
     return '<button type="button" class="hp-food hp-on-plate" data-hp="eat" data-value="' + f.id + '"' + (eater ? ' disabled' : '') + '>' +
-      icon(f.food, f.age) + '<span>' + foodName(f.food) + '</span><small class="hp-dish-' + quality + '">' + label + '</small><small>' +
+      icon(f.food, f.age) + '<span>' + foodName(f.food) + '</span><small class="hp-dish-' + quality + '">' + label + '</small>' +
+      (f.brothBonus ? '<small class="hp-broth-bonus">换锅 +' + f.brothBonus + '</small>' : '') + '<small>' +
       (eater ? '正在吃' : '吃 · ' + (H.eatTime(f.food) / 1000).toFixed(1) + 's') + '</small></button>';
   }
   function cookingTable() {
@@ -236,7 +247,8 @@ var HSHOTPot = (function () {
         return '<section class="hp-soup' + (zone === i ? ' hp-selected' : '') + (now() >= r ? ' hp-is-ready' : '') + '" data-hp-zone="' + i + '"' + brothStyle(k) + '>' + boilBubbles +
           button('zone', '<b>' + b[1] + '</b><small data-hp-ready="' + r + '"></small>', { value:i, pressed:zone === i }) +
           '<div class="hp-soup-food" data-hp-scroll="pot-' + i + '">' + room.boiling.filter(function (f) { return f.zone === i; }).map(cookingFood).join('') + '</div></section>';
-      }).join('') + '</div><p class="hp-help">拖菜下锅，熟了捞进盘里。点盘里的菜或饮料即可用餐。</p></div>' +
+      }).join('') + '</div><p class="hp-help" id="hp-cooking-help">拖食材进烧开的锅底，熟了捞进盘里。点盘里的菜或饮料用餐。' +
+      (room.broths.length > 1 ? '<br>连续往不同口味下菜，吃完这份 +' + H.BROTH_SWITCH_POINTS + ' 分。' : '') + '</p></div>' +
       '<section class="hp-plate" data-hp-plate data-hp-scroll="plate"><h3>' + (room.multiplayer ? '共享盘子' : '我的盘子') + ' <small>' + plate.length + ' 份</small></h3>' +
       '<div class="hp-plate-food">' + (drink ? '<button type="button" class="hp-food hp-on-plate" data-hp="sip"><span class="hp-glyph" aria-hidden="true">' + drink[2] +
         '</span><span>' + drink[1] + (p.ice ? ' · 加冰' : '') + '</span><small>喝 · ' + (H.drinkTime(p) / 1000).toFixed(1) + 's</small></button>' : '') +
@@ -248,6 +260,7 @@ var HSHOTPot = (function () {
     return '<div class="hp-result"><h3>本桌美味总分</h3><strong class="hp-score">' + r.points.toLocaleString('zh-CN') + '</strong>' +
       '<p>' + (r.players ? '吃完 ' + r.count + ' 份菜 · 喝完 ' + r.drinks + ' 杯' : '共出锅 ' + r.count + ' 份') +
       ' · ' + r.golden + ' 份恰到好处 · 菜品平均 ' + r.mean + ' 分</p>' +
+      (r.brothBonus ? '<p>换锅底加分 +' + r.brothBonus + '</p>' : '') +
       (r.wasted ? '<p class="hp-waste">剩余食材 ' + r.wasted + ' 份 · 扣 ' + r.penalty + ' 分</p>' : '') +
       '<div class="hp-award">' + HSUI.itemIcon('hotpotApproval') + '每位获得 香巴辣老板的认可 ×' + r.reward +
       (room.mine ? ' · 待到账' : '') + '</div></div>';
@@ -258,24 +271,39 @@ var HSHOTPot = (function () {
   function drawSide() {
     var side = dialog.querySelector('.hp-side'), visible = panel === 'game' && room && !room.left && room.phase !== 'cancelled';
     side.hidden = !visible;
-    if (!visible) return;
-    var seats = side.querySelector('.hp-seats');
-    var markup = room.players.map(function (p) {
-      var name = esc(p.name), id = '@' + esc(p.user);
-      return '<li><img src="' + esc(CHARS[p.gender === 'f' ? 'pf' : 'pm']) + '" alt=""><b title="' + name + '">' + name +
-        '</b><small title="' + id + '">' + id + '</small></li>';
-    }).join('');
-    if (seats.markup !== markup) { seats.innerHTML = markup; seats.markup = markup; }
+    if (visible) {
+      side.classList.toggle('hp-solo', !room.multiplayer);
+      var seats = side.querySelector('.hp-seats');
+      var players = room.players.map(function (p) { return [p.user, p.name, p.gender, p.outfit]; });
+      var key = JSON.stringify(players);
+      if (seats.dataset.players !== key) {
+        seats.innerHTML = players.map(function (p) {
+          var id = '@' + esc(p[0]), name = esc(p[1]);
+          return '<li data-hp-player="' + esc(p[0]) + '"><div class="hp-seat-art" role="img" aria-label="' + name + '的全身装扮">' +
+            HSWARDROBE.figureHTML({ gender:p[2] }, p[3]) + '</div><div class="hp-seat-id"><b title="' + name + '">' + name +
+            '</b><small title="' + id + '">' + id + '</small></div><div class="hp-speech" hidden><span></span></div></li>';
+        }).join('');
+        seats.dataset.players = key;
+      }
+    }
     drawChat();
   }
   function drawChat() {
-    var pane = dialog.querySelector('.hp-chat');
-    pane.hidden = !canChat();
-    if (pane.hidden) return;
-    var log = pane.querySelector('.hp-chat-log'), input = pane.querySelector('input'), history = room.chat || [];
-    var sameRoom = log.dataset.room === room.id, latest = history.length ? String(history[history.length - 1].id) : '';
-    var atEnd = !sameRoom || log.scrollHeight - log.scrollTop - log.clientHeight < 24;
-    if (!sameRoom) input.value = '';
+    var dock = dialog.querySelector('.hp-chat-dock'), pane = dock.querySelector('.hp-chat'), visible = canChat();
+    dock.hidden = !visible;
+    if (!visible) return;
+    var toggle = dock.querySelector('[data-hp="chatToggle"]'), input = dock.querySelector('input'), log = pane.querySelector('.hp-chat-log');
+    if (chatRoom !== room.id) { chatRoom = room.id; chatOpen = false; input.value = ''; }
+    var reopening = pane.hidden;
+    pane.hidden = !chatOpen;
+    toggle.setAttribute('aria-expanded', chatOpen);
+    toggle.textContent = chatOpen ? '收起记录' : '聊天记录';
+    toggle.disabled = eating();
+    input.disabled = dock.querySelector('[type="submit"]').disabled = eating() || room.phase === 'done';
+    if (!chatOpen) return;
+    var history = room.chat || [], sameRoom = log.dataset.room === room.id;
+    var latest = history.length ? String(history[history.length - 1].id) : '';
+    var atEnd = reopening || !sameRoom || log.scrollHeight - log.scrollTop - log.clientHeight < 24;
     if (!sameRoom || log.dataset.latest !== latest) {
       log.innerHTML = history.map(function (m) {
         return '<div class="hp-chat-message' + (m.user === C.user() ? ' hp-chat-own' : '') + '"><b>' + esc(m.name) + '</b><p>' + esc(m.text) + '</p></div>';
@@ -284,8 +312,21 @@ var HSHOTPot = (function () {
       log.dataset.latest = latest;
     }
     if (atEnd) log.scrollTop = log.scrollHeight;
-    pane.querySelector('form').hidden = room.phase === 'done';
-    pane.querySelector('button').disabled = eating();
+  }
+  function drawSpeech(t) {
+    if (!canChat()) return;
+    var recent = new Map(), history = room.chat || [];
+    for (var i = history.length - 1; i >= 0 && t - history[i].at < 7500; i--) {
+      if (!recent.has(history[i].user)) recent.set(history[i].user, history[i]);
+    }
+    dialog.querySelectorAll('[data-hp-player]').forEach(function (seat) {
+      var msg = recent.get(seat.dataset.hpPlayer), bubble = seat.querySelector('.hp-speech');
+      bubble.hidden = !msg;
+      if (!msg || bubble.dataset.message === String(msg.id)) return;
+      bubble.dataset.message = msg.id;
+      bubble.firstElementChild.textContent = msg.text;
+      bubble.title = msg.text;
+    });
   }
   function sendChat(e) {
     if (!e.target.matches('.hp-chat-form')) return;
@@ -328,7 +369,9 @@ var HSHOTPot = (function () {
         H.score(room, room.multiplayer ? null : me()).points + '</b></small><span class="hp-clock" data-hp-clock></span>' + button('waiter', '叫服务员') : wallet()) +
       (flow && phase === 'order' ? '<span class="hp-clock" role="timer" data-hp-order-clock></span>' : '') +
       button('close', cooking() ? '暂离' : '关闭') + '</div>';
-    dialog.querySelector('.hp-dialog').classList.toggle('hp-wide', cooking() || flow || !!canChat());
+    var results = panel === 'game' && phase === 'done', box = dialog.querySelector('.hp-dialog');
+    box.classList.toggle('hp-wide', cooking() || flow || !!canChat() || results);
+    box.classList.toggle('hp-results-view', results);
     if (panel === 'exchange') html = exchange();
     else if (panel === 'rewards') {
       html = rewardShop(); controls = button('gameBack', '返回火锅');
@@ -375,7 +418,7 @@ var HSHOTPot = (function () {
   function drawMealOverlay(head, body, foot) {
     var overlay = dialog.querySelector('.hp-meal-overlay'), wasOpen = !overlay.hidden, locked = eating();
     overlay.hidden = !locked;
-    head.inert = body.inert = foot.inert = dialog.querySelector('.hp-side').inert = locked;
+    head.inert = body.inert = foot.inert = dialog.querySelector('.hp-side').inert = dialog.querySelector('.hp-chat-dock').inert = locked;
     if (!locked) return wasOpen;
     cleanDrag();
     dialog.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
@@ -399,6 +442,7 @@ var HSHOTPot = (function () {
     if (window.HSAUDIO && HSAUDIO.hotpot) HSAUDIO.hotpot(cooking() ? room.deadline - clockOffset : 0);
     var t = now(), orderClock = dialog.querySelector('[data-hp-order-clock]');
     drawOrderNotice(t);
+    drawSpeech(t);
     if (orderClock && room.orderDeadline) {
       orderClock.textContent = '点菜 ' + clock(room.orderDeadline - t);
       if (t >= room.orderDeadline) dialog.querySelectorAll('.hp-stepper .btn, [data-hp="serveOrder"]').forEach(function (b) { b.disabled = true; });
@@ -430,9 +474,14 @@ var HSHOTPot = (function () {
     });
     dialog.querySelectorAll('[data-since]').forEach(function (el) {
       var age = Math.max(0, t - +el.dataset.since), f = H.FOOD[el.dataset.food], q = H.outcome(f, age);
-      el.querySelector('[data-hp-age]').textContent = (age / 1000).toFixed(1) + 's' + (q.points === 100 ? ' · 正好' : '');
-      el.classList.toggle('hp-golden', q.points === 100);
-      el.classList.toggle('hp-over', q.label === '煮过头了');
+      var ready = q.points === 100, over = q.label === '煮过头了', state = el.querySelector('.hp-cook-state');
+      el.querySelector('[data-hp-age]').textContent = (age / 1000).toFixed(1) + 's';
+      if (state.lastElementChild.textContent !== q.label) {
+        state.firstElementChild.textContent = ready ? '😋' : over ? '🥵' : '⏳';
+        state.lastElementChild.textContent = q.label;
+        el.classList.toggle('hp-golden', ready);
+        el.classList.toggle('hp-over', over);
+      }
       if (f[3]) el.querySelector('.hp-food-img').classList.toggle('hp-cooked-art', age >= f[2] * 1000);
     });
   }
@@ -446,11 +495,15 @@ var HSHOTPot = (function () {
     room = next;
     var diner = me();
     var oldDiner = before && room && before.id === room.id && before.players.find(function (p) { return p.user === C.user(); });
-    if (!before || !room || before.phase !== room.phase) category = 0;
+    if (!before || !room || before.phase !== room.phase) {
+      category = 0;
+      if (room && room.phase === 'done') chatOpen = false;
+    }
     if (!room || !room.waiter || room.waiter.deliver) selectedMenu = false;
     if (!before || !room || before.id !== room.id || before.version !== room.version || before.mine !== room.mine ||
       before.players.some(function (p, i) { return room.players[i] && (p.paid !== room.players[i].paid || p.sponsor !== room.players[i].sponsor); }) ||
       before.invites.length !== room.invites.length) draw();
+    else if (dialog && panel === 'game') drawSide();
     if (diner && diner.sponsor && oldDiner && diner.sponsor !== oldDiner.sponsor) {
       var payer = room.players.find(function (p) { return p.user === diner.sponsor; });
       if (payer) alert(payer.name + '请了你。');
@@ -548,6 +601,7 @@ var HSHOTPot = (function () {
     var k = b.dataset.hp, v = b.dataset.value;
     if (Date.now() < ignoreClick && b.hasAttribute('data-hp-drag')) return;
     if (k === 'close') { close(); return; }
+    if (k === 'chatToggle' && canChat()) { chatOpen = !chatOpen; drawChat(); return; }
     if (k === 'accept') { join(v, b); return; }
     if (k === 'princes' || k === 'restaurant') { close(); A.goHotpot(k === 'princes'); show(k === 'princes' ? 'exchange' : 'game'); return; }
     if (busy) return;
@@ -583,7 +637,7 @@ var HSHOTPot = (function () {
     if (k === 'waiter' && room.waiter) { selectedMenu = true; category = 0; draw(); return; }
     if (k === 'closeOrder') { selectedMenu = false; draw(); return; }
     if (k === 'addOrder') { run(k, {}, function () { selectedMenu = false; draw(); }); return; }
-    if (k === 'drop') { run(k, { food:v, zone:zone }); return; }
+    if (k === 'drop') return;
     if (k === 'scoop') { run(k, { id:+v }); return; }
     if (k === 'eat') { run(k, { id:+v }); return; }
     if (k === 'sip') { run(k); return; }
@@ -612,6 +666,7 @@ var HSHOTPot = (function () {
     if (!drag.ghost) {
       var ghost = drag.el.cloneNode(true); ghost.classList.add('hp-drag-ghost'); ghost.removeAttribute('tabindex');
       ghost.setAttribute('aria-hidden','true'); document.body.appendChild(ghost); drag.ghost = ghost;
+      if (e.pointerType === 'touch') dialog.setPointerCapture(e.pointerId);
       dialog.classList.add(drag.kind === 'raw' ? 'hp-dragging-raw' : 'hp-dragging-plate');
     }
     drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
@@ -630,6 +685,7 @@ var HSHOTPot = (function () {
   }
   function cleanDrag() {
     if (drag && drag.ghost) drag.ghost.remove();
+    if (drag && dialog && dialog.hasPointerCapture(drag.id)) dialog.releasePointerCapture(drag.id);
     drag = null;
     if (dialog) dialog.classList.remove('hp-dragging-raw','hp-dragging-plate');
     document.removeEventListener('pointermove', moveDrag);

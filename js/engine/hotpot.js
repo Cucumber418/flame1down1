@@ -2,7 +2,7 @@
 var HOTPOT = (function () {
   'use strict';
   var RATE = 20, FEE = 24, DRINK = 3, MAX_DINERS = 6, ROUND = 180000, WAIT = 10000, DELIVERY = 15000, WAITER_BREAK = 20000;
-  var ORDER_TIME = 20000, DRINK_POINTS = 20, WASTE_POINTS = 5;
+  var ORDER_TIME = 20000, DRINK_POINTS = 20, WASTE_POINTS = 5, BROTH_SWITCH_POINTS = 5;
   var SHOP = { d17:30, d18:40, d19:50, d20:100 }, SHOP_MAX = 20;
   var TYPES = [['single', '单锅', 1], ['double', '鸳鸯锅', 2], ['triple', '奔驰锅', 3]];
   var DRINKS = [['cola','可乐','🥤',2800], ['apple','苹果汁','🧃',2300], ['milkTea','奶茶','🧋',4000],
@@ -64,17 +64,19 @@ var HOTPOT = (function () {
   function score(room, p) {
     var food = room.served.filter(function (f) { return f.eatenAt != null && (!p || (f.eatenBy || f.user) === p.user); });
     var drinks = (p ? [p] : diners(room)).filter(function (d) { return d.drankAt != null; }).length;
-    return { user:p && p.user, count:food.length, drinks:drinks, points:food.reduce(function (n, f) { return n + f.points; }, drinks * DRINK_POINTS) };
+    var brothBonus = food.reduce(function (n, f) { return n + (f.brothBonus || 0); }, 0);
+    return { user:p && p.user, count:food.length, drinks:drinks, brothBonus:brothBonus,
+      points:food.reduce(function (n, f) { return n + f.points; }, drinks * DRINK_POINTS + brothBonus) };
   }
   function finish(room, now) {
     var eaten = room.served.filter(function (f) { return f.eatenAt != null; });
     var players = diners(room).map(function (p) { return score(room, p); });
-    var total = score(room), foodPoints = total.points - total.drinks * DRINK_POINTS;
+    var total = score(room), foodPoints = total.points - total.drinks * DRINK_POINTS - total.brothBonus;
     var wasted = room.served.length - total.count + room.boiling.length +
       Object.keys(room.stock).reduce(function (n, k) { return n + room.stock[k]; }, 0);
     var penalty = Math.min(total.points, wasted * WASTE_POINTS), points = total.points - penalty;
     room.phase = 'done'; room.ended = now;
-    room.result = { points:points, count:total.count, drinks:total.drinks, mean:total.count ? Math.round(foodPoints / total.count) : 0,
+    room.result = { points:points, count:total.count, drinks:total.drinks, brothBonus:total.brothBonus, mean:total.count ? Math.round(foodPoints / total.count) : 0,
       wasted:wasted, penalty:penalty, golden:eaten.filter(function (f) { return f.points === 100; }).length,
       reward:Math.ceil(points / (100 * players.length)), players:players, shared:room.multiplayer };
     next(room);
@@ -146,9 +148,9 @@ var HOTPOT = (function () {
     if (n < 0 || n > 3) return '每道菜可以点0–3份';
     if (n) draft[k] = n; else delete draft[k];
   }
-  function plate(room, p, k, age, id) {
+  function plate(room, p, k, age, id, brothBonus) {
     var q = outcome(FOOD[k], age);
-    room.served.push({ id: id, food: k, user: p.user, age: age, points: q.points, label: q.label });
+    room.served.push({ id: id, food: k, user: p.user, age: age, points: q.points, label: q.label, brothBonus:brothBonus || 0 });
   }
   function action(room, user, a, now, paid) {
     advance(room, now);
@@ -218,14 +220,17 @@ var HOTPOT = (function () {
         } else {
           if (FOOD[k][2] === 0) return '冷菜可以直接夹到盘里';
           if (!Number.isInteger(a.zone) || room.ready[a.zone] == null || now < room.ready[a.zone]) return '这格锅底还没烧开';
-          room.boiling.push({ id: ++room.seq, food: k, zone: a.zone, since: now });
+          var broth = room.broths[a.zone];
+          var bonus = room.lastBroth && room.lastBroth !== broth ? BROTH_SWITCH_POINTS : 0;
+          room.boiling.push({ id: ++room.seq, food: k, zone: a.zone, since: now, brothBonus:bonus });
+          room.lastBroth = broth;
         }
         if (--stock[k] === 0) delete stock[k];
       } else if (a.action === 'scoop') {
         var index = room.boiling.findIndex(function (f) { return f.id === a.id; });
         if (index < 0) return '这份菜已经被捞走了';
         var food = room.boiling.splice(index, 1)[0];
-        plate(room, p, food.food, now - food.since, food.id);
+        plate(room, p, food.food, now - food.since, food.id, food.brothBonus);
       } else return '当前无法进行这一步';
     } else return '当前无法进行这一步';
     next(room);
@@ -280,7 +285,7 @@ var HOTPOT = (function () {
     if (sponsored) acc.hotpotGiftSettledAt = proof.giftAt;
     return { ok:true, reward:proof.reward || 0, refund:refund };
   }
-  return { RATE:RATE, FEE:FEE, DRINK:DRINK, ROUND:ROUND, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, SHOP:SHOP, SHOP_MAX:SHOP_MAX, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
+  return { RATE:RATE, FEE:FEE, DRINK:DRINK, ROUND:ROUND, DRINKS:DRINKS, BEVERAGE:BEVERAGE, MAX_DINERS:MAX_DINERS, WASTE_POINTS:WASTE_POINTS, BROTH_SWITCH_POINTS:BROTH_SWITCH_POINTS, SHOP:SHOP, SHOP_MAX:SHOP_MAX, MENU:MENU, FOOD:FOOD, TYPES:TYPES, TYPE:TYPE,
     BROTHS:BROTHS, BROTH:BROTH, member:member, diners:diners, fee:fee, table:table, next:next, cancel:cancel,
     advance:advance, action:action, outcome:outcome, score:score, onPlate:onPlate, eatingDish:eatingDish,
     eatTime:eatTime, drinkTime:drinkTime, transaction:transaction };

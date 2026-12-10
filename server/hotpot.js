@@ -87,10 +87,12 @@ function view(room, user, now) {
   if (!room) return { ok:true, now:now, room:null, invitations:invitations };
   var out = Object.assign({}, room);
   delete out.commands;
-  var funding = paidSeats(room), a = acc(A.loadUser(user)), t = a && a.hotpotTicket;
+  var funding = paidSeats(room), a = acc(A.loadUser(user)), t = a && a.hotpotTicket, E = T.engine();
   out.players = H.diners(room).map(function (p) {
-    var gender = p.gender || ((acc(A.loadUser(p.user)) || {}).gender === 'f' ? 'f' : 'm');
-    return Object.assign({}, p, { gender:gender, paid:!!funding[p.user], sponsor:funding[p.user] !== p.user ? funding[p.user] : undefined });
+    var profile = p.user === user ? a : acc(A.loadUser(p.user));
+    var gender = profile ? (profile.gender === 'f' ? 'f' : 'm') : p.gender;
+    return Object.assign({}, p, { gender:gender, outfit:E && profile ? E.WARDROBE.outfit(profile) : {},
+      paid:!!funding[p.user], sponsor:funding[p.user] !== p.user ? funding[p.user] : undefined });
   });
   out.invites = room.invites.filter(function (i) { return now < i.until; }).map(function (i) { return i.user; });
   out.mine = !!(t && t.id === room.id) || giftDue(room, user, a);
