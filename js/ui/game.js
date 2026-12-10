@@ -1086,7 +1086,7 @@
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
     xmasBell: ['Vanber准备的稀有圣诞铃铛', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物'],
-    xmasCandy: ['红白相间的圣诞拐杖糖', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地 · 高地之王试炼'],
+    xmasCandy: ['红白相间的圣诞拐杖糖', '在Threego的苏格兰杂货铺兑换道具或能量', '圣诞活动 · Vanber的圣诞礼物；Threego的苏格兰杂货铺；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地 · 高地之王试炼'],
     crossEssence: ['凝聚着海伦娜星能量的十字精粹', '每100个解锁巴洛或巴利一系的一个隐藏技能，LV75、LV80突破各需500个', '击败圣诞城堡的野生精灵，每只掉落1–6个；Threego的苏格兰杂货铺可用1个拐杖糖兑换1个'],
     fireNote: ['凝聚烈焰的音符', '每100个让克莱一系领悟一个隐藏技能，也用于突破等级上限', '普通 / 困难难度首次击败分别获得40 / 80个；每周挑战每次15 / 30 / 50个（简单 / 普通 / 困难）'],
     odoFin: ['从深海的奥多亚克身上脱落的古老鳍甲。', '每 100 个让奥多亚克一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的奥多亚克得 40 个、困难难度得 80 个；奥多亚克每周挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
@@ -7769,7 +7769,30 @@
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
     else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
     else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);offer.give[x.k]=x.count||1;if(x.count){offer.unit='份';offer.note='每份'+x.count+'个，1个高地的认可兑换'+x.count+'个'+itemName(x.k);}Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
-    else if (kind === 'christmas') { var x=CHRISTMAS.SHOP.find(function(x){return x.id===k;});if(!x)return null;if(x.room){offer.name=D.BASE_ROOMS[x.k].n;offer.icon='<img src="'+BASE_UI[x.k].img+'" alt="">';offer.desc='圣诞活动限定基地房型，兑换后可在编辑基地中切换';offer.owned=roomOwned(x.k)?1:0;offer.reason=roomOwned(x.k)?'已拥有此房型':'';}else if(x.deco){offer.name=TX.D.BASE_DECO[x.k].n;offer.icon='<img src="'+DECO_IMG[x.k]+'" alt="">';offer.desc=(TX.D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。')+'兑换后可在基地编辑中摆放。';offer.owned=decoOwn(x.k);}else item(x.k);pay(x.coin,x.price,I[x.coin]);offer.limit=x.room?(roomOwned(x.k)?0:1):999;op='christmas';args={a:'buy',id:k}; }
+    else if (kind === 'christmas') {
+      var x = CHRISTMAS.SHOP.find(function (s) { return s.id === k; });
+      if (!x) return null;
+      if (x.room) {
+        offer.name = D.BASE_ROOMS[x.k].n; offer.icon = '<img src="' + BASE_UI[x.k].img + '" alt="">';
+        offer.desc = '圣诞活动限定基地房型，兑换后可在编辑基地中切换';
+        offer.owned = roomOwned(x.k) ? 1 : 0; offer.reason = offer.owned ? '已拥有此房型' : '';
+      } else if (x.deco) {
+        offer.name = D.BASE_DECO[x.k].n; offer.icon = '<img src="' + DECO_IMG[x.k] + '" alt="">';
+        offer.desc = (D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。') + '兑换后可在基地编辑中摆放。';
+        offer.owned = decoOwn(x.k);
+      } else {
+        item(x.k);
+        if (x.count) {
+          offer.name += ' ×' + fmt(x.count);
+          offer.unit = '份';
+          offer.desc = '每份消耗 ' + fmt(x.price) + ' 个' + itemName(x.coin) + '。';
+          offer.give[x.k] = x.count;
+          if (x.k === 'energy') offer.owned = acc.energy || 0;
+        }
+      }
+      pay(x.coin, x.price, I[x.coin]);
+      offer.limit = x.room ? (offer.owned ? 0 : 1) : 999; op = 'christmas'; args = { a:'buy', id:k };
+    }
     else if (kind === 'hotpotRewards') {
       var price = HOTPOT.SHOP[k], deco = D.BASE_DECO[k];
       if (typeof price !== 'number' || !deco) return null;

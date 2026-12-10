@@ -37,4 +37,15 @@ assert(E.TX.run(badge,'christmas',{a:'claim',id:'hello'},env).ok);assert(!E.CHRI
 for(const t of E.CHRISTMAS.TASKS){badge.christmas.progress[t.id]=t.n;badge.christmas.claimed[t.id]=true;}
 assert(E.CHRISTMAS.claimable(badge,now));badge.christmas.all=true;assert(!E.CHRISTMAS.claimable(badge,now));assert(!E.CHRISTMAS.claimable(badge,next));
 const locked=copy(badge);locked.items.xmasBell=2;assert(!E.TX.run(locked,'christmas',{a:'buy',id:'tree',n:1},env).ok);assert(!E.TX.run(locked,'christmas',{a:'giftBuy',id:'tree',n:1},env).ok);
-console.log('PASS Christmas: Earth/active-backpack Barlow/cabin/task/shop story gates, read-only preview, real sign-in/PVE task progress, daily reset, idempotent task/all rewards, persistent currencies, batch purchases and invalid/insufficient rejection');
+const exchange=(acc,id,n)=>E.TX.run(acc,'christmas',{a:'buy',id,n},env);
+assert(!exchange(locked,'bellCandy',1).ok);
+const buyer=copy(a);buyer.items.xmasBell=3;buyer.items.xmasCandy=0;buyer.energy=17;
+assert.equal(exchange(buyer,'bellCandy',3).count,60);
+assert.equal(buyer.items.xmasBell,0);assert.equal(buyer.items.xmasCandy,60);
+assert.equal(exchange(buyer,'candyEnergy',12).count,1200);
+assert.equal(buyer.energy,1217);assert.equal(buyer.items.energy,undefined);assert.equal(buyer.items.xmasCandy,48);
+const balances=copy(buyer);
+assert(!exchange(buyer,'bellCandy',1).ok);assert(!exchange(buyer,'candyEnergy',49).ok);
+assert(!exchange(buyer,'candyEnergy',1.5).ok);assert(!exchange(buyer,'candyEnergy',1000).ok);
+assert.deepEqual(buyer,balances);
+console.log('PASS Christmas: story gates, daily rewards, persistent currencies, batch purchases, bell-to-candy and candy-to-energy settlement, invalid or unaffordable purchases rejected');

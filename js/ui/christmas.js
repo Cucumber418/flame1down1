@@ -77,7 +77,7 @@ var HSCHRISTMAS = (function () {
     el.innerHTML = header + wallet(a) + '<div class="xmas-npc-layout">' + npc(panel) + '<section class="xmas-play"><div class="xmas-scroll xmas-shop-grid">' + CHRISTMAS.SHOP.slice(shopPage * SIZE, (shopPage + 1) * SIZE).map(function (s) {
       var offer = HSACC.shopOffer('christmas', s.id), owned = offer.owned || 0, limit = s.room ? 1 : 999;
       var max = Math.min(offer.limit, Math.floor(((a.items || {})[s.coin] || 0) / s.price));
-      return '<article class="xmas-good" data-xmas-good="' + s.id + '"><div class="xmas-good-title">' + offer.icon + '<b>' + esc(offer.name) + '</b></div><span class="xmas-price">' + icon(s.coin) + s.price + ' / 个</span><small>' + (s.room ? owned ? '已拥有此房型' : '每个账号限兑一次' : '持有 ' + owned) + '</small><div class="xmas-buy"><input type="number" inputmode="numeric" min="1" max="' + limit + '" step="1" value="1" aria-label="' + esc(offer.name) + '兑换数量"><button class="btn primary" data-xmas-buy="' + s.id + '"' + (max < 1 || busy ? ' disabled' : '') + '>兑换</button></div></article>';
+      return '<article class="xmas-good" data-xmas-good="' + s.id + '"><div class="xmas-good-title">' + offer.icon + '<b>' + esc(offer.name) + '</b></div><span class="xmas-price">' + icon(s.coin) + s.price + ' / ' + (offer.unit || '个') + '</span><small>' + (s.room ? owned ? '已拥有此房型' : '每个账号限兑一次' : '持有 ' + owned) + '</small><div class="xmas-buy"><input type="number" inputmode="numeric" min="1" max="' + limit + '" step="1" value="1" aria-label="' + esc(offer.name) + '兑换数量"><button class="btn primary" data-xmas-buy="' + s.id + '"' + (max < 1 || busy ? ' disabled' : '') + '>兑换</button></div></article>';
     }).join('') + '</div><div class="xmas-pages"><button class="btn" data-xmas-page="-1"' + (!shopPage || busy ? ' disabled' : '') + '>‹ 上一页</button><span>' + (shopPage + 1) + ' / ' + pages + '</span><button class="btn" data-xmas-page="1"' + (shopPage >= pages - 1 || busy ? ' disabled' : '') + '>下一页 ›</button></div></section></div>';
   }
   function storyDialog(lines, action, after, sceneKey) {
@@ -222,6 +222,7 @@ var HSCHRISTMAS = (function () {
       { to:'all', title:'全部完成大礼包', text:'完成全部圣诞任务后，额外领取' + title + ' ×' + (bell ? CHRISTMAS.ALL.bell : CHRISTMAS.ALL.candy) }
     ];
     if (!bell) {
+      rows.push({ to:'shop', title:'Threego的苏格兰杂货铺', text:'1 个圣诞铃铛兑换 20 个拐杖糖，可批量兑换' });
       rows.push({ to:'snow', title:'来堆雪人吧！', text:'每日前三局的成功轮次可获得拐杖糖，还能收集雪晶石' });
       rows.push({ to:'highland', title:'格伦高地 · 高地之王', text:'每天可完成5次试炼，按伤害获得拐杖糖、高地的认可与经验' });
       rows.push({ to:'knight', title:'讨伐鲁普雷希特骑士', text:'击败50、60、70级召唤精灵，分别获得5、8、12个拐杖糖，可重复挑战' });
@@ -235,6 +236,7 @@ var HSCHRISTMAS = (function () {
       if(row.to==='snow'){HSACC.goChristmas('snow');return;}
       if(row.to==='highland'){if(HIGHLAND.open(a))HSHIGHLAND.open();else{HSACC.goWonderland();HSACC.toast('先击败一次bttp，再点击任意一位伙伴听完四人对话');}return;}
       if(row.to==='rank'){if(!HSACC.goRank())HSACC.openQuests('side');return;}
+      if(row.to==='shop'){HSACC.goChristmas('shop');return;}
       if(!PVE.helenaOpen(a)){HSACC.openQuests('main');return;}
       if(row.to==='knight'){if(CHRISTMAS.wonderOpen(a)){if(CHRISTMAS.knightOpen(a))openKnight();else HSACC.goWonderland();}else{HSACC.goHelena(CHRISTMAS.sceneOpen(a,2)?2:0);HSACC.toast('先解锁杂货铺，再接通角落的管道');}return;}
       if(CHRISTMAS.sceneOpen(a,1))HSACC.goChristmas('gifts');else{HSACC.goHelena(0);HSACC.toast('先带上巴洛，去城堡大门敲门');}
@@ -269,7 +271,7 @@ var HSCHRISTMAS = (function () {
     var args = claim ? { a: 'claim', id: claim.dataset.xmasClaim } : all ? { a: 'all' } : { a: 'buy', id: buy.dataset.xmasBuy, n: Number(buy.closest('[data-xmas-good]').querySelector('input').value) };
     busy = true; b.disabled = true;
     var L = LOADER.show(args.a === 'buy' ? '正在兑换圣诞道具～' : '正在领取圣诞礼物～', {delay:120}); L.to(.7);
-    HSACC.christmasTx(args, function (r) { L.done(function () { busy = false; HSACC.renderRes(); redraw(); HSACC.toast(r.already ? '已经领取过了' : args.a === 'buy' ? '已兑换' + (TX.D.BASE_ROOMS[r.k] ? TX.D.BASE_ROOMS[r.k].n : TX.D.BASE_DECO[r.k] ? TX.D.BASE_DECO[r.k].n : HSACC.itemName(r.k)) + ' ×' + r.n : '获得圣诞铃铛 ×' + r.bell + '、拐杖糖 ×' + r.candy); }); }, function (err) { L.close(); busy = false; redraw(); HSACC.toast(err || '暂时无法完成，请重试'); });
+    HSACC.christmasTx(args, function (r) { L.done(function () { busy = false; HSACC.renderRes(); redraw(); HSACC.toast(r.already ? '已经领取过了' : args.a === 'buy' ? '已兑换' + (TX.D.BASE_ROOMS[r.k] ? TX.D.BASE_ROOMS[r.k].n : TX.D.BASE_DECO[r.k] ? TX.D.BASE_DECO[r.k].n : HSACC.itemName(r.k)) + ' ×' + r.count : '获得圣诞铃铛 ×' + r.bell + '、拐杖糖 ×' + r.candy); }); }, function (err) { L.close(); busy = false; redraw(); HSACC.toast(err || '暂时无法完成，请重试'); });
   });
   return { dialog: storyDialog, openHighland: function (tab) { HSHIGHLAND.open(tab); }, highlandResult: function (rep) { HSHIGHLAND.result(rep); }, render: render, gate: gate, images: images, maybeStory: maybeStory, sceneEntered: sceneEntered, sceneObjects: sceneObjects, openKnight: openKnight };
 })();

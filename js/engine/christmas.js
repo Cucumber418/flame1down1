@@ -8,6 +8,8 @@ var CHRISTMAS = (function () {
     { id: 'wild', kind: 'wildWin', n: 3, t: '击败3只野生精灵', bell: 1, candy: 15 }
   ];
   var SHOP = [
+    { id: 'candyEnergy', k: 'energy', count: 100, coin: 'xmasCandy', price: 1 },
+    { id: 'bellCandy', k: 'xmasCandy', count: 20, coin: 'xmasBell', price: 1 },
     { id: 'tree', k: 'd12', deco: true, coin: 'xmasBell', price: 1 },
     { id: 'iceRoom', k: 'r6', room: true, coin: 'xmasBell', price: 5 },
     { id: 'barlowMemorial', k: 'd16', deco: true, coin: 'xmasBell', price: 1 },
@@ -139,13 +141,14 @@ var CHRISTMAS = (function () {
         if (n !== 1) return { ok: false, err: '房型只能兑换一个' };
         if (a.baseInv && a.baseInv.rooms && a.baseInv.rooms[s.k]) return { ok: false, err: '已经有这个房型了' };
       }
-      var I = a.items || {}, cost = s.price * n;
+      var I = a.items || {}, cost = s.price * n, count = (s.count || 1) * n;
       if (!Number.isSafeInteger(cost) || (I[s.coin] || 0) < cost) return { ok: false, err: '活动货币不足' };
       I[s.coin] -= cost; a.items = I;
       if (s.room) { var B=a.baseInv || (a.baseInv={});if(!B.rooms)B.rooms={};B.rooms[s.k]=env.now; }
       else if (s.deco) { var B=a.baseInv || (a.baseInv={});if(!B.deco)B.deco={};B.deco[s.k]=(B.deco[s.k] || 0)+n; }
-      else I[s.k] = (I[s.k] || 0) + n;
-      return { ok: true, k: s.k, n: n, cost: cost, coin: s.coin };
+      else if (s.k === 'energy') a.energy = (a.energy || 0) + count;
+      else I[s.k] = (I[s.k] || 0) + count;
+      return { ok: true, k: s.k, n: n, count: count, cost: cost, coin: s.coin };
     }
     if (!sceneOpen(a, 1)) return { ok: false, err: '先带上巴洛，敲开城堡大门' };
     if (args.a === 'visit') { state(a, env.now); return { ok: true }; }
