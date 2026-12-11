@@ -144,17 +144,9 @@
 .planet-panel .ch-go { margin-top: 8px; }
 .planet-panel .ch-mons { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .planet-panel .ch-mon { min-width: 0; width: 100%; }
-.planet-helper-trigger { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.planet-helper-trigger img { width: 48px; height: 48px; object-fit: contain; }
-.planet-helper-trigger > span { display: grid; min-width: 0; gap: 4px; }
-.planet-helper-trigger small { font-size: 12px; color: var(--pencil); }
-.planet-helper-trigger strong { margin-left: auto; flex: 0 0 auto; font-size: 13px; color: var(--red); }
 .planet-helper-dialog { z-index: 901; }
 .planet-helper-dialog > .planet-panel-box { width: 100%; max-width: 640px; height: auto; max-height: min(620px, var(--dialog-height)); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px; gap: 10px; overflow: hidden; }
 .planet-helper-body { flex: 1 1 auto; }
-.planet-helper-body .ch-helpers { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
-.planet-helper-body .ch-help { width: 100%; min-width: 0; }
-.planet-helper-body .ch-help :is(b, small) { max-width: 100%; overflow-wrap: anywhere; }
 .planet-panel-task .planet-panel-body > article { margin: 0 0 16px; }
 .planet-panel-task .pt-steps { overflow: visible; max-height: none; }
 .planet-panel :is(.pw-top, .cb-top) li > * { min-width: 0; }
@@ -169,7 +161,6 @@
   .planet-panel .ch-head { flex-wrap: wrap; }
   .planet-panel .site { grid-template-columns: minmax(0, 1fr); }
   .planet-panel .site-img { max-height: 130px; }
-  .planet-helper-trigger { flex-wrap: wrap; }
 }
 @media (max-height: 500px) {
   .planet-map-heading { padding-top: 4px; min-height: 40px; }

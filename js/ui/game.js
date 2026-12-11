@@ -828,7 +828,7 @@
     var acts = acc.teams.map(function (t, i) {
       var k = t.indexOf(m.u);
       if (k >= 0) return (k > 0 ? '<button class="btn" type="button" data-lead="' + i + '">设为' + tName(i) + '首发</button>' : '') + '<button class="btn ghost" type="button" data-out="' + i + '">移出' + tName(i) + '</button>';
-      return '<button class="btn primary" type="button" data-in="' + i + '"' + (t.length >= TEAM_SIZE ? ' disabled title="' + tName(i) + '已满 5 只"' : '') + '>加入' + tName(i) + '</button>';
+      return '<button class="btn primary" type="button" data-in="' + i + '"' + (t.length >= TEAM_SIZE ? ' aria-haspopup="dialog"' : '') + '>加入' + esc(tName(i)) + (t.length >= TEAM_SIZE ? ' · 换入' : '') + '</button>';
     }).join('');
     return '<span class="tape r"></span>' +
       '<div class="d-head"><button type="button" class="d-art" data-abig="' + m.sid + '|' + f.stage + '" title="点击查看大图" aria-label="查看' + esc(f.name) + '的大图"><img src="' + (odoF && !m.shiny ? odoImgAs(f.img, odoF) : f.img) + '" alt="' + esc(f.name) + '"></button><div>' +
@@ -923,7 +923,17 @@
         toast(r.msg);
       }, count); return;
     }
-    if (b.dataset.in != null) { var t = acc.teams[+b.dataset.in]; if (t.length < TEAM_SIZE && t.indexOf(m.u) < 0) t.push(m.u); }
+    if (b.dataset.in != null) {
+      var index = +b.dataset.in, t = acc.teams[index];
+      if (!t || t.indexOf(m.u) >= 0) return;
+      if (t.length >= TEAM_SIZE) {
+        ui.teamReplace = { team: index, incoming: m.u, outgoing: null };
+        ui.bagPanel = 'replace';
+        renderBagPanel();
+        return;
+      }
+      t.push(m.u);
+    }
     else if (b.dataset.out != null) { var t2 = acc.teams[+b.dataset.out]; t2.splice(t2.indexOf(m.u), 1); }
     else if (b.dataset.lead != null) { var t3 = acc.teams[+b.dataset.lead]; t3.splice(t3.indexOf(m.u), 1); t3.unshift(m.u); }
     else if (b.dataset.give) {
@@ -1516,10 +1526,11 @@
     if (ui.bagPanel) renderBagPanel();
   }
   function closeBagPanel() {
-    var kind = ui.bagPanel;
+    var kind = ui.bagPanel, replacement = ui.teamReplace;
     ui.bagPanel = null;
+    ui.teamReplace = null;
     var d = $('bag-panel'); if (d) d.remove();
-    if (profileAvailable() && kind) { var selector = { teams: '[data-team-panel]', exp: '[data-exp-panel]', moves: '[data-move-panel]', pick: '[data-pickt]', ev: '[data-ev-panel]', skill: '[data-bag-skill="' + ui.skillIdx + '"]', item: '[data-monitem="' + ui.monItem + '"]' }[kind], trigger = selector && profileHost().querySelector(selector); if (!trigger && kind === 'item') trigger = profileHost().querySelector('[data-monitem], [data-detail-tab="items"]'); if (trigger) trigger.focus({ preventScroll: true }); }
+    if (profileAvailable() && kind) { var selector = { teams: '[data-team-panel]', exp: '[data-exp-panel]', moves: '[data-move-panel]', pick: '[data-pickt]', ev: '[data-ev-panel]', skill: '[data-bag-skill="' + ui.skillIdx + '"]', item: '[data-monitem="' + ui.monItem + '"]', replace: replacement && '[data-in="' + replacement.team + '"]' }[kind], trigger = selector && profileHost().querySelector(selector); if (!trigger && kind === 'item') trigger = profileHost().querySelector('[data-monitem], [data-detail-tab="items"]'); if (trigger) trigger.focus({ preventScroll: true }); }
   }
   function renderBagPanel() {
     var kind = ui.bagPanel; if (!kind || !profileAvailable()) { closeBagPanel(); return; }
@@ -1534,6 +1545,17 @@
     } else if (kind === 'pick') {
       title = '添加精灵'; var team = acc.teams[ui.pick], list = acc.mons.filter(function (x) { return team.indexOf(x.u) < 0; }).sort(function (a, b) { return b.lv - a.lv; });
       content = '<div class="picker-grid">' + list.map(function (x) { return '<button type="button" class="dmon" data-padd="' + ui.pick + '" data-u="' + x.u + '"><img src="' + form(x).img + '" alt=""><span class="nm">' + esc(form(x).name) + '</span><span class="lv">LV' + x.lv + '</span><span class="tc">' + tchips(SPMAP[x.sid].types) + '</span></button>'; }).join('') + '</div>' + (!list.length ? '<p class="empty-note">仓库里没有可以加入这支配队的精灵。</p>' : '');
+    } else if (kind === 'replace' && m && ui.teamReplace && ui.teamReplace.incoming === m.u) {
+      var swap = ui.teamReplace, roster = acc.teams[swap.team];
+      if (!roster || roster.length !== TEAM_SIZE || roster.indexOf(m.u) >= 0) { closeBagPanel(); return; }
+      var chosen = roster.indexOf(swap.outgoing) >= 0 && mon(swap.outgoing);
+      title = '选择换下的精灵';
+      content = '<div class="team-replace-incoming"><p>换入「' + esc(tName(swap.team)) + '」</p>' + prepMon(m) + '</div>' +
+        '<div class="prep-choices" role="group" aria-label="当前队员">' + roster.map(function (u, i) {
+          var member = mon(u), on = swap.outgoing === u;
+          return member ? '<button type="button" class="prep-choice" data-team-outgoing="' + u + '" aria-pressed="' + on + '">' + prepMon(member, i ? '第 ' + (i + 1) + ' 位' : '首发') + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>' : '';
+        }).join('') + '</div><p class="hint">换入的精灵会接替所选队员的位置。</p>';
+      footer = '<button type="button" class="btn ghost" data-bag-close>取消</button><button type="button" class="btn primary" data-team-replace-confirm' + (chosen ? '' : ' disabled') + '>确认替换</button>';
     } else if (kind === 'exp' && m) {
       title = '分配经验';
       content = (page === 'store' ? '' : '<div class="bag-exp-targets" aria-label="选择当前配队中的精灵">' + t.map(function (u) { var x = mon(u); return '<button type="button" class="btn' + (u === m.u ? ' primary' : '') + '" data-exp-target="' + u + '" aria-pressed="' + (u === m.u) + '">' + esc(form(x).name) + ' · LV' + x.lv + '</button>'; }).join('') + '</div>') + '<h3>' + esc(form(m).name) + '</h3>' + expBox(m);
@@ -1567,6 +1589,18 @@
         }
         if (b.dataset.teamChoice != null) { ui.teamChoice = +b.dataset.teamChoice; renderBagPanel(); return; }
         if (b.dataset.teamApply) { acc.active = ui.teamChoice; ui.sel = acc.teams[acc.active][0]; save(); closeBagPanel(); renderBag(); return; }
+        if (b.hasAttribute('data-team-outgoing') && ui.teamReplace) { ui.teamReplace.outgoing = +b.dataset.teamOutgoing; renderBagPanel(); return; }
+        if (b.hasAttribute('data-team-replace-confirm') && ui.teamReplace) {
+          var swap = ui.teamReplace, roster = acc.teams[swap.team], incoming = mon(swap.incoming), outgoing = mon(swap.outgoing);
+          var slot = roster ? roster.indexOf(swap.outgoing) : -1;
+          if (!incoming || !outgoing || slot < 0 || roster.length !== TEAM_SIZE || roster.indexOf(incoming.u) >= 0) { closeBagPanel(); toast('配队已变更，请重新选择。'); return; }
+          roster[slot] = incoming.u;
+          save(); closeBagPanel(); renderTop();
+          var trigger = profileHost().querySelector('[data-out="' + swap.team + '"]');
+          if (trigger) trigger.focus({ preventScroll: true });
+          toast(form(incoming).name + '已接替' + form(outgoing).name + '的位置。');
+          return;
+        }
         if (b.dataset.expTarget) { ui.sel = +b.dataset.expTarget; renderProfile(); return; }
         if (b.dataset.give || b.dataset.lvcap || b.dataset.muse) { onDetailClick(e); return; }
         onBagClick(e);
@@ -1592,7 +1626,7 @@
   }
   document.addEventListener('keydown', function (e) {
     var d = $('bag-panel'); if (!d) return;
-    if (e.key === 'Escape') { if (!ui.evBusy) closeBagPanel(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (!ui.evBusy) closeBagPanel(); return; }
     if (e.key === 'Tab') {
       var buttons = [].filter.call(d.querySelectorAll('button, input, select, a[href]'), function (el) { return !el.disabled && el.getClientRects().length; });
       var first = buttons[0], last = buttons[buttons.length - 1];
@@ -4668,13 +4702,6 @@
   }
   function planetChallengeSource(P) {
     var source = document.createElement('div'); source.innerHTML = CHAL[P.id] ? chalPage(P.id, true) : '<p class="hint">这颗星球暂时没有关卡。</p>';
-    var helpers = source.querySelector('.ch-helpers');
-    if (helpers) {
-      var T = chalTeam(), h = T.helper, f = h && form(h.mon), trigger = document.createElement('button');
-      trigger.type = 'button'; trigger.className = 'planet-helper-trigger'; trigger.dataset.mapHelper = '1'; trigger.setAttribute('aria-haspopup', 'dialog');
-      trigger.innerHTML = (h ? '<img src="' + f.img + '" alt=""><span><b>' + esc(f.name) + '</b><small>LV' + h.mon.lv + ' · ' + esc(h.owner) + '</small></span>' : '<span><b>未携带助战</b><small>可选择教官或好友的助战精灵</small></span>') + '<strong>' + (h ? '更换助战' : '选择助战') + ' ›</strong>';
-      helpers.replaceWith(trigger);
-    }
     return source;
   }
   function planetChallengePanel(source) {
@@ -4701,10 +4728,8 @@
   function planetHelperDialog() {
     if (!PM.helpers || PM.panel !== 'challenge' || PM.challenge !== 'level' || !helperOk()) return '';
     var T = chalTeam();
-    return '<div class="soc-dlg planet-helper-dialog"><section class="soc-box planet-panel-box" role="dialog" aria-modal="true" aria-label="选择助战精灵"><header><h2>选择助战精灵</h2><button type="button" class="btn ghost" data-map-helper-close="1">关闭</button></header><div class="planet-panel-body planet-helper-body" data-map-scroll-key="helper"><div class="ch-helpers"><button type="button" class="ch-help' + (!T.helper ? ' on' : '') + '" data-chhelp="" aria-pressed="' + !T.helper + '"><span class="ch-none">不带助战</span></button>' + helperList().map(function (h) {
-      var f = form(h.mon), on = T.helper && T.helper.key === h.key;
-      return '<button type="button" class="ch-help' + (on ? ' on' : '') + '" data-chhelp="' + esc(h.key) + '" aria-pressed="' + !!on + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + h.mon.lv + ' · ' + esc(h.owner) + '</small></button>';
-    }).join('') + '</div></div></section></div>';
+    return '<div class="soc-dlg planet-helper-dialog"><section class="soc-box planet-panel-box" role="dialog" aria-modal="true" aria-label="选择助战精灵"><header><h2>选择助战精灵</h2><button type="button" class="btn ghost" data-map-helper-close="1">关闭</button></header><div class="planet-panel-body planet-helper-body" data-map-scroll-key="helper"><p class="hint prep-help-rule">可借用 1 只助战精灵，占用 1 个出战位置。</p>' +
+      prepHelpers(helperList(), T.helper, 'data-chhelp') + '</div></section></div>';
   }
   function planetMapPanel(P) {
     if (!PM.panel) return '';
@@ -5091,19 +5116,39 @@
   function starRow(n, got) { var h = ''; for (var i = 0; i < 3; i++) h += '<i class="' + (got ? (got[i] ? 'on' : '') : i < n ? 'on' : '') + '">★</i>'; return '<span class="ch-stars">' + h + '</span>'; }
   // 好友的助战精灵（联网时从服务器读，几分钟内用缓存）
   function loadHelpers(force) {
-    if (!bsOnline() || ex.hpBusy || (!force && ex.helpers && Date.now() - ex.helpersT < 120000)) return;
-    ex.hpBusy = true;
-    CLOUD.api('GET', '/api/helpers').then(function (r) {
-      ex.hpBusy = false; if (r._code !== 200) return;
-      ex.helpers = r.helpers || []; ex.helpersT = Date.now();
+    if (!bsOnline() || ex.hpBusy || (!force && Date.now() - ex.helpersT < (ex.hpError ? 10000 : 120000))) return;
+    ex.hpBusy = true; ex.hpError = false;
+    function finish(r) {
+      ex.hpBusy = false;
+      ex.helpersT = Date.now();
+      if (r && r._code === 200) ex.helpers = r.helpers || [];
+      else ex.hpError = true;
       if (page === 'explore' && ((ex.view === 'sites' && ex.fpart === 'challenge') || (ex.view === 'field' && PM.panel === 'challenge'))) renderExplore();
       if ($('tp-dlg')) renderTeamPrep();
-    }).catch(function () { ex.hpBusy = false; });
+    }
+    CLOUD.api('GET', '/api/helpers').then(finish, function () { finish(null); });
   }
   function helperList() {
     var L = [MM_HELPER];
     (ex.helpers || []).forEach(function (h) { if (h && h.mon && SPMAP[h.mon.sid]) L.push({ key: 'u:' + h.user + ':' + (h.u != null ? h.u : 0), user: h.user, owner: h.name || h.user, mon: h.mon }); });
     return L;
+  }
+  function prepMon(m, detail) {
+    var f = form(m);
+    return '<img class="prep-mon-art" src="' + esc(f.img) + '" alt="" draggable="false"><span class="prep-mon-label"><b title="' + esc(f.name) + '">' + esc(f.name) + '</b><span class="prep-mon-meta"><small>LV' + m.lv + '</small>' + tchips(SPMAP[m.sid].types) + (f.shiny ? '<small>异色</small>' : '') + '</span>' +
+      (detail ? '<small class="prep-mon-detail" title="' + esc(detail) + '">' + esc(detail) + '</small>' : '') + '</span>';
+  }
+  function prepNoHelper() {
+    return '<span class="prep-mon-art prep-no-art" aria-hidden="true">−</span><span class="prep-mon-label"><b>不带助战</b><small>仅使用自己的精灵</small></span>';
+  }
+  function prepHelpers(list, selected, attr) {
+    function option(h) {
+      var on = h ? !!selected && selected.key === h.key : !selected;
+      return '<button type="button" class="prep-choice" ' + attr + '="' + (h ? esc(h.key) : '') + '" aria-pressed="' + on + '">' + (h ? prepMon(h.mon, h.owner) : prepNoHelper()) +
+        '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+    }
+    return '<div class="prep-choices prep-helper-choices" role="group" aria-label="可选助战精灵">' + option(null) + list.map(option).join('') + '</div>' +
+      (!list.some(function (h) { return h.user; }) ? '<p class="hint prep-help-message" role="status">' + (bsOnline() ? (ex.hpBusy ? '正在读取好友的助战精灵……' : ex.hpError ? '好友助战暂时无法读取，请稍后重试。' : '暂无好友设置助战精灵。') : '联网登录后可借用好友的精灵。') + '</p>' : '');
   }
   function chalTeam() {   // 这一关的出战精灵：自己的（按配队顺序）+ 助战
     var team = (acc.teams[acc.active] || []).map(mon).filter(Boolean), tk = acc.active + ':' + team.map(function (m) { return m.u; }).join(',');
@@ -5136,11 +5181,9 @@
       var on = T.own.indexOf(m) >= 0, f = form(m), dis = !on && T.own.length >= (T.helper ? 4 : 5);
       return '<button type="button" class="ch-mon' + (on ? ' on' : '') + '" data-chown="' + m.u + '"' + (dis ? ' disabled' : '') + ' aria-pressed="' + on + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small></button>';
     }).join('');
-    var helpHTML = !helperOk() ? '<p class="hint">' + (sel >= 1 ? '' : '通过第一关后，第二关会解锁「助战精灵」：可以借一只别人的精灵一起出战。') + '</p>' :
-      '<div class="ch-helpers"><button type="button" class="ch-help' + (!T.helper ? ' on' : '') + '" data-chhelp=""><span class="ch-none">不带助战</span></button>' + helperList().map(function (h) {
-        var f = form(h.mon), on = T.helper && T.helper.key === h.key;
-        return '<button type="button" class="ch-help' + (on ? ' on' : '') + '" data-chhelp="' + esc(h.key) + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + h.mon.lv + ' · ' + esc(h.owner) + '</small></button>';
-      }).join('') + '</div><p class="hint">' + (bsOnline() ? (ex.helpers && ex.helpers.length ? '好友在名片里放的助战精灵都在这里。' : '好友在名片里放了助战精灵后，也会出现在这里。') : '联网登录后，还能借用好友名片里的助战精灵。') + '自己也可以在「社交 → 我的名片」里挂一只助战精灵。</p>';
+    var helpHTML = !helperOk() ? (sel >= 1 ? '' : '<p class="hint">通过第一关后，第二关会解锁助战精灵。</p>') : preview ?
+      '<button type="button" class="prep-choice" data-map-helper="1" aria-haspopup="dialog">' + (T.helper ? prepMon(T.helper.mon, T.helper.owner) : prepNoHelper()) +
+      '<strong>' + (T.helper ? '更换助战' : '选择助战') + ' ›</strong></button>' : prepHelpers(helperList(), T.helper, 'data-chhelp');
     var ready_ = T.own.length > 0 && chalLevelOpen(P, sel);
     return '<div class="ch-wrap"><div class="ch-head"><b>' + (P === 'kamble' ? '坎伯兰星' : '芙罗拉星') + ' · 挑战路线</b><span class="hint">共 ' + L.length + ' 关 · 已获得 ' + total + ' / ' + L.length * 3 + ' 颗星</span></div>' + chalStarHTML(total, P) + chain +
       '<article class="ch-detail"><span class="tape r"></span><div class="ch-dh"><span class="sc-tag">第 ' + (sel + 1) + ' 关</span><h3>' + esc(x.n) + '</h3>' + starRow(chalStars(x.id), rec && rec.s) + '</div>' +
@@ -5160,7 +5203,7 @@
     return L;
   }
   function helperSpec(Hp) { var hm = storyMon({ sid: Hp.mon.sid, lv: Hp.mon.lv, moves: Hp.mon.moves || [], ev: Hp.mon.ev || null, nat: Hp.mon.nat || null, iv: Hp.mon.iv || null, shiny: shinyV(Hp.mon.shiny) }); hm.nick = hm.nick + '（' + Hp.owner + '）'; return hm; }
-  // 首发选择面板：选好精灵、点「开始挑战」后弹出，拖动（或点「设为首发」）调整出战顺序
+  // 首发选择面板：选好精灵、点「开始挑战」后弹出，拖动调整出战顺序
   function openLineup(P, i) {
     var x = CHAL[P][i]; if (!x) return;
     var L = chalLineup(); if (!L.some(function (e) { return e.m; })) return;
@@ -5168,11 +5211,10 @@
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'lu-dlg';
     var card = function (e) {
       var f = e.m ? form(e.m) : form(e.h.mon), lv = e.m ? e.m.lv : e.h.mon.lv;
-      return '<li class="lu-card" data-k="' + e.k + '"><span class="lu-no"></span><img src="' + f.img + '" alt="" draggable="false"><b>' + esc(f.name) + '</b><small>LV' + lv + (e.h ? ' · 助战（' + esc(e.h.owner) + '）' : '') + '</small>' + tchips(SPMAP[e.m ? e.m.sid : e.h.mon.sid].types) +
-        '<button type="button" class="btn ghost lu-lead" data-lulead="' + e.k + '">设为首发</button></li>';
+      return '<li class="lu-card" data-k="' + e.k + '"><span class="lu-no"></span><img src="' + f.img + '" alt="" draggable="false"><b>' + esc(f.name) + '</b><small>LV' + lv + (e.h ? ' · 助战（' + esc(e.h.owner) + '）' : '') + '</small>' + tchips(SPMAP[e.m ? e.m.sid : e.h.mon.sid].types) + '</li>';
     };
     d.innerHTML = '<div class="soc-box lu-box" role="dialog" aria-modal="true" aria-label="选择首发"><span class="tape l"></span><span class="tape r"></span>' +
-      '<span class="step">第 ' + (i + 1) + ' 关「' + esc(x.n) + '」</span><h2>出战顺序</h2><p class="hint">按住精灵拖动可以调整顺序，排在第一个的就是首发；也可以点「设为首发」。</p>' +
+      '<span class="step">第 ' + (i + 1) + ' 关「' + esc(x.n) + '」</span><h2>出战顺序</h2><p class="hint">按住精灵拖动调整顺序，排在第一位的是首发。</p>' +
       '<ol class="lu-list" id="lu-list">' + L.map(card).join('') + '</ol>' +
       '<div class="soc-foot"><button type="button" class="btn ghost" data-lux="1">返回修改</button><button type="button" class="btn primary" data-lugo="1">开始战斗</button></div></div>';
     document.body.appendChild(d);
@@ -5185,7 +5227,6 @@
     d.addEventListener('click', function (e) {
       var t = e.target;
       if (t === d || t.closest('[data-lux]')) { ex.chalOrder = order(); d.remove(); return; }
-      if (t.closest('[data-lulead]')) { var li = t.closest('.lu-card'); list.insertBefore(li, list.firstChild); mark(); return; }
       if (t.closest('[data-lugo]')) { ex.chalOrder = order(); d.remove(); startChal(P, i, ex.chalOrder); }
     });
   }
@@ -7164,19 +7205,36 @@
     ex.tpGo = go; ex.tpTitle = title; loadHelpers(); renderTeamPrep();
   }
   function renderTeamPrep() {
-    var d = $('tp-dlg'), box = d && d.querySelector('.soc-box'), sc = box ? box.scrollTop : 0, sd = d ? d.scrollTop : 0;
+    var d = $('tp-dlg'), active = document.activeElement, first = !d;
+    var focusId = d && d.contains(active) ? active.id : '';
     if (!d) {
-      d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'tp-dlg'; document.body.appendChild(d);
+      d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'tp-dlg'; d.dataset.prepView = 'helpers';
+      var scroll = {}, trigger = active;
+      d.prepScroll = scroll;
+      document.body.appendChild(d);
+      function close() { d.remove(); if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true }); }
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+        if (e.key !== 'Tab') return;
+        var controls = [].filter.call(d.querySelectorAll('button'), function (b) { return !b.disabled && b.getClientRects().length; });
+        var edge = e.shiftKey ? controls[0] : controls[controls.length - 1];
+        if (document.activeElement === edge) { e.preventDefault(); controls[e.shiftKey ? controls.length - 1 : 0].focus(); }
+      });
       d.addEventListener('click', function (e) {
-        var t = e.target, T = ex.tp; if (!T) return;
-        if (t === d || t.closest('[data-tpx]')) { d.remove(); return; }
-        var b;
-        if ((b = t.closest('[data-tphelp]'))) { T.helper = b.dataset.tphelp || null; renderTeamPrep(); return; }
-        if ((b = t.closest('[data-tpmv]'))) { var vis = tpLineup().map(function (x) { return x.k; }), k0 = b.dataset.k2, j = vis.indexOf(k0), j2 = j + (+b.dataset.tpmv); if (j >= 0 && j2 >= 0 && j2 < vis.length) { var other = vis[j2], o = T.order.slice(), a1 = o.indexOf(k0), a2 = o.indexOf(other); o[a1] = other; o[a2] = k0; T.order = o; } renderTeamPrep(); return; }
-        if ((b = t.closest('[data-tplead]'))) { var k = b.dataset.tplead; T.order = [k].concat(T.order.filter(function (x) { return x !== k; })); renderTeamPrep(); return; }
-        if ((b = t.closest('[data-tpoff]'))) { var X = tpSync(), on = tpLineup().filter(function (x) { return x.m; }); if (on.length > 1) T.off[b.dataset.tpoff] = 1; else toast('至少要带一只自己的精灵。'); void X; renderTeamPrep(); return; }
-        if ((b = t.closest('[data-tpon]'))) { var X2 = tpSync(), on2 = tpLineup().filter(function (x) { return x.m; }); if (on2.length < X2.max) delete T.off[b.dataset.tpon]; else toast(X2.HP ? '带助战时自己最多 ' + X2.max + ' 只，先让一只休息。' : '最多 ' + X2.max + ' 只。'); renderTeamPrep(); return; }
-        if (t.closest('[data-tpgo]')) {
+        var t = e.target, T = ex.tp, b = t.closest('button');
+        if (t === d || (b && b.hasAttribute('data-tpx'))) { close(); return; }
+        if (!T || !b || b.disabled) return;
+        if (b.dataset.tpview) {
+          d.querySelectorAll('[data-prep-scroll]').forEach(function (el) { if (el.getClientRects().length) scroll[el.dataset.prepScroll] = el.scrollTop; });
+          d.dataset.prepView = b.dataset.tpview;
+          d.querySelectorAll('[data-tpview]').forEach(function (button) { button.setAttribute('aria-pressed', button === b); });
+          d.querySelector('[data-prep-scroll="' + b.dataset.tpview + '"]').scrollTop = scroll[b.dataset.tpview] || 0;
+          return;
+        }
+        if (b.hasAttribute('data-tphelp')) { T.helper = b.dataset.tphelp || null; renderTeamPrep(); return; }
+        if (b.dataset.tpoff) { if (tpLineup().filter(function (x) { return x.m; }).length > 1) T.off[b.dataset.tpoff] = 1; renderTeamPrep(); return; }
+        if (b.dataset.tpon) { if (tpLineup().filter(function (x) { return x.m; }).length < tpSync().max) delete T.off[b.dataset.tpon]; renderTeamPrep(); return; }
+        if (b.hasAttribute('data-tpgo')) {
           var L = tpLineup(); if (!L.some(function (x) { return x.m; })) return;
           var HP = tpHelper(), go = ex.tpGo;
           d.remove();
@@ -7184,27 +7242,32 @@
         }
       });
     }
+    d.querySelectorAll('[data-prep-scroll]').forEach(function (el) { if (el.getClientRects().length) d.prepScroll[el.dataset.prepScroll] = el.scrollTop; });
+    var helperFocus = d.contains(active) && active.hasAttribute('data-tphelp') ? active.dataset.tphelp : null;
     var X = tpSync(), T = ex.tp, L = tpLineup(), rest = X.team.filter(function (m) { return T.off['u' + m.u]; });
-    var helps = tpHelpers(), card = function (e, i) {
-      var f = e.m ? form(e.m) : form(e.h.mon), lv = e.m ? e.m.lv : e.h.mon.lv;
-      return '<li class="lu-card' + (i ? '' : ' lead') + '" data-k="' + e.k + '"><span class="lu-no">' + (i ? '第 ' + (i + 1) + ' 位' : '首发') + '</span><img src="' + f.img + '" alt="" draggable="false"><b>' + esc(f.name) + '</b><small>LV' + lv + (e.h ? ' · 助战（' + esc(e.h.owner) + '）' : '') + '</small>' + tchips(SPMAP[e.m ? e.m.sid : e.h.mon.sid].types) +
-        '<span class="tp-btns">' + (i ? '<button type="button" class="btn ghost lu-lead" data-tpmv="-1" data-k2="' + e.k + '" aria-label="往前挪">‹</button><button type="button" class="btn ghost lu-lead" data-tplead="' + e.k + '">设为首发</button>' : '') + (i < L.length - 1 ? '<button type="button" class="btn ghost lu-lead" data-tpmv="1" data-k2="' + e.k + '" aria-label="往后挪">›</button>' : '') + (e.m ? '<button type="button" class="btn ghost lu-lead" data-tpoff="' + e.k + '">休息</button>' : '') + '</span></li>';
+    var ownCount = L.filter(function (e) { return e.m; }).length, view = d.dataset.prepView;
+    var card = function (e, i) {
+      var m = e.m || e.h.mon, name = esc(form(m).name);
+      return '<li class="prep-line-row' + (i ? '' : ' prep-lead') + '" data-k="' + e.k + '"><span class="prep-position">' + (i ? i + 1 : '首发') + '</span>' + prepMon(m, e.h ? '助战 · ' + e.h.owner : '') +
+        (e.m ? '<button class="btn ghost prep-rest" type="button" id="prep-rest-' + e.k + '" data-tpoff="' + e.k + '" aria-label="让' + name + '休息"' + (ownCount > 1 ? '' : ' disabled title="至少带一只自己的精灵"') + '>休息</button>' : '') +
+        '<span class="prep-grip" aria-hidden="true">⠿</span></li>';
     };
-    d.innerHTML = '<div class="soc-box lu-box" role="dialog" aria-modal="true" aria-label="选择助战和首发"><span class="tape l"></span><span class="tape r"></span>' +
-      '<span class="step">' + esc(ex.tpTitle || '') + '</span><h2>助战与出战顺序</h2>' +
-      '<h4>助战精灵 <span class="hint">好友名片里的助战精灵，带上后自己最多 ' + (TEAM_SIZE - 1) + ' 只</span></h4>' +
-      '<div class="ch-helpers"><button type="button" class="ch-help' + (!X.HP ? ' on' : '') + '" data-tphelp=""><span class="ch-none">不带助战</span></button>' + helps.map(function (h) {
-        var f = form(h.mon), on = X.HP && X.HP.key === h.key;
-        return '<button type="button" class="ch-help' + (on ? ' on' : '') + '" data-tphelp="' + esc(h.key) + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + h.mon.lv + ' · ' + esc(h.owner) + '</small></button>';
-      }).join('') + '</div>' +
-      (helps.length ? '' : '<p class="hint">' + (bsOnline() ? (ex.hpBusy ? '正在读取好友的助战精灵……' : '好友在「社交 → 我的名片」里放了助战精灵后，会出现在这里。') : '联网登录后，可以借用好友名片里的助战精灵。') + '</p>') +
-      '<h4>出战顺序 <span class="hint">按住拖动、或点 ‹ › 调整，排在第一个的就是首发</span></h4>' +
-      '<ol class="lu-list" id="tp-list">' + L.map(card).join('') + '</ol>' +
-      (rest.length ? '<h4>休息中</h4><div class="ch-mons">' + rest.map(function (m) { var f = form(m); return '<button type="button" class="ch-mon" data-tpon="u' + m.u + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + ' · 点一下上场</small></button>'; }).join('') + '</div>' : '') +
-      '<div class="soc-foot"><button type="button" class="btn ghost" data-tpx="1">取消</button><button type="button" class="btn primary" data-tpgo="1"' + (L.some(function (x) { return x.m; }) ? '' : ' disabled') + '>开始战斗</button></div></div>';
+    d.innerHTML = '<section class="soc-box prep-box" role="dialog" aria-modal="true" aria-labelledby="prep-heading">' +
+      '<header class="prep-head"><div><h2 id="prep-heading">战前准备</h2><p class="hint">' + esc(ex.tpTitle) + '</p></div><button type="button" class="btn ghost" id="prep-close" data-tpx>取消</button></header>' +
+      '<nav class="prep-nav" aria-label="战前准备分区"><button type="button" class="btn" id="prep-tab-helpers" data-tpview="helpers" aria-pressed="' + (view === 'helpers') + '">助战精灵</button><button type="button" class="btn" id="prep-tab-lineup" data-tpview="lineup" aria-pressed="' + (view === 'lineup') + '">出战顺序</button></nav>' +
+      '<div class="prep-body"><section class="prep-pane" aria-label="助战精灵" data-prep-scroll="helpers"><h3>助战精灵</h3><p class="hint prep-help-rule">可借用 1 只助战精灵，占用 1 个出战位置。</p>' +
+      prepHelpers(tpHelpers(), X.HP, 'data-tphelp') + '</section><section class="prep-pane" aria-label="出战顺序" data-prep-scroll="lineup"><h3>出战顺序</h3>' +
+      (L.length ? '<p class="hint prep-help-rule">按住精灵拖动调整顺序，第一位是首发。</p>' : '<p class="hint">当前配队没有可出战的精灵。</p>') + '<ol class="prep-line" id="tp-list">' + L.map(card).join('') + '</ol>' +
+      (rest.length ? '<h4>休息中</h4><div class="prep-choices">' + rest.map(function (m) {
+        return '<button type="button" class="prep-choice" data-tpon="u' + m.u + '" id="prep-return-u' + m.u + '"' + (ownCount >= X.max ? ' disabled' : '') + '>' + prepMon(m) + '<strong>' + (ownCount < X.max ? '上场' : '已满') + '</strong></button>';
+      }).join('') + '</div>' : '') + '</section></div>' +
+      '<footer class="prep-footer"><div role="status"><b>出战 ' + L.length + ' / ' + TEAM_SIZE + (X.HP ? ' · 含助战' : '') + '</b>' + (L.length ? '<small>首发 ' + esc(form(L[0].m || L[0].h.mon).name) + '</small>' : '') + '</div>' +
+      '<button type="button" class="btn primary" id="prep-start" data-tpgo' + (ownCount ? '' : ' disabled') + '>开始战斗</button></footer></section>';
     var list = $('tp-list');
     if (window.HSUI && HSUI.sortable) HSUI.sortable(list, function (keys) { ex.tp.order = keys.concat(ex.tp.order.filter(function (k) { return keys.indexOf(k) < 0; })); renderTeamPrep(); });
-    box = d.querySelector('.soc-box'); if (box) box.scrollTop = sc; d.scrollTop = sd;
+    d.querySelectorAll('[data-prep-scroll]').forEach(function (el) { el.scrollTop = d.prepScroll[el.dataset.prepScroll] || 0; });
+    var focus = focusId ? $(focusId) : helperFocus !== null && [].find.call(d.querySelectorAll('[data-tphelp]'), function (b) { return b.dataset.tphelp === helperFocus; });
+    if (first || focusId || helperFocus !== null) (focus && !focus.disabled ? focus : $('prep-close')).focus({ preventScroll: true });
   }
   function startBossRemote(k, d, weekly, tp) {
     var B = BOSSES[k], WK = weekly ? WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0] : null; if (weekly && !WK) return;
@@ -10596,7 +10659,7 @@
       var challengeIndex = +b.dataset.mapChal; if (!CHAL[ex.planet] || !CHAL[ex.planet][challengeIndex]) return;
       ex.chalP = ex.planet; ex.chal = challengeIndex; PM.challenge = 'level'; PM.helpers = false; renderField(); return;
     }
-    if (b.dataset.mapHelper && PM.challenge === 'level') { PM.helpers = true; renderField(); return; }
+    if (b.dataset.mapHelper && PM.challenge === 'level') { if (ex.hpError) loadHelpers(true); PM.helpers = true; renderField(); return; }
     if (b.dataset.mapHelperClose) { PM.helpers = false; renderField(); return; }
     if (b.dataset.mapExit) { PM.panel = null; PM.helpers = false; ex.starMap = 'mayar'; ex.view = 'planets'; renderExplore(); return; }
     if (b.dataset.mapRid && !b.disabled) { var MR = regionById(b.dataset.mapRid); if (MR && MR.planet === ex.planet && planetMapCan(MR)) enterField(MR.id, +b.dataset.mapScene); return; }
