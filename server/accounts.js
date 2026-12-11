@@ -25,6 +25,8 @@ var CONTENT = require('../js/engine/content');
 var DATA_DIR = process.env.DATA_DIR || path.resolve(__dirname, '..', '..', 'flame1down-data');
 var USER_DIR = path.join(DATA_DIR, 'users');
 var SESS_FILE = path.join(DATA_DIR, 'sessions.json');
+var SAVE_POINTS = path.join(DATA_DIR, 'admin-save-points');
+var ROLLBACK_PENDING = path.join(SAVE_POINTS, 'pending.json');
 var SESSION_DAYS = 60;
 var MAX_BODY = 2 * 1024 * 1024;   // 存档上限 2MB
 var NAME_RE = /^[一-龥A-Za-z0-9_]{2,16}$/;
@@ -136,6 +138,11 @@ function saveSessions() {
   var now = Date.now();
   Object.keys(sessions).forEach(function (k) { if (sessions[k].exp < now) delete sessions[k]; });
   writeJSON(SESS_FILE, sessions);
+}
+function revokeUsers(names) {
+  var users = new Set(names);
+  Object.keys(sessions).forEach(function (k) { if (users.has(sessions[k].user)) delete sessions[k]; });
+  saveSessions();
 }
 function newSession(name) {
   var token = crypto.randomBytes(32).toString('hex');
@@ -357,8 +364,7 @@ function resetPassword(name, pass, cb) {
     try {
       u.salt = salt; u.hash = h;
       writeJSON(userFile(u.name), u);
-      Object.keys(sessions).forEach(function (k) { if (sessions[k].user === u.name) delete sessions[k]; });
-      saveSessions();
+      revokeUsers([u.name]);
     } catch (err) { return cb(err); }
     cb(null, u.name);
   });
@@ -375,11 +381,54 @@ function allUsers() {
     .map(function (f) { return readJSON(path.join(USER_DIR, f), null); }).filter(Boolean);
 }
 
+// 日志存在时，进程上次在批量写入期间退出。按回档前快照恢复整批。
+function recoverRollback() {
+  if (!fs.existsSync(ROLLBACK_PENDING)) return;
+  var id = JSON.parse(fs.readFileSync(ROLLBACK_PENDING, 'utf8')).id;
+  if (!/^before-[a-f0-9]{32}$/.test(id)) throw new Error('回档恢复日志无效');
+  var checkpoint = JSON.parse(fs.readFileSync(path.join(SAVE_POINTS, id + '.json'), 'utf8'));
+  checkpoint.users.forEach(function (row) {
+    var u = readJSON(userFile(row.name), null);
+    if (!u || u.created !== row.created) throw new Error('回档恢复时账号已变更');
+    u.save = row.save;
+    writeJSON(userFile(u.name), u);
+  });
+  fs.unlinkSync(ROLLBACK_PENDING);
+}
+
+function previousSave(name) { return NAME_RE.test(name) ? readJSON(userFile(name) + '.prev', null) : null; }
+
+function restoreSaves(rows, source) {
+  if (fs.existsSync(ROLLBACK_PENDING)) throw new Error('有一笔回档尚待恢复');
+  var id = 'before-' + crypto.randomBytes(16).toString('hex'), now = Date.now();
+  var before = [], after = rows.map(function (row) {
+    var u = readJSON(userFile(row.name), null);
+    if (!u || u.created !== row.created || u.name !== row.name) throw new Error('账号有变化，请重新预览');
+    before.push({ name: u.name, created: u.created, save: u.save || null });
+    u.save = { data: row.save ? row.save.data : {}, rev: Math.max(u.save && u.save.rev || 0, row.save && row.save.rev || 0) + 1, savedAt: now };
+    return u;
+  });
+  fs.mkdirSync(SAVE_POINTS, { recursive: true, mode: 0o700 });
+  writeJSON(path.join(SAVE_POINTS, id + '.json'), { id: id, at: now, source: source, users: before });
+  writeJSON(ROLLBACK_PENDING, { id: id });
+  try {
+    after.forEach(function (u) { writeJSON(userFile(u.name), u); });
+    revokeUsers(after.map(function (u) { return u.name; }));
+    fs.unlinkSync(ROLLBACK_PENDING);
+  } catch (e) {
+    recoverRollback();
+    throw e;
+  }
+  return id;
+}
+
 // 服内所有已注册船员互为好友；旧关注名单仅保留作存档兼容。
 function areFriends(a, b) { if (typeof a === 'string') a = loadUser(a); if (typeof b === 'string') b = loadUser(b); return !!(a && b && a.name && b.name && a.name !== b.name); }
 
 module.exports = { touchOnline: touchOnline, areFriends: areFriends, handle: handle, use: function (fn) { extra.push(fn); }, whoIs: whoIs, whoToken: whoToken, loadUser: loadUser, saveUser: saveUser, allUsers: allUsers,
-  reply: reply, readBody: readBody, checkPass: checkPass, userCount: userCount, walletStatus: claims.status, resetPassword: resetPassword, listUsers: listUsers, DATA_DIR: DATA_DIR, progScore: progScore, cheatCheck: cheatCheck, cheatStats: stats };
+  reply: reply, readBody: readBody, checkPass: checkPass, userCount: userCount, walletStatus: claims.status, resetPassword: resetPassword, listUsers: listUsers,
+  previousSave: previousSave, restoreSaves: restoreSaves, SAVE_POINTS: SAVE_POINTS, DATA_DIR: DATA_DIR, progScore: progScore, cheatCheck: cheatCheck, cheatStats: stats };
 
 // 所有账号进入 S2；保留已拥有的精灵、道具与旧赛季称号
+recoverRollback();
 fs.readdirSync(USER_DIR).filter(function (f) { return /^[0-9a-f]+\.json$/.test(f); }).forEach(function (f) { var u = readJSON(path.join(USER_DIR, f), null); if (u && u.name) loadUser(u.name); });

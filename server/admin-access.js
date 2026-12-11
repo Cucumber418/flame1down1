@@ -4,6 +4,8 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 var A = require('./accounts');
+var mail = require('./admin-mail');
+var rollbacks = require('./admin-rollbacks');
 
 var ACCOUNT = path.join(A.DATA_DIR, 'admin-account.json');
 var TTL = 30 * 60e3;
@@ -66,10 +68,23 @@ module.exports = function adminRoutes(disconnect) {
     var key = sessionKey(req), now = Date.now();
     clean(now);
     var signedIn = sessions.has(key);
-    if (req.method === 'GET' && url === '/api/admin/players') {
+    if (req.method === 'GET') {
       if (!signedIn) return reply(401, { error: '请先登录管理员账号' });
-      var players = A.listUsers().map(function (u) { return u.name; }).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
-      return reply(200, { players: players });
+      try {
+        if (url === '/api/admin/players') {
+          var players = A.listUsers().map(function (u) { return u.name; }).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+          return reply(200, { players: players });
+        }
+        if (url === '/api/admin/mail/catalog') return reply(200, mail.catalog());
+        if (url === '/api/admin/rollback/sources') {
+          var query = new URL(req.url, 'http://localhost').searchParams;
+          return reply(200, { sources: rollbacks.sources(query.get('scope'), query.get('user')) });
+        }
+      } catch (err) {
+        console.error('管理列表读取失败', err.code || err.message);
+        return reply(500, { error: '暂时无法读取列表' });
+      }
+      return reply(404, { error: '没有这个接口' });
     }
     if (req.method !== 'POST') return reply(405, { error: '不支持该请求方式' });
     var origin = 'http://' + req.headers.host;
@@ -82,11 +97,28 @@ module.exports = function adminRoutes(disconnect) {
       cookie(res, '', 0);
       return reply(200, { ok: true });
     }
-    if (url !== '/api/admin/login' && url !== '/api/admin/reset') return reply(404, { error: '没有这个接口' });
+    if (['/api/admin/login', '/api/admin/reset', '/api/admin/mail/send', '/api/admin/rollback/preview', '/api/admin/rollback/apply'].indexOf(url) < 0) {
+      return reply(404, { error: '没有这个接口' });
+    }
     A.readBody(req, function (err, body) {
       if (err || !body || typeof body !== 'object' || Array.isArray(body)) return reply(400, { error: '请求格式不对' });
       if (url === '/api/admin/login') return login(req, res, body);
       if (!sessions.has(key) || sessions.get(key).expires <= Date.now()) return reply(401, { error: '请重新登录管理员账号' });
+      function result(r) { return reply(r.error ? 400 : 200, r.error ? r : Object.assign({ ok: true }, r)); }
+      function failed(error) {
+        console.error('管理操作失败', url, error.code || error.message);
+        return reply(500, { error: '未能完成本次操作。请核对备份或刷新后再试。' });
+      }
+      if (url === '/api/admin/rollback/preview') {
+        return rollbacks.preview(key, body).then(function (r) {
+          if (!sessions.has(key) || sessions.get(key).expires <= Date.now()) return reply(401, { error: '请重新登录管理员账号' });
+          result(r);
+        }).catch(failed);
+      }
+      try {
+        if (url === '/api/admin/mail/send') return result(mail.send(body));
+        if (url === '/api/admin/rollback/apply') return result(rollbacks.commit(key, body.token, disconnect));
+      } catch (error) { return failed(error); }
       if (typeof body.user !== 'string' || !/^[一-龥A-Za-z0-9_]{2,16}$/.test(body.user) ||
           typeof body.pass !== 'string' || body.pass.length < 6 || body.pass.length > 64) {
         return reply(400, { error: '请选择有效的玩家账号，新密码须为 6–64 位' });

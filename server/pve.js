@@ -280,4 +280,8 @@ A.use(function (req, res, url) {
   return true;
 });
 
-module.exports = { active: function () { return Object.keys(sessions).filter(function (k) { return !sessions[k].done; }).length; } };
+function clearUsers(names) {
+  names.forEach(function (name) { delete sessions[name]; delete wildSp[name]; });
+  persistPve();
+}
+module.exports = { clearUsers: clearUsers, active: function () { return Object.keys(sessions).filter(function (k) { return !sessions[k].done; }).length; } };

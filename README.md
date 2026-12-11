@@ -196,6 +196,8 @@ sudo git clone --depth 1 https://github.com/Cucumber418/flame1down1 /opt/flame1d
 - 列出所有账号：`sudo node /opt/flame1down1/server/admin.js list`
 - 有人忘记密码：`sudo node /opt/flame1down1/server/admin.js reset 账号名 新密码`
 - 也可以从本机用 SSH 转发进入管理员界面。运行 `ssh -N -L 8788:127.0.0.1:8788 ubuntu@服务器地址`，再打开 `http://127.0.0.1:8788/admin`。管理员账号独立于玩家账号。重置会让目标玩家的旧登录失效，并保留服务器上的存档。
+- 管理员界面可向所选账号或提交时已注册的全服账号发送游戏邮件。可以添加经验、货币、道具、精灵和基地摆件。玩家登录或打开邮箱同步后可领取。
+- 「存档回档」可预览并恢复服务器备份中的玩家云存档。单人回档也可以选择该玩家的上一版存档。界面会列出备份中有对应存档的账号，确认后先创建可再次选用的回档前保留点，再恢复所选账号的云存档并结束这些账号的旧会话。
 - 讨论区有不合适的留言：`sudo node /opt/flame1down1/server/admin.js board` 看最近 30 条（带编号），`sudo node /opt/flame1down1/server/admin.js board-del 编号` 删掉
 - 建议在腾讯云控制台给服务器定期做快照，万一服务器出问题可以恢复存档。
 

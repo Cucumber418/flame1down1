@@ -4,16 +4,18 @@ body { margin: 0; min-height: 100vh; height: 100dvh; display: grid; place-items:
 [hidden] { display: none !important; }
 .admin-panel { width: min(100%, 780px); max-height: calc(100dvh - 24px); min-height: 0; display: flex; flex-direction: column; overflow: auto; border: 1px solid #23222b; border-radius: 14px; background: #fbfaf3; box-shadow: 4px 4px #0b2226; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 17px; background: #eeeade; border-bottom: 1px solid #ded8cc; }
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(17px, 3vw, 24px); }
 h2 { font-size: 16px; }
+h3 { font-size: 14px; }
 h2 small { color: #53605e; font-weight: 500; }
 form, .admin-directory { display: grid; align-content: start; gap: 10px; min-width: 0; }
 form { padding: 13px 17px 17px; }
 #admin-login { width: min(100%, 390px); }
 label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
-input, button { min-height: 39px; padding: 7px 10px; font: inherit; border: 1px solid #b9b9a9; border-radius: 8px; background: #fffdf8; color: inherit; }
-input { width: 100%; }
+input, button, select, textarea { min-height: 39px; padding: 7px 10px; font: inherit; border: 1px solid #b9b9a9; border-radius: 8px; background: #fffdf8; color: inherit; }
+input, select, textarea { width: 100%; min-width: 0; }
+textarea { resize: vertical; }
 button { font-size: 14px; font-weight: 650; cursor: pointer; }
 button:hover:not(:disabled), button:focus-visible { border-color: #235b70; background: #ebf5f9; }
 button:disabled { opacity: .55; cursor: default; }
@@ -22,18 +24,28 @@ button.primary:hover:not(:disabled), button.primary:focus-visible { background: 
 .admin-status { padding: 8px 17px; font-size: 13px; color: #315f57; }
 .admin-status:empty { display: none; }
 .admin-status.error { color: #9b2233; }
-.admin-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+.admin-tools { display: flex; gap: 6px; padding: 8px 17px; border-bottom: 1px solid #ded8cc; }
+.admin-tools button[aria-pressed="true"] { color: #194a62; border-color: #3c7688; background: #e5f1f5; }
+.admin-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); min-height: 0; overflow: auto; }
 .admin-directory { grid-template-rows: auto auto minmax(0, 1fr); padding: 13px 17px 17px; border-right: 1px solid #ded8cc; }
 #admin-players { display: grid; align-content: start; gap: 5px; min-height: 0; max-height: min(380px, 54dvh); overflow-y: auto; overscroll-behavior: contain; padding: 2px; margin: 0; list-style: none; }
 #admin-players button { width: 100%; text-align: left; overflow-wrap: anywhere; }
 #admin-players button[aria-pressed="true"] { color: #194a62; border-color: #3c7688; background: #e5f1f5; }
-#admin-target { color: #415354; font-size: 14px; overflow-wrap: anywhere; }
+#admin-target, .admin-target { color: #415354; font-size: 14px; overflow-wrap: anywhere; }
 fieldset { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.admin-attachments, .admin-rollback-result { display: grid; gap: 8px; padding: 10px; border: 1px solid #ded8cc; border-radius: 8px; }
+.admin-attachments button, .admin-rollback-result button, #admin-rollback-preview { justify-self: start; }
+.admin-attachment-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(55px, .55fr); gap: 6px; }
+#admin-attachment-list, #admin-rollback-users { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+#admin-attachment-list li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#admin-attachment-list button { min-height: 30px; padding: 3px 8px; }
+#admin-rollback-users { max-height: 150px; overflow: auto; }
+#admin-rollback-result p { font-size: 13px; }
 @media (max-width: 550px) and (orientation: portrait) {
   .admin-workspace { grid-template-columns: minmax(0, 1fr); }
   .admin-directory { border-right: 0; border-bottom: 1px solid #ded8cc; }
   #admin-players { max-height: min(185px, 26dvh); }
-  input { font-size: 16px; }
+  input, select, textarea { font-size: 16px; }
 }
 @media (max-height: 480px) {
   #admin-players { max-height: min(245px, 41dvh); }

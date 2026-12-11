@@ -204,6 +204,8 @@ var AWD = (function () {
       send(a, { id: 'off-' + now.toString(36), once: true, title: '离线经验', body: '{name}，欢迎回来！\n你离开了 ' + (mins >= 1440 ? Math.floor(mins / 1440) + ' 天 ' : '') + durText(mins % 1440) + '。这段时间里，精灵们也在自己训练' + (mins > OFFLINE_MAX_MIN ? '（最多算 3 天）' : '') + '，一共攒下了 ' + fmt(xp) + ' 点，请领取附件。', att: { exp: xp } }, now);
     }
     a.lastActive = now;
+    var dispatched = env.fetch && env.fetch('adminMail', seen), adminN = 0;
+    (Array.isArray(dispatched) ? dispatched : []).forEach(function (mail) { if (send(a, mail, mail.at || now)) adminN++; });
     // 每日登录奖励由签到日历发放，不再生成每日登录或漏登补发邮件
     // 2026-11-01：明明教官的试炼首次通过的圣晶石改成每关 3 个、最终试炼 10 个（原来都是 1 个），之前通过的补发差额
     if (!seen['mm-core'] && typeof PVE !== 'undefined' && PVE.MM_CORE) {
@@ -323,27 +325,42 @@ var AWD = (function () {
     // 好友用分享券送来的尖盔虫（server/friendpt.js 记账）
     var shIn = env.fetch ? env.fetch('ctShareIn') : null;
     if (Array.isArray(shIn)) shIn.forEach(function (x) { if (!x || !x.id) return; send(a, { id: 'ctshare-' + x.id, from: String(x.name || x.from || '好友').slice(0, 20), title: '好友的精灵分享：尖盔虫', body: '{name}，你好！\n你的好友「' + String(x.name || x.from || '').slice(0, 20) + '」用 S1争霸赛精灵分享券送了你一只 LV10 的尖盔虫，还有 200 个花剑圆弧（解锁它的隐藏技能用）。请领取附件！', att: { mons: [{ sid: 'tiago', lv: 10 }], items: { fencArc: 200 } } }, now); });
-    return a.mail.length - n0;
+    return Math.max(adminN, a.mail.length - n0);
   }
-  function claim(a, m, env) {   // 领一封邮件的附件
-    var x = m.att || {};
+  function claim(a, m, env, adminAtt) {   // 领一封邮件的附件
+    var admin = /^admin-[a-f0-9]{32}$/.test(m.id);
+    var x = admin ? adminAtt[m.id] : m.att || {};
+    var receipt = 'claim:' + m.id;
+    if (admin && (!x || a.mailSeen[receipt])) return null;
     give(a, { exp: x.exp, energy: x.energy, tokens: x.tokens, twTok: x.twTok, merit: x.merit, meritXp: x.merit, items: x.items, deco: x.deco });
     var mons = [];
-    if (x.mons && x.mons.length) { var g = TX.run(a, 'gift', { k: 'mail', id: m.id }, env); if (g && g.ok) mons = g.mons || []; }
+    if (admin) {
+      (x.mons || []).forEach(function (spec) {
+        var g = ACC.giveMon(a, spec.sid, spec.lv, env);
+        mons.push({ u: g.m.u, added: g.added });
+      });
+      a.mailSeen[receipt] = env.now;
+    } else if (x.mons && x.mons.length) { var g = TX.run(a, 'gift', { k: 'mail', id: m.id }, env); if (g && g.ok) mons = g.mons || []; }
     m.got = true; m.read = true;
     return { id: m.id, att: x, mons: mons };
   }
   TX.add('mail', function (a, args, env) {
     var L = mailList(a);
+    function adminAtt(rows) {
+      var ids = rows.map(function (m) { return m.id; }).filter(function (id) { return /^admin-[a-f0-9]{32}$/.test(id); });
+      return (ids.length && env.fetch && env.fetch('adminMailClaims', ids)) || {};
+    }
     if (args.a === 'sync') return { ok: true, n: sync(a, env) };
     if (args.a === 'get') {
       var m = L.filter(function (y) { return y && y.id === String(args.id || ''); })[0];
       if (!m) return no('没有这封邮件');
       if (m.got) return no('附件已经领过了');
-      return { ok: true, list: [claim(a, m, env)] };
+      var result = claim(a, m, env, adminAtt([m]));
+      return result ? { ok: true, list: [result] } : no('附件不可领取');
     }
     if (args.a === 'all') {
-      var out = []; L.forEach(function (y) { if (y && !y.got) out.push(claim(a, y, env)); });
+      var out = [], pending = L.filter(function (y) { return y && !y.got; }), att = adminAtt(pending);
+      pending.forEach(function (y) { var result = claim(a, y, env, att); if (result) out.push(result); });
       return { ok: true, list: out };
     }
     return no('不支持的操作');

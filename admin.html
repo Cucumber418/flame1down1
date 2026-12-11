@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>荆楚号 · 管理员</title>
-  <link rel="stylesheet" href="/css/admin-panel.css?v=20261211">
-  <script defer src="/js/ui/admin-panel.js?v=20261211"></script>
+  <link rel="stylesheet" href="/css/admin-panel.css?v=20261211-2">
+  <script defer src="/js/ui/admin-panel.js?v=20261211-2"></script>
 </head>
 <body>
   <main class="admin-panel">
@@ -15,6 +15,11 @@
       <button type="button" id="admin-logout" hidden>退出登录</button>
     </header>
     <p class="admin-status" id="admin-status" role="status">正在检查登录状态…</p>
+    <nav id="admin-tools" class="admin-tools" aria-label="管理功能" hidden>
+      <button type="button" data-tool="reset" aria-pressed="true">密码重置</button>
+      <button type="button" data-tool="mail" aria-pressed="false">发送邮件</button>
+      <button type="button" data-tool="rollback" aria-pressed="false">存档回档</button>
+    </nav>
     <form id="admin-login" hidden>
       <label>账号<input name="user" value="Admin" autocomplete="username" readonly></label>
       <label>密码<input name="pass" type="password" autocomplete="current-password" required maxlength="64"></label>
@@ -34,6 +39,38 @@
           <label>确认新密码<input name="confirm" type="password" autocomplete="new-password" required minlength="6" maxlength="64"></label>
           <button class="primary" type="submit">重置密码</button>
         </fieldset>
+      </form>
+      <form id="admin-mail" hidden>
+        <h2>发送邮件</h2>
+        <label>收件范围<select name="scope"><option value="one">所选玩家</option><option value="all">全服玩家</option></select></label>
+        <p class="admin-target" data-target></p>
+        <label>标题<input name="title" required maxlength="100"></label>
+        <label>正文<textarea name="body" rows="4" maxlength="2000"></textarea></label>
+        <section class="admin-attachments" aria-label="邮件附件">
+          <h3>附件</h3>
+          <ul id="admin-attachment-list"></ul>
+          <div class="admin-attachment-input">
+            <label>类型<select id="admin-att-kind"><option value="items">道具</option><option value="currencies">货币和经验</option><option value="mons">精灵</option><option value="deco">基地摆件</option></select></label>
+            <label>名称<select id="admin-att-item"></select></label>
+            <label>数量<input id="admin-att-count" type="number" min="1" step="1" value="1"></label>
+            <label id="admin-att-level-label" hidden>等级<input id="admin-att-level" type="number" min="1" max="70" step="1" value="10"></label>
+          </div>
+          <button id="admin-att-add" type="button">添加附件</button>
+        </section>
+        <button class="primary" id="admin-mail-send" type="submit">发送邮件</button>
+      </form>
+      <form id="admin-rollback" hidden>
+        <h2>存档回档</h2>
+        <label>回档范围<select name="scope"><option value="one">所选玩家</option><option value="all">全服玩家</option></select></label>
+        <p class="admin-target" data-target></p>
+        <label>备份时间<select name="source" required></select></label>
+        <button id="admin-rollback-preview" type="submit">预览影响范围</button>
+        <section id="admin-rollback-result" class="admin-rollback-result" hidden>
+          <h3>回档预览</h3>
+          <p id="admin-rollback-summary"></p>
+          <ul id="admin-rollback-users"></ul>
+          <button id="admin-rollback-apply" type="button" class="primary">确认回档</button>
+        </section>
       </form>
     </section>
   </main>
