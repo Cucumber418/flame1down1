@@ -37,6 +37,7 @@ var HSGRADUATION = (function () {
     el.style.setProperty('--px', pose.x + '%');
     el.style.setProperty('--py', pose.y + '%');
     el.style.setProperty('--pz', pose.zoom);
+    el.toggleAttribute('data-face-left',pose.facing === 'left');
   }
   function drawStage(el, frame, selected) {
     var all = actors(frame).sort(function (a,b) { return a.pose.y - b.pose.y; });
@@ -52,6 +53,9 @@ var HSGRADUATION = (function () {
   function editable(s, subject) { return subject ? host(s) || subject.user === s.user : host(s); }
   function settings(s) {
     var chosen = selection(s), pose = chosen ? chosen.pose : s.frame.camera;
+    var disabled = editable(s,chosen) ? '' : ' disabled';
+    var facing = chosen && chosen.mon != null ? '<label class="grad-subject">精灵朝向<select data-grad-facing' + disabled + '>' +
+      '<option value="right">朝右</option><option value="left"' + (pose.facing === 'left' ? ' selected' : '') + '>朝左</option></select></label>' : '';
     var fields = [{ key:'x', name:'左右', min:chosen ? 2 : 15, max:chosen ? 98 : 85 },
       { key:'y', name:'上下', min:chosen ? 2 : 15, max:chosen ? 98 : 85 },
       { key:'zoom', name:'缩放', min:chosen ? .45 : 1, max:chosen ? 2.2 : 2.4, step:.05 }];
@@ -59,8 +63,8 @@ var HSGRADUATION = (function () {
       return '<option value="' + esc(a.key) + '"' + (a.key === s.selected ? ' selected' : '') + '>' + esc(a.name) + '</option>';
     }).join('') + '</select></label><div class="grad-sliders">' + fields.map(function (f) {
       return '<label>' + f.name + '<input type="range" data-grad-pose="' + f.key + '" min="' + f.min + '" max="' + f.max +
-        '" step="' + (f.step || 1) + '" value="' + pose[f.key] + '"' + (!editable(s, chosen) ? ' disabled' : '') + '></label>';
-    }).join('') + '</div>';
+        '" step="' + (f.step || 1) + '" value="' + pose[f.key] + '"' + disabled + '></label>';
+    }).join('') + '</div>' + facing;
   }
   function tools(s) {
     s.toolbar.innerHTML = (host(s) ? button('locations','拍照位置') : '') + button('mons','选精灵') +
@@ -68,7 +72,7 @@ var HSGRADUATION = (function () {
       (s.frame.id ? button('leave',host(s) ? '结束合照' : '退出合照') : '') +
       (host(s) ? button('snap','拍照', { primary:true, disabled:s.busy }) : '');
     s.subtitle.textContent = s.frame.id ? s.frame.players.map(function (p) { return p.name; }).join(' · ') :
-      s.first ? '选好位置，带上 1–3 只精灵拍一张毕业照。' : '爱丁堡商学院';
+      s.first ? '选好位置，拍一张毕业照。最多可带 3 只精灵。' : '爱丁堡商学院';
   }
   function render(s) {
     if (studio !== s || s.drag) return;
@@ -102,11 +106,11 @@ var HSGRADUATION = (function () {
       var f = A.view(m);
       return { u:m.u, img:f.img, name:f.name };
     }).filter(function (m) { return m.img; });
-    setPanel(s, '带上精灵', (list.length ? '<div class="grad-mon-grid">' + list.map(function (m) {
+    setPanel(s, '选择入镜精灵', (list.length ? '<div class="grad-mon-grid">' + list.map(function (m) {
       return '<button type="button" class="grad-mon-choice" data-grad="toggle-mon" data-val="' + m.u + '" aria-pressed="' +
         (own.indexOf(m.u) >= 0) + '"><img src="' + esc(m.img) + '" alt="" loading="lazy"><span>' + esc(m.name) + '</span></button>';
-    }).join('') + '</div>' : '<p>先收服一只精灵，再回来拍毕业照。</p>') + '<footer><span data-grad-count>已选 ' +
-      own.length + ' / 3</span>' + button('apply-mons','确定', { primary:true, disabled:s.first && !own.length }) + '</footer>');
+    }).join('') + '</div>' : '<p>可以直接拍照。</p>') + '<footer><span data-grad-count>已选 ' +
+      own.length + ' / 3</span>' + button('apply-mons',own.length ? '确定' : '不带精灵', { primary:true }) + '</footer>');
     s.grab = 'mons';
   }
   function selectOutfit(s) {
@@ -209,10 +213,10 @@ var HSGRADUATION = (function () {
     if (s.frame.id) send(s,{ action:'move', camera:!target, user:target && target.user, mon:target && target.mon, pose:pose });
   }
   function adjust(s, target, next) {
-    Object.assign(target ? target.pose : s.frame.camera, next);
+    var pose = Object.assign(target ? target.pose : s.frame.camera, next);
     var frame = s.stage.firstElementChild;
     var el = target ? Array.from(frame.children).find(function (node) { return node.dataset.subject === target.key; }) : frame;
-    if (el) place(el, next);
+    if (el) place(el, pose);
   }
   function startDrag(s, e) {
     if (s.busy || e.button !== 0) return;
@@ -259,13 +263,12 @@ var HSGRADUATION = (function () {
         var w = r.width * ratio, h = r.height * ratio;
         if (!w || !h) return;
         ctx.save();
-        // 同一套装扮层供预览和输出使用，保留替换发型时的底图裁切。
-        var style = getComputedStyle(img);
-        var top = parseFloat(style.getPropertyValue('--wardrobe-clip-top')) || 0;
-        var bottom = parseFloat(style.getPropertyValue('--wardrobe-clip-bottom')) || 0;
-        if (top || bottom) { ctx.beginPath(); ctx.rect(x, y+h*top/100, w, h*(100-top-bottom)/100); ctx.clip(); }
+        // 保持蒙在牛尉衣领上的头部图层与试穿预览一致。
+        var bottom = parseFloat(getComputedStyle(img).getPropertyValue('--wardrobe-clip-bottom')) || 0;
+        if (bottom) { ctx.beginPath(); ctx.rect(x,y,w,h*(100-bottom)/100); ctx.clip(); }
         if (img.parentElement.classList.contains('grad-mon')) {
           var fit = Math.min(w/img.naturalWidth,h/img.naturalHeight), width = img.naturalWidth*fit, height = img.naturalHeight*fit;
+          if (img.parentElement.hasAttribute('data-face-left')) { ctx.translate(2*x+w,0); ctx.scale(-1,1); }
           ctx.drawImage(img,x+(w-width)/2,y+h-height,width,height);
         } else ctx.drawImage(img,x,y,w,h);
         ctx.restore();
@@ -369,17 +372,15 @@ var HSGRADUATION = (function () {
       else { status(s,'每位玩家最多带 3 只精灵。'); return; }
       b.setAttribute('aria-pressed',i < 0);
       s.panel.querySelector('[data-grad-count]').textContent = '已选 ' + s.picks.length + ' / 3';
-      s.panel.querySelector('[data-grad=apply-mons]').disabled = s.first && !s.picks.length;
+      s.panel.querySelector('[data-grad=apply-mons]').textContent = s.picks.length ? '确定' : '不带精灵';
       status(s,'');
     } else if (op === 'apply-mons') {
-      if (s.first && !s.picks.length) return;
       await changeCast(s,s.picks,p.outfit);
     } else if (op === 'apply-outfit') {
       var outfit = {};
       s.panel.querySelectorAll('.grad-wardrobe select').forEach(function (field) { outfit[field.name] = field.value || null; });
       await changeCast(s,p.mons.map(function (m) { return m.u; }),outfit);
     } else if (op === 'snap' && !s.taking && !s.claiming) {
-      if (s.first && !p.mons.length) { selectMons(s); return; }
       if (s.frame.id) { playShutter(); await send(s,{ action:'snap' }); }
       else take(s,copy(s.frame),false);
     }
@@ -405,9 +406,17 @@ var HSGRADUATION = (function () {
     dlg.addEventListener('keydown',function (e) { e.stopPropagation(); });
     dlg.addEventListener('change',function (e) {
       if (e.target.matches('[data-grad-subject]')) { s.selected = e.target.value; render(s); return; }
-      if (!e.target.matches('[data-grad-pose]') || s.busy) return;
-      s.adjusting = false;
+      if (s.busy) return;
       var subject = selection(s);
+      if (e.target.matches('[data-grad-facing]')) {
+        if (!subject || subject.mon == null || !editable(s,subject)) return;
+        var next = Object.assign({},subject.pose,{ facing:e.target.value });
+        if (s.frame.id) savePose(s,subject,next);
+        else adjust(s,subject,next);
+        return;
+      }
+      if (!e.target.matches('[data-grad-pose]')) return;
+      s.adjusting = false;
       if (editable(s,subject)) savePose(s,subject,copy(subject ? subject.pose : s.frame.camera));
     });
     dlg.addEventListener('input',function (e) {

@@ -9,7 +9,7 @@ var HSWARDROBE = (function () {
   var assets = {
     schoolShirt:'school-shirt', schoolShorts:'school-shorts', schoolShoes:'school-shoes', veniceShirt:'venice-shirt',
     dogeGlasses:'doge-glasses', cucuJacket:'cucu-jacket', cucuPants:'cucu-pants', cucuBag:'cucu-bag',
-    redMontShoes:'red-mont-shoes', graduationGown:'graduation-gown', miepuHair:'miepu-hair'
+    redMontShoes:'red-mont-shoes', graduationGown:'graduation-gown', miepuHair:'miepu-hair', threegoHair:'threego-hair-layer'
   };
   var legacyAssets = {
     montShirt:'mont-top', montPants:'mont-pants', montShoes:'mont-shoes', threegoTop:'threego-top',
@@ -28,7 +28,7 @@ var HSWARDROBE = (function () {
     }
     var head = chosen('head'), hair = chosen('hair'), top = chosen('top'), pants = chosen('pants');
     var socks = chosen('socks'), shoes = chosen('shoes');
-    var hood = top === 'cucuJacket', portraitHair = hair === 'threegoHair';
+    var hood = top === 'cucuJacket';
     function layer(asset, legacy, cls) {
       var image = '<img class="wardrobe-garment ' + (cls || asset) + '" src="' + root + asset + '.webp" alt="" draggable="false">';
       return legacy ? '<span class="wardrobe-legacy">' + image + '</span>' : image;
@@ -38,16 +38,15 @@ var HSWARDROBE = (function () {
       if (Object.prototype.hasOwnProperty.call(assets, id)) return layer(assets[id], false);
       return Object.prototype.hasOwnProperty.call(legacyAssets, id) ? layer(legacyAssets[id], true) : '';
     }
-    var miepuHair = hair === 'miepuHair';
-    var body = 'body-' + gender + (miepuHair ? '-miepu' : '');
-    var hairLayer = portraitHair ? layer('threego-hair', true) : piece(hair);
+    var body = 'body-bald';
+    var hairLayer = piece(hair) || layer('basic-hair-' + gender, false);
     var clothes = (socks === 'schoolSocks' ? layer('school-socks-' + gender, false) : piece(socks)) + piece(shoes);
     clothes += piece(pants, pants === 'threegoSkirt' ? (top === 'threegoTop' ? 'threego-skirt' : 'threego-skirt-full') : null);
     if (hood) clothes += hairLayer;
     if (top === 'threegoTop' && gender === 'm') clothes += layer('threego-neck-m', true);
     if (top === 'miepuCoat') clothes += layer(gender === 'm' ? 'miepu-coat-m' : 'miepu-coat', true, 'miepu-coat miepu-coat-' + gender);
     else clothes += piece(top, top === WARDROBE.LAOFUZI_SHIRT.id ? 'laofuzi-shirt-' + gender : null);
-    if (top === 'montShirt' && !portraitHair) clothes += layer(body, false, 'wardrobe-head-front');
+    if (top === 'montShirt') clothes += layer(body, false, 'wardrobe-head-front');
     if (!hood) clothes += hairLayer;
     clothes += piece(chosen('accessory')) + piece(chosen('face'));
     if (head === 'schoolCap' && !hood) {
@@ -57,7 +56,7 @@ var HSWARDROBE = (function () {
       if (hat) clothes += layer(hat.icon, head !== 'graduationCap', hat.icon + ' ' + hat.icon + '-' + gender);
     }
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure wardrobe-figure-' + gender +
-      (portraitHair ? ' in-threego-hair' : '') + '"><img class="wardrobe-body" src="' + root + body +
+      '"><img class="wardrobe-body" src="' + root + body +
       '.webp" alt="" draggable="false">' + clothes + '</div></div>';
   }
   function preview(a, preferences, showName) {

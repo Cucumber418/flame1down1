@@ -106,8 +106,7 @@ var WARDROBE = (function () {
     if (args.a === 'graduate') {
       if (!a.introDone || !Object.prototype.hasOwnProperty.call(PHOTO_BACKDROPS, args.backdrop)) return { ok:false, err:'请先在 BS 完成毕业照。' };
       if (graduated(a)) return { ok:true, again:true };
-      var roster = photoMons(a, args.mons);
-      if (!roster || !roster.length) return { ok:false, err:'请选 1–3 只自己的精灵来拍毕业照。' };
+      if (!photoMons(a, args.mons)) return { ok:false, err:'毕业照最多可带 3 只自己的精灵。' };
       grant(a, GRADUATION);
       return { ok:true };
     }

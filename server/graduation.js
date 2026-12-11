@@ -17,12 +17,17 @@ function account(user) {
   try { return JSON.parse(record && record.save && record.save.data && record.save.data['hs-account-v1'] || 'null'); }
   catch (err) { return null; }
 }
-function pose(value, camera) {
+function pose(value, camera, mon) {
   if (!value || ![value.x, value.y, value.zoom].every(Number.isFinite)) return null;
   const min = camera ? 15 : 2, max = 100 - min;
   if (value.x < min || value.x > max || value.y < min || value.y > max ||
       value.zoom < (camera ? 1 : .45) || value.zoom > (camera ? 2.4 : 2.2)) return null;
-  return { x:value.x, y:value.y, zoom:value.zoom };
+  const next = { x:value.x, y:value.y, zoom:value.zoom };
+  if (mon && value.facing !== undefined) {
+    if (value.facing !== 'left' && value.facing !== 'right') return null;
+    next.facing = value.facing;
+  }
+  return next;
 }
 function cast(E, player, data, old) {
   const mons = E.WARDROBE.photoMons(player, data.mons);
@@ -90,7 +95,7 @@ function command(E, user, player, p, now) {
         picked.pose = pose(p.layout[0] && p.layout[0].pose, false) || picked.pose;
         for (const mon of picked.mons) {
           const start = p.layout.slice(1, 4).find(m => m && m.u === mon.u);
-          if (start) mon.pose = pose(start.pose, false) || mon.pose;
+          if (start) mon.pose = pose(start.pose, false, true) || mon.pose;
         }
       }
       const id = crypto.randomBytes(12).toString('hex');
@@ -129,18 +134,17 @@ function command(E, user, player, p, now) {
     if (!host || !Object.prototype.hasOwnProperty.call(E.WARDROBE.PHOTO_BACKDROPS, p.backdrop)) return { error:'请由拍照者切换背景。' };
     current.backdrop = p.backdrop;
   } else if (p.action === 'move') {
-    const moved = pose(p.pose, p.camera === true);
+    const moved = pose(p.pose, p.camera === true, p.mon != null && !p.camera);
     if (!moved) return { error:'取景位置无效。' };
     if (p.camera === true && host) current.camera = moved;
     else if (!p.camera && (host || p.user === user)) {
       const owner = current.players.find(member => member.user === p.user);
       const subject = p.mon == null ? owner : owner && owner.mons.find(m => m.u === p.mon);
       if (!subject) return { error:'这个拍照对象已离开。' };
-      subject.pose = moved;
+      subject.pose = Object.assign({}, subject.pose, moved);
     } else return { error:'请由拍照者调整该对象。' };
   } else if (p.action === 'snap') {
     if (!host) return { error:'请由拍照者按下快门。' };
-    if (current.players.some(p => p.graduating && !p.mons.length)) return { error:'还有好友在挑选毕业照精灵，等他们选好再拍。' };
     current.photo = {
       seq:current.version + 1, backdrop:current.backdrop, camera:current.camera,
       players:JSON.parse(JSON.stringify(current.players))
