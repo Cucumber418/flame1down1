@@ -2,21 +2,14 @@
 var HSWARDROBE = (function () {
   'use strict';
   var esc = HSUI.esc, root = 'images/wardrobe/';
-  var starter = {
-    head:{ id:'schoolCap', name:'省实验帽子', icon:'cap' },
-    hair:{ id:'basicHair', name:'基础发型', icon:'hair' },
-    top:{ id:'schoolShirt', name:'省实验上衣', icon:'shirt' },
-    pants:{ id:'schoolShorts', name:'省实验裤子', icon:'shorts' },
-    socks:{ id:'schoolSocks', name:'省实验袜子', icon:'socks' },
-    shoes:{ id:'schoolShoes', name:'省实验鞋子', icon:'shoes' }
-  };
+  var starter = WARDROBE.STARTER;
   var slots = Object.keys(WARDROBE.SLOTS).map(function (key) {
     return { key:key, name:WARDROBE.SLOTS[key], item:starter[key], fixed:key === 'hair' };
   });
   var assets = {
     schoolShirt:'school-shirt', schoolShorts:'school-shorts', schoolShoes:'school-shoes', veniceShirt:'venice-shirt',
     dogeGlasses:'doge-glasses', cucuJacket:'cucu-jacket', cucuPants:'cucu-pants', cucuBag:'cucu-bag',
-    redMontShoes:'red-mont-shoes'
+    redMontShoes:'red-mont-shoes', graduationGown:'graduation-gown', miepuHair:'miepu-hair'
   };
   var legacyAssets = {
     montShirt:'mont-top', montPants:'mont-pants', montShoes:'mont-shoes', threegoTop:'threego-top',
@@ -45,23 +38,26 @@ var HSWARDROBE = (function () {
       if (Object.prototype.hasOwnProperty.call(assets, id)) return layer(assets[id], false);
       return Object.prototype.hasOwnProperty.call(legacyAssets, id) ? layer(legacyAssets[id], true) : '';
     }
-    var hairLayer = portraitHair ? layer('threego-hair', true) : '';
+    var miepuHair = hair === 'miepuHair';
+    var body = 'body-' + gender + (miepuHair ? '-miepu' : '');
+    var hairLayer = portraitHair ? layer('threego-hair', true) : piece(hair);
     var clothes = (socks === 'schoolSocks' ? layer('school-socks-' + gender, false) : piece(socks)) + piece(shoes);
     clothes += piece(pants, pants === 'threegoSkirt' ? (top === 'threegoTop' ? 'threego-skirt' : 'threego-skirt-full') : null);
     if (hood) clothes += hairLayer;
     if (top === 'threegoTop' && gender === 'm') clothes += layer('threego-neck-m', true);
     if (top === 'miepuCoat') clothes += layer(gender === 'm' ? 'miepu-coat-m' : 'miepu-coat', true, 'miepu-coat miepu-coat-' + gender);
     else clothes += piece(top, top === WARDROBE.LAOFUZI_SHIRT.id ? 'laofuzi-shirt-' + gender : null);
+    if (top === 'montShirt' && !portraitHair) clothes += layer(body, false, 'wardrobe-head-front');
     if (!hood) clothes += hairLayer;
     clothes += piece(chosen('accessory')) + piece(chosen('face'));
     if (head === 'schoolCap' && !hood) {
       clothes += layer('threego-school-cap-' + gender, true);
     } else if (head && head !== 'schoolCap') {
       var hat = WARDROBE.ITEMS.find(function (item) { return item.slot === 'head' && item.id === head; });
-      if (hat) clothes += layer(hat.icon, true, hat.icon + ' ' + hat.icon + '-' + gender);
+      if (hat) clothes += layer(hat.icon, head !== 'graduationCap', hat.icon + ' ' + hat.icon + '-' + gender);
     }
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure wardrobe-figure-' + gender +
-      (portraitHair ? ' in-threego-hair' : '') + '"><img class="wardrobe-body" src="' + root + 'body-' + gender +
+      (portraitHair ? ' in-threego-hair' : '') + '"><img class="wardrobe-body" src="' + root + body +
       '.webp" alt="" draggable="false">' + clothes + '</div></div>';
   }
   function preview(a, preferences, showName) {
@@ -132,5 +128,8 @@ var HSWARDROBE = (function () {
     }
     return true;
   }
-  return { preview:preview, figureHTML:figureHTML, chooser:chooser, images:images, selectSlot:selectSlot, click:click };
+  return { preview:preview, figureHTML:figureHTML, chooser:chooser, images:images, selectSlot:selectSlot, click:click,
+    photoSlots:function (a) { return slots.filter(function (s) { return s.key !== 'background'; }).map(function (s) {
+      return { key:s.key, name:s.name, fixed:s.fixed, choices:choices(a, s) };
+    }).filter(function (s) { return s.choices.length; }); } };
 })();

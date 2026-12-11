@@ -45,11 +45,11 @@ function log(obj) { try { fs.appendFileSync(LOG, JSON.stringify(obj) + '\n'); } 
 
 /* ---------- 从存档里取出钱包 ---------- */
 function accOf(data) { try { var a = JSON.parse((data || {})['hs-account-v1'] || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } }
-function clearShopWardrobe(a) {
+function clearTransactionWardrobe(a) {
   if (!a || !a.wardrobeFound) return false;
   var E = require('./tx').engine();
   var removed = false;
-  if (E && E.WARDROBE) E.WARDROBE.SHOP_PARTS.forEach(function (item) {
+  if (E && E.WARDROBE) E.WARDROBE.SHOP_PARTS.concat(E.WARDROBE.GRADUATION).forEach(function (item) {
     if (!Object.prototype.hasOwnProperty.call(a.wardrobeFound, item.id)) return;
     delete a.wardrobeFound[item.id]; removed = true;
   });
@@ -297,7 +297,7 @@ function onUpload(u, list, oldData, newData, info) {
       delete first.forge;
       reset.push('forge');
     }
-    if (clearShopWardrobe(first)) reset.push('wardrobeFound');
+    if (clearTransactionWardrobe(first)) reset.push('wardrobeFound');
     if (reset.length) {
       newData = Object.assign({}, newData, { 'hs-account-v1':JSON.stringify(first) });
       info.sync = reset;
@@ -379,4 +379,4 @@ var stat = { since: new Date().toISOString(), uploads: 0, oldClient: 0, over: 0,
 function status() { return { mode: MODE, graceUntil: new Date(GRACE_UNTIL).toISOString(), since: stat.since, uploads: stat.uploads, oldClient: stat.oldClient, mismatch: stat.over, fixed: stat.fixed, recent: stat.last,
   mons: { mode: MON_MODE, checked: mstat.checked, mismatch: mstat.bad, fixed: mstat.fixed, recent: mstat.last } }; }
 
-module.exports = { init: init, onUpload: onUpload, clearShopWardrobe: clearShopWardrobe, status: status, SRC: SRC, MODE: MODE };
+module.exports = { init: init, onUpload: onUpload, clearTransactionWardrobe: clearTransactionWardrobe, status: status, SRC: SRC, MODE: MODE };

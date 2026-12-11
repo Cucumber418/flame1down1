@@ -2869,12 +2869,14 @@
     ] } },
     edinburgh: { name: '爱丁堡', lon: -3.19, lat: 55.95, labelLeft: true, music: 'scotlandTheBrave', scenes: [
       ['edinburgh_princes_street', '王子街'], ['edinburgh_waverley', 'Waverley车站'], ['edinburgh_docks', '漕运码头'], ['edinburgh_coastal_town', '海滨小镇'],
-      ['edinburgh_the_mont', '牛尉之家', ['glory1', 'glory2', 'glory3']], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅']
+      ['edinburgh_the_mont', '牛尉之家', ['glory1', 'glory2', 'glory3']], ['edinburgh_meadows', '咩Dows'], ['edinburgh_hotpot', '香巴辣火锅'],
+      [WARDROBE.PHOTO_SCENE, 'BS']
     ], miniMap: { image: 'edinburgh_city_map', backdrop: 'edinburgh_palace_backdrop', pins: [
       { scene: 'edinburgh_princes_street', x: 48.79, y: 67.59, left: true }, { scene: 'edinburgh_waverley', x: 51.52, y: 67.81 },
       { scene: 'edinburgh_docks', x: 56.78, y: 17.47, label: 'Leith 港口', left: true }, { scene: 'edinburgh_coastal_town', x: 61.18, y: 29.35 },
       { scene: 'edinburgh_the_mont', x: 50.84, y: 89.3 }, { scene: 'edinburgh_meadows', x: 49.72, y: 85.14, left: true },
-      { scene: 'edinburgh_hotpot', x: 35.48, y: 80.63, side: 'offset-left' }
+      { scene: 'edinburgh_hotpot', x: 35.48, y: 80.63, side: 'offset-left' },
+      { scene: WARDROBE.PHOTO_SCENE, x: 51.4, y: 80.85, label: 'BS · 商学院' }
     ] } }
   };
   function starMapTools() { return '<nav class="mayar-tools" aria-label="剧情回顾入口">' + arcMapEntryHTML() + '</nav>'; }
@@ -2925,11 +2927,12 @@
       WARDROBE.MONT.map(function (item) {
         return '<img class="pile-' + item.slot + '" src="images/wardrobe/icon-' + item.icon + '.webp" alt="" draggable="false">';
       }).join('') + '</button>' : '';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market +
+    var photo = scene[0] === WARDROBE.PHOTO_SCENE ? '<button type="button" class="scene-go graduation-entry" data-graduation-open aria-haspopup="dialog">📷 拍照</button>' : '';
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
-  function openEarthPlace(id, sceneIndex) {
+  function openEarthPlace(id, sceneIndex, after) {
     var place = EARTH_PLACES[id];
     if (!place) return;
     if (sceneIndex == null) sceneIndex = place.entry || 0;
@@ -2949,6 +2952,7 @@
       ex.earthPlace = id; ex.earthScene = sceneIndex; ex.earthMiniMap = false;
       if (page === 'explore') renderExplore(); else go('explore');
       if (fromMap) $('pg-explore').querySelector('[data-earth-mini-open]').focus({ preventScroll: true });
+      if (after) after();
     });
   }
   function setEarthMiniMap(open) {
@@ -6728,6 +6732,7 @@
     var g = e.target.closest('[data-golog]'); if (g) { if (g.dataset.golog === 'boss-barren') { ex.view = 'boss'; ex.boss = 'barren'; go('explore'); return; } if (g.dataset.golog === 'boss-odo') { ex.view = 'boss'; ex.boss = 'odo'; go('explore'); return; }
       if (g.dataset.golog === 'christmas') { go('christmas'); return; }
       if (g.dataset.golog === 'hotpot') { HSACC.goHotpot(false); return; }
+      if (g.dataset.golog === 'graduation') { HSACC.goGraduation(); return; }
       if (g.dataset.golog === 'tenerife') { openEarthPlace('tenerife'); return; }
       if (g.dataset.golog === 'boss-clementi') { if (!bossOpen('clementi')) return; ex.view = 'boss'; ex.boss = ex.bossK = 'clementi'; ex.bossD = 0; ex.planet = 'pompeii'; go('explore'); return; }
       if (g.dataset.golog === 'boss-list') { ex.view = 'bosshub'; go('explore'); return; }
@@ -11414,6 +11419,10 @@
       openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; }));
     },
     hotpotTx: function (args, done, fail) { txRun('hotpot', args, function (r) { renderRes(); done(r); }, fail); },
+    goGraduation: function (after) {
+      openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === WARDROBE.PHOTO_SCENE; }), after);
+    },
+    graduationTx: function (args, done, fail) { txRun('wardrobe', Object.assign({ a:'graduate' }, args), done, fail); },
     starflightTx: function (args, done, fail) { txRun('starflight', args, function (r) { if (r.result) renderRes(); done(r); }, fail); },
     farmOpen: farmOpen, farmBackground: FARM_BG, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },

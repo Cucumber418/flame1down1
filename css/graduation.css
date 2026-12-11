@@ -1,0 +1,104 @@
+.graduation-entry { right: 5%; bottom: 8%; background: #faf2db; color: #1a4540; }
+.grad-dialog {
+  --grad-ink: #173e38;
+  --grad-paper: #fbf7e8;
+  --grad-line: #9cae97;
+  box-sizing: border-box; position: fixed; width: min(1020px, calc(100vw - 22px)); max-width: none;
+  max-height: calc(100dvh - 18px); padding: 16px 18px 12px; overflow: auto; overscroll-behavior: contain;
+  color: var(--grad-ink); background: var(--grad-paper); border: 1.5px solid #748783; border-radius: 18px;
+  box-shadow: 0 25px 85px #0d2a2c80; font-family: var(--f-body, sans-serif);
+}
+.grad-dialog::backdrop { background: #17322acc; backdrop-filter: blur(5px); }
+.grad-head, .grad-sheet-card > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.grad-head h2, .grad-sheet-card h3 { margin: 0; color: var(--grad-ink); }
+.grad-head h2 { font-size: clamp(20px, 4vw, 32px); letter-spacing: .08em; }
+.grad-caption { line-height: 1.35; margin: 2px 0 10px; font-size: 13px; color: #456958; }
+.grad-btn {
+  cursor: pointer; border: 1px solid #8b9f8f; border-radius: 8px; padding: 7px 12px; min-height: 36px;
+  background: #fffcf2; color: #173e38; font: inherit; font-size: 13px; white-space: nowrap;
+}
+.grad-btn:disabled { opacity: .5; cursor: default; }
+.grad-btn:focus-visible, .grad-place:focus-visible, .grad-mon-choice:focus-visible { outline: 2px solid #c17927; outline-offset: 2px; }
+.grad-primary { color: white; background: #265e50; border-color: #265e50; font-weight: 700; }
+.grad-workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(165px, 20%); gap: 12px; align-items: center; }
+.grad-view { min-width: 0; display: grid; justify-items: center; padding: 8px; background: #e8e9d8; border: 1px solid #aab6a0; border-radius: 12px; }
+.grad-stage {
+  position: relative; overflow: hidden; isolation: isolate; aspect-ratio: 3/2;
+  width: min(100%, calc((100dvh - 174px) * 1.5)); min-width: min(230px,100%); border-radius: 5px;
+  background: #23423a; cursor: grab; touch-action: none; outline: none;
+}
+.grad-stage:active { cursor: grabbing; }
+.grad-composition, .grad-actor { position: absolute; }
+.grad-composition {
+  --half: calc(50% * var(--pz)); inset: auto; width: 100%; height: 100%;
+  left: clamp(calc(100% - var(--half)), var(--px), var(--half));
+  top: clamp(calc(100% - var(--half)), var(--py), var(--half));
+  transform: translate(-50%, -50%) scale(var(--pz));
+}
+.grad-backdrop { width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; }
+.grad-actor { left: var(--px); top: var(--py); transform: translate(-50%, -100%) scale(var(--pz)); transform-origin: center bottom; }
+.grad-actor[data-active] { outline: 1px dashed #fff9e2; outline-offset: 2px; border-radius: 4px; }
+.grad-person { width: 13.4%; height: 55%; }
+.grad-person .wardrobe-avatar { inset: 0; }
+.grad-person .wardrobe-figure { width: 100%; }
+.grad-person .wardrobe-figure::before { display: none; }
+.grad-mon { width: 21%; height: 30%; }
+.grad-mon[data-stage="1"] { width: 25%; height: 38%; }
+.grad-mon[data-stage="2"] { width: 28%; height: 45%; }
+.grad-mon > img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; }
+.grad-dialog img { user-select: none; -webkit-user-drag: none; }
+.grad-export { position: fixed; top: 0; left: -10000px; width: 900px; max-width: none; border-radius: 0; pointer-events: none; }
+.grad-flash::after { content: ''; position: absolute; z-index: 4; inset: 0; pointer-events: none; background: #fffdf1; animation: grad-flash .55s ease-out both; }
+@keyframes grad-flash { from { opacity: .93; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .grad-flash::after { animation: none; opacity: 0; } }
+.grad-adjust { display: grid; gap: 10px; padding: 8px 2px; }
+.grad-subject, .grad-sliders label, .grad-wardrobe label { display: grid; gap: 4px; font-size: 13px; }
+.grad-adjust select, .grad-wardrobe select { min-width: 0; border: 1px solid #8da296; border-radius: 7px; background: #fffdf3; padding: 5px; color: inherit; font: inherit; }
+.grad-sliders { display: grid; gap: 10px; }
+.grad-sliders input { min-width: 0; width: 100%; margin: 0; accent-color: #237454; }
+.grad-toolbar { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.grad-status { min-height: 16px; margin: 6px 0 0; font-size: 12px; text-align: center; color: #655435; }
+.grad-sheet { position: absolute; z-index: 6; inset: 63px 0 29px; display: grid; place-items: center; padding: 10px; background: #1a3c34b0; }
+.grad-sheet[hidden] { display: none; }
+.grad-sheet-card {
+  display: flex; flex-direction: column; gap: 10px; width: min(100%, 650px); min-height: 0; max-height: 100%; box-sizing: border-box;
+  border: 1px solid #bbad92; border-radius: 12px; padding: 12px; background: var(--grad-paper); box-shadow: 0 14px 38px #0c2a2573;
+}
+.grad-sheet-card { min-width: 0; }
+.grad-sheet-body { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.grad-sheet-body > p { margin: 8px 0; }
+.grad-sheet-body footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 8px; }
+.grad-location-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.grad-place, .grad-mon-choice { display: grid; align-content: center; justify-items: center; min-width: 0; background: #fffaf0; border: 1px solid #9aa795; color: inherit; border-radius: 8px; font: inherit; cursor: pointer; padding: 4px; }
+.grad-place b { padding: 4px; font-size: 13px; }
+.grad-place img { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 5px; }
+.grad-place[aria-pressed="true"], .grad-mon-choice[aria-pressed="true"] { background: #e0ede0; border-color: #226857; box-shadow: inset 0 0 0 1px #226857; }
+.grad-mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 78px),1fr)); gap: 6px; }
+.grad-mon-choice { grid-template-rows: 52px auto; gap: 4px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.grad-mon-choice img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.grad-wardrobe { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.grad-online { list-style: none; padding: 0; margin: 0; }
+.grad-online li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 3px; border-bottom: 1px solid #d5dac8; }
+.grad-online span { overflow-wrap: anywhere; }
+.grad-print { margin: 0 auto; padding: 7px; max-width: min(550px, calc((100dvh - 270px) * 1.5)); min-width: min(220px,100%); border: 1px solid #d3c9a6; background: #fffdf4; border-radius: 4px; }
+.grad-print img { width: 100%; display: block; border-radius: 2px; }
+.grad-print figcaption { padding: 5px 2px 0; text-align: center; color: #546d58; font-size: 12px; }
+.grad-reward { text-align: center; color: #35614a; font-weight: 700; font-size: 13px; }
+.grad-invite-note {
+  position: fixed; z-index: 250; top: max(14px, env(safe-area-inset-top)); right: 12px; background: #fbf7e8; color: #173e38;
+  border: 1px solid #8b9f8f; border-radius: 10px; box-shadow: 0 8px 26px #132d3455; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  max-width: calc(100% - 24px);
+}
+@media (max-width: 650px) {
+  .grad-dialog { width: calc(100vw - 12px); padding: 9px; }
+  .grad-workbench { grid-template-columns: 1fr; gap: 2px; }
+  .grad-view { padding: 5px; }
+  .grad-stage { width: min(100%, calc((100dvh - 196px) * 1.5)); }
+  .grad-export { width: 900px; }
+  .grad-adjust { gap: 5px; padding: 4px 0; }
+  .grad-subject { grid-template-columns: auto minmax(0,1fr); align-items: center; }
+  .grad-sliders { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .grad-btn { padding: 4px 7px; }
+  .grad-sheet { inset: 53px 0 22px; padding: 5px; }
+  .grad-toolbar { margin-top: 4px; }
+}

@@ -254,7 +254,7 @@ function handle(req, res) {
           // 新账号不能继承火锅凭证、火锅道具、星战训练成绩、冶炼订单或限购装扮。
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
-            var changed = claims.clearShopWardrobe(imported);
+            var changed = claims.clearTransactionWardrobe(imported);
             if (imported && (imported.forge != null || imported.starflight || imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
               delete imported.forge;
               delete imported.starflight;

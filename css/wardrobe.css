@@ -26,7 +26,11 @@
 /* 将旧部件按脸部和手部的位置对齐到新底模。 */
 .wardrobe-legacy { position: absolute; left: 2.84%; top: 4.15%; width: 94.42%; height: 95.17%; }
 .wardrobe-figure-m .wardrobe-legacy { left: 3.75%; top: 6.14%; width: 92.02%; height: 92.44%; }
-.wardrobe-figure.in-threego-hair .wardrobe-body { clip-path: inset(27.25% 0 0); }
+.wardrobe-figure.in-threego-hair .wardrobe-body { --wardrobe-clip-top: 27.25%; }
+.wardrobe-figure .wardrobe-head-front { --wardrobe-clip-bottom: 73.25%; }
+.wardrobe-figure :is(.wardrobe-body, .wardrobe-head-front) {
+  clip-path: inset(var(--wardrobe-clip-top, 0%) 0 var(--wardrobe-clip-bottom, 0%));
+}
 .wardrobe-legacy > .wardrobe-garment { right: auto; bottom: auto; }
 .wardrobe-figure .mont-shoes { left: 14.149%; top: 90.641%; width: 73.524%; height: 7.551%; }
 .wardrobe-figure .mont-pants { left: 26.562%; top: 48.731%; width: 46.788%; height: 47.557%; }
