@@ -40,6 +40,7 @@ var HSWARDROBE = (function () {
     }
     var body = 'body-bald';
     var hairLayer = piece(hair) || layer('basic-hair-' + gender, false);
+    if (hair === 'threegoHair') hairLayer = layer('threego-face-detail', false) + hairLayer;
     var clothes = (socks === 'schoolSocks' ? layer('school-socks-' + gender, false) : piece(socks)) + piece(shoes);
     clothes += piece(pants, pants === 'threegoSkirt' ? (top === 'threegoTop' ? 'threego-skirt' : 'threego-skirt-full') : null);
     if (hood) clothes += hairLayer;
