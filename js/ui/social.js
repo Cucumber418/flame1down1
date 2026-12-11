@@ -772,49 +772,11 @@
     if (st.match.closeDraw) st.match.closeDraw();
   }
   function cancelMatchLoad() { if (st.match && st.match.closeLoad) st.match.closeLoad(); }
-  function vsSide(profile, own) {
-    var name = profile.name || (own ? '己方' : '对手'), side = own ? '蓝方' : '红方';
-    var rank = profile.rankInfo, rankText = rank && rankLabel(rank.r, rank.stars, rank.dv);
-    var title = profile.title && A.titleName(profile.title), color = rank && RANK_COLOR[rank.r] || '#9eabc0';
-    return '<section class="vs-player ' + (own ? 'vs-blue' : 'vs-red') + '" aria-label="' + side + ' ' + esc(name) + '">' +
-      '<div class="vs-character" role="img" aria-label="' + esc(name) + '的全身形象">' + HSWARDROBE.figureHTML(profile, profile.outfit) + '</div>' +
-      '<div class="vs-identity"><span class="vs-team">' + side + (own ? ' · 己方' : ' · 对手') + '</span>' +
-      '<strong class="vs-name">' + esc(name) + '</strong><div class="vs-badges">' +
-      (rankText ? '<span class="vs-rank" style="--rank-color:' + color + '" aria-label="段位 ' + esc(rankText) + '">' + esc(rankText) + '</span>' : '') +
-      (title ? '<span class="vs-title" aria-label="称号 ' + esc(title) + '">' + esc(title) + '</span>' : '') + '</div></div></section>';
-  }
   function vsSplash(m, label, after) {
     var acc = A.acc(), profiles = m.intro || [];
     var me = profiles[m.side] || { name: acc.name, gender: acc.gender, outfit: WARDROBE.outfit(acc), title: acc.title };
     var foe = profiles[1 - m.side] || { name: m.peerName };
-    var d = document.createElement('dialog'), timer, exitTimer;
-    d.id = 'vs-splash'; d.className = 'vs-splash';
-    d.setAttribute('aria-labelledby', 'vs-heading'); d.setAttribute('aria-modal', 'true');
-    var sparks = '';
-    for (var i = 0; i < 16; i++) sparks += '<i style="--ray:' + (i * 22.5 + 6) + 'deg;--travel:' + (64 + i % 5 * 24) + 'px"></i>';
-    d.innerHTML = '<div class="vs-stage"><div class="vs-field vs-field-blue"></div><div class="vs-field vs-field-red"></div>' +
-      '<div class="vs-divider" aria-hidden="true"></div><h2 class="vs-label" id="vs-heading">' + esc(label || '精灵大乱斗 · 3v3') + '</h2>' +
-      '<div class="vs-lineup">' + vsSide(me, true) + '<div class="vs-impact" aria-hidden="true"><div class="vs-rays">' + sparks + '</div>' +
-      '<b class="vs-word">VS</b></div>' + vsSide(foe, false) + '</div>' +
-      '<div class="vs-glow" aria-hidden="true"></div><button type="button" class="vs-skip" autofocus>跳过 <span aria-hidden="true">›</span></button></div>';
-    document.body.appendChild(d);
-    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
-    function close() {
-      clearTimeout(timer); clearTimeout(exitTimer);
-      if (!d.isConnected) return;
-      if (d.close) d.close();
-      d.remove();
-    }
-    function dismiss() {
-      if (d.classList.contains('out')) return;
-      clearTimeout(timer); d.classList.add('out');
-      exitTimer = setTimeout(function () { close(); after(); }, 200);
-    }
-    d.addEventListener('click', dismiss);
-    d.addEventListener('keydown', function (e) { e.stopPropagation(); }); // 演出期间数字键不应触发战斗快捷键。
-    d.addEventListener('cancel', function (e) { e.preventDefault(); dismiss(); });
-    timer = setTimeout(dismiss, 3000);
-    return close;
+    return HSVERSUS.show(HSVERSUS.create(me, foe, label || '精灵大乱斗 · 3v3'), 3000, after);
   }
   function begin(S) {
     var M0 = st.match;

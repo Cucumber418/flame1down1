@@ -4367,7 +4367,7 @@
     var a = CUMBER.team.map(function (x) { return storyMon({ sid: x.sid, lv: x.lv, moves: foeMoves(x.sid, x.lv) }); });
     stopField(); stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: '？？？', bg: bg || null, bgm: 'boss3', items: invCopy(), onItem: useInv, back: '深渊潜底',
+    window.HSBATTLE.start({ kind: 'cumber', p: team.map(storyMon), a: a, foe: '？？？', bg: bg || null, bgm: 'boss3', items: invCopy(), onItem: useInv, back: '深渊潜底',
       onEnd: function (res, seen, downs) {
         var msg = battleRewards(team, seen, downs); dailyHit('pve'); save();
         ex.fighting = false; document.body.classList.remove('story-fight');
@@ -4897,7 +4897,7 @@
     var mode = PVE.MODES.christmasKnight, st = mode.start(acc,args,{now:Date.now(),rand:Math.random});
     if (st.err) { toast(st.err); return; }
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle(); $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    HSBATTLE.start({p:st.p,a:st.a,foe:st.opt.foe,diff:st.opt.diff,bgm:st.opt.bgm,bg:BG.hl_wonderland,back:'圣诞仙境',items:invCopy(),onItem:useInv,onEnd:function (res,seen,downs,quit) {
+    HSBATTLE.start({kind:'christmasKnight',p:st.p,a:st.a,foe:st.opt.foe,diff:st.opt.diff,bgm:st.opt.bgm,bg:BG.hl_wonderland,back:'圣诞仙境',items:invCopy(),onItem:useInv,onEnd:function (res,seen,downs,quit) {
       finish(mode.end(acc,st.ctx,{res:res,seen:seen,downs:downs,quit:quit},{now:Date.now(),rand:Math.random}),res);
     }});
   }
@@ -4915,7 +4915,7 @@
     if (st.err) { toast(st.err); return; }
     var S = newBattle(st.p, st.a); Object.keys(st.S).forEach(function (k) { S[k] = st.S[k]; }); S.noLimit = true; S.items = invCopy(); S.story = { foe: st.opt.foe, diff: st.opt.diff, back: '格伦高地' };
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle(); $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    HSBATTLE.start({ rewardPanel: false, S: S, p: st.p, a: st.a, foe: st.opt.foe, bg: BG.hl_highland, bgm: st.opt.bgm, back: '格伦高地', onItem: useInv, onEnd: function (res, seen, downs, quit, endS) {
+    HSBATTLE.start({ kind: 'highland', rewardPanel: false, S: S, p: st.p, a: st.a, foe: st.opt.foe, bg: BG.hl_highland, bgm: st.opt.bgm, back: '格伦高地', onItem: useInv, onEnd: function (res, seen, downs, quit, endS) {
       finish(mode.end(acc, st.ctx, { res: res, quit: quit, S: endS || S }, { now: Date.now() }));
     } });
   }
@@ -5272,7 +5272,7 @@
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
     var sconds = ['win', x.s2, x.s3];
-    window.HSBATTLE.start({ p: p, a: a, foe: '挑战第 ' + (i + 1) + ' 关「' + x.n + '」', bgm: 'stage',
+    window.HSBATTLE.start({ kind: 'chal', p: p, a: a, foe: '挑战第 ' + (i + 1) + ' 关「' + x.n + '」', bgm: 'stage',
       stars: { title: '第 ' + (i + 1) + ' 关「' + x.n + '」星级要求', list: function (S) { var mine = S.sides[0].team, rec = acc.chal && acc.chal[x.id]; return sconds.map(function (c, k) { var st = starLive(c, S, mine); return { t: starTxt(c), st: st[0], s: st[1], had: !!(rec && rec.s[k]) }; }); } }, items: invCopy(), bg: BG[x.bg] || null, onItem: useInv,
       onEnd: function (res, seen, downs, quit, S) {
         var msg = [];
@@ -5745,7 +5745,7 @@
     var a = F.foes.map(function (x) { seeMon(x.sid, x.lv); var fm = form({ sid: x.sid, lv: x.lv }); return { id: x.sid, lv: x.lv, moves: F.boss ? defaultMoves(x.sid, x.lv) : foeMoves(x.sid, x.lv), nick: (F.boss ? '死神 · ' : '') + fm.name, img: fm.img, maxhp: x.hp, boss: JSON.parse(JSON.stringify(x.fx)) }; });
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: p, a: a, foe: '先驱之塔', diff: F.boss ? '第 60 层 · 死神' : '第 ' + f + ' 层', bgm: F.boss ? 'boss3' : 'stage', items: invCopy(), onItem: useInv, back: '先驱之塔',
+    window.HSBATTLE.start({ kind: 'tower', p: p, a: a, foe: '先驱之塔', diff: F.boss ? '第 60 层 · 死神' : '第 ' + f + ' 层', bgm: F.boss ? 'boss3' : 'stage', items: invCopy(), onItem: useInv, back: '先驱之塔',
       onEnd: function (res, seen, downs, quit) {
         var msg = [];
         dailyHit('pve');
@@ -7103,7 +7103,8 @@
       if (!r || !r.ok) { pveBusy = false; L.close(); if (r && r.err) toast(r.err); if (ui.fail) ui.fail(r); if (r && r.pending) { pveChecked = false; pveResumeCheck(); } return; }
       if (r.acc) adoptAcc(r.acc);
       if (ui.adjust) ui.adjust(r, ui);
-      HSBATTLE.prepare(r.S, ui.bg, { loader:L, corrupt:ui.corrupt || ui.env === 'miasma', pre:r.pre }, function () {
+      var foe = r.opt || {};
+      HSBATTLE.prepare(r.S, ui.bg, { loader:L, corrupt:ui.corrupt || ui.env === 'miasma', pre:r.pre, kind:kind, resume:r.resume, foe:foe.foe, diff:foe.diff }, function () {
         pveBusy = false; go(r);
       });
     }, function () { pveBusy = false; L.close(); });
@@ -7321,7 +7322,7 @@
     var rec = bossRec(k, weekly ? wkKey(WK) : d); rec.tries++; save();
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: p, a: a, foe: 'BOSS', diff: weekly ? '日常挑战' : L.diff + '难度', bgm: L.bgm, bgmAt: L.bgmAt, items: invCopy(), onItem: useInv, bg: BG[floraBg(B.bg)], back: weekly ? '日常挑战' : bossWhere(B),
+    window.HSBATTLE.start({ kind: weekly ? 'weekly' : 'boss', p: p, a: a, foe: 'BOSS', diff: weekly ? '日常挑战' : L.diff + '难度', bgm: L.bgm, bgmAt: L.bgmAt, items: invCopy(), onItem: useInv, bg: BG[floraBg(B.bg)], back: weekly ? '日常挑战' : bossWhere(B),
       onEnd: function (res, seen, downs) {
         var msg = [], first = false, wasWeekly = weeklyOpen();
         dailyHit('boss'); dailyHit('pve');
@@ -7417,7 +7418,7 @@
     var rec = bossRec('ewk_' + t, d); rec.tries++; save();
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: 'BOSS', diff: ewkLabel(T) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team, items: invCopy(), onItem: useInv, bg: ewkBg(sid), back: '日常挑战',
+    window.HSBATTLE.start({ kind: 'ewk', p: team.map(storyMon), a: a, foe: 'BOSS', diff: ewkLabel(T) + ' · ' + L.diff, bgm: L.bgm, ordered: !!T.team, items: invCopy(), onItem: useInv, bg: ewkBg(sid), back: '日常挑战',
       onEnd: function (res, seen, downs) {
         var msg = [];
         dailyHit('boss'); dailyHit('pve');
@@ -7986,7 +7987,7 @@
     var fin = key === 'final', foes = fin ? mmFinalFoes() : mmFoes(key, d), a = foes.map(mmFoeSpec);
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: '明明教官的试炼', diff: fin ? '明明的最终试炼' : key + '系关卡 · ' + MM_DIFF[d].n, ordered: true, bgm: fin || d === 1 ? 'mingBattle2' : 'mingBattle1', bgmAt: { 2: fin || d === 1 ? 'mingFinal2' : 'mingFinal1' },   // 高难和最终试炼：MingBattle2 → 第三只 MingFinalBattle2
+    window.HSBATTLE.start({ kind: 'mm', p: team.map(storyMon), a: a, foe: '明明教官的试炼', diff: fin ? '明明的最终试炼' : key + '系关卡 · ' + MM_DIFF[d].n, ordered: true, bgm: fin || d === 1 ? 'mingBattle2' : 'mingBattle1', bgmAt: { 2: fin || d === 1 ? 'mingFinal2' : 'mingFinal1' },   // 高难和最终试炼：MingBattle2 → 第三只 MingFinalBattle2
       items: invCopy(), onItem: useInv, bg: BG.bridge_p, back: '全息作战场地',
       onEnd: function (res, seen, downs) {
         var msg = [], R = mmRec(), ck = fin ? 'final' : key + ':' + d;
@@ -10092,7 +10093,7 @@
     var a = npcTeam(k);
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ p: team.map(storyMon), a: a, foe: N.name, bg: BG.tea_p, back: N.name + ' 的房间', ai: rankAI(NPC_AI_RANK),
+    window.HSBATTLE.start({ kind: 'npc', p: team.map(storyMon), a: a, foe: N.name, bg: BG.tea_p, back: N.name + ' 的房间', ai: rankAI(NPC_AI_RANK),
       onEnd: function (res, seen, downs) {
         var msg = '';
         (downs || []).forEach(function (x) { seeMon(x.id, x.lv); });
@@ -11319,7 +11320,7 @@
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight');
     ['holo', 'log', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (pg) { $('pg-' + pg).hidden = true; });
     $('pg-arena').hidden = false; closePersonal(false);
-    window.HSBATTLE.start({ p: p, a: opt.foe, foe: opt.owner + '的基地', bg: BG.tea_p, back: '基地', onEnd: function (res, seen, downs, quit) {
+    window.HSBATTLE.start({ kind: 'tea', p: p, a: opt.foe, foe: opt.owner + '的基地', bg: BG.tea_p, back: '基地', onEnd: function (res, seen, downs, quit) {
       ex.fighting = false; document.body.classList.remove('story-fight');
       var msg = '';
       if (quit) msg = '认输的茶室对战不计入奖励次数。';

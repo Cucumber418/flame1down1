@@ -601,8 +601,31 @@
   $('cast-n').addEventListener('click', function (e) { e.stopPropagation(); var pop = $('cast-pop'); pop.hidden = !pop.hidden; if (!pop.hidden) drawCastPop(); });
   document.addEventListener('click', function () { var pop = $('cast-pop'); if (pop) pop.hidden = true; });
   var battleLoad = null, battleRequest = false;
+  var PVE_VS_LABELS = { story: '剧情对战', wild: '野外对战', boss: 'BOSS挑战', weekly: '日常挑战', ewk: '日常挑战',
+    chal: '星球关卡', tower: '先驱之塔', endless: '无尽作战', mm: '明明教官的试炼', cumber: '坎伯兰星保卫战',
+    npc: '剧情角色切磋', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
+  var PVE_VS_CHARACTERS = { 'Threego': CHARS.threego, '辰爷': CHARS.cy, 'Dr.黄': CHARS.drh, 'Bttp': CHARS.bttp };
+  function pveVersus(S, bg, opt) {
+    var acc = window.HSACC && HSACC.acc(), lead = S.sides[1].team[S.sides[1].active];
+    var declared = opt.foe || '', trainer = Object.prototype.hasOwnProperty.call(PVE_VS_CHARACTERS, declared) && PVE_VS_CHARACTERS[declared];
+    var hidden = !lead || lead.concealed || (S.hiddenEntry && S.hiddenEntry[1]) || /^[？?]+$/.test(lead.nick || '') || /^[？?]+$/.test(declared);
+    var wild = opt.wild || S.wild, name = !hidden && (lead.nick || sp(lead).name);
+    var venue = declared && declared !== name && declared !== 'BOSS' && !/^[？?]+$/.test(declared) ? declared : '';
+    var level = name && !S.training && opt.kind !== 'rank' && (lead.lvq ? 'LV?' : lead.lv ? 'LV' + lead.lv : '');
+    var label = S.training ? '对战训练' : PVE_VS_LABELS[opt.kind] || (wild ? '野外对战' : declared === 'BOSS' ? 'BOSS挑战' : '剧情对战');
+    var foe = {
+      name: trainer ? declared : S.training ? '训练木桩' : name || venue || '神秘对手',
+      img: trainer || (!hidden && (liveImg(lead) || SPRITES[lead.id])),
+      detail: (trainer ? [name, level] : [level, name && venue, opt.diff]).filter(Boolean).join(' · '),
+      types: !trainer && name && lead.id !== 'dummy' ? typesOf(lead) : []
+    };
+    var player = { name: acc && acc.name, gender: acc && acc.gender, outfit: acc ? WARDROBE.outfit(acc) : {}, title: acc && acc.title, rankInfo: acc && app.rank };
+    return HSVERSUS.create(player, foe, label, bg, true);
+  }
   function prepareBattle(S, bg, opt, open) {
-    var sources = [bg], variants = FORM_FX_SPRITES || {};
+    var sources = [bg], variants = FORM_FX_SPRITES || {}, closeIntro;
+    var intro = !opt.pvp && !opt.resume ? pveVersus(S, bg, opt) : null;
+    if (intro) LOADER.images(Array.from(intro.querySelectorAll('img[src]'), function (img) { return img.getAttribute('src'); }), null, function () {});
     S.sides.forEach(function (sd) {
       sd.team.forEach(function (t) {
         var src = t.img || SPRITES[t.id];
@@ -631,9 +654,10 @@
       tmpl.content.querySelectorAll('img[src]').forEach(function (img) { sources.push(img.getAttribute('src')); });
     }
     if (window.HSACC) HSACC.cancelDestinationLoad();
+    function ready() { battleLoad = null; open(); }
     var cancel = LOADER.prepare(sources, { host:document.querySelector('.sheet'), message:'正在布置战场～', loader:opt.loader, from:0.72 },
-      function () { battleLoad = null; open(); });
-    battleLoad = function () { cancel(); battleLoad = null; };
+      function () { if (intro) closeIntro = HSVERSUS.show(intro, 1700, ready); else ready(); });
+    battleLoad = function () { cancel(); if (closeIntro) closeIntro(); battleLoad = null; };
     return battleLoad;
   }
   function startTraining() {
@@ -683,7 +707,7 @@
       if (!r || !r.ok) { $('btn-start').disabled = false; L.close(); $('bag-msg').textContent = (r && r.err) || '没能开始，请稍后再试。'; $('bag-msg').className = 'hint red'; if (r && r.draft) { app.draft = null; ensureDraft(); renderBuilder(); } return; }
       if (r.acc && window.HSACC && HSACC.adopt) HSACC.adopt(r.acc);
       if (r.keys) applyKeys(r.keys);
-      prepareBattle(r.S, rank ? BG.rankArena : null, { loader:L }, function () { $('btn-start').disabled = false; go(r); });
+      prepareBattle(r.S, rank ? BG.rankArena : null, { loader:L, kind:rank ? 'rank' : 'sandbox', resume:r.resume }, function () { $('btn-start').disabled = false; go(r); });
     }, function () { battleRequest = false; $('btn-start').disabled = false; L.close(); });
     function go(r) {
       setFieldBg(rank ? BG.rankArena : null);
@@ -714,7 +738,7 @@
     var rank = app.mode === 'rank';
     var a = rank ? buildAITeam(app.rank.r, B(), app.rank.stars, app.rank.dv) : (function () { var ids = shuffle(WIKI_SP.map(function (s) { return s.id; })).slice(0, 5); return ids.map(function (id) { return { id: id, lv: ownSandbox() ? Math.round(ownTeam().reduce(function (n, m) { return n + m.lv; }, 0) / ownTeam().length) : undefined, moves: smartLoadout(id, 6, ids) }; }); })();
     var S = newBattle(p, a), bg = rank ? BG.rankArena : null;
-    prepareBattle(S, bg, {}, function () { showLocalBattle(p, a, S, rank, bg); });
+    prepareBattle(S, bg, { kind:rank ? 'rank' : 'sandbox' }, function () { showLocalBattle(p, a, S, rank, bg); });
   }
   function showLocalBattle(p, a, S, rank, bg) {
     setFieldBg(bg); bgm('pvp');
@@ -746,7 +770,7 @@
     if (opt.prepared) { showStoryBattle(opt); return; }
     opt.S = opt.S || newBattle(opt.p, opt.a);
     var bg = opt.bg || (opt.S.mode === 'rank' ? BG.rankArena : null);
-    prepareBattle(opt.S, bg, { items:opt.items, corrupt:opt.corrupt || opt.env === 'miasma', pre:opt.preEvs },
+    prepareBattle(opt.S, bg, { items:opt.items, corrupt:opt.corrupt || opt.env === 'miasma', pre:opt.preEvs, kind:opt.kind, resume:opt.resume, foe:opt.foe, diff:opt.diff, wild:opt.wild },
       function () { showStoryBattle(opt); });
   }
   function showStoryBattle(opt) {

@@ -11,7 +11,7 @@
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: linear-gradient(180deg, #030812d9 0%, #080e1b4d 31%, #070c18c7 76%, #030610 100%),
-    url('../images/backgrounds/rank_arena_hd.webp') center / cover no-repeat;
+    var(--vs-bg, url('../images/backgrounds/rank_arena_hd.webp')) center / cover no-repeat;
   animation: vs-shake .29s .49s ease-out both;
 }
 .vs-field { position: absolute; inset: 0; pointer-events: none; }
@@ -63,6 +63,16 @@
 .vs-character .wardrobe-figure {
   filter: drop-shadow(0 2px 2px #030713) drop-shadow(0 0 12px var(--team-light));
 }
+.vs-enemy-art { display: grid; place-items: center; }
+.vs-enemy-art > img {
+  position: absolute; inset: 2% 0 0; width: 100%; height: 98%; object-fit: contain;
+  filter: drop-shadow(0 4px 5px #030713) drop-shadow(0 0 16px var(--team-light));
+}
+.vs-enemy-art > span {
+  position: relative; color: var(--team); font: 900 clamp(64px, 15vmin, 155px)/1 var(--f-body, sans-serif);
+  text-shadow: 0 0 24px var(--team-light);
+}
+.vs-badges .tchip { align-self: center; }
 .vs-identity {
   display: grid; align-content: center; justify-items: center; gap: 5px; min-height: clamp(93px, 18vh, 143px);
   padding: 8px clamp(3px, 1.5vw, 18px); border-top: 2px solid var(--team-light); border-bottom: 1px solid var(--team-light);
