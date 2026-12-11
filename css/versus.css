@@ -68,6 +68,9 @@
   position: absolute; inset: 2% 0 0; width: 100%; height: 98%; object-fit: contain;
   filter: drop-shadow(0 4px 5px #030713) drop-shadow(0 0 16px var(--team-light));
 }
+.vs-red .wardrobe-figure, .vs-red .vs-enemy-art > img:not(.vs-faces-left) {
+  transform: scaleX(-1);
+}
 .vs-enemy-art > span {
   position: relative; color: var(--team); font: 900 clamp(64px, 15vmin, 155px)/1 var(--f-body, sans-serif);
   text-shadow: 0 0 24px var(--team-light);

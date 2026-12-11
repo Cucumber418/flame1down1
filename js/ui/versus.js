@@ -19,7 +19,8 @@ var HSVERSUS = (function () {
     var esc = HSUI.esc;
     return {
       name: enemy.name,
-      art: '<div class="vs-character vs-enemy-art">' + (enemy.img ? '<img src="' + esc(enemy.img) + '" alt="" draggable="false">' : '<span aria-hidden="true">?</span>') + '</div>',
+      art: '<div class="vs-character vs-enemy-art">' + (enemy.img ? '<img src="' + esc(enemy.img) + '"' +
+        (enemy.facesLeft ? ' class="vs-faces-left"' : '') + ' alt="" draggable="false">' : '<span aria-hidden="true">?</span>') + '</div>',
       badges: (enemy.detail ? '<span class="vs-title">' + esc(enemy.detail) + '</span>' : '') +
         (enemy.types || []).map(HSUI.tchip).join('')
     };

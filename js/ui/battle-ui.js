@@ -604,7 +604,12 @@
   var PVE_VS_LABELS = { story: '剧情对战', wild: '野外对战', boss: 'BOSS挑战', weekly: '日常挑战', ewk: '日常挑战',
     chal: '星球关卡', tower: '先驱之塔', endless: '无尽作战', mm: '明明教官的试炼', cumber: '坎伯兰星保卫战',
     npc: '剧情角色切磋', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
-  var PVE_VS_CHARACTERS = { 'Threego': CHARS.threego, '辰爷': CHARS.cy, 'Dr.黄': CHARS.drh, 'Bttp': CHARS.bttp };
+  var PVE_VS_CHARACTERS = {
+    'Threego': { img: CHARS.threego, facesLeft: true },
+    '辰爷': { img: CHARS.cy },
+    'Dr.黄': { img: CHARS.drh, facesLeft: true },
+    'Bttp': { img: CHARS.bttp }
+  };
   function pveVersus(S, bg, opt) {
     var acc = window.HSACC && HSACC.acc(), lead = S.sides[1].team[S.sides[1].active];
     var declared = opt.foe || '', trainer = Object.prototype.hasOwnProperty.call(PVE_VS_CHARACTERS, declared) && PVE_VS_CHARACTERS[declared];
@@ -615,7 +620,8 @@
     var label = S.training ? '对战训练' : PVE_VS_LABELS[opt.kind] || (wild ? '野外对战' : declared === 'BOSS' ? 'BOSS挑战' : '剧情对战');
     var foe = {
       name: trainer ? declared : S.training ? '训练木桩' : name || venue || '神秘对手',
-      img: trainer || (!hidden && (liveImg(lead) || SPRITES[lead.id])),
+      img: trainer ? trainer.img : !hidden && (liveImg(lead) || SPRITES[lead.id]),
+      facesLeft: trainer && trainer.facesLeft,
       detail: (trainer ? [name, level] : [level, name && venue, opt.diff]).filter(Boolean).join(' · '),
       types: !trainer && name && lead.id !== 'dummy' ? typesOf(lead) : []
     };
