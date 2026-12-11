@@ -950,4 +950,7 @@ function homeFoes(owner, me) {
   var hm = homeOf(ha); if (!hm.open) return null;
   return { owner: str(ha.name, 20) || hu.name, mons: hm.mons.map(function (m) { return monOut(m, ha); }) };
 }
-module.exports = { friendHelper: friendHelper, homeFoes: homeFoes, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };
+function disconnectUser(name) {
+  (online[name] || []).slice().forEach(function (ws) { ws.terminate(); });
+}
+module.exports = { friendHelper: friendHelper, homeFoes: homeFoes, disconnectUser: disconnectUser, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };

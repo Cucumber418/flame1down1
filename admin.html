@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>荆楚号 · 管理员</title>
+  <link rel="stylesheet" href="/css/admin-panel.css?v=20261211">
+  <script defer src="/js/ui/admin-panel.js?v=20261211"></script>
+</head>
+<body>
+  <main class="admin-panel">
+    <header>
+      <h1>荆楚号 · 管理员</h1>
+      <button type="button" id="admin-logout" hidden>退出登录</button>
+    </header>
+    <p class="admin-status" id="admin-status" role="status">正在检查登录状态…</p>
+    <form id="admin-login" hidden>
+      <label>账号<input name="user" value="Admin" autocomplete="username" readonly></label>
+      <label>密码<input name="pass" type="password" autocomplete="current-password" required maxlength="64"></label>
+      <button class="primary" type="submit">登录管理员账号</button>
+    </form>
+    <section class="admin-workspace" id="admin-workspace" hidden>
+      <div class="admin-directory">
+        <h2>玩家账号 <small id="admin-count"></small></h2>
+        <label>搜索账号<input id="admin-search" type="search" autocomplete="off" placeholder="输入账号名"></label>
+        <ul id="admin-players"></ul>
+      </div>
+      <form id="admin-reset">
+        <h2>重置密码</h2>
+        <p id="admin-target">请选择玩家账号</p>
+        <fieldset disabled>
+          <label>新密码<input name="pass" type="password" autocomplete="new-password" required minlength="6" maxlength="64"></label>
+          <label>确认新密码<input name="confirm" type="password" autocomplete="new-password" required minlength="6" maxlength="64"></label>
+          <button class="primary" type="submit">重置密码</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

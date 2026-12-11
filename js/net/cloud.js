@@ -415,6 +415,7 @@
       if (e && e.tok && !pwMode) return quickLogin(e, rem, auto);
       var user = $('cl-user').value.trim(), pass = $('cl-pass').value;
       if (!USER_RE.test(user)) { err.textContent = '账号名要 2–16 个字，只能用汉字、字母、数字和下划线'; return; }
+      if (!reg && user.toLowerCase() === 'admin') { window.location.assign('/admin'); return; }
       if (pass.length < 6) { err.textContent = '密码至少 6 位'; return; }
       if (reg && pass !== $('cl-pass2').value) { err.textContent = '两次输入的密码不一样'; return; }
       var body = { user: user, pass: pass };

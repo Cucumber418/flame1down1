@@ -164,6 +164,7 @@ function hashPass(pass, salt, cb) {
   crypto.scrypt(pass, salt, 64, function (err, buf) { cb(err, buf && buf.toString('hex')); });
 }
 function checkPass(u, pass, cb) {
+  if (!/^[0-9a-f]{128}$/.test(u.hash || '')) return cb(false);
   hashPass(pass, u.salt, function (err, h) {
     if (err) return cb(false);
     cb(crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(u.hash, 'hex')));
@@ -230,6 +231,7 @@ function handle(req, res) {
     if (url === '/api/register' && req.method === 'POST') {
       var name = String(body.user || '').trim(), pass = String(body.pass || '');
       if (!NAME_RE.test(name)) return reply(res, 400, { error: '账号名要 2–16 个字，只能用汉字、字母、数字和下划线' });
+      if (name.toLowerCase() === 'admin') return reply(res, 409, { error: '这个账号名已保留' });
       var contentErr = CONTENT.error(name, '账号名') || CONTENT.saveError(body.data);
       if (contentErr) return reply(res, 400, { error: contentErr });
       if (pass.length < 6 || pass.length > 64) return reply(res, 400, { error: '密码要 6–64 位' });
@@ -270,8 +272,9 @@ function handle(req, res) {
       var u2 = loadUser(String(body.user || '').trim());
       if (!u2) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
       return checkPass(u2, String(body.pass || ''), function (ok) {
-        if (!ok) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
-        reply(res, 200, { token: newSession(u2.name), user: u2.name, save: saveOut(u2) });
+        var current = ok && readJSON(userFile(u2.name), null);
+        if (!current || current.hash !== u2.hash) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
+        reply(res, 200, { token: newSession(current.name), user: current.name, save: saveOut(current) });
       });
     }
 
@@ -315,10 +318,14 @@ function handle(req, res) {
         var s2 = crypto.randomBytes(16).toString('hex');
         hashPass(np, s2, function (e, h) {
           if (e) return reply(res, 500, { error: '服务器出错了' });
-          me.salt = s2; me.hash = h; saveUser(me);
-          // 其他设备上的登录全部失效，只保留当前这个
-          Object.keys(sessions).forEach(function (k) { if (sessions[k].user === me.name && k !== who.key) delete sessions[k]; });
-          saveSessions();
+          var current = readJSON(userFile(me.name), null);
+          if (!current || current.hash !== me.hash || !sessions[who.key]) return reply(res, 401, { error: '登录已失效，请重新登录' });
+          try {
+            current.salt = s2; current.hash = h; writeJSON(userFile(current.name), current);
+            // 其他设备上的登录全部失效，只保留当前这个
+            Object.keys(sessions).forEach(function (k) { if (sessions[k].user === me.name && k !== who.key) delete sessions[k]; });
+            saveSessions();
+          } catch (err) { return reply(res, 500, { error: '服务器出错了' }); }
           reply(res, 200, { ok: true });
         });
       });
@@ -338,14 +345,21 @@ function userCount() { try { return fs.readdirSync(USER_DIR).filter(function (f)
 
 /* ---------- 给管理脚本用 ---------- */
 function resetPassword(name, pass, cb) {
-  var u = loadUser(name);
-  if (!u) return cb(new Error('没有这个账号：' + name));
+  if (typeof name !== 'string' || !NAME_RE.test(name) || typeof pass !== 'string' || pass.length < 6 || pass.length > 64) {
+    return cb(new Error('账号名或密码格式不对'));
+  }
+  if (!readJSON(userFile(name), null)) return cb(null, null);
   var salt = crypto.randomBytes(16).toString('hex');
   hashPass(pass, salt, function (e, h) {
     if (e) return cb(e);
-    u.salt = salt; u.hash = h; saveUser(u);
-    Object.keys(sessions).forEach(function (k) { if (sessions[k].user === u.name) delete sessions[k]; });
-    saveSessions();
+    var u = readJSON(userFile(name), null);
+    if (!u) return cb(null, null);
+    try {
+      u.salt = salt; u.hash = h;
+      writeJSON(userFile(u.name), u);
+      Object.keys(sessions).forEach(function (k) { if (sessions[k].user === u.name) delete sessions[k]; });
+      saveSessions();
+    } catch (err) { return cb(err); }
     cb(null, u.name);
   });
 }
@@ -365,7 +379,7 @@ function allUsers() {
 function areFriends(a, b) { if (typeof a === 'string') a = loadUser(a); if (typeof b === 'string') b = loadUser(b); return !!(a && b && a.name && b.name && a.name !== b.name); }
 
 module.exports = { touchOnline: touchOnline, areFriends: areFriends, handle: handle, use: function (fn) { extra.push(fn); }, whoIs: whoIs, whoToken: whoToken, loadUser: loadUser, saveUser: saveUser, allUsers: allUsers,
-  reply: reply, readBody: readBody, userCount: userCount, walletStatus: claims.status, resetPassword: resetPassword, listUsers: listUsers, DATA_DIR: DATA_DIR, progScore: progScore, cheatCheck: cheatCheck, cheatStats: stats };
+  reply: reply, readBody: readBody, checkPass: checkPass, userCount: userCount, walletStatus: claims.status, resetPassword: resetPassword, listUsers: listUsers, DATA_DIR: DATA_DIR, progScore: progScore, cheatCheck: cheatCheck, cheatStats: stats };
 
 // 所有账号进入 S2；保留已拥有的精灵、道具与旧赛季称号
 fs.readdirSync(USER_DIR).filter(function (f) { return /^[0-9a-f]+\.json$/.test(f); }).forEach(function (f) { var u = readJSON(path.join(USER_DIR, f), null); if (u && u.name) loadUser(u.name); });

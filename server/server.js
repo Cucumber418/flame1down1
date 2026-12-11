@@ -20,6 +20,7 @@ var WebSocket = require('ws');
 var accounts = require('./accounts');
 var social = require('./social');
 var assets = require('./assets');
+var adminRoutes = require('./admin-access')(social.disconnectUser);
 require('./board');   // 讨论区（公开留言板）
 require('./bossboard');
 require('./highland');
@@ -82,6 +83,7 @@ function serveFile(req, res) {
   var urlPath;
   try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch (e) { return send(res, 400, 'text/plain; charset=utf-8', '地址有误'); }
   if (urlPath === '/') urlPath = '/index.html';
+  if (urlPath === '/admin') urlPath = '/admin.html';
   var file = path.resolve(ROOT, '.' + urlPath);
   // 防止用 ../ 读到仓库外面的文件
   if (file !== ROOT && file.indexOf(ROOT + path.sep) !== 0) return send(res, 403, 'text/plain; charset=utf-8', '禁止访问');
@@ -176,6 +178,7 @@ function serveDownload(req, res) {
 }
 
 var server = http.createServer(function (req, res) {
+  if (req.url.indexOf('/api/admin/') === 0) return accounts.reply(res, 403, { error: '请通过 SSH 转发打开本机的管理员入口' });
   if (accounts.handle(req, res)) return;
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', '不支持');
   if (req.url === '/ping') return send(res, 200, 'text/plain; charset=utf-8', 'ok');
@@ -187,6 +190,19 @@ var server = http.createServer(function (req, res) {
   }
   serveFile(req, res);
 });
+
+// 管理请求只在本机监听的单独端口处理。
+var adminFiles = new Set(['/admin', '/admin.html', '/css/admin-panel.css', '/js/ui/admin-panel.js']);
+var adminServer = http.createServer(function (req, res) {
+  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  var url = req.url.split('?')[0];
+  if (adminRoutes(req, res, url)) return;
+  if ((req.method === 'GET' || req.method === 'HEAD') && adminFiles.has(url)) return serveFile(req, res);
+  send(res, 404, 'text/plain; charset=utf-8', '找不到');
+});
+adminServer.on('error', function (err) { console.error('管理员入口未能启动：' + err.code); });
+adminServer.listen(Number(process.env.ADMIN_PORT) || 8788, '127.0.0.1');
 
 /* ---------------- 3. 联网对战传话 ----------------
  *

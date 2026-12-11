@@ -28,7 +28,8 @@ if (cmd === 'list') {
   if (pass.length < 6) { console.error('新密码至少 6 位'); process.exit(1); }
   accounts.resetPassword(process.argv[3], pass, function (err, name) {
     if (err) { console.error(err.message); process.exit(1); }
-    console.log('已把 ' + name + ' 的密码改成：' + pass);
+    if (!name) { console.error('没有这个账号'); process.exit(1); }
+    console.log('已重设 ' + name + ' 的密码');
     try { require('child_process').execSync('systemctl restart flame1down'); console.log('游戏服务已重启'); }
     catch (e) { console.log('请手动重启：sudo systemctl restart flame1down'); }
     process.exit(0);

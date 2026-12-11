@@ -195,6 +195,7 @@ sudo git clone --depth 1 https://github.com/Cucumber418/flame1down1 /opt/flame1d
 **账号与存档**：用服务器打开游戏时要先登录。存档保存在服务器的 `/opt/flame1down-data`（在仓库外面，更新代码不会影响它，网页也读不到）。密码只保存加盐哈希。
 - 列出所有账号：`sudo node /opt/flame1down1/server/admin.js list`
 - 有人忘记密码：`sudo node /opt/flame1down1/server/admin.js reset 账号名 新密码`
+- 也可以从本机用 SSH 转发进入管理员界面。运行 `ssh -N -L 8788:127.0.0.1:8788 ubuntu@服务器地址`，再打开 `http://127.0.0.1:8788/admin`。管理员账号独立于玩家账号。重置会让目标玩家的旧登录失效，并保留服务器上的存档。
 - 讨论区有不合适的留言：`sudo node /opt/flame1down1/server/admin.js board` 看最近 30 条（带编号），`sudo node /opt/flame1down1/server/admin.js board-del 编号` 删掉
 - 建议在腾讯云控制台给服务器定期做快照，万一服务器出问题可以恢复存档。
 
