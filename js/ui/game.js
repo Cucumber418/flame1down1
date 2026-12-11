@@ -8142,19 +8142,17 @@
       offer.name = product.name; offer.icon = wardrobeShopIcon(product); offer.owned = owned ? 1 : 0;
       if (product.parts) {
         offer.unit = '套';
-        offer.desc = '一套包含发型、上衣、裙子、袜子和鞋子。购入后可在「储存 → 玩家装扮」分别穿戴。';
-        offer.note = '每个账号限购 1 套。';
+        offer.desc = '套装包含' + product.parts.map(function (part) { return '「' + part.name + '」'; }).join('、') + '。购入后可在「储存 → 玩家装扮」分别穿戴。';
       } else {
-        var top = product.slot === 'top';
-        offer.unit = top ? '件' : '个';
-        offer.desc = '购入后可在「储存 → 玩家装扮 → ' + (top ? '上衣' : '头部') + '」穿戴。';
-        offer.note = '每个账号限购 1 ' + offer.unit;
-        if (product.saleEnd) offer.note += '，售至北京时间 ' + new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
-          timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
-        });
-        offer.note += '。';
+        offer.unit = product.unit || (product.slot === 'top' ? '件' : '个');
+        offer.desc = '购入后可在「储存 → 玩家装扮 → ' + WARDROBE.SLOTS[product.slot] + '」穿戴。';
         if (product.scene) offer.desc = '海岛街区 Supermercado 售卖的蓝花衬衫。' + offer.desc;
       }
+      offer.note = '每个账号限购 1 ' + offer.unit;
+      if (product.saleEnd) offer.note += '，售至北京时间 ' + new Date(product.saleEnd - 60000).toLocaleString('zh-CN', {
+        timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false
+      });
+      offer.note += '。';
       offer.limit = owned || ended ? 0 : 1;
       offer.reason = owned ? '已拥有' + offer.name : ended ? '限时售卖已结束' : itemName(product.coin) + '不足';
       if (product.coin === 'energy') energy(product.price);
@@ -8281,7 +8279,7 @@
   function wardrobeShopIcon(item) { return '<img class="it-ic" src="images/wardrobe/icon-' + item.icon + '.webp" alt="">'; }
   function renderShop() {
     var limited = WARDROBE.limitedShop(Date.now());
-    var groups = [['玩家装扮', [WARDROBE.THREEGO.id]], ['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
+    var groups = [['玩家装扮', WARDROBE.STANDARD.map(function (item) { return item.id; })], ['捕捉装置', ['cap1']], ['其他', ['rename', 'nameTag']]];
     if (limited.length) groups.unshift(['限时装扮', limited.map(function (item) { return item.id; })]);
     renderTradePage('荆门 · 物资仓储', '<button type="button" class="btn ghost" id="ex-area">‹ 返回荆门</button>',
       tradeStock(groups, function (k) {

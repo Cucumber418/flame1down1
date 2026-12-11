@@ -26,18 +26,19 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  // Only completed chapters unlock backgrounds, including saves predating this reward.
  assert.deepEqual(Array.from(E.STY.chapterBackgrounds(edited)),[]);
  const backgrounds=[['prologue','gate'],['ch1','fl_beech'],['ch2','kb_isle']];
+ const undressed={head:null,face:null,top:null,pants:null,socks:null,shoes:null,accessory:null};
  edited.gender='f';
  for (const [chapter,background] of backgrounds) {
    const sites=E.STY.CHAPTERS.find(c=>c.id===chapter).sites;
-   edited.outfit={head:null,socks:null,top:null,shoes:null,background,private:'excluded'};
+   edited.outfit={...undressed,hair:null,background,private:'excluded'};
    for (const site of sites.slice(0,-1)) edited.story[site]={done:true};
    u.save.data['hs-account-v1']=JSON.stringify(edited);A.saveUser(u);
-   assert.deepEqual((await api('/api/card?user=owner',viewer.token)).outfit,{head:null,socks:null});
+   assert.deepEqual((await api('/api/card?user=owner',viewer.token)).outfit,undressed);
    edited.story[sites[sites.length-1]]={done:true};
    u.save.data['hs-account-v1']=JSON.stringify(edited);A.saveUser(u);
    const card=await api('/api/card?user=owner',viewer.token);
    assert.equal(card.gender,'f');
-   assert.deepEqual(card.outfit,{head:null,socks:null,background});
+   assert.deepEqual(card.outfit,{...undressed,background});
  }
  assert.deepEqual(Array.from(E.STY.chapterBackgrounds(edited),b=>b.id),backgrounds.map(x=>x[1]));
  edited.outfit={top:'montShirt',pants:'montPants',shoes:'montShoes'};
