@@ -776,7 +776,7 @@
     var acc = A.acc(), profiles = m.intro || [];
     var me = profiles[m.side] || { name: acc.name, gender: acc.gender, outfit: WARDROBE.outfit(acc), title: acc.title };
     var foe = profiles[1 - m.side] || { name: m.peerName };
-    return HSVERSUS.show(HSVERSUS.create(me, foe, label || '精灵大乱斗 · 3v3'), 3000, after);
+    return HSVERSUS.show(HSVERSUS.create(me, foe, label || '精灵大乱斗 · 3v3'), 4500, after);
   }
   function begin(S) {
     var M0 = st.match;

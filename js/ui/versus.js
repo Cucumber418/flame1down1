@@ -46,23 +46,27 @@ var HSVERSUS = (function () {
   }
 
   function show(d, duration, after) {
-    var timer, exitTimer;
+    var timer, exitTimer, closed = false;
     function close() {
+      closed = true;
       clearTimeout(timer); clearTimeout(exitTimer);
       if (d.open && d.close) d.close();
       d.remove();
     }
-    function dismiss() {
-      if (d.classList.contains('out')) return;
-      clearTimeout(timer); d.classList.add('out');
-      exitTimer = setTimeout(function () { close(); after(); }, 200);
+    function finish() {
+      if (closed) return;
+      close();
+      after();
     }
-    d.addEventListener('click', dismiss);
+    d.addEventListener('click', finish);
     d.addEventListener('keydown', function (e) { e.stopPropagation(); }); // 隔离对战快捷键
-    d.addEventListener('cancel', function (e) { e.preventDefault(); dismiss(); });
+    d.addEventListener('cancel', function (e) { e.preventDefault(); finish(); });
     document.body.appendChild(d);
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
-    timer = setTimeout(dismiss, duration);
+    timer = setTimeout(function () {
+      d.classList.add('out');
+      exitTimer = setTimeout(finish, 200);
+    }, duration);
     return close;
   }
 

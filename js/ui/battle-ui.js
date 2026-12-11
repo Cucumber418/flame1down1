@@ -656,7 +656,7 @@
     if (window.HSACC) HSACC.cancelDestinationLoad();
     function ready() { battleLoad = null; open(); }
     var cancel = LOADER.prepare(sources, { host:document.querySelector('.sheet'), message:'正在布置战场～', loader:opt.loader, from:0.72 },
-      function () { if (intro) closeIntro = HSVERSUS.show(intro, 1700, ready); else ready(); });
+      function () { if (intro) closeIntro = HSVERSUS.show(intro, 3200, ready); else ready(); });
     battleLoad = function () { cancel(); if (closeIntro) closeIntro(); battleLoad = null; };
     return battleLoad;
   }
