@@ -9,7 +9,9 @@ var HSWARDROBE = (function () {
   var assets = {
     schoolShirt:'school-shirt', schoolShorts:'school-shorts', schoolShoes:'school-shoes', veniceShirt:'venice-shirt',
     dogeGlasses:'doge-glasses', cucuJacket:'cucu-jacket', cucuPants:'cucu-pants', cucuBag:'cucu-bag',
-    redMontShoes:'red-mont-shoes', graduationGown:'graduation-gown', miepuHair:'miepu-hair', threegoHair:'threego-hair-layer'
+    redMontShoes:'red-mont-shoes', graduationGown:'graduation-gown', graduationCap:'graduation-cap',
+    miepuHair:'miepu-hair', threegoHair:'threego-hair-layer', miepuGlasses:'miepu-glasses', miepuPinkCap:'miepu-pink-cap',
+    miepuStripedTop:'miepu-striped-top', miepuGrayJeans:'miepu-gray-jeans'
   };
   var legacyAssets = {
     montShirt:'mont-top', montPants:'mont-pants', montShoes:'mont-shoes', threegoTop:'threego-top',
@@ -54,7 +56,7 @@ var HSWARDROBE = (function () {
       clothes += layer('threego-school-cap-' + gender, true);
     } else if (head && head !== 'schoolCap') {
       var hat = WARDROBE.ITEMS.find(function (item) { return item.slot === 'head' && item.id === head; });
-      if (hat) clothes += layer(hat.icon, head !== 'graduationCap', hat.icon + ' ' + hat.icon + '-' + gender);
+      if (hat) clothes += piece(head) || layer(hat.icon, true, hat.icon + ' ' + hat.icon + '-' + gender);
     }
     return '<div class="wardrobe-avatar"><div class="wardrobe-figure wardrobe-figure-' + gender +
       '"><img class="wardrobe-body" src="' + root + body +

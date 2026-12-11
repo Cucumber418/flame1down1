@@ -18,6 +18,12 @@ var WARDROBE = (function () {
   var MIEPU_HAT = { id:'miepuHat', slot:'head', name:'咩扑帽子', icon:'miepu-hat', coin:'energy', price:5000, saleEnd:WINTER_SALE_END };
   var MIEPU_COAT = { id:'miepuCoat', slot:'top', name:'咩扑大衣', icon:'miepu-coat', coin:'energy', price:5000, saleEnd:WINTER_SALE_END };
   var MIEPU_HAIR = { id:'miepuHair', slot:'hair', name:'咩扑发型', icon:'miepu-hair', coin:'energy', price:5000, unit:'款' };
+  var MIEPU_CASUAL = { id:'miepuCasualSet', name:'咩扑休闲装', icon:'miepu-casual-set', coin:'g_core', price:10, saleEnd:WINTER_SALE_END, parts:[
+    { id:'miepuGlasses', slot:'face', name:'咩扑眼镜', icon:'miepu-glasses' },
+    { id:'miepuPinkCap', slot:'head', name:'咩扑百搭小粉帽', icon:'miepu-pink-cap' },
+    { id:'miepuStripedTop', slot:'top', name:'咩扑条纹上衣', icon:'miepu-striped-top' },
+    { id:'miepuGrayJeans', slot:'pants', name:'咩扑灰牛仔裤', icon:'miepu-gray-jeans' }
+  ] };
   var LAOFUZI_SHIRT = { id:'laofuziShirt', slot:'top', name:'老夫子衬衫', icon:'laofuzi-shirt', coin:'energy', price:3000, scene:'tenerife_district' };
   var DIVE_HELMET = { id:'diveHelmet', slot:'head', name:'潜水头盔', icon:'dive-helmet', thumb:'dive' };
   var THREEGO = { id:'threegoSet', name:'Threego套装', icon:'threego-set', coin:'g_core', price:10, parts:[
@@ -35,7 +41,7 @@ var WARDROBE = (function () {
     { id:'cucuBag', slot:'accessory', name:'Cucu小包', icon:'cucu-bag' }
   ] };
   var RED_MONT = { id:'redMontShoes', slot:'shoes', name:'红色牛尉', icon:'red-mont-shoes', coin:'g_core', price:5, unit:'双', saleEnd:WINTER_SALE_END };
-  var LIMITED = [MIEPU_HAT, MIEPU_COAT, CUCU, RED_MONT], STANDARD = [THREEGO, VENICE_SHIRT, DOGE_GLASSES, MIEPU_HAIR];
+  var LIMITED = [MIEPU_HAT, MIEPU_COAT, MIEPU_CASUAL, CUCU, RED_MONT], STANDARD = [THREEGO, VENICE_SHIRT, DOGE_GLASSES, MIEPU_HAIR];
   var SHOP = LIMITED.concat(STANDARD, LAOFUZI_SHIRT);
   var SHOP_PARTS = SHOP.reduce(function (items, offer) { return items.concat(offer.parts || offer); }, []);
   var ITEMS = MONT.concat(SHOP_PARTS, GRADUATION, DIVE_HELMET);
