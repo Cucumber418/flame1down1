@@ -90,10 +90,10 @@ var SUMMON = (function () {
     { w: 13, items: { natRand: 1 } }, { w: 8, items: { cap3: 1 } },
     { w: 22, exp: 20000 }, { w: 10, exp: 50000 }, { w: 10, energy: 3000 }, { w: 10, items: { g_sand: 60 } }
   ];
-  // 友情点召唤（权重按千分比）：十连平均约 30000 经验、150 个星球特产、20 个星砂
+  // 友情点召唤（权重按千分比）：十连平均约 30000 经验、150 个元素材料、20 个星砂
   var FRIEND_ITEMS = [{ w: 40, k: 'fruit1' }, { w: 20, k: 'fruit2' }, { w: 25, k: 'ev50' }, { w: 15, k: 'evReset' }];
   var FRIEND_POOL = [
-    { w: 350, exp: 5000 }, { w: 125, exp: 10000 }, { w: 300, k: 'gem', n: 50 }, { w: 100, items: { g_sand: 20 } },
+    { w: 350, exp: 5000 }, { w: 125, exp: 10000 }, { w: 250, k: 'gem', n: 50 }, { w: 50, items: { earthShard: 50 } }, { w: 100, items: { g_sand: 20 } },
     { w: 50, k: 'monItem' }, { w: 75, k: 'normIns' }
   ];
   function sumRec(a) { if (!a.sum || typeof a.sum !== 'object') a.sum = { n: 0, free: 0, pity: 0, fsDay: '', m: '', buy: {} }; if (!a.sum.buy) a.sum.buy = {}; return a.sum; }

@@ -8,7 +8,10 @@ var CHRISTMAS = (function () {
     { id: 'wild', kind: 'wildWin', n: 3, t: '击败3只野生精灵', bell: 1, candy: 15 }
   ];
   var SHOP = [
-    { id: 'candyEnergy', k: 'energy', count: 100, coin: 'xmasCandy', price: 1 },
+    { id: 'candyEnergy', k: 'energy', count: 100, coin: 'xmasCandy', price: 1 }
+  ].concat(['earthShard'].concat(GROW.GX_KEYS).map(function (k) {
+    return { id:k, k:k, coin:'xmasCandy', price:1 };
+  }), [
     { id: 'bellCandy', k: 'xmasCandy', count: 20, coin: 'xmasBell', price: 1 },
     { id: 'tree', k: 'd12', deco: true, coin: 'xmasBell', price: 1 },
     { id: 'iceRoom', k: 'r6', room: true, coin: 'xmasBell', price: 5 },
@@ -25,7 +28,7 @@ var CHRISTMAS = (function () {
     { id: 'pp10', k: 'pp10', coin: 'xmasCandy', price: 8 },
     { id: 'pp20', k: 'pp20', coin: 'xmasCandy', price: 14 },
     { id: 'formDev', k: 'formDev', coin: 'xmasBell', price: 6 }
-  ];
+  ]);
   // 活动结束时关闭此开关，主题外观设置不影响活动奖励
   var RANK_EVENT = { enabled: true, season: 'S2', win: 20, lose: 10, draw: 10 };
   function rankCandy(a, season, result, quit) {

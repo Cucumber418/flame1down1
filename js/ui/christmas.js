@@ -1,7 +1,8 @@
-/* 活动首页、每日礼物与分页杂货铺；场景和首页共用同一套入口 */
+/* 活动首页、每日礼物与杂货铺；场景和首页共用同一套入口 */
 var HSCHRISTMAS = (function () {
   'use strict';
-  var shopPage = 0, busy = false, storyBusy = false, SIZE = 6;
+  var shopCoin = 'xmasCandy', busy = false, storyBusy = false;
+  var CURRENCIES = [['xmasCandy','拐杖糖'], ['xmasBell','圣诞铃铛']];
   // 各入口共用星球加载面板；下载并解码后才揭开界面，整段剧情也一起预载
   var images = LOADER.decodeImages;
   function gate(el, message, done, extra, loader) {
@@ -35,7 +36,7 @@ var HSCHRISTMAS = (function () {
   }
   function esc(s) { return HSUI.esc(String(s)); }
   function icon(k) { return HSUI.itemIcon(k); }
-  function wallet(a) { var i = a.items || {}; return '<div class="xmas-wallet">' + [['xmasBell','圣诞铃铛'],['xmasCandy','拐杖糖']].map(function (x) { return '<span>' + icon(x[0]) + x[1] + ' <b>' + (i[x[0]] || 0) + '</b><button type="button" class="xmas-source-arrow" data-xmas-source="' + x[0] + '" aria-label="查看' + x[1] + '获取方式">›</button></span>'; }).join('') + '</div>'; }
+  function wallet(a) { var i = a.items || {}; return '<div class="xmas-wallet">' + CURRENCIES.map(function (x) { return '<span>' + icon(x[0]) + x[1] + ' <b>' + (i[x[0]] || 0) + '</b><button type="button" class="xmas-source-arrow" data-xmas-source="' + x[0] + '" aria-label="查看' + x[1] + '获取方式">›</button></span>'; }).join('') + '</div>'; }
   function reward(bell, candy) { return '<span class="xmas-rewards">' + icon('xmasBell') + '×' + bell + '　' + icon('xmasCandy') + '×' + candy + '</span>'; }
   function title(panel) { return panel === 'gifts' ? 'Vanber的圣诞礼物' : panel === 'shop' ? 'Threego的苏格兰杂货铺' : panel === 'snow' ? '来堆雪人吧！' : '圣诞'; }
   function npc(panel) {
@@ -47,6 +48,26 @@ var HSCHRISTMAS = (function () {
     var lines = panel === 'gifts' ? ['我还忙着准备礼物呢。先帮我完成小任务，礼物可不能白白拿走哦。','圣诞老人说话算话。今天的任务都做好了，别忘记把大礼包也领走。'] : panel === 'shop' ? ['拐杖糖带来了吗？我这里有海伦娜星的各种宝藏！','糖不是给我吃的，是要给那四个人吃。铃铛我也收，可别弄丢了。'] : ['我可是邪恶的鲁普雷希特骑士！想阻止我，就先打败我的召唤精灵。','击败一只又怎样？我的召唤可不会停下，再来一只！'];
     var at = talkAt[panel] || 0; talkAt[panel] = at + 1;
     storyDialog([{ n:panel === 'gifts' ? 'Vanber' : panel === 'shop' ? 'Threego' : 'bttp', img:panel === 'gifts' ? 'vanber_christmas' : panel === 'shop' ? 'threego_christmas' : 'bttp_christmas', t:lines[at % lines.length] }], null, null, panel === 'gifts' ? 'hl_cabin' : panel === 'shop' ? 'hl_shop' : 'hl_wonderland');
+  }
+  function renderStock(stock) {
+    var old = stock.querySelector('.xmas-stock-grid'), y = old && old.dataset.coin === shopCoin ? old.scrollTop : 0;
+    stock.innerHTML = '<div class="xmas-stock-tabs" role="group" aria-label="兑换货币">' + CURRENCIES.map(function (x) {
+      var active = x[0] === shopCoin;
+      return '<button type="button" class="tab' + (active ? ' on' : '') + '" data-xmas-coin="' + x[0] + '" aria-pressed="' + active + '">' + x[1] + '</button>';
+    }).join('') + '</div><div class="xmas-scroll xmas-stock-grid shop-display-grid" aria-label="可兑换商品" data-coin="' + shopCoin + '">' +
+      CHRISTMAS.SHOP.filter(function (s) { return s.coin === shopCoin; }).map(function (s) {
+        var offer = HSACC.shopOffer('christmas', s.id);
+        var price = s.room && offer.owned ? '已拥有' : icon(s.coin) + '<span>' + s.price + '</span>';
+        return '<button type="button" class="shop-product" data-shop-product="christmas" data-shop-key="' + s.id + '" aria-haspopup="dialog">' +
+          '<span class="shop-product-icon">' + offer.icon + '</span><b>' + esc(offer.name) + '</b><span class="xmas-price">' + price + '</span></button>';
+      }).join('') + '</div>';
+    stock.querySelector('.xmas-stock-grid').scrollTop = y;
+  }
+  function refreshShop() {
+    var page = document.getElementById('pg-christmas'), stock = page && page.querySelector('#xmas-shop-stock');
+    if (!stock || page.hidden) return;
+    page.querySelector('.xmas-wallet').outerHTML = wallet(HSACC.acc());
+    renderStock(stock);
   }
   function render(el, a, panel, open) {
     if (!open) panel = 'home';
@@ -73,12 +94,8 @@ var HSCHRISTMAS = (function () {
       }).join('') + '</div><div class="xmas-all"><span><b>全部完成大礼包</b>' + reward(CHRISTMAS.ALL.bell, CHRISTMAS.ALL.candy) + '</span><button class="btn primary" data-xmas-all' + (r.all || !all || busy ? ' disabled' : '') + '>' + (r.all ? '已领取' : '领取礼包') + '</button></div><p class="hint xmas-reset">每日零点（北京时间）刷新</p></section></div>';
       return;
     }
-    var pages = Math.ceil(CHRISTMAS.SHOP.length / SIZE); shopPage = Math.max(0, Math.min(shopPage, pages - 1));
-    el.innerHTML = header + wallet(a) + '<div class="xmas-npc-layout">' + npc(panel) + '<section class="xmas-play"><div class="xmas-scroll xmas-shop-grid">' + CHRISTMAS.SHOP.slice(shopPage * SIZE, (shopPage + 1) * SIZE).map(function (s) {
-      var offer = HSACC.shopOffer('christmas', s.id), owned = offer.owned || 0, limit = s.room ? 1 : 999;
-      var max = Math.min(offer.limit, Math.floor(((a.items || {})[s.coin] || 0) / s.price));
-      return '<article class="xmas-good" data-xmas-good="' + s.id + '"><div class="xmas-good-title">' + offer.icon + '<b>' + esc(offer.name) + '</b></div><span class="xmas-price">' + icon(s.coin) + s.price + ' / ' + (offer.unit || '个') + '</span><small>' + (s.room ? owned ? '已拥有此房型' : '每个账号限兑一次' : '持有 ' + owned) + '</small><div class="xmas-buy"><input type="number" inputmode="numeric" min="1" max="' + limit + '" step="1" value="1" aria-label="' + esc(offer.name) + '兑换数量"><button class="btn primary" data-xmas-buy="' + s.id + '"' + (max < 1 || busy ? ' disabled' : '') + '>兑换</button></div></article>';
-    }).join('') + '</div><div class="xmas-pages"><button class="btn" data-xmas-page="-1"' + (!shopPage || busy ? ' disabled' : '') + '>‹ 上一页</button><span>' + (shopPage + 1) + ' / ' + pages + '</span><button class="btn" data-xmas-page="1"' + (shopPage >= pages - 1 || busy ? ' disabled' : '') + '>下一页 ›</button></div></section></div>';
+    el.innerHTML = header + wallet(a) + '<div class="xmas-npc-layout">' + npc(panel) + '<section class="xmas-play" id="xmas-shop-stock" aria-label="杂货铺商品"></section></div>';
+    renderStock(el.querySelector('#xmas-shop-stock'));
   }
   function storyDialog(lines, action, after, sceneKey) {
     if (storyBusy || document.getElementById('xmas-story')) return;
@@ -236,7 +253,7 @@ var HSCHRISTMAS = (function () {
       if(row.to==='snow'){HSACC.goChristmas('snow');return;}
       if(row.to==='highland'){if(HIGHLAND.open(a))HSHIGHLAND.open();else{HSACC.goWonderland();HSACC.toast('先击败一次bttp，再点击任意一位伙伴听完四人对话');}return;}
       if(row.to==='rank'){if(!HSACC.goRank())HSACC.openQuests('side');return;}
-      if(row.to==='shop'){HSACC.goChristmas('shop');return;}
+      if(row.to==='shop'){shopCoin='xmasBell';HSACC.goChristmas('shop');return;}
       if(!PVE.helenaOpen(a)){HSACC.openQuests('main');return;}
       if(row.to==='knight'){if(CHRISTMAS.wonderOpen(a)){if(CHRISTMAS.knightOpen(a))openKnight();else HSACC.goWonderland();}else{HSACC.goHelena(CHRISTMAS.sceneOpen(a,2)?2:0);HSACC.toast('先解锁杂货铺，再接通角落的管道');}return;}
       if(CHRISTMAS.sceneOpen(a,1))HSACC.goChristmas('gifts');else{HSACC.goHelena(0);HSACC.toast('先带上巴洛，去城堡大门敲门');}
@@ -265,13 +282,21 @@ var HSCHRISTMAS = (function () {
     }
     var home = e.target.closest('[data-helena]'); if (home) { HSACC.goHelena(0); return; }
     var scene = e.target.closest('[data-xmas-scene]'); if (scene) { HSACC.goHelena(+scene.dataset.xmasScene); return; }
-    var page = e.target.closest('[data-xmas-page]'); if (page && !page.disabled && !busy) { shopPage += +page.dataset.xmasPage; redraw(); return; }
-    var claim = e.target.closest('[data-xmas-claim]'), all = e.target.closest('[data-xmas-all]'), buy = e.target.closest('[data-xmas-buy]');
-    var b = claim || all || buy; if (!b || b.disabled || busy) return;
-    var args = claim ? { a: 'claim', id: claim.dataset.xmasClaim } : all ? { a: 'all' } : { a: 'buy', id: buy.dataset.xmasBuy, n: Number(buy.closest('[data-xmas-good]').querySelector('input').value) };
+    var currency = e.target.closest('[data-xmas-coin]');
+    if (currency) {
+      if (currency.dataset.xmasCoin !== shopCoin) {
+        var stock = currency.closest('#xmas-shop-stock');
+        shopCoin = currency.dataset.xmasCoin; renderStock(stock);
+        stock.querySelector('[aria-pressed="true"]').focus({ preventScroll:true });
+      }
+      return;
+    }
+    var claim = e.target.closest('[data-xmas-claim]'), all = e.target.closest('[data-xmas-all]');
+    var b = claim || all; if (!b || b.disabled || busy) return;
+    var args = claim ? { a: 'claim', id: claim.dataset.xmasClaim } : { a: 'all' };
     busy = true; b.disabled = true;
-    var L = LOADER.show(args.a === 'buy' ? '正在兑换圣诞道具～' : '正在领取圣诞礼物～', {delay:120}); L.to(.7);
-    HSACC.christmasTx(args, function (r) { L.done(function () { busy = false; HSACC.renderRes(); redraw(); HSACC.toast(r.already ? '已经领取过了' : args.a === 'buy' ? '已兑换' + (TX.D.BASE_ROOMS[r.k] ? TX.D.BASE_ROOMS[r.k].n : TX.D.BASE_DECO[r.k] ? TX.D.BASE_DECO[r.k].n : HSACC.itemName(r.k)) + ' ×' + r.count : '获得圣诞铃铛 ×' + r.bell + '、拐杖糖 ×' + r.candy); }); }, function (err) { L.close(); busy = false; redraw(); HSACC.toast(err || '暂时无法完成，请重试'); });
+    var L = LOADER.show('正在领取圣诞礼物～', {delay:120}); L.to(.7);
+    HSACC.christmasTx(args, function (r) { L.done(function () { busy = false; HSACC.renderRes(); redraw(); HSACC.toast(r.already ? '已经领取过了' : '获得圣诞铃铛 ×' + r.bell + '、拐杖糖 ×' + r.candy); }); }, function (err) { L.close(); busy = false; redraw(); HSACC.toast(err || '暂时无法完成，请重试'); });
   });
-  return { dialog: storyDialog, openHighland: function (tab) { HSHIGHLAND.open(tab); }, highlandResult: function (rep) { HSHIGHLAND.result(rep); }, render: render, gate: gate, images: images, maybeStory: maybeStory, sceneEntered: sceneEntered, sceneObjects: sceneObjects, openKnight: openKnight };
+  return { dialog: storyDialog, openHighland: function (tab) { HSHIGHLAND.open(tab); }, highlandResult: function (rep) { HSHIGHLAND.result(rep); }, render: render, refreshShop:refreshShop, gate: gate, images: images, maybeStory: maybeStory, sceneEntered: sceneEntered, sceneObjects: sceneObjects, openKnight: openKnight };
 })();

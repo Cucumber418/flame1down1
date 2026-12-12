@@ -48,4 +48,35 @@ const balances=copy(buyer);
 assert(!exchange(buyer,'bellCandy',1).ok);assert(!exchange(buyer,'candyEnergy',49).ok);
 assert(!exchange(buyer,'candyEnergy',1.5).ok);assert(!exchange(buyer,'candyEnergy',1000).ok);
 assert.deepEqual(buyer,balances);
-console.log('PASS Christmas: story gates, daily rewards, persistent currencies, batch purchases, bell-to-candy and candy-to-energy settlement, invalid or unaffordable purchases rejected');
+
+const materials = ['earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost'];
+for (const k of materials) {
+ const before=buyer.items[k]||0;
+ assert(!exchange(locked,k,1).ok);
+ const order=exchange(buyer,k,5);
+ assert.equal(order.count,5);
+ assert.equal(order.coin,'xmasCandy');
+ assert.equal(order.cost,5);
+ assert.equal(buyer.items[k],before+5);
+}
+assert.equal(buyer.items.xmasCandy,18);
+assert(!exchange(buyer,'earthShard',19).ok);
+assert.equal(buyer.items.earthShard,5);
+
+assert.equal(E.SUMMON.FRIEND_POOL.reduce((sum,p)=>sum+p.w,0),1000);
+for (const [roll,qty] of [[.724999,0],[.725,50],[.774999,50],[.775,0]]) {
+ const friend=account();
+ friend.items.fPt=100;
+ const result=E.TX.run(friend,'summon',{pool:'friend',n:1},{now,rand:()=>roll});
+ assert(result.ok);
+ assert.equal(friend.items.fPt,0);
+ assert.equal(friend.items.earthShard||0,qty);
+ assert.equal(result.list[0].items.earthShard||0,qty);
+}
+const free=account();
+const ten=E.TX.run(free,'summon',{pool:'friend',n:10,free:true},{now,rand:()=>.75});
+assert.equal(ten.list.length,10);
+assert.equal(free.items.earthShard,500);
+assert(!E.TX.run(free,'summon',{pool:'friend',n:10,free:true},env).ok);
+assert.equal(free.items.earthShard,500);
+console.log('PASS Christmas unlocks, candy materials, bulk exchanges, and both paid and free friendship summons');

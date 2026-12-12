@@ -1089,7 +1089,7 @@
     fruit2: ['长得特别快的果子。', '用在一只精灵身上，直接增加经验（每颗 = 精灵等级 × 250）。到了等级上限就不能用。', '竞技代币商店（60 竞技代币）；先驱之塔的代币商店（60 先驱代币）；明明代币抽奖；Threego的苏格兰杂货铺（50 拐杖糖）。'],
     nameTag: ['给精灵使用的命名牌。', '消耗 1 张，对选中的个体永久解锁无限次免费改名；在基础信息中点击名字旁的小羽毛改名，留空可恢复默认名。', '黄石 · 冶炼坊用圣晶石 ×5 合成；荆门 · 商城用 20000 能量购买。'],
     formDev: ['用圣晶石和星砂做成的小装置。', '用在一只精灵身上，永久解锁一个它长到过的更小形态的外观；之后在精灵资料的「外观形态」里随时免费切换。只改外观。', '黄石 · 冶炼坊用圣晶石 ×6、星砂 ×300 合成；圣诞活动 · Threego的苏格兰杂货铺兑换'],
-    earthShard: ['出发前从地球上带来的元素结晶，带着家乡的气息。', '每 100 个让三只初始精灵（叶粒之果、水臂领主、涅槃方头一系）领悟一个还没领悟的隐藏技能；三只初始精灵、幻境叶果、幽冥水臂、小月亮与骨刃一系到LV70后，用地球元素突破等级上限，每次500个，LV80后另需圣杯。', '读完黄冈 · 学院部的支线「隐藏技能」得 1,000 个。'],
+    earthShard: ['出发前从地球上带来的元素结晶，带着家乡的气息。', '每 100 个让三只初始精灵（叶粒之果、水臂领主、涅槃方头一系）领悟一个还没领悟的隐藏技能；三只初始精灵、幻境叶果、幽冥水臂、小月亮与骨刃一系到LV70后，用地球元素突破等级上限，每次500个，LV80后另需圣杯。', '黄冈 · 学院部的支线「隐藏技能」奖励 1,000 个；地球日常挑战；友情点召唤；Threego的苏格兰杂货铺用拐杖糖兑换。'],
     moonStone: ['一块映着新月微光的石头。', '每100个让小月亮一系领悟一个隐藏技能；等级上限突破使用地球元素，每次500个，LV80后另需圣杯。', '竞技代币商店（2 竞技代币）。'],
     boneDust: ['泛着幽光的骨粉，摸上去凉凉的。', '每100个让骨刃一系领悟一个隐藏技能；等级上限突破使用地球元素，每次500个，LV80后另需圣杯。', '竞技代币商店（2 竞技代币）。'],
     tgPearl: ['泰戈尔一声虎啸凝成的珠子。', '每 100 个让泰戈尔一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败困难难度的泰戈尔得 80 个；泰戈尔日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
@@ -1149,7 +1149,7 @@
     var P = SPEC_OF[k];
     ITEM_INFO[k] = [P[0] + '的特产。',
       '每 100 个让' + P[1] + '一系（进化前的形态也可以）领悟一个还没领悟的隐藏技能；' + P[2] + '系精灵到 LV70 后，也可以用它解锁更高的等级上限。',
-      P[3] + '的野外场景里每天有机会捡到 1~3 个；' + P[2] + '系日常挑战；先驱之塔的代币商店（10 先驱代币）；明明代币抽奖' + (k === 'floraJade' ? '；荒芜日常挑战、瘴气驱逐战的全服里程碑奖励、芙罗拉星挑战路线累计星数奖励' : k === 'kbDrop' ? '；奥多亚克日常挑战' : '') + '；也可以在黄石 · 冶炼坊用别的特产互换。'];
+      P[3] + '的野外场景里每天有机会捡到 1~3 个；' + P[2] + '系日常挑战；先驱之塔的代币商店（10 先驱代币）；明明代币抽奖' + (k === 'floraJade' ? '；荒芜日常挑战、瘴气驱逐战的全服里程碑奖励、芙罗拉星挑战路线累计星数奖励' : k === 'kbDrop' ? '；奥多亚克日常挑战' : '') + '；友情点召唤；Threego的苏格兰杂货铺用拐杖糖兑换；也可以在黄石 · 冶炼坊用别的特产互换。'];
   });
   function itemInfo(k) { var x = ITEM_INFO[k]; return x ? { intro: x[0], use: x[1], get: x[2] } : null; }
   // 形态切换装置还能解锁的形态：已经长到过、比原本形态小、还没解锁过的
@@ -3659,7 +3659,7 @@
   }
   function fRates() {
     var tot = 0; SUMMON.FRIEND_POOL.forEach(function (p) { tot += p.w; });
-    var nm = function (p) { return p.k === 'gem' ? '星球特产 ×' + p.n + '（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土，随机一种）' : p.k === 'monItem' ? '精灵道具（成长果实、迅速成长果实、50学习力合剂、学习力重置胶囊，随机一种）' : p.k === 'normIns' ? '常规刻印（初级 90%、强效 10%）' : p.exp ? '经验 ×' + fmt(p.exp) : Object.keys(p.items).map(function (k) { return itemName(k) + ' ×' + p.items[k]; }).join(''); };
+    var nm = function (p) { return p.k === 'gem' ? '星球特产 ×' + p.n + '（' + GROW.GX_KEYS.map(itemName).join('、') + '，随机一种）' : p.k === 'monItem' ? '精灵道具（成长果实、迅速成长果实、50学习力合剂、学习力重置胶囊，随机一种）' : p.k === 'normIns' ? '常规刻印（初级 90%、强效 10%）' : p.exp ? '经验 ×' + fmt(p.exp) : Object.keys(p.items).map(function (k) { return itemName(k) + ' ×' + p.items[k]; }).join(''); };
     return '<details class="sum-rates"><summary>概率公示</summary><ul>' + SUMMON.FRIEND_POOL.map(function (p) { return '<li>' + esc(nm(p)) + '：' + (p.w / tot * 100).toFixed(1) + '%</li>'; }).join('') + '</ul></details>';
   }
   /* ---------- 无尽作战（2026-11-02，飞船终端右侧）：规则在 js/engine/endless.js ---------- */
@@ -3980,7 +3980,7 @@
     } else if (tab === 'friend') {
       var fUsed = S.fsDay === today;
       body = '<div class="summon-content"><section class="sum-banner friend"><div class="sb-glow"></div><div class="sb-pile">' + ['exp', 'floraJade', 'kbDrop', 'g_sand', 'fruit2', 'ins_atk1'].map(function (k) { return '<span>' + H.itemIcon(k) + '</span>'; }).join('') + '</div>' +
-        '<div class="sb-txt"><span class="sb-kicker">常驻</span><h3>友情点召唤</h3><p>经验、星球特产、星砂、精灵道具和常规刻印</p><p class="sb-sub">每天第一次十连免费 · 友情点：社交里给好友送经验（每位好友每天一次，双方各 200，自己每天最多 2000）、借好友的助战精灵（双方各 100，每天最多 1000）</p></div></section><section class="summon-controls" aria-label="召唤操作">' +
+        '<div class="sb-txt"><span class="sb-kicker">常驻</span><h3>友情点召唤</h3><p>经验、地球元素、星球特产、星砂、精灵道具和常规刻印</p><p class="sb-sub">每天第一次十连免费 · 友情点：社交里给好友送经验（每位好友每天一次，双方各 200，自己每天最多 2000）、借好友的助战精灵（双方各 100，每天最多 1000）</p></div></section><section class="summon-controls" aria-label="召唤操作">' +
         '<div class="sum-stat"><span>' + H.itemIcon('fPt') + '友情点 <b>' + fmt(fp) + '</b></span><span>今日免费十连：<b>' + (fUsed ? '已使用' : '可用') + '</b></span></div>' +
         '<div class="sum-btns">' + (fUsed ? '' : '<button type="button" class="sum-btn free" data-sumgo="friend|10|free"><b>免费十连</b><small>每天一次</small></button>') +
         '<button type="button" class="sum-btn" data-sumgo="friend|1"' + (fp >= SUMMON.FRIEND_COST ? '' : ' disabled') + '><b>召唤 ×1</b><small>' + H.itemIcon('fPt') + '消耗 友情点 ' + SUMMON.FRIEND_COST + '</small></button>' +
@@ -7784,6 +7784,8 @@
       else if (/先驱之塔/.test(t)) route = 'tower|climb';
       else if (/召唤代币商店/.test(t)) route = 'summon|shop';
       else if (/圣晶石召唤/.test(t)) route = 'summon|saint';
+      else if (/友情点召唤/.test(t)) route = 'summon|friend';
+      else if (/地球日常挑战/.test(t)) route = 'ewk|地球';
       else if (/明明代币抽奖/.test(t)) route = 'mmgacha';
       else if (/冶炼坊/.test(t)) route = 'forge';
       else if (/兑换券/.test(t)) route = 'items|ctTicket';
@@ -8342,7 +8344,7 @@
     offer.after=function(){
       renderRes();
       if(kind==='highland')HSHIGHLAND.refresh();
-      else if(kind==='christmas')goChristmas('shop');
+      else if(kind==='christmas')HSCHRISTMAS.refreshShop();
       else if(kind==='hotpotRewards')HSHOTPot.refreshRewards();
       else if(kind==='token'){var d=$('tkshop');if(d)d.querySelector('.tkshop').innerHTML=tokenShopHTML();}
       else if(kind==='seed'||kind==='seedSell')seedShopRefresh();
