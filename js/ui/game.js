@@ -174,6 +174,11 @@
         if (!acc.home) acc.home = { name:'陆羽茶室' };
         acc.home.mons = ext.homeMonsBefore;
       }
+      if (ext.vocabularyBefore) {
+        if (ext.vocabularyBefore.ratings) acc.vocabulary = ext.vocabularyBefore.ratings;
+        else delete acc.vocabulary;
+        acc.exp = ext.vocabularyBefore.exp;
+      }
       var res = TX.run(acc, op, args, r.local ? { now: Date.now(), rand: Math.random, data: data, user: user, fetch: fetch } : { now: r.now, rand: TX.replay(r.rolls), data: data, user: user, fetch: fetch });
       if (!res.ok) {
         if (r.local) { if (fail) fail(res.err); else toast(res.err); return; }
@@ -2562,7 +2567,10 @@
     if (n === '黄石') out.push('合成捕捉装置和药水');
     if (n === '咸宁' && spaOpen()) out.push('温泉疗养');
     if (n === '恩施' && farmOpen()) out.push('太空种植园', '种植商店');
-    if (n === '黄冈' && medalOpen()) out.push('授勋馆');
+    if (n === '黄冈') {
+      out.push('背单词');
+      if (medalOpen()) out.push('授勋馆');
+    }
     if (n === '宜昌' && coreOpen()) out.push('星球采矿', '能量兑换');
     if (n === '神农架') out.push('孵化精元');
     if (n === '武汉') out.push('星战训练');
@@ -2611,6 +2619,7 @@
       '<img src="' + BG[bg] + '" alt="' + d[0] + '">' + shipWalkArrows(n) +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
+      (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
       (n === '荆门' ? '<button type="button" class="mk shop' + (shopOpen() ? '' : ' locked') + '"' + (shopOpen() ? ' data-shop="1"' : ' disabled') + ' style="left:74%;top:40%"><span class="mk-dot">' + (shopOpen() ? '商' : '锁') + '</span><span class="mk-lab"><b>商城 · 物资兑换</b><small>' + (shopOpen() ? '普通捕捉装置和补药' : '读完「物资仓储」支线后开放') + '</small></span></button>' : '') +
       (n === '黄石' ? '<button type="button" class="mk shop" data-forge="1" style="left:50%;top:58%"><span class="mk-dot">炼</span><span class="mk-lab"><b>冶炼坊</b><small>合成捕捉装置、hp药水等</small></span></button>' : '') +
       (n === '咸宁' ? '<button type="button" class="mk shop' + (spaOpen() ? '' : ' locked') + '"' + (spaOpen() ? ' data-spa="1"' : ' disabled') + ' style="left:66%;top:52%"><span class="mk-dot">' + (spaOpen() ? '泉' : '锁') + '</span><span class="mk-lab"><b>温泉疗养</b><small>' + (spaOpen() ? spaSummary() : '读完支线「温泉疗养」后开放') + '</small></span></button>' : '') +
@@ -11424,6 +11433,7 @@
     },
     graduationTx: function (args, done, fail) { txRun('wardrobe', Object.assign({ a:'graduate' }, args), done, fail); },
     starflightTx: function (args, done, fail) { txRun('starflight', args, function (r) { if (r.result) renderRes(); done(r); }, fail); },
+    vocabularyTx: function (args, done, fail) { txRun('vocabulary', args, function (r) { renderRes(); done(r); }, fail); },
     farmOpen: farmOpen, farmBackground: FARM_BG, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },

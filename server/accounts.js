@@ -255,6 +255,10 @@ function handle(req, res) {
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
             var changed = claims.clearTransactionWardrobe(imported);
+            if (imported && Object.prototype.hasOwnProperty.call(imported, 'vocabulary')) {
+              delete imported.vocabulary;
+              changed = true;
+            }
             if (imported && (imported.forge != null || imported.starflight || imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
               delete imported.forge;
               delete imported.starflight;

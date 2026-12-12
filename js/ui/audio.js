@@ -324,4 +324,5 @@
   }
 
   window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, battleFx: battleFx, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? trackSrc(k) : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
+  window.HSAUDIO.context = function () { unlock(); return ctx; };
 })();

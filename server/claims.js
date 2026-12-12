@@ -93,7 +93,7 @@ function clean(c) {
 // 只由服务器改的字段（「对象.字段」或整个顶层字段）：上传的存档里改了，悄悄改回服务器的
 var OWNED = ['rankSeasonSeen', 'christmasStory', 'christmas', 'checkin', 'endless', 'tower.f', 'tower.cp', 'tower.best', 'tower.clears', 'tower.death', 'tower.day', 'bosses', 'permit', 'chal', 'mm.clr', 'mm.wins', 'cumberFt', 'npcWin', 'teaFight', 'purge', 'pwd', 'travel', 'kbw', 'kbwd', 'kbwK', 'kbwM', 'kbwS', 'iceH', 'coreFree', 'rankExp', 'farm', 'nursery', 'home.mons', 'brawlExp', 'giftGot',
   'forge', 'gather', 'mine', 'drill', 'jade', 'hornDay', 'herbSeed', 'xcq',   // 冶炼与野外每日产出
-  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'wardrobeFound', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight', 'gifts',   // 任务与活动进度
+  'daily', 'quests', 'challengePath', 'stats.wildWins', 'teacherVisit', 'wardrobeFound', 'hotpotTicket', 'hotpotRank', 'hotpotGiftSettledAt', 'starflight', 'vocabulary', 'gifts',   // 任务与活动进度
   'chapters', 'starter', 'rival', 'split8',   // 剧情（js/engine/story.js）；a.story 另外处理（storyFix）
   'titles', 'titleRw', 'milRank', 'milV', 'chalGot', 'rankRw', 'matsV', 'ctPlace', 'loginDay', 'created', 'pw', 'tokenBack', 'purgeX10',   // 称号、军衔、星数和段位奖励、邮箱投递记录（js/engine/award.js）
   'spa.run', 'spa.got', 'spa.ms', 'spa.extra', 'spa.bgmOwn', 'spa.juice', 'home.cap', 'mm.g', 'pveXp', 'emblems', 'fmNpc', 'riceBowl', 'stealD', 'farmStealD'];   // 其他由交易、对战结算改的记录
@@ -297,6 +297,10 @@ function onUpload(u, list, oldData, newData, info) {
       delete first.forge;
       reset.push('forge');
     }
+    if (first && Object.prototype.hasOwnProperty.call(first, 'vocabulary')) {
+      delete first.vocabulary;
+      reset.push('vocabulary');
+    }
     if (clearTransactionWardrobe(first)) reset.push('wardrobeFound');
     if (reset.length) {
       newData = Object.assign({}, newData, { 'hs-account-v1':JSON.stringify(first) });
@@ -346,6 +350,7 @@ function onUpload(u, list, oldData, newData, info) {
   // 先驱之塔的进度（层数、存档点、通关次数、死神代币次数、今天的塔内奖励）只由服务器推进（server/pve.js）：上传的存档改不了
   var twFix = enforce ? ownDiff(A, B) : [];
   if (!enforce && JSON.stringify(A.starflight) !== JSON.stringify(B.starflight)) twFix.push('starflight');
+  if (!enforce && JSON.stringify(A.vocabulary) !== JSON.stringify(B.vocabulary)) twFix.push('vocabulary');
   if (!enforce && JSON.stringify(A.forge) !== JSON.stringify(B.forge)) twFix.push('forge');
   if (!enforce && JSON.stringify(A.gifts) !== JSON.stringify(B.gifts)) twFix.push('gifts');
   if (enforce && storyFix(A, B)) twFix.push('story');   // storyFix 已经把 B.story 改好了（twBack 遇到 story 跳过）
