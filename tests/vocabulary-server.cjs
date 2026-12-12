@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flame-vocabulary-'));
 process.env.DATA_DIR = dir;
@@ -99,9 +100,18 @@ function testShuffle() {
   assert.equal(a.vocabulary[205],undefined);
 }
 
+function testOrigins() {
+  const origins = vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../js/data/vocabulary-origins.js'), 'utf8') + '\nVOCABULARY_ORIGINS');
+  assert.equal(origins.length, V.words);
+  assert(origins.every(row => /[\u4e00-\u9fff]/.test(row[0]) &&
+    (row.length === 1 || /^\d+$/.test(row[1]) && row[2].length)));
+  assert.match(origins[0][0], /拉丁语.*accommodātus/);
+}
+
 (async () => {
   testReview();
   testShuffle();
+  testOrigins();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
   async function api(route, token, body, method = body ? 'POST' : 'GET') {
@@ -156,7 +166,56 @@ function testShuffle() {
   assert.equal(read().vocabulary[11], undefined);
   assert.equal(read().items.vocabCoin, 10);
   assert.equal(V.progress(read(), Date.now()).mastered, 10);
-  console.log('PASS shuffled study groups, repeated recall, bookmark practice, saved progress, and one reward per 10 words');
+
+  const readBatch = () => V.batchInfo(read());
+  assert((await tx({ mode:'start', group:3 })).ok);
+  const batch = readBatch();
+  assert.equal(batch.done, 0);
+  assert.equal(batch.base, 10);
+  assert(batch.left.every(id => id > 200 && id <= 300));
+  assert.equal((await tx(recall(150))).status, 400);
+  assert((await tx({ ...quiz(150), practice:true })).ok);
+  assert.equal(read().vocabulary[150], undefined);
+  assert((await tx({ ...recall(batch.left[0], 'forgot'), batch:batch.base })).ok);
+  const resumed = readBatch();
+  assert.notEqual(resumed.left[0], batch.left[0]);
+  assert((await tx({ mode:'start', group:5, next:true })).ok);
+  assert.equal(JSON.stringify(readBatch()), JSON.stringify(resumed));
+  assert.equal(read().vocabulary[batch.left[0]].needed, 3);
+  let rounds = 0;
+  while (readBatch().left.length) {
+    assert(++rounds < 30);
+    const current = readBatch(), id = current.left[0], prev = read();
+    const args = V.phase(prev, id, Date.now()) === 'test' ? quiz(id,id,V.answers(prev,id)) : recall(id);
+    const r = await tx({ ...args, batch:current.base });
+    assert(r.ok, r.error);
+    assert.equal(r.ext.vocabularyBefore.ratings.batch.queue[0], id);
+    assert.equal(read().items.vocabCoin, readBatch().left.length ? 10 : 20);
+  }
+  assert.equal(read().exp, 20200);
+  assert.equal(readBatch().done, 10);
+  assert((await tx({ mode:'start', group:5 })).ok);
+  assert.equal(readBatch().done, 10);
+  assert((await tx({ mode:'start', group:5, next:true })).ok);
+  assert.equal(readBatch().base, 20);
+  assert(readBatch().left.every(id => id > 400));
+
+  // 旧进度 9 / 10 从最后一个词继续，选区学完时用其他范围的新词补齐。
+  const legacy = newAccount('legacy');
+  legacy.vocabulary = {};
+  for (let id = 1; id < 10; id++) legacy.vocabulary[id] = { stage:2, mastered:true };
+  const now = Date.now(), env = { now, rand:() => 0 };
+  assert(TX.run(legacy, 'vocabulary', { mode:'start', group:1 }, env).ok);
+  const partial = V.batchInfo(legacy);
+  assert.equal(partial.done, 9);
+  assert.equal(partial.left.length, 1);
+  const lastWord = partial.left[0];
+  assert(TX.run(legacy, 'vocabulary', { ...recall(lastWord), batch:9 }, env).ok);
+  assert.equal(TX.run(legacy, 'vocabulary', { ...quiz(lastWord), batch:9 }, env).reward, 10000);
+  for (let id = 1; id <= 100; id++) legacy.vocabulary[id] = { stage:2, mastered:true };
+  assert(TX.run(legacy, 'vocabulary', { mode:'start', group:1, next:true }, env).ok);
+  assert(V.batchInfo(legacy).left.every(id => id > 100));
+  console.log('PASS 500 word origins, persisted shuffled groups, review, bookmark practice, migration and exact group rewards');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   server.close(); server.closeAllConnections(); fs.rmSync(dir,{ recursive:true, force:true });
 });

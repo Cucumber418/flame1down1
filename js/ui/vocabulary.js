@@ -3,6 +3,7 @@
   'use strict';
   var V = VOCABULARY, A = HSACC, esc = HSUI.esc, active;
   var AUDIO_PREF = 'hs-vocabulary-autoplay';
+  var GROUP_PREF = 'hs-vocabulary-group:' + (window.CLOUD && CLOUD.user() || 'local');
 
   function button(action, label, attrs, cls) {
     return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-vocab="' + action + '"' + (attrs || '') + '>' + label + '</button>';
@@ -32,6 +33,24 @@
   function example(w) {
     return '<div class="vocab-example"><div lang="en">' + esc(w[2]) + '</div><p>' + esc(w[3]) +
       '</p>' + button('example','听例句',null,'vocab-listen') + '</div>';
+  }
+  function showOrigin(s, id, opener) {
+    var w = V.word(id), origin = w && VOCABULARY_ORIGINS[id - 1];
+    if (!origin) return;
+    var panel = document.createElement('dialog');
+    panel.className = 'soc-box vocab-origin-dialog';
+    panel.setAttribute('aria-labelledby','vocab-origin-title');
+    var source = origin[1] ? '<footer><a href="https://en.wiktionary.org/wiki/' + encodeURIComponent(w[0].replace(/ /g,'_')) +
+      '?oldid=' + encodeURIComponent(origin[1]) + '#English" target="_blank" rel="noopener noreferrer">维基词典 · 条目与作者</a>' +
+      '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></footer>' : '';
+    panel.innerHTML = '<header><div><h2 id="vocab-origin-title">词源</h2><b lang="en">' + esc(w[0]) + '</b></div>' +
+      '<button type="button" class="btn ghost" aria-label="关闭词源">关闭</button></header><div class="vocab-origin-body">' +
+      (origin[0] ? '<p>' + esc(origin[0]) + '</p>' : '') +
+      (origin[2] ? '<details' + (origin[0] ? '' : ' open') + '><summary>英文词源资料</summary>' +
+        origin[2].map(function (part) { return '<p lang="en">' + esc(part) + '</p>'; }).join('') + '</details>' : '') + '</div>' + source;
+    panel.querySelector('button').onclick = function () { panel.close(); };
+    panel.addEventListener('close',function () { panel.remove(); if (opener.isConnected) opener.focus(); });
+    s.dialog.appendChild(panel); panel.showModal();
   }
   function stopVoice(s) {
     s.voiceRequest++;
@@ -77,12 +96,14 @@
   }
   function draw(s, focus) {
     var a = A.acc(), id = s.queue[s.index], disabled = s.busy ? ' disabled' : '', word = V.word(id);
+    var study = s.mode === 'study', review = s.mode === 'review', batch = study ? V.batchInfo(a) : null;
     s.dialog.querySelector('select').disabled = s.busy;
     var tags = V.marked(a, s.group);
     s.markTab.textContent = '标记词 ' + tags.length;
-    s.markTab.setAttribute('aria-pressed', s.mode !== 'study');
-    s.studyTab.setAttribute('aria-pressed', s.mode === 'study');
-    s.markTab.disabled = s.studyTab.disabled = s.busy;
+    s.markTab.setAttribute('aria-pressed', !study && !review);
+    s.studyTab.setAttribute('aria-pressed', study);
+    s.reviewTab.setAttribute('aria-pressed', review);
+    s.markTab.disabled = s.studyTab.disabled = s.reviewTab.disabled = s.busy;
     if (s.mode === 'marked') {
       s.exercise.innerHTML = tags.length ? '<div class="vocab-tag-actions">' + button('practice','练习标记词',disabled,'primary') +
         '</div><ul class="vocab-tag-list">' + tags.map(function (tag) {
@@ -93,17 +114,24 @@
       if (focus) (s.exercise.querySelector('[data-vocab=practice]') || s.markTab).focus();
       return;
     }
-    var state = s.result ? s.result.state : s.rated ? 'recall' : V.phase(a, id, Date.now());
+    var state = s.result ? s.result.state : s.rated ? 'recall' : exercisePhase(s, id);
     var round = '<div class="vocab-round"><span>' + (state === 'review' ? '到期复习' : state === 'waiting' ? '标记词复习' : state === 'test' ? '回忆练习' : s.revealed && !s.rated ? '刚才想起词义了吗？' : '先回想，再看释义') +
-      '</span><span>本组已完成 ' + s.completed.size + ' / ' + s.total + '</span><div>' + tagButton(a,id,disabled) +
-      button('word','听单词',disabled,'vocab-listen') + '</div></div>';
+      '</span><span>本组已完成 ' + (batch ? batch.done : s.completed.size) + ' / ' + (study ? V.step : s.total) + '</span><div>' + tagButton(a,id,disabled) +
+      button('word','听单词',disabled,'vocab-listen') + button('origin','词源',disabled,'vocab-listen') + '</div></div>';
     if (!word) {
-      var isPractice = s.mode === 'practice', more = V.plan(a, s.group, Date.now()).length > 0;
-      var detail = s.total ? '新掌握 ' + s.mastered + ' 个' + (s.total > s.completed.size ? '，还有 ' + (s.total - s.completed.size) + ' 个可继续巩固。' : '。') :
-        '目前没有到期的词，复习时间到了再来看看。';
-      s.exercise.innerHTML = '<div class="vocab-empty"><strong>' + (s.total ? '本组完成' : '这个范围已学完') + '</strong><p>' +
-        detail + '</p>' + (isPractice ? button('marked','返回标记词',null,'primary') :
-          more ? button('start','开始下一组',null,'primary') : '') + '</div>';
+      var title, detail, action = '';
+      if (s.busy) { title = '正在读取词组…'; detail = ''; }
+      else if (study) {
+        var done = V.progress(a, Date.now()).mastered >= V.words;
+        title = batch && !batch.left.length ? '本组完成' : done ? '全部词汇已掌握' : '继续本组学习';
+        detail = batch && !batch.left.length ? '已获得 ' + V.reward.toLocaleString('zh-CN') + ' 经验和 ' + V.coinReward + ' 个单词币。' : '';
+        if (!done) action = button('start',batch && !batch.left.length ? '开始下一组' : '继续学习',null,'primary');
+      } else {
+        title = s.total && s.completed.size === s.total ? '本组完成' : review ? '到期复习' : '标记词练习';
+        detail = s.total ? '已完成 ' + s.completed.size + ' / ' + s.total + ' 个。' : '这个范围目前没有到期的词。';
+        action = review ? button('review','查看待复习词',null,'primary') : button('marked','返回标记词',null,'primary');
+      }
+      s.exercise.innerHTML = '<div class="vocab-empty"><strong>' + title + '</strong>' + (detail ? '<p>' + detail + '</p>' : '') + action + '</div>';
       if (focus) (s.exercise.querySelector('.btn') || s.dialog.querySelector('[data-vocab=close]')).focus();
       return;
     }
@@ -127,52 +155,82 @@
       }).join('') + '</div>' + (s.result ? example(word) + button('next','继续',null,'primary vocab-next') : '');
     if (focus) s.exercise.querySelector(s.result ? '[data-vocab=next]' : '[data-vocab=answer]').focus();
   }
-  function start(s, id) {
+  function exercisePhase(s, id) {
+    var a = A.acc(), phase = V.phase(a, id, Date.now());
+    return s.mode === 'practice' && (!V.mastered(a, id) || phase === 'waiting') ? 'waiting' : phase;
+  }
+  function syncStudy(s) {
+    var b = V.batchInfo(A.acc());
+    s.queue = b ? b.left : [];
+    s.index = 0;
+  }
+  function start(s, id, advance) {
     s.group = +s.dialog.querySelector('[name=group]').value;
-    s.queue = id ? [id] : s.mode === 'marked' ? [] : V.plan(A.acc(), s.group, Date.now(), null, s.mode === 'practice');
+    s.queue = id ? [id] : s.mode === 'review' ? V.review(A.acc(), s.group, Date.now()) :
+      s.mode === 'practice' ? V.plan(A.acc(), s.group, Date.now(), null, true) : [];
     s.total = s.queue.length;
-    s.index = s.mastered = 0; s.mistakes = {}; s.completed = new Set();
+    s.index = 0; s.mistakes = {}; s.completed = new Set();
+    if (s.mode === 'study') {
+      s.busy = true;
+      fresh(s); stats(s); notify(s); draw(s);
+      A.vocabularyTx({ mode:'start', group:s.group, next:!!advance }, function () {
+        if (active !== s) return;
+        s.busy = false; syncStudy(s); stats(s); draw(s); speak(s,false);
+      }, function (error) {
+        if (active !== s) return;
+        s.busy = false; notify(s,error || '这次进度还没同步，请重试。'); draw(s);
+      });
+      return;
+    }
     fresh(s); stats(s); notify(s); draw(s); speak(s,false);
   }
   function fresh(s) { s.revealed = false; s.rated = false; s.result = null; s.choices = []; }
-  function next(s) { s.index++; fresh(s); draw(s,true); speak(s,false); }
+  function next(s) {
+    if (s.mode === 'study') syncStudy(s); else s.index++;
+    fresh(s); draw(s,true); speak(s,false);
+  }
   function schedule(s, id, gap) {
     // 等隔过几张卡再重新回想，词量不足时在本组末尾练习。
     s.queue.splice(s.index + 1 + gap, 0, id);
   }
   function grade(s, args) {
-    var id = s.queue[s.index], state = V.phase(A.acc(), id, Date.now());
+    var id = s.queue[s.index], state = exercisePhase(s, id), study = s.mode === 'study';
     if (args.mode === 'quiz') { args.step = V.answers(A.acc(), id); args.practice = s.mode === 'practice'; }
+    if (study) args.batch = V.batchInfo(A.acc()).base;
     s.busy = true; notify(s,'正在保存…'); draw(s);
     args.id = id;
     A.vocabularyTx(args,function (result) {
       if (active !== s) return;
       s.busy = false; stats(s);
       if (args.mode === 'recall') {
-        if (V.phase(A.acc(), id, Date.now()) === 'test') schedule(s, id, { forgot:1, unsure:2, remembered:3 }[args.grade]);
-        else s.completed.add(id);
+        if (study && result.unchanged) { notify(s,'已同步这个词的进度。'); next(s); return; }
+        if (!study) {
+          if (V.phase(A.acc(), id, Date.now()) === 'test') schedule(s, id, { forgot:1, unsure:2, remembered:3 }[args.grade]);
+          else s.completed.add(id);
+        }
         s.rated = true;
         notify(s,result.remaining > 1 ? '这个词还要答对 ' + result.remaining + ' 次。' : '已记录。'); draw(s,true);
         return;
       }
       if (result.unchanged) {
         var current = V.phase(A.acc(), id, Date.now());
-        if (current === 'recall' || current === 'test') schedule(s, id, 1);
-        else s.completed.add(id);
+        if (!study) {
+          if (current === 'recall' || current === 'test') schedule(s, id, 1);
+          else s.completed.add(id);
+        }
         notify(s,'已同步这个词的进度。'); next(s);
         return;
       }
       if (result.correct) {
-        if (result.remaining) schedule(s, id, 2);
-        else s.completed.add(id);
-        if (result.firstMastery) s.mastered++;
+        if (result.remaining) { if (!study) schedule(s, id, 2); }
+        else if (!study) s.completed.add(id);
       } else {
         s.mistakes[id] = (s.mistakes[id] || 0) + 1;
-        if (s.mistakes[id] < 2) schedule(s, id, 2);
+        if (!study && s.mistakes[id] < 2) schedule(s, id, 2);
       }
       var message = result.correct ? (result.remaining ? '答对了，还需答对 ' + result.remaining + ' 次。' :
         result.firstMastery ? '已掌握，一天后再复习。' : '答对了。') :
-        (s.mistakes[id] < 2 ? '正确释义已标出，这个词稍后还会出现。' : '这个词会留到下一组继续巩固。');
+        (study || s.mistakes[id] < 2 ? '正确释义已标出，这个词稍后还会出现。' : '可以再次练习这个词。');
       notify(s,message);
       if (result.reward) {
         A.rewardShown();
@@ -200,17 +258,18 @@
   function act(s, el) {
     if (s.busy || el.disabled) return;
     var op = el.dataset.vocab;
-    if (op === 'start' || op === 'study' || op === 'marked' || op === 'practice') { s.mode = op === 'start' ? 'study' : op; start(s); }
+    if (['start','study','review','marked','practice'].indexOf(op) >= 0) { s.mode = op === 'start' ? 'study' : op; start(s,null,op === 'start'); }
     else if (op === 'practice-one') { s.mode = 'practice'; start(s,+el.dataset.id); }
     else if (op === 'mark') mark(s,+el.dataset.id);
     else if (op === 'word' || op === 'example') speak(s,op === 'example',true);
+    else if (op === 'origin') showOrigin(s,s.queue[s.index],el);
     else if (op === 'reveal' && !s.revealed) { s.revealed = true; draw(s,true); speak(s,true); }
     else if (s.revealed && ['remembered','unsure','forgot'].indexOf(op) >= 0) grade(s,{ mode:'recall', grade:op });
     else if (op === 'answer' && !s.result) grade(s,{ mode:'quiz', choice:+el.dataset.choice });
     else if (op === 'next' && (s.result || s.rated)) { notify(s); next(s); }
   }
   function keydown(s, e) {
-    if (e.target.matches('select')) return;
+    if (e.target.matches('select') || e.target.closest('.vocab-origin-dialog')) return;
     if (!s.result && /^[1-4]$/.test(e.key)) {
       var choice = s.exercise.querySelectorAll('[data-vocab=answer]')[+e.key - 1];
       if (choice) { e.preventDefault(); act(s,choice); }
@@ -228,12 +287,16 @@
       '<div class="vocab-controls"><label>词汇范围<select name="group"><option value="0">全部 ' + V.words + ' 词</option>' +
       [1,2,3,4,5].map(function (g) { return '<option value="' + g + '">' + ((g-1)*100+1) + '–' + g*100 + ' 词</option>'; }).join('') +
       '</select></label><label><input type="checkbox" name="autoplay" checked> 自动朗读</label></div>' +
-      '<nav class="vocab-tabs" aria-label="学习方式">' + button('study','学习') + button('marked','标记词') + '</nav>' +
+      '<nav class="vocab-tabs" aria-label="学习方式">' + button('study','学习') + button('review','到期复习') + button('marked','标记词') + '</nav>' +
       '<p class="vocab-feedback" role="status"></p><section class="vocab-exercise" aria-label="当前练习"></section>';
     var s = active = { dialog:dialog, summary:dialog.querySelector('.vocab-summary'), exercise:dialog.querySelector('.vocab-exercise'),
       notice:dialog.querySelector('.vocab-feedback'), markTab:dialog.querySelector('[data-vocab=marked]'),
-      studyTab:dialog.querySelector('[data-vocab=study]'), mode:'study', busy:false, autoplay:true, voiceRequest:0 };
-    try { s.autoplay = localStorage.getItem(AUDIO_PREF) !== 'off'; } catch (e) {}
+      studyTab:dialog.querySelector('[data-vocab=study]'), reviewTab:dialog.querySelector('[data-vocab=review]'), mode:'study', busy:false, autoplay:true, voiceRequest:0 };
+    try {
+      s.autoplay = localStorage.getItem(AUDIO_PREF) !== 'off';
+      var b = V.batchInfo(A.acc());
+      dialog.querySelector('[name=group]').value = String(localStorage.getItem(GROUP_PREF) || b && b.group || 0);
+    } catch (e) {}
     dialog.querySelector('[name=autoplay]').checked = s.autoplay;
     dialog.addEventListener('click',function (e) {
       var el = e.target.closest('[data-vocab]');
@@ -245,7 +308,11 @@
         s.autoplay = e.target.checked;
         try { localStorage.setItem(AUDIO_PREF, s.autoplay ? 'on' : 'off'); } catch (error) {}
         if (s.autoplay) speak(s,s.revealed || !!s.result); else stopVoice(s);
-      } else if (!s.busy) start(s);
+      } else if (!s.busy && e.target.name === 'group') {
+        try { localStorage.setItem(GROUP_PREF,e.target.value); } catch (error) {}
+        if (s.mode === 'study' && V.batchInfo(A.acc())) notify(s,'选定范围从下一组开始生效。');
+        else start(s);
+      }
     });
     dialog.addEventListener('keydown',function (e) { keydown(s,e); e.stopPropagation(); });
     dialog.addEventListener('close',function () {

@@ -52,6 +52,19 @@
 .vocab-feedback { min-height: 1.4em; color: #215c47; font-size: 13px; }
 .vocab-feedback:empty { display: none; }
 .vocab-feedback span { display: inline-block; margin-inline-end: 4px; font-weight: 700; }
+.vocab-origin-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(590px, calc(100% - 24px));
+  max-height: var(--dialog-height, 90dvh); color: var(--ink);
+  grid-template-rows: auto minmax(0, 1fr) auto; padding: 16px; overflow: hidden;
+}
+.vocab-origin-dialog:not([open]) { display: none; }
+.vocab-origin-dialog::backdrop { background: #24232d60; }
+.vocab-origin-dialog header, .vocab-origin-dialog footer { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.vocab-origin-dialog header b { display: block; margin-top: 5px; font-size: 20px; overflow-wrap: anywhere; }
+.vocab-origin-dialog footer { flex-wrap: wrap; font-size: 12px; }
+.vocab-origin-body { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 9px; font-size: 14px; line-height: 1.55; }
+.vocab-origin-body summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.vocab-origin-body details p { margin-top: 6px; padding: 7px 9px; border-inline-start: 2px solid #75aa94; background: var(--paper); }
 @media (max-width: 460px) {
   .vocab-options { grid-template-columns: 1fr; }
   .vocab-dialog { gap: 8px; }
