@@ -32,25 +32,84 @@
   }
   function example(w) {
     return '<div class="vocab-example"><div lang="en">' + esc(w[2]) + '</div><p>' + esc(w[3]) +
-      '</p>' + button('example','听例句',null,'vocab-listen') + '</div>';
+      '</p>' + button('example','<span class="vocab-example-caption">听例句</span><span class="vocab-example-icon" aria-hidden="true">🔊</span>',
+        ' aria-label="听例句"','vocab-listen') + '</div>';
+  }
+  function pager() {
+    return '<nav class="vocab-pager" aria-label="翻页"><button type="button" class="btn ghost" data-vocab-page="-1" aria-label="上一页">‹</button>' +
+      '<span aria-live="polite"></span><button type="button" class="btn ghost" data-vocab-page="1" aria-label="下一页">›</button></nav>';
+  }
+  function showPage(nav, page, total) {
+    nav.toggleAttribute('data-single', total <= 1);
+    nav.querySelector('span').textContent = (page + 1) + ' / ' + total;
+    nav.firstElementChild.disabled = page === 0;
+    nav.lastElementChild.disabled = page + 1 >= total;
   }
   function showOrigin(s, id, opener) {
     var w = V.word(id), origin = w && VOCABULARY_ORIGINS[id - 1];
     if (!origin) return;
     var panel = document.createElement('dialog');
-    panel.className = 'soc-box vocab-origin-dialog';
+    panel.className = 'soc-box vocab-window vocab-origin-dialog';
     panel.setAttribute('aria-labelledby','vocab-origin-title');
     var source = origin[1] ? '<footer><a href="https://en.wiktionary.org/wiki/' + encodeURIComponent(w[0].replace(/ /g,'_')) +
       '?oldid=' + encodeURIComponent(origin[1]) + '#English" target="_blank" rel="noopener noreferrer">维基词典 · 条目与作者</a>' +
       '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></footer>' : '';
-    panel.innerHTML = '<header><div><h2 id="vocab-origin-title">词源</h2><b lang="en">' + esc(w[0]) + '</b></div>' +
-      '<button type="button" class="btn ghost" aria-label="关闭词源">关闭</button></header><div class="vocab-origin-body">' +
-      (origin[0] ? '<p>' + esc(origin[0]) + '</p>' : '') +
-      (origin[2] ? '<details' + (origin[0] ? '' : ' open') + '><summary>英文词源资料</summary>' +
-        origin[2].map(function (part) { return '<p lang="en">' + esc(part) + '</p>'; }).join('') + '</details>' : '') + '</div>' + source;
-    panel.querySelector('button').onclick = function () { panel.close(); };
-    panel.addEventListener('close',function () { panel.remove(); if (opener.isConnected) opener.focus(); });
+    panel.innerHTML = '<header class="vocab-origin-head"><div><h2 id="vocab-origin-title">词源</h2><b lang="en">' + esc(w[0]) + '</b></div>' +
+      '<button type="button" class="btn ghost" aria-label="关闭词源" data-origin-close>关闭</button></header>' +
+      '<div class="vocab-origin-body"><div class="vocab-origin-page"><div class="vocab-origin-text"></div></div></div><div class="vocab-origin-bottom">' +
+      (origin[2] ? '<div class="vocab-origin-actions" aria-label="词源语言"><button type="button" class="btn" data-origin="zh">中文说明</button>' +
+        '<button type="button" class="btn" data-origin="en">英文词源资料</button></div>' : '') + pager() + source + '</div>';
+    var page = 0, total = 1, text = panel.querySelector('.vocab-origin-text'), nav = panel.querySelector('.vocab-pager');
+    function layout() {
+      var width = text.getBoundingClientRect().width;
+      if (!width) return;
+      total = Math.max(1, Math.round(text.scrollWidth / width));
+      page = Math.max(0, Math.min(page, total - 1));
+      text.style.transform = 'translateX(' + (-100 * page) + '%)';
+      showPage(nav,page,total);
+    }
+    function language(lang) {
+      text.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      text.innerHTML = (lang === 'zh' ? [origin[0]] : origin[2]).map(function (part) { return '<p>' + esc(part) + '</p>'; }).join('');
+      panel.querySelectorAll('[data-origin]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.origin === lang); });
+      page = 0; layout();
+    }
+    panel.addEventListener('click',function (event) {
+      var b = event.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-origin-close')) panel.close();
+      else if (b.dataset.origin) language(b.dataset.origin);
+      else if (b.dataset.vocabPage) { page += Number(b.dataset.vocabPage); layout(); }
+    });
+    var observer = new ResizeObserver(layout);
+    panel.addEventListener('close',function () {
+      observer.disconnect(); panel.remove(); if (opener.isConnected) opener.focus({ preventScroll:true });
+    });
     s.dialog.appendChild(panel); panel.showModal();
+    language('zh');
+    observer.observe(text);
+  }
+  function drawTags(s, tags, focus) {
+    var a = A.acc(), disabled = s.busy ? ' disabled' : '';
+    s.exercise.innerHTML = tags.length ? '<div class="vocab-tag-view"><div class="vocab-tag-actions">' +
+      button('practice','练习标记词',disabled,'primary') + pager() + '</div><ul class="vocab-tag-list"></ul></div>' :
+      '<div class="vocab-empty"><strong>这个范围还没有标记词</strong><p>练习时点「☆ 标记」即可收藏。</p></div>';
+    if (tags.length) {
+      var list = s.exercise.querySelector('.vocab-tag-list'), style = getComputedStyle(list);
+      var row = parseFloat(style.getPropertyValue('--vocab-tag-row')), gap = parseFloat(style.rowGap);
+      var rows = Math.max(1, Math.floor((list.clientHeight + gap) / (row + gap)));
+      var size = rows * Number(style.getPropertyValue('--vocab-tag-columns')), total = Math.ceil(tags.length / size);
+      s.tagPage = Math.max(0, Math.min(s.tagPage, total - 1));
+      var start = s.tagPage * size;
+      list.innerHTML = tags.slice(start,start + size).map(function (tag) {
+        var w = V.word(tag);
+        return '<li><div><b lang="en">' + esc(w[0]) + '</b><small>' + esc(w[1]) + '</small></div>' +
+          button('practice-one','练习',' data-id="' + tag + '"' + disabled,'vocab-listen') + tagButton(a,tag,disabled) + '</li>';
+      }).join('');
+      showPage(s.exercise.querySelector('.vocab-pager'),s.tagPage,total);
+      if (s.busy) s.exercise.querySelectorAll('[data-vocab-page]').forEach(function (b) { b.disabled = true; });
+    }
+    if (focus) (s.exercise.querySelector('[data-vocab=practice]') || s.markTab).focus({ preventScroll:true });
   }
   function stopVoice(s) {
     s.voiceRequest++;
@@ -105,13 +164,7 @@
     s.reviewTab.setAttribute('aria-pressed', review);
     s.markTab.disabled = s.studyTab.disabled = s.reviewTab.disabled = s.busy;
     if (s.mode === 'marked') {
-      s.exercise.innerHTML = tags.length ? '<div class="vocab-tag-actions">' + button('practice','练习标记词',disabled,'primary') +
-        '</div><ul class="vocab-tag-list">' + tags.map(function (tag) {
-          var w = V.word(tag);
-          return '<li><div><b lang="en">' + esc(w[0]) + '</b><small>' + esc(w[1]) + '</small></div>' +
-            button('practice-one','练习',' data-id="' + tag + '"' + disabled,'vocab-listen') + tagButton(a,tag,disabled) + '</li>';
-        }).join('') + '</ul>' : '<div class="vocab-empty"><strong>这个范围还没有标记词</strong><p>练习时点「☆ 标记」即可收藏。</p></div>';
-      if (focus) (s.exercise.querySelector('[data-vocab=practice]') || s.markTab).focus();
+      drawTags(s,tags,focus);
       return;
     }
     var state = s.result ? s.result.state : s.rated ? 'recall' : exercisePhase(s, id);
@@ -138,21 +191,23 @@
     if (state === 'recall') {
       var card = '<span class="vocab-word" lang="en">' + esc(word[0]) + '</span><span class="vocab-answer">' +
         (s.revealed ? esc(word[1]) : '查看释义') + '</span>';
-      s.exercise.innerHTML = round + (s.revealed ? '<div class="vocab-card">' + card + '</div>' :
-        button('reveal', card, ' aria-expanded="false"' + disabled, 'vocab-card')) +
-        (s.revealed ? example(word) + (s.rated ? button('next','继续',null,'primary vocab-next') :
+      s.exercise.innerHTML = round + '<div class="vocab-practice"><div class="vocab-prompt">' +
+        (s.revealed ? '<div class="vocab-card">' + card + '</div>' : button('reveal',card,' aria-expanded="false"' + disabled,'vocab-card')) +
+        (s.revealed ? example(word) : '') + '</div>' +
+        (s.revealed ? '<div class="vocab-reply">' + (s.rated ? button('next','继续',null,'primary vocab-next') :
           '<div class="vocab-flash-actions">' + button('forgot','没想起来',disabled) + button('unsure','有点印象',disabled) +
-          button('remembered','想起来了',disabled,'primary') + '</div>') : '');
+          button('remembered','想起来了',disabled,'primary') + '</div>') + '</div>' : '') + '</div>';
       if (focus) s.exercise.querySelector('[data-vocab=' + (s.rated ? 'next' : s.revealed ? 'unsure' : 'reveal') + ']').focus();
       return;
     }
     if (!s.choices.length) s.choices = choices(id);
-    s.exercise.innerHTML = round + '<div class="vocab-word vocab-quiz-word" lang="en">' + esc(word[0]) + '</div><div class="vocab-options" aria-label="选择中文释义">' +
+    s.exercise.innerHTML = round + '<div class="vocab-practice"><div class="vocab-prompt"><div class="vocab-quiz-word"><span class="vocab-word" lang="en">' + esc(word[0]) + '</span></div>' +
+      (s.result ? example(word) : '') + '</div><div class="vocab-reply"><div class="vocab-options" aria-label="选择中文释义">' +
       s.choices.map(function (choice, j) {
         var highlight = s.result ? choice === id ? ' vocab-correct' : choice === s.result.choice ? ' vocab-wrong' : '' : '';
         return button('answer','<small>' + (j + 1) + '</small>' + esc(V.word(choice)[1]),
           ' data-choice="' + choice + '"' + (s.busy || s.result ? ' disabled' : ''), 'vocab-option' + highlight);
-      }).join('') + '</div>' + (s.result ? example(word) + button('next','继续',null,'primary vocab-next') : '');
+      }).join('') + '</div>' + (s.result ? button('next','继续',null,'primary vocab-next') : '') + '</div></div>';
     if (focus) s.exercise.querySelector(s.result ? '[data-vocab=next]' : '[data-vocab=answer]').focus();
   }
   function exercisePhase(s, id) {
@@ -165,7 +220,9 @@
     s.index = 0;
   }
   function start(s, id, advance) {
-    s.group = +s.dialog.querySelector('[name=group]').value;
+    var group = +s.dialog.querySelector('[name=group]').value;
+    if (group !== s.group) s.tagPage = 0;
+    s.group = group;
     s.queue = id ? [id] : s.mode === 'review' ? V.review(A.acc(), s.group, Date.now()) :
       s.mode === 'practice' ? V.plan(A.acc(), s.group, Date.now(), null, true) : [];
     s.total = s.queue.length;
@@ -278,20 +335,20 @@
   function open(source) {
     if (active || !A.ready() || A.inBattle()) return;
     var dialog = document.createElement('dialog');
-    dialog.className = 'soc-box vocab-dialog'; dialog.setAttribute('aria-labelledby','vocab-title');
-    dialog.innerHTML = '<header class="vocab-head"><div><h2 id="vocab-title">背单词</h2><p>每掌握 ' + V.step + ' 个新单词，获得 ' +
-      V.reward.toLocaleString('zh-CN') + ' 经验和 ' + V.coinReward + ' 个单词币。</p></div>' + button('close','关闭') + '</header>' +
-      '<section class="vocab-summary" aria-label="背词进度"><div class="vocab-completed"><span>累计掌握</span><strong></strong></div>' +
+    dialog.className = 'soc-box vocab-window vocab-dialog'; dialog.setAttribute('aria-labelledby','vocab-title');
+    dialog.innerHTML = '<header class="vocab-head"><div><h2 id="vocab-title">背单词</h2><p>每掌握 ' + V.step + ' 个新词 · ' +
+      V.reward.toLocaleString('zh-CN') + ' 经验 + ' + V.coinReward + ' 单词币</p></div>' + button('close','关闭') + '</header>' +
+      '<div class="vocab-sidebar"><section class="vocab-summary" aria-label="背词进度"><div class="vocab-completed"><span>累计掌握</span><strong></strong></div>' +
       '<progress aria-label="累计掌握词数" max="' + V.words + '" value="0"></progress><div class="vocab-summary-details">' +
       '<p class="vocab-counts"></p><span>' + HSUI.itemIcon('vocabCoin') + '单词币 <strong class="vocab-coin-count"></strong></span></div></section>' +
       '<div class="vocab-controls"><label>词汇范围<select name="group"><option value="0">全部 ' + V.words + ' 词</option>' +
       [1,2,3,4,5].map(function (g) { return '<option value="' + g + '">' + ((g-1)*100+1) + '–' + g*100 + ' 词</option>'; }).join('') +
       '</select></label><label><input type="checkbox" name="autoplay" checked> 自动朗读</label></div>' +
-      '<nav class="vocab-tabs" aria-label="学习方式">' + button('study','学习') + button('review','到期复习') + button('marked','标记词') + '</nav>' +
-      '<p class="vocab-feedback" role="status"></p><section class="vocab-exercise" aria-label="当前练习"></section>';
+      '<nav class="vocab-tabs" aria-label="学习方式">' + button('study','学习') + button('review','到期复习') + button('marked','标记词') + '</nav></div>' +
+      '<div class="vocab-workspace"><section class="vocab-exercise" aria-label="当前练习"></section><p class="vocab-feedback" role="status"></p></div>';
     var s = active = { dialog:dialog, summary:dialog.querySelector('.vocab-summary'), exercise:dialog.querySelector('.vocab-exercise'),
       notice:dialog.querySelector('.vocab-feedback'), markTab:dialog.querySelector('[data-vocab=marked]'),
-      studyTab:dialog.querySelector('[data-vocab=study]'), reviewTab:dialog.querySelector('[data-vocab=review]'), mode:'study', busy:false, autoplay:true, voiceRequest:0 };
+      studyTab:dialog.querySelector('[data-vocab=study]'), reviewTab:dialog.querySelector('[data-vocab=review]'), mode:'study', busy:false, autoplay:true, voiceRequest:0, tagPage:0 };
     try {
       s.autoplay = localStorage.getItem(AUDIO_PREF) !== 'off';
       var b = V.batchInfo(A.acc());
@@ -299,6 +356,14 @@
     } catch (e) {}
     dialog.querySelector('[name=autoplay]').checked = s.autoplay;
     dialog.addEventListener('click',function (e) {
+      if (e.target.closest('.vocab-origin-dialog')) return;
+      var page = e.target.closest('[data-vocab-page]');
+      if (page && s.mode === 'marked' && !s.busy) {
+        s.tagPage += Number(page.dataset.vocabPage); draw(s);
+        var nav = s.exercise.querySelector('.vocab-pager');
+        (nav.querySelector('[data-vocab-page="' + page.dataset.vocabPage + '"]:enabled') || nav.querySelector('button:enabled')).focus({ preventScroll:true });
+        return;
+      }
       var el = e.target.closest('[data-vocab]');
       if (!el) return;
       if (el.dataset.vocab === 'close') dialog.close(); else act(s,el);
@@ -315,12 +380,14 @@
       }
     });
     dialog.addEventListener('keydown',function (e) { keydown(s,e); e.stopPropagation(); });
+    var observer = new ResizeObserver(function () { if (active === s && s.mode === 'marked') draw(s); });
     dialog.addEventListener('close',function () {
-      stopVoice(s); active = null; dialog.remove();
+      observer.disconnect(); stopVoice(s); active = null; dialog.remove();
       if (window.HSAUDIO) HSAUDIO.hold(false);
       if (source.isConnected) source.focus({ preventScroll:true });
     });
     document.body.appendChild(dialog); dialog.showModal();
+    observer.observe(s.exercise);
     if (window.HSAUDIO) HSAUDIO.hold(true);
     start(s);
   }
