@@ -325,9 +325,12 @@
   function result(r) {
     setView('result', '<h3>' + labels[r.status] + '</h3><div class="sf-score"><strong>' + fmt(r.score) + '</strong><span>分</span></div>' +
       '<div class="sf-counts"><span>击落 <b>' + r.kills + '</b></span><span>首领 <b>' + r.bosses + ' / ' + G.SECTORS.length + '</b></span>' +
-      '<span>擦弹 <b>' + r.grazes + '</b></span></div><div class="sf-loot"><span>能量 <b>+' + fmt(r.energy) + '</b></span><span>经验 <b>+' + fmt(r.exp) + '</b></span></div>' +
+      '<span>擦弹 <b>' + r.grazes + '</b></span></div><div class="sf-loot">' +
+      (r.energy ? '<span>能量 <b>+' + fmt(r.energy) + '</b></span>' : '') + (r.exp ? '<span>经验 <b>+' + fmt(r.exp) + '</b></span>' : '') + '</div>' +
       '<div class="sf-actions">' + action('rank','排行榜') + action('hangar','返回机库',true) + '</div>');
     run = null;
+    A.rewardShown();
+    HSREWARD.reveal(body, '.sf-loot > span');
     focusAction('hangar');
   }
   function readBoard(page) {

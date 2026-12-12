@@ -88,7 +88,9 @@ var HSHIGHLAND = (function () {
     var counted = !!(rep && rep.counted), limit = HIGHLAND.RULES.daily;
     var used = rep && Number.isInteger(rep.used) ? rep.used : HIGHLAND.day(HSACC.acc(), Date.now()).used;
     var remaining = Math.max(0, Math.min(limit, limit - used)), prev = document.activeElement;
-    var rewards = counted ? [['highlandPt', '高地的认可'], ['exp', '经验背包'], ['xmasCandy', '拐杖糖']].map(function (x) {
+    var rewards = counted ? [['highlandPt', '高地的认可'], ['exp', '经验背包'], ['xmasCandy', '拐杖糖']].filter(function (x) {
+      return rep.reward[x[0]] > 0;
+    }).map(function (x) {
       return '<li class="hl-result-reward"><span class="hl-result-icon">' + icon(x[0]) + '</span><span><small>' + x[1] + '</small><b>+' + num(rep.reward[x[0]]) + '</b></span></li>';
     }).join('') : '';
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'highland-result';
@@ -103,6 +105,7 @@ var HSHIGHLAND = (function () {
       if (e.key === 'Tab') { var first = d.querySelector('[data-highland-result-close]'), last = d.querySelector('[data-highland-result-open]'); if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
     document.body.appendChild(d); d.querySelector('[data-highland-result-open]').focus({ preventScroll: true });
+    if (counted) { HSACC.rewardShown(); HSREWARD.reveal(d, '.hl-result-reward'); }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-highland-friend]'); if (b) { friendTalk(b.dataset.highlandFriend); return; }

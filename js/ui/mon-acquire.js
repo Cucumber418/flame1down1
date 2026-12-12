@@ -95,6 +95,7 @@
       if (e.key === 'Tab') { var bs = Array.from(d.querySelectorAll('button:not(:disabled)')), first = bs[0], last = bs[bs.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
     render(); document.body.appendChild(d); d.querySelector('[data-mon-get-close]').focus({ preventScroll: true });
+    HSREWARD.reveal(d, '#mon-get-title');
   }
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   document.addEventListener('visibilitychange', schedule);

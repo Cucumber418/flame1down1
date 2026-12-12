@@ -108,12 +108,19 @@
     if (!cfg.sfx || !cfg.vol || document.hidden || !sfxInput || ctx.state !== 'running' ||
         !window.HSBATTLE_SOUND || !HSBATTLE_SOUND.supports(event) || ctx.currentTime - lastSfx < .055) return;
     lastSfx = ctx.currentTime;
-    if (musicDuck && cur && !el.paused) {
-      musicDuck.gain.cancelScheduledValues(lastSfx);
-      musicDuck.gain.setTargetAtTime(.35, lastSfx, .005);
-      musicDuck.gain.setTargetAtTime(1, lastSfx + .145, .085);
-    }
+    duckMusic(lastSfx, .35, .145);
     HSBATTLE_SOUND.play(ctx, sfxInput, event);
+  }
+  function duckMusic(at, level, duration) {
+    if (!musicDuck || !cur || el.paused) return;
+    musicDuck.gain.cancelScheduledValues(at);
+    musicDuck.gain.setTargetAtTime(level, at, .005);
+    musicDuck.gain.setTargetAtTime(1, at + duration, .085);
+  }
+  function rewardFx(index) {
+    if (!cfg.sfx || !cfg.vol || document.hidden || !sfxInput || ctx.state !== 'running' || !window.HSBATTLE_SOUND) return;
+    duckMusic(ctx.currentTime, .43, .14);
+    HSBATTLE_SOUND.reward(ctx, sfxInput, index);
   }
   var battle = null, scene = null, cur = null, pos = {}, switching;   // switching：正在淡出、准备换成的曲目（undefined 表示没有在换）
   var hotpotDeadline = 0, HOTPOT_FINAL = 30000, BEIJING_FADE = 2000;
@@ -325,4 +332,5 @@
 
   window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, battleFx: battleFx, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? trackSrc(k) : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
   window.HSAUDIO.context = function () { unlock(); return ctx; };
+  window.HSAUDIO.rewardFx = rewardFx;
 })();

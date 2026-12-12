@@ -96,7 +96,11 @@ var HSHELENA = (function () {
     }
     function submit() {
       if (busy || !step() || step().started == null || showingResult) return;
-      tx({ a: 'snowSubmit', id: run.id, round: run.round, answer: answer.slice() }, function () { showingResult = true; answer.fill(-1); selected = -1; status = ''; draw(); });
+      tx({ a: 'snowSubmit', id: run.id, round: run.round, answer: answer.slice() }, function () {
+        showingResult = true; answer.fill(-1); selected = -1; status = '';
+        HSACC.rewardShown(); draw();
+        HSREWARD.reveal(d, '.snow-result:last-child .snow-reward-list > span');
+      });
     }
     function draw() {
       var s = step(), result = showingResult ? run.rounds[run.round - 1] : null, finished = run.round >= 3, active = s && s.started != null && !showingResult;

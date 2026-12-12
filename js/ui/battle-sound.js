@@ -216,6 +216,13 @@ var HSBATTLE_SOUND = (function () {
     return !!event && (isImpact(event) || event.a === 'guard' && !event.bomb || event.a === 'land' || event.a === 'bomb' || event.a === 'miss' || event.a === 'heal' || isSelfStatus(event, skill(event.m)));
   }
   return {
+    reward: function (ctx, out, index) {
+      // 早期音程明显，长列表逐渐缩小音程，保持每一声都比上一声高。
+      var hz = 523.25 * Math.pow(2, 2 * index / (index + 14));
+      var s = kit(ctx, out, 0, ctx.currentTime + .004);
+      s.tone('triangle', hz, hz, .155, .27);
+      s.tone('sine', hz * 2, hz * 2, .095, .12);
+    },
     play: function (ctx, out, event) {
       if (!supports(event)) return;
       var mv = skill(event.m), s = kit(ctx, out, event.i ? .16 : -.16, ctx.currentTime + .004);

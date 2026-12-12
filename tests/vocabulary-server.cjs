@@ -15,7 +15,7 @@ const server = http.createServer((req, res) => {
 });
 
 const recall = (id, grade = 'remembered') => ({ id, mode:'recall', grade });
-const quiz = (id, choice = id) => ({ id, mode:'quiz', choice });
+const quiz = (id, choice = id, step) => ({ id, mode:'quiz', choice, step });
 const newAccount = (name, boarded = true) => ({
   v:1, name, introDone:true, exp:200, expV:5, next:1, mons:[], teams:[[]], items:{},
   story:boarded ? { board:{ done:true } } : {}
@@ -25,7 +25,7 @@ function testReview() {
   const a = newAccount('review');
   const start = Date.UTC(2026, 11, 12);
   const day = 86400000;
-  const run = (args, now = start) => TX.run(a, 'vocabulary', args, { now });
+  const run = (args, now = start) => TX.run(a, 'vocabulary', { ...args, step:args.step ?? V.answers(a, args.id) }, { now });
   assert.equal(V.words, 500);
   assert.equal(run(quiz(1)).ok, false);
   assert.equal(run(recall(1, 'forgot')).ok, true);
@@ -33,6 +33,10 @@ function testReview() {
   assert.equal(run(quiz(1, 2)).correct, false);
   assert.equal(V.phase(a, 1, start), 'recall');
   run(recall(1, 'unsure'));
+  assert.equal(run(quiz(1, 1, 0)).remaining, 2);
+  assert.equal(run(quiz(1, 1, 0)).unchanged, true);
+  assert.equal(run(quiz(1)).remaining, 1);
+  assert.equal(V.progress(a, start).mastered, 0);
   assert.equal(run(quiz(1)).firstMastery, true);
   assert.equal(V.plan(a, 0, start).includes(1), false);
   assert.equal(V.plan(a, 0, start + day)[0], 1);
@@ -47,6 +51,8 @@ function testReview() {
   assert.equal(run(quiz(1, 2), due).correct, false);
   assert.equal(V.progress(a, due).mastered, 1);
   run(recall(1), due);
+  assert.equal(run(quiz(1), due).remaining, 2);
+  assert.equal(run(quiz(1), due).remaining, 1);
   assert.equal(run(quiz(1), due).firstMastery, false);
   assert.equal(a.vocabulary[1].due, due + day);
 
@@ -79,6 +85,18 @@ function testShuffle() {
     assert.equal(new Set(group).size, 10);
     assert(group.every(id => id >= 201 && id <= 300 && id !== 204));
   }
+  const run = args => TX.run(a, 'vocabulary', args, { now });
+  const tag = (id, marked) => run({ id, mode:'mark', marked });
+  assert(tag(204,true).ok);
+  assert(tag(205,true).ok);
+  assert.deepEqual(Array.from(V.marked(a,3)),[204,205]);
+  assert.deepEqual(Array.from(V.plan(a,3,now,() => 0,true)),[205,204]);
+  assert.equal(V.progress(a,now).unseen,496);
+  assert.equal(run(quiz(205)).ok,false);
+  assert.equal(run({...quiz(204,205),practice:true}).correct,false);
+  assert.equal(a.vocabulary[204].due,now+1);
+  assert(tag(205,false).ok);
+  assert.equal(a.vocabulary[205],undefined);
 }
 
 (async () => {
@@ -117,6 +135,7 @@ function testShuffle() {
     assert((await tx(recall(id))).ok);
     assert((await tx(quiz(id))).ok);
   }
+  assert((await tx({ id:10, mode:'mark', marked:true })).ok);
   assert((await tx(recall(10))).ok);
   assert.equal(read().exp, 200);
   assert.equal(read().items.vocabCoin, undefined);
@@ -126,6 +145,7 @@ function testShuffle() {
   assert.deepEqual(concurrent.map(r => r.ext.vocabularyBefore.coins).sort((a,b) => a - b), [0,10]);
   assert.equal(read().exp, 10200);
   assert.equal(read().items.vocabCoin, 10);
+  assert.equal(read().vocabulary[10].marked, true);
   const { save } = await api('/api/me', token);
   const saved = JSON.parse(save.data['hs-account-v1']);
   delete saved.vocabulary[10];
@@ -136,7 +156,7 @@ function testShuffle() {
   assert.equal(read().vocabulary[11], undefined);
   assert.equal(read().items.vocabCoin, 10);
   assert.equal(V.progress(read(), Date.now()).mastered, 10);
-  console.log('PASS shuffled vocabulary groups, spaced reviews, save protections and one XP and coin reward per 10 distinct words');
+  console.log('PASS shuffled study groups, repeated recall, bookmark practice, saved progress, and one reward per 10 words');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   server.close(); server.closeAllConnections(); fs.rmSync(dir,{ recursive:true, force:true });
 });

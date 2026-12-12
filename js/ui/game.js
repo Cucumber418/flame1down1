@@ -127,6 +127,7 @@
     if (claimBuf.length) { if (window.CLOUD && CLOUD.claim) CLOUD.claim(claimBuf); claimBuf = []; }   // 进账申报和存档一起交给 cloud.js 上传
     try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch (e) {}
     if (window.HSACQUIRE) HSACQUIRE.observe(acc);
+    igSoon();
   }
   /* ---------- 进账申报（2026-10-24）----------
    * 所有让经验背包、能量、竞技代币、先驱代币、功勋、道具变多的地方都要用 earn(来源, 编号, { exp, energy, tokens, twTok, merit, meritXp, items: { 道具: 数量 } })。
@@ -3506,10 +3507,15 @@
     var G = list.map(sumGain), best = G.some(function (x) { return x.c === 'up'; }) ? 'up' : G.some(function (x) { return x.c === 'gold'; }) ? 'gold' : 'blue';
     var d = document.createElement('div'); d.className = 'sum-anim ' + best + (pool === 'friend' ? ' fr' : ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '召唤结果');
     d.innerHTML = '<div class="sa-stage">' + sumCircle() + '<div class="sa-core"></div><div class="sa-flash"></div></div>' +
-      '<div class="sa-res" hidden><h3>召唤结果</h3><div class="sa-grid">' + G.map(function (x, i) { return '<div class="sa-card ' + x.c + '" style="animation-delay:' + (i * 0.09).toFixed(2) + 's"><span class="sa-ic">' + H.itemIcon(x.k) + '</span><b>' + esc(x.t) + '</b>' + (x.c === 'up' ? '<i>UP</i>' : '') + '</div>'; }).join('') + '</div>' +
+      '<div class="sa-res" hidden><h3>召唤结果</h3><div class="sa-grid">' + G.map(function (x) { return '<div class="sa-card ' + x.c + '"><span class="sa-ic">' + H.itemIcon(x.k) + '</span><b>' + esc(x.t) + '</b>' + (x.c === 'up' ? '<i>UP</i>' : '') + '</div>'; }).join('') + '</div>' +
       '<div class="sa-foot"><button type="button" class="btn primary" data-sax="1">确定</button></div></div><button type="button" class="btn ghost sa-skip" data-saskip="1">跳过</button>';
     document.body.appendChild(d); bgmScene();
-    var shown = false, show = function () { if (shown) return; shown = true; d.classList.add('done'); d.querySelector('.sa-res').hidden = false; var sk = d.querySelector('.sa-skip'); if (sk) sk.remove(); };
+    var shown = false, show = function () {
+      if (shown || !d.isConnected) return;
+      shown = true; d.classList.add('done'); d.querySelector('.sa-res').hidden = false;
+      var sk = d.querySelector('.sa-skip'); if (sk) sk.remove();
+      HSREWARD.reveal(d, '.sa-card');
+    };
     setTimeout(function () { d.classList.add('burst'); }, 2600);
     setTimeout(show, 3300);
     d.addEventListener('click', function (e) {
@@ -3520,8 +3526,11 @@
   function doSummon(pool, n, free) {
     if (ex.sumBusy || document.querySelector('.sum-anim')) return;
     ex.sumBusy = true;
+    var tokens = acc.items.sumTok || 0;
     txRun('summon', { pool: pool, n: n, free: !!free }, function (r) {
-      ex.sumBusy = false; renderRes(); renderSummon(); playSummon(r.list || [], pool);
+      var prizes = r.list || [], gained = (acc.items.sumTok || 0) - tokens;
+      if (gained > 0) prizes = prizes.concat({ items:{ sumTok:gained } });
+      igSeen(); ex.sumBusy = false; renderRes(); renderSummon(); playSummon(prizes, pool);
     }, function (err) { ex.sumBusy = false; if (err) toast(err); });
   }
   function summonPanel(title, opener, markup) {
@@ -3561,10 +3570,11 @@
       d.dataset.busy = '1'; button.disabled = true; button.textContent = '领取中…';
       txRun('compGift', { id: WARM_SUMMON_GIFT }, function () {
         delete d.dataset.busy;
-        if (IG.acc === acc) IG.snap = igSnap();
+        igSeen();
         renderRes();
         if (page === 'explore' && ex.view === 'summon') renderSummon();
         button.textContent = '已领取'; status.textContent = '圣晶石已放入储存箱。';
+        HSREWARD.reveal(d, '.sum-warm-reward');
       }, function (err) {
         delete d.dataset.busy;
         var already = err === '已经领过了';
@@ -3858,9 +3868,14 @@
     if (!e) return;
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'en-end';
     d.innerHTML = '<div class="soc-box" role="dialog" aria-modal="true" style="max-width:440px"><span class="step">无尽作战 · 结算</span><h2>' + (e.cleared ? '通关难度 ' + e.d + '！' : '作战结束') + '</h2>' +
-      '<p>走到第 ' + e.p + ' 关（完成 ' + e.sc + ' 个大关卡）。</p><p>获得 <b>' + fmt(e.exp) + '</b> 累积经验、<b>' + fmt(e.tok) + '</b> 无尽代币。</p>' + (e.unlock ? '<p class="red">解锁了难度 ' + (e.d + 1) + '！</p>' : '') +
+      '<p>走到第 ' + e.p + ' 关（完成 ' + e.sc + ' 个大关卡）。</p>' +
+      (e.exp > 0 ? '<p class="en-end-reward">累积经验 +' + fmt(e.exp) + '</p>' : '') +
+      (e.tok > 0 ? '<p class="en-end-reward">无尽代币 +' + fmt(e.tok) + '</p>' : '') +
+      (e.unlock ? '<p class="red en-end-reward">解锁了难度 ' + (e.d + 1) + '！</p>' : '') +
       '<div class="soc-foot"><button type="button" class="btn primary" data-enx="1">好的</button></div></div>';
     document.body.appendChild(d);
+    igSeen();
+    HSREWARD.reveal(d, '.en-end-reward');
     d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-enx]')) d.remove(); });
   }
   function enTx(op, args, then) { txRun(op, args || {}, function (r) { if (then) then(r); renderEndless(); renderRes && renderRes(); if (r && r.end) enEndMsg(r.end); }); }
@@ -5617,47 +5632,93 @@
       '</div><footer class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></footer>' +
       '<aside id="rw-loot-detail" class="rw-loot-detail" aria-label="战利品详情" hidden><button type="button" class="btn ghost rw-loot-close" data-rwdetail-close aria-label="关闭战利品详情" hidden>×</button><div data-rwdetail-content></div></aside></section>';
     document.body.appendChild(d);
-    // 经验条动画：升级的先涨满（每升一级涨满一次），再涨到现在的位置
-    // 经验背包、出战精灵的经验数字：从 0 滚到这一场加的数
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reducedMotion) Array.prototype.forEach.call(d.querySelectorAll('.rw-num'), function (pn) { var tgt = +pn.dataset.n, t0 = performance.now(); (function tick(now) { var k = Math.min(1, (now - t0) / 900); pn.textContent = '+' + fmt(Math.round(tgt * (1 - Math.pow(1 - k, 3)))) + ' 经验'; if (k < 1 && pn.isConnected) requestAnimationFrame(tick); })(t0); });
-    Array.prototype.forEach.call(d.querySelectorAll('.rw-bar'), function (bar) {
+    if (win || loots || pool || monsH) HSREWARD.reveal(d, '.rw-loot > li, .rw-pool, .rw-mon, .rw-quests li, .rw-body > .rw-rows li', rewAnimateXP);
+    rewLootEvents(d);
+    d.querySelector('[data-rewok]').focus({ preventScroll: true });
+  }
+  function rewAnimateXP(row, animate) {
+    var pn = row.querySelector('.rw-num'), bar = row.querySelector('.rw-bar');
+    if (pn && animate) {
+      var tgt = +pn.dataset.n, t0 = performance.now();
+      function tick(now) {
+        if (!pn.isConnected) return;
+        var k = Math.min(1, (now - t0) / 500);
+        pn.textContent = '+' + fmt(Math.round(tgt * (1 - Math.pow(1 - k, 3)))) + ' 经验';
+        if (k < 1) requestAnimationFrame(tick);
+      }
+      tick(t0);
+    }
+    if (bar) {
       var i = bar.querySelector('i'), f1 = +bar.dataset.f1, up = +bar.dataset.up, step = 0;
-      if (reducedMotion) { i.style.width = (f1 * 100) + '%'; return; }
+      if (!animate) { i.style.width = (f1 * 100) + '%'; return; }
       var next = function () {
         if (!bar.isConnected) return;
         if (step < up) { step++; i.style.transition = 'width .45s ease-in'; i.style.width = '100%'; setTimeout(function () { i.style.transition = 'none'; i.style.width = '0%'; void i.offsetWidth; next(); }, 480); }
         else { i.style.transition = 'width .7s ease-out'; i.style.width = (f1 * 100) + '%'; }
       };
-      setTimeout(next, 350);
-    });
-    rewLootEvents(d);
-    d.querySelector('[data-rewok]').focus({ preventScroll: true });
+      setTimeout(next, 70);
+    }
   }
   rewWrap();
-  /* ---------- 获得物品弹窗（2026-10-19）：战斗以外拿到道具（采集、领取、合成、邮件、兑换……）也弹一个和战斗结算一样的面板 ----------
-   * 做法：每次点击之后对比道具数量，有增加的就弹出来（同时列出这次一起得到的能量、经验背包）。战斗中 / 战斗结算面板开着时不弹（战斗面板已经会列出来） */
-  var IG = { snap: null, acc: null };
-  function igSnap() { return { it: Object.assign({}, acc.items || {}), en: acc.energy || 0, ex: acc.exp || 0 }; }
-  function igBusy() { return ex.fighting || ($('battle') && !$('battle').hidden) || !!$('rew-dlg') || !!$('highland-result') || !!$('ig-dlg') || document.body.classList.contains('story-fight'); }
+  /* 保存后比较余额，在共用面板展示没有专用结算的奖励。 */
+  var IG = { snap: null, acc: null, timer: 0 };
+  function igSnap() {
+    var base = acc.baseInv || {};
+    return { it: Object.assign({}, acc.items), wallet: rewBalances(), deco: Object.assign({}, base.deco), rooms: Object.assign({}, base.rooms),
+      wear: Object.assign({}, acc.wardrobeFound), titles: (acc.titles || []).slice() };
+  }
+  function igSeen() { if (ready()) { IG.snap = igSnap(); IG.acc = acc; } }
+  function igSoon() {
+    if (!IG || IG.timer) return;
+    IG.timer = setTimeout(function () { IG.timer = 0; igCheck(); }, 0);
+  }
   function igCheck() {
     if (!ready()) { IG.snap = null; return; }
-    if (!IG.snap || IG.acc !== acc) { IG.snap = igSnap(); IG.acc = acc; return; }
-    var cur = igSnap(), old = IG.snap, gain = [];
-    Object.keys(cur.it).forEach(function (k) { var d = (cur.it[k] || 0) - (old.it[k] || 0); if (d > 0) gain.push([k, d]); });
-    if (igBusy() || !gain.length) { IG.snap = cur; return; }   // 战斗里得到的东西由战斗结算面板列出
+    if (!IG.snap || IG.acc !== acc) { if ($('ig-dlg')) $('ig-dlg').remove(); igSeen(); return; }
+    if (ex.fighting || !$('battle').hidden || REW.capture || $('rew-dlg') || $('highland-result') ||
+        document.body.classList.contains('story-fight')) { igSeen(); return; }
+    if ($('ig-dlg') || document.querySelector('dialog[open]')) return;
+    var cur = igSnap(), old = IG.snap, rows = [];
+    function row(name, icon, n, stock) {
+      if (!name || !(n > 0)) return;
+      rows.push('<li class="ig-row"><span class="ig-ic">' + icon + '</span><b>' + esc(name) + '</b><em>×' + fmt(n) +
+        '</em>' + (stock == null ? '' : '<small>持有 ' + fmt(stock) + '</small>') + '</li>');
+    }
+    Object.keys(cur.it).forEach(function (k) { row(itemName(k), storageIcon(k), cur.it[k] - (old.it[k] || 0), cur.it[k]); });
+    Object.keys(cur.wallet).forEach(function (k) {
+      row(k === 'exp' ? '经验背包' : REW_CURRENCIES[k][0], H.itemIcon(k), (cur.wallet[k] || 0) - (old.wallet[k] || 0));
+    });
+    Object.keys(cur.deco).forEach(function (k) {
+      var item = TX.D.BASE_DECO[k];
+      if (item) row(item.n, '<img src="' + DECO_IMG[k] + '" alt="">', cur.deco[k] - (old.deco[k] || 0));
+    });
+    Object.keys(cur.rooms).forEach(function (k) {
+      if (cur.rooms[k] && !old.rooms[k] && BASE_UI[k] && TX.D.BASE_ROOMS[k]) row(TX.D.BASE_ROOMS[k].n, '<img src="' + BASE_UI[k].img + '" alt="">', 1);
+    });
+    Object.keys(cur.wear).forEach(function (k) {
+      var piece = WARDROBE.ITEMS.find(function (item) { return item.id === k; });
+      if (piece && cur.wear[k] && !old.wear[k]) {
+        var src = piece.thumb ? ITEM_IMG[piece.thumb] : 'images/wardrobe/icon-' + piece.icon + '.webp';
+        row(piece.name, src ? '<img src="' + src + '" alt="">' : '👕', 1);
+      }
+    });
+    cur.titles.forEach(function (k) { if (old.titles.indexOf(k) < 0) row(titleName(k), H.itemIcon('merit'), 1); });
     IG.snap = cur;
-    var rows = gain.map(function (g) { return '<li class="ig-row"><span class="ig-ic">' + H.itemIcon(g[0]) + '</span><b>' + esc(itemName(g[0])) + '</b><em>×' + fmt(g[1]) + '</em><small>持有 ' + fmt(cur.it[g[0]]) + '</small></li>'; });
-    if (cur.en > old.en) rows.push('<li class="ig-row"><span class="ig-ic">' + H.itemIcon('energy') + '</span><b>能量</b><em>×' + fmt(cur.en - old.en) + '</em></li>');
-    if (cur.ex > old.ex) rows.push('<li class="ig-row"><span class="ig-ic">' + H.itemIcon('exp') + '</span><b>经验背包</b><em>×' + fmt(cur.ex - old.ex) + '</em></li>');
+    if (!rows.length) return;
+    var prev = document.activeElement;
     var d = document.createElement('div'); d.className = 'soc-dlg rew-dlg ig-dlg'; d.id = 'ig-dlg';
-    d.innerHTML = '<div class="soc-box rew-box" role="dialog" aria-modal="true" aria-label="获得物品"><span class="tape l"></span><span class="tape r"></span><h2>获得物品</h2>' +
-      '<ul class="rw-rows ig-rows">' + rows.map(function (r, i) { return r.replace('<li class="ig-row">', '<li class="ig-row" style="animation-delay:' + (i * 70) + 'ms">'); }).join('') + '</ul>' +
-      '<p class="hint">已放入储存箱。</p><div class="soc-foot"><button type="button" class="btn primary" data-igok="1">确定</button></div></div>';
+    d.innerHTML = '<div class="soc-box rew-box" role="dialog" aria-modal="true" aria-label="本次获得"><span class="tape l"></span><span class="tape r"></span><h2>本次获得</h2>' +
+      '<ul class="rw-rows ig-rows">' + rows.join('') + '</ul>' +
+      '<div class="soc-foot"><button type="button" class="btn primary" data-igok="1">确定</button></div></div>';
+    function close() { d.remove(); if (prev && prev.isConnected) prev.focus({ preventScroll:true }); igSoon(); }
     document.body.appendChild(d);
-    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-igok]')) { d.remove(); IG.snap = igSnap(); } });
+    HSREWARD.reveal(d, '.ig-row');
+    d.querySelector('[data-igok]').focus({ preventScroll:true });
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-igok]')) close(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   }
-  document.addEventListener('click', function () { setTimeout(igCheck, 80); setTimeout(igCheck, 1200); }, true);   // 点完之后看一眼（有的奖励要等服务器回来，再看一次）
+  igSeen();
+  document.addEventListener('close', igSoon, true);   // 原生弹窗退出顶层后再展示共用面板。
   /* ---------- 全服挑战进度（2026-10-17）：星球挑战页、先驱之塔页下方，服务器见 server/chalboard.js ---------- */
   var CB = {};
   function cbFetch(k) {
@@ -6231,18 +6292,26 @@
     if (d.rank) { if (!d.srv && !d.quit && !srvMode()) QST.pathHit(acc, 'ranked'); dailyHit('rankPlay'); if (d.result === 'win') dailyHit('rankWin'); } else dailyHit('sandbox');
     if (d.srv) {   // 服务器结算的（2026-10-25）：奖励服务器已经发了，这里只写提示
       var rx = d.srv.rexp, messages = []; renderRes();
-      if (rx && !rx.full) messages.push('平衡排位奖励：累积经验 +' + fmt(rx.exp) + '，竞技代币 +' + rx.tok + '（今天第 ' + rx.n + ' / ' + rx.max + ' 局）');
+      if (rx && !rx.full) {
+        d.rewards.push('累积经验 +' + fmt(rx.exp), '竞技代币 +' + rx.tok);
+        messages.push('今日排位奖励 ' + rx.n + ' / ' + rx.max + ' 局');
+      }
       if (rx && rx.full) messages.push('今天的 ' + rx.max + ' 局平衡排位经验与代币奖励已经领完了');
-      if (d.srv.candy) messages.push('圣诞活动：拐杖糖 +' + d.srv.candy);
+      if (d.srv.candy) d.rewards.push('拐杖糖 +' + d.srv.candy);
       return messages.join(' · ') || undefined;
     }
     // 平衡排位：每天前 10 局各给 1000 累积经验和 20 竞技代币（认输不算）
     if (d.rank && !d.quit) {
-      var candy = CHRISTMAS.rankCandy(acc, RANK_SEASON.id, d.result, d.quit), candyText = candy ? ' · 圣诞活动：拐杖糖 +' + candy : '';
+      var candy = CHRISTMAS.rankCandy(acc, RANK_SEASON.id, d.result, d.quit);
       var n = rankToday();
-      if (n < RANK_EXP_N) { acc.rankExp = { d: bjDay(), n: n + 1 }; earn('rankExp', bjDay() + ':' + (n + 1), { exp: RANK_EXP, tokens: RANK_TOKEN }); save(); renderRes(); return '平衡排位奖励：累积经验 +' + fmt(RANK_EXP) + '，竞技代币 +' + RANK_TOKEN + '（今天第 ' + (n + 1) + ' / ' + RANK_EXP_N + ' 局）' + candyText; }
-      if (candy) { save(); renderRes(); }
-      return '今天的 ' + RANK_EXP_N + ' 局平衡排位经验与代币奖励已经领完了' + candyText;
+      if (n < RANK_EXP_N) {
+        acc.rankExp = { d: bjDay(), n: n + 1 };
+        earn('rankExp', bjDay() + ':' + (n + 1), { exp:RANK_EXP, tokens:RANK_TOKEN });
+        d.rewards.push('累积经验 +' + fmt(RANK_EXP), '竞技代币 +' + RANK_TOKEN);
+      }
+      if (candy) d.rewards.push('拐杖糖 +' + candy);
+      if (d.rewards.length) { save(); renderRes(); }
+      return n < RANK_EXP_N ? '今日排位奖励 ' + (n + 1) + ' / ' + RANK_EXP_N + ' 局' : '今天的 ' + RANK_EXP_N + ' 局平衡排位经验与代币奖励已经领完了';
     }
   };
   // 2026-10-14 起每局 1000 经验（每天 10 局共 10000）并掉落 20 竞技代币；RANK_EXP_OLD 用来给当天已经打过的局补差额
@@ -8086,7 +8155,7 @@
     txRun('mm', { times: times }, function (r) {   // 抽奖规则在 js/engine/tx.js，由服务器掷随机数
       var got = r.got.map(function (z) { return (z.big ? '★ ' : '') + mmPrizeText(z); });
       renderRes();
-      if (IG.acc === acc) IG.snap = igSnap();   // 抽奖有自己的结果面板，不再弹「获得物品」
+      igSeen();
       if (got.length) mmShowDraw(got, r.stop); else if (r.stop) toast(r.stop);
       if (ex.view === 'mmGacha') renderMmGacha();
     });
@@ -8096,6 +8165,7 @@
     d.innerHTML = '<div class="soc-box side-new" role="dialog" aria-modal="true"><span class="tape l"></span><span class="tape r"></span><span class="step">明明代币抽奖</span><h2>抽到了 ' + got.length + ' 个奖励</h2><ul class="mm-got">' + got.map(function (t) { return '<li' + (t.indexOf('★') === 0 ? ' class="big"' : '') + '>' + esc(t) + '</li>'; }).join('') + '</ul>' + (stop ? '<p class="hint">' + esc(stop) + '</p>' : '') +
       '<div class="soc-foot"><button type="button" class="btn primary" data-gotx="1">好的</button></div></div>';
     document.body.appendChild(d);
+    HSREWARD.reveal(d, '.mm-got > li');
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-gotx]')) d.remove(); });
   }
   function renderMmGacha() {
@@ -11248,7 +11318,7 @@
     if ((ex.site === 'kb6' || ex.site === 'kb7' || ex.site === 'kb8') && firstDone) { fields = {}; var kbTo = ex.site === 'kb8' ? 0 : ex.site === 'kb7' ? 4 : 2; setTimeout(function () { kbShiftNotice(kbTo); }, 600); }
     if (ex.site === 'flora7' && firstDone && mmLive()) setTimeout(mmEventPop, 900);   // 恢复后的场景由 fieldState 同步刷新。
     var offerDiveHelmet = firstDone && R && R.wardrobe === WARDROBE.DIVE_HELMET.id;
-    if (offerDiveHelmet && IG.acc === acc) IG.snap = igSnap(); // 奖励已和穿戴提示列在同一个结算面板。
+    if (R || chPaid) igSeen();
     if (chPaid) renderRes();
     if (R && ready()) renderRes();
     var nxt = Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && !SITES[id].side; })[0] || Object.keys(SITES).filter(function (id) { return SITES[id].after === ex.site && unlocked(id); })[0];
@@ -11261,7 +11331,7 @@
     $('vn-end').innerHTML = '<div class="vn-endbox" role="dialog" aria-modal="true" aria-labelledby="vn-end-heading"><header class="vn-endhead"><span class="sc-tag">' + esc(SITES[ex.site].chapter) + '</span><h2 class="vn-end-title" id="vn-end-heading">完</h2></header><div class="vn-endbody" tabindex="0" role="region" aria-label="任务完成与奖励说明">' + (failMsg ? '<p><b class="red">' + esc(failMsg) + '</b></p>' : '') +
       (R ? '<p>获得奖励</p><div class="vn-reward">' + rwList(R).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
       (offerDiveHelmet ? '<p>下水前，记得在「储存 → 玩家装扮 → 头部」戴好潜水头盔。</p><button type="button" class="btn" data-vn="wearDiveHelmet">前往穿戴</button>' : '') +
-      (ex.site === 'rare' && !nxt ? '<p><b class="red">任务：捕捉一种稀有精灵，然后回学院部汇报。</b></p>' : '') + (R && R.title ? '<p><b class="red">获得称号「' + TITLES.filter(function (x) { return x.id === R.title; })[0].n + '」！</b><br><span class="hint">点击右上角的名字即可佩戴</span></p>' : '') +
+      (ex.site === 'rare' && !nxt ? '<p><b class="red">任务：捕捉一种稀有精灵，然后回学院部汇报。</b></p>' : '') + (R && R.title ? '<p class="hint">点击右上角的名字即可佩戴称号。</p>' : '') +
       (chPaid ? '<div class="vn-chap"><b>「' + chPaid.n + '」完成！</b><p>章节大奖</p><div class="vn-reward">' + rwList(chPaid.reward).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>' : '') +
       (nxt && !unlocked(nxt) && SITES[nxt].needText && !SITES[ex.site].endText ? '<p><b class="red">任务：' + SITES[nxt].needText + '。</b></p>' : '') +
       (UNLOCK[ex.site] && !SITES[ex.site].endText ? '<p><b class="red">「' + UNLOCK[ex.site] + '」已开放！</b>' + (ex.site === 'storage' ? '<br><span class="hint">在荆楚号 · 荆门 · 物资仓储里进入</span>' : ex.site === 'medal' ? '<br><span class="hint">在荆楚号 · 黄冈 · 学院部里进入</span>' : '') + '</p>' : '') +
@@ -11270,6 +11340,7 @@
         : ex.arc ? '<button type="button" class="btn" data-vn="replay">重温一遍</button>' + (ex.arcQ && ex.arcQ.length ? '<button type="button" class="btn" data-vn="next" data-nx="' + ex.arcQ[0] + '">连播下一段：' + esc(SITES[ex.arcQ[0]].chapter) + '</button>' : '') + '<button type="button" class="btn primary" data-vn="exit">返回剧情回顾</button>'
         : '<button type="button" class="btn" data-vn="replay">重温一遍</button>' + (nxt && unlocked(nxt) ? '<button type="button" class="btn" data-vn="next" data-nx="' + nxt + '">继续下一段</button>' : '') + '<button type="button" class="btn primary" data-vn="exit">' + (SITES[ex.site].dept ? '返回区域' : '返回地点') + '</button>') + '</div></div>';
     syncBtns();
+    HSREWARD.reveal($('vn-end'), '.vn-reward > span');
     var endButton = $('vn-end').querySelector('.vn-endactions .primary');
     if (endButton) endButton.focus({ preventScroll: true });
   }
@@ -11427,7 +11498,7 @@
       }
       return { kind:'page',id:page };
     },
-    closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes,
+    closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes, rewardShown:igSeen,
     goHotpot: function (exchange) {
       var id = exchange ? 'edinburgh_princes_street' : 'edinburgh_hotpot';
       openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; }));

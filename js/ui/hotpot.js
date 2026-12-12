@@ -555,7 +555,8 @@ var HSHOTPot = (function () {
     tx({ a:'settle', id:id }, function (r) {
       if (room && room.id === id) room.mine = false;
       draw();
-      if (r.reward) alert('香巴辣老板的认可已到账。');
+      var award = dialog && dialog.querySelector('.hp-award');
+      if (r.reward && award) { A.rewardShown(); HSREWARD.reveal(dialog, '.hp-award'); }
       if (r.refund) alert('已退回 £' + r.refund + '。');
     });
   }

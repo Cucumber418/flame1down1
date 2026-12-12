@@ -995,7 +995,7 @@
     else return { ok:false, msg:'无法完成此操作' };
     renderBuilder(); return { ok:true };
   }
-  window.HSBATTLE = { arenaState: arenaState, arenaEdit: arenaEdit, setSource: function (s) { app.source = s === 'backpack' ? s : 'wiki'; renderMode(); renderBuilder(); }, rankRules: function () { return '<p>S2 赛季 · ' + RANK_ROSTER.length + ' 只已上色精灵参加排位</p><p>胜利获得1星，满3星晋级，失败扣1星，0星失败降级，黑铁保底。铂金至宗师含五个小段，每局最多' + MAX_TURNS + '回合</p><p>' + esc(rankDesc(app.rank.r, app.rank.stars, app.rank.dv)) + '</p>' + rankExpHTML() + (window.HSACC ? HSACC.rankRwHTML() : ''); }, renderMode: function () { renderMode(); if (app.mode !== 'brawl') renderBuilder(); }, start: startStory, startPvp: startPvp, pvpApply: pvpApply, pvpAbort: pvpAbort, pvpActive: function () { return !!pvp; },
+  window.HSBATTLE = { arenaState: arenaState, arenaEdit: arenaEdit, setSource: function (s) { app.source = s === 'backpack' ? s : 'wiki'; renderMode(); renderBuilder(); }, rankRules: function () { return '<p>S2 赛季 · ' + RANK_ROSTER.length + ' 只已上色精灵参加排位</p><p>胜利获得1星，满3星晋级，失败扣1星，0星失败降级，黑铁保底。铂金至宗师含五个小段，每局最多' + MAX_TURNS + '回合</p><p>' + esc(rankDesc(app.rank.r, app.rank.stars, app.rank.dv)) + '</p>' + rankExpHTML() + (window.HSACC ? HSACC.rankRwHTML() : ''); }, renderMode: function () { renderMode(); if (app.mode !== 'brawl') renderBuilder(); }, start: startStory, startPvp: startPvp, pvpApply: pvpApply, pvpAbort: pvpAbort, pvpActive: function () { return !!pvp; }, showRewards:showRewards,
     // 竞技对战里给每只精灵记住的配招（平衡模式切磋选技能时沿用，改了也会记回来）
     loadout: function (id) { return app.loadout[id] ? app.loadout[id].slice() : []; },
     // 观战转播：social.js 连上服务器后把发送函数交给这里
@@ -1464,8 +1464,18 @@
     x.to = R.r; x.toDv = R.dv; x.toStars = R.stars; saveRank(); return x;
   }
   function showEnd() { showEnd0(); castEnd($('end-title').textContent, $('end-sub').textContent); }
+  var rewardOwner;
+  function showRewards(lines) {
+    if ($('battle').hidden || $('endcard').hidden || !lines.length) return false;
+    var list = $('end-rewards');
+    list.innerHTML = lines.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('');
+    list.hidden = false;
+    HSREWARD.reveal(list, 'li');
+    return true;
+  }
   function showEnd0() {
     var S = app.S, r = S.over;
+    if (rewardOwner !== S) { rewardOwner = S; $('end-rewards').hidden = true; $('end-rewards').replaceChildren(); }
     bgmStop(1500);
     if (pvp) {
       var mine = r === 'draw' ? 'draw' : (r === 'win') === (PV === 0) ? 'win' : 'lose';
@@ -1512,7 +1522,13 @@
     refreshCmd();
     // 剧情 / 野外 / 挑战 / BOSS这类对战（2026-10-18）：不再停在结束卡片上，直接结算，奖励面板马上弹出
     if (S.story) { $('endcard').hidden = true; setTimeout(function () { if (app.S === S) $('btn-back').click(); }, 0); return; }
-    if (!S.story && !S.evSent) { S.evSent = 1; var em = window.HSEV ? window.HSEV('arena', { rank: rankOn(), result: r, quit: !!S.quit, srv: S.remote ? (S.srvRep || {}) : null }) : null; if (em) S.evMsg = em; }
+    if (!S.evSent) {
+      S.evSent = 1;
+      var awards = [];
+      var em = window.HSEV ? window.HSEV('arena', { rank:rankOn(), result:r, quit:!!S.quit, srv:S.remote ? (S.srvRep || {}) : null, rewards:awards }) : null;
+      if (em) S.evMsg = em;
+      showRewards(awards);
+    }
     if (S.evMsg) $('end-sub').textContent += ' · ' + S.evMsg;
   }
 

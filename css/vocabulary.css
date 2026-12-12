@@ -20,6 +20,14 @@
 .vocab-controls select { min-width: 0; min-height: 35px; padding: 4px 6px; border: 1px solid #a9a49b; border-radius: 7px; background: #fffdf7; color: inherit; font: inherit; }
 .vocab-head .btn { min-height: 35px; padding: 4px 7px; white-space: nowrap; }
 .vocab-exercise { display: grid; gap: 8px; }
+.vocab-tabs, .vocab-round > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.vocab-tabs .btn[aria-pressed="true"], .vocab-round .btn[aria-pressed="true"] { color: #204a41; background: #dceee0; border-color: #44875c; }
+.vocab-tabs .btn { padding: 4px 10px; min-height: 34px; }
+.vocab-tag-actions { justify-self: end; }
+.vocab-tag-list { list-style: none; display: grid; gap: 5px; margin: 0; padding: 0; }
+.vocab-tag-list li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 6px; background: #fffdf4; border-radius: 8px; padding: 7px; }
+.vocab-tag-list b, .vocab-tag-list small { display: block; overflow-wrap: anywhere; }
+.vocab-tag-list small { color: var(--pencil); }
 .vocab-round { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .vocab-round span:nth-child(2) { margin-left: auto; }
 .vocab-dialog .vocab-card, .vocab-quiz-word, .vocab-empty { padding: 16px 10px; border: 1px solid #96a49d; border-radius: 12px; background: #f0f5ed; color: #204a41; text-align: center; }
@@ -43,6 +51,7 @@
 .vocab-next { justify-self: end; }
 .vocab-feedback { min-height: 1.4em; color: #215c47; font-size: 13px; }
 .vocab-feedback:empty { display: none; }
+.vocab-feedback span { display: inline-block; margin-inline-end: 4px; font-weight: 700; }
 @media (max-width: 460px) {
   .vocab-options { grid-template-columns: 1fr; }
   .vocab-dialog { gap: 8px; }
