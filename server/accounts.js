@@ -259,6 +259,10 @@ function handle(req, res) {
               delete imported.vocabulary;
               changed = true;
             }
+            if (imported && imported.items && Object.prototype.hasOwnProperty.call(imported.items, 'vocabCoin')) {
+              delete imported.items.vocabCoin;
+              changed = true;
+            }
             if (imported && (imported.forge != null || imported.starflight || imported.hotpotTicket || imported.hotpotRank || imported.hotpotGiftSettledAt || imported.items && (imported.items.hotpotPound != null || imported.items.hotpotApproval != null))) {
               delete imported.forge;
               delete imported.starflight;

@@ -178,6 +178,10 @@
         if (ext.vocabularyBefore.ratings) acc.vocabulary = ext.vocabularyBefore.ratings;
         else delete acc.vocabulary;
         acc.exp = ext.vocabularyBefore.exp;
+        if (ext.vocabularyBefore.coins) {
+          if (!acc.items) acc.items = {};
+          acc.items.vocabCoin = ext.vocabularyBefore.coins;
+        } else if (acc.items) delete acc.items.vocabCoin;
       }
       var res = TX.run(acc, op, args, r.local ? { now: Date.now(), rand: Math.random, data: data, user: user, fetch: fetch } : { now: r.now, rand: TX.replay(r.rolls), data: data, user: user, fetch: fetch });
       if (!res.ok) {
@@ -1011,6 +1015,7 @@
   MATS.highlandPt = { name: '高地的认可', d: '完成格伦高地世界BOSS的20回合试炼获得，可在莫格伦处兑换格伦的精元、片麻岩和专属天赋重置合剂。' };
   MATS.hotpotPound = { name:'英镑', d:'在王子街用20能量兑换1英镑，用于香巴辣火锅入席和点饮料。' };
   MATS.hotpotApproval = { name:'香巴辣老板的认可', d:'在香巴辣火锅结算时，按已吃完的食材和饮料评分获得。' };
+  MATS.vocabCoin = { name:'单词币', d:'在荆楚号学院部每掌握 10 个新单词，随经验奖励一起获得 10 个。' };
   MATS.fertilizer = { name:'肥料', d:'在种植园对一株作物施用一次，收获量增加 50%。种植商店用 1,000 能量购买 10 个。' };
   MATS.e_pluto = { name: '帕努托尔的精元', d: '在先驱之塔的代币商店兑换的精元。放进神农架 · 精灵保育仓，孵化 12 小时后会诞生一只帕努。', hatch: { sid: 'pluto', lv: 1, min: 720 } };
   MATS.m_psac = { name: '蘑菇毒囊', d: '玛西一族身上的毒囊，鼓鼓的，别捏破。1 个加 5 个药草，可以在黄石 · 冶炼坊合成「解毒药剂」。' };   // 2026-10-27
@@ -1036,7 +1041,7 @@
   INS_ITEMS.sumTok = { name: '召唤代币', d: '每次圣晶石召唤送 10 个，抽到当期 UP 再送 200 个。可以在召唤代币商店兑换圣晶石、UP 精灵的专属道具和限定刻印。' };
   MATS.xmasBell = { name: '圣诞铃铛', d: 'Vanber的圣诞任务奖励，较为稀少，可在Threego的苏格兰杂货铺兑换道具' };
   MATS.xmasCandy = { name: '拐杖糖', d: '完成Vanber的圣诞任务、讨伐鲁普雷希特骑士、格伦高地试炼或圣诞堆雪人获得，可在Threego的苏格兰杂货铺兑换道具' };
-  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'snowCrystal', 'e_cooper', 'highlandPt', 'e_glen', 'hotpotPound', 'hotpotApproval', 'fertilizer', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
+  var MAT_ORDER = SUM_ESS.concat(['xmasBell', 'xmasCandy', 'snowCrystal', 'e_cooper', 'highlandPt', 'e_glen', 'hotpotPound', 'hotpotApproval', 'vocabCoin', 'fertilizer', 'm_lcleaf', 'e_leafcat', 'e_pluto', 'e_odo', 'm_psac', 'm_hfhorn', 'm_horn', 'm_mcry', 'm_cu', 'm_fe', 's2MonTicket', 'ctTicket', 'ctShare']);
   // 太空种植园只种药草。min 是成熟分钟，yield 是收获数量。收获时退回种子。
   var SEEDS = GROW.SEEDS;   // 在 js/engine/grow.js
 

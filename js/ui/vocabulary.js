@@ -7,28 +7,22 @@
   function button(action, label, attrs, cls) {
     return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-vocab="' + action + '"' + (attrs || '') + '>' + label + '</button>';
   }
-  function shuffle(ids) {
-    for (var i = ids.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1)), swap = ids[i];
-      ids[i] = ids[j]; ids[j] = swap;
-    }
-    return ids;
-  }
   function choices(id) {
-    var candidates = shuffle(V.range(Math.ceil(id / 100)));
+    var candidates = V.shuffle(V.range(Math.ceil(id / 100)));
     var picks = [id], meanings = new Set([V.word(id)[1]]);
     for (var i = 0; i < candidates.length && picks.length < 4; i++) {
       var n = candidates[i], meaning = V.word(n)[1];
       if (meanings.has(meaning)) continue;
       meanings.add(meaning); picks.push(n);
     }
-    return shuffle(picks);
+    return V.shuffle(picks);
   }
   function stats(s) {
-    var p = V.progress(A.acc(), Date.now());
+    var a = A.acc(), p = V.progress(a, Date.now());
     s.summary.querySelector('strong').textContent = p.mastered + ' / ' + V.words;
     s.summary.querySelector('progress').value = p.mastered;
     s.summary.querySelector('.vocab-counts').textContent = '到期复习 ' + p.review + ' · 学习中 ' + p.learning + ' · 未学习 ' + p.unseen;
+    s.summary.querySelector('.vocab-coin-count').textContent = ((a.items || {}).vocabCoin || 0).toLocaleString('zh-CN');
   }
   function notify(s, text) { s.notice.textContent = text || ''; }
   function example(w) {
@@ -152,7 +146,7 @@
       }
       var message = result.correct ? (result.firstMastery ? '已掌握，一天后再复习。' : '答对了。') :
         (s.mistakes[id] < 2 ? '正确释义已标出，这个词稍后还会出现。' : '这个词会留到下一组继续巩固。');
-      notify(s, message + (result.reward ? ' 经验 +' + result.reward.toLocaleString('zh-CN') : ''));
+      notify(s, message + (result.reward ? ' 经验 +' + result.reward.toLocaleString('zh-CN') + '，单词币 +' + result.coins : ''));
       s.result = { choice:args.choice, state:state }; draw(s,true); speak(s,true);
     },function (error) {
       if (active !== s) return;
@@ -182,9 +176,10 @@
     var dialog = document.createElement('dialog');
     dialog.className = 'soc-box vocab-dialog'; dialog.setAttribute('aria-labelledby','vocab-title');
     dialog.innerHTML = '<header class="vocab-head"><div><h2 id="vocab-title">背单词</h2><p>每掌握 ' + V.step + ' 个新单词，获得 ' +
-      V.reward.toLocaleString('zh-CN') + ' 经验。</p></div>' + button('close','关闭') + '</header>' +
+      V.reward.toLocaleString('zh-CN') + ' 经验和 ' + V.coinReward + ' 个单词币。</p></div>' + button('close','关闭') + '</header>' +
       '<section class="vocab-summary" aria-label="背词进度"><div class="vocab-completed"><span>累计掌握</span><strong></strong></div>' +
-      '<progress aria-label="累计掌握词数" max="' + V.words + '" value="0"></progress><p class="vocab-counts"></p></section>' +
+      '<progress aria-label="累计掌握词数" max="' + V.words + '" value="0"></progress><div class="vocab-summary-details">' +
+      '<p class="vocab-counts"></p><span>' + HSUI.itemIcon('vocabCoin') + '单词币 <strong class="vocab-coin-count"></strong></span></div></section>' +
       '<div class="vocab-controls"><label>词汇范围<select name="group"><option value="0">全部 ' + V.words + ' 词</option>' +
       [1,2,3,4,5].map(function (g) { return '<option value="' + g + '">' + ((g-1)*100+1) + '–' + g*100 + ' 词</option>'; }).join('') +
       '</select></label><label><input type="checkbox" name="autoplay" checked> 自动朗读</label></div>' +

@@ -1,7 +1,7 @@
 /* 学院部背词：先回想，再作答；掌握后的复习间隔逐步拉长。 */
 var VOCABULARY = (function () {
   'use strict';
-  var WORDS = VOCABULARY_WORDS, STEP = 10, REWARD = 10000, BATCH = 10;
+  var WORDS = VOCABULARY_WORDS, STEP = 10, REWARD = 10000, COIN_REWARD = 10, BATCH = 10;
   var DAY = 86400000, INTERVALS = [1, 3, 7, 15, 30];
 
   function word(id) { return Number.isInteger(id) && id >= 1 && id <= WORDS.length ? WORDS[id - 1] : null; }
@@ -30,7 +30,15 @@ var VOCABULARY = (function () {
     });
     return counts;
   }
-  function plan(a, group, now) {
+  function shuffle(ids, rand) {
+    rand = rand || Math.random;
+    for (var i = ids.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1)), swap = ids[i];
+      ids[i] = ids[j]; ids[j] = swap;
+    }
+    return ids;
+  }
+  function plan(a, group, now, rand) {
     var review = [], learning = [], unseen = [];
     range(group).forEach(function (id) {
       var entry = record(a, id);
@@ -41,8 +49,7 @@ var VOCABULARY = (function () {
         case 'test': learning.push(id); break;
       }
     });
-    review.sort(function (x, y) { return record(a, x).due - record(a, y).due; });
-    return review.concat(learning, unseen).slice(0, BATCH);
+    return shuffle(review, rand).concat(shuffle(learning, rand), shuffle(unseen, rand)).slice(0, BATCH);
   }
 
   TX.add('vocabulary', function (a, args, ctx) {
@@ -67,9 +74,13 @@ var VOCABULARY = (function () {
 
     if (!a.vocabulary) a.vocabulary = {};
     a.vocabulary[id] = entry;
-    if (reward) a.exp = (Number(a.exp) || 0) + reward;
-    return { ok:true, correct:correct, firstMastery:!!(correct && !mastered), reward:reward };
+    var coins = reward ? COIN_REWARD : 0;
+    if (reward) {
+      a.exp = (Number(a.exp) || 0) + reward;
+      ACC.addItems(a, { vocabCoin:coins });
+    }
+    return { ok:true, correct:correct, firstMastery:!!(correct && !mastered), reward:reward, coins:coins };
   });
-  return { words:WORDS.length, step:STEP, reward:REWARD, word:word, range:range, plan:plan, progress:progress,
+  return { words:WORDS.length, step:STEP, reward:REWARD, coinReward:COIN_REWARD, word:word, range:range, shuffle:shuffle, plan:plan, progress:progress,
     phase:function (a, id, now) { return phase(record(a, id), now); } };
 })();

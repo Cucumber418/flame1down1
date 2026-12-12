@@ -52,13 +52,38 @@ function testReview() {
 
   for (let id = 2; id <= V.words; id++) {
     run(recall(id));
-    assert.equal(run(quiz(id)).reward, id % 10 === 0 ? 10000 : 0);
+    const result = run(quiz(id));
+    assert.equal(result.reward, id % 10 === 0 ? 10000 : 0);
+    assert.equal(result.coins, id % 10 === 0 ? 10 : 0);
   }
   assert.equal(a.exp, 500200);
+  assert.equal(a.items.vocabCoin, 500);
+}
+
+function testShuffle() {
+  const now = Date.UTC(2026, 11, 12);
+  const a = newAccount('shuffle');
+  a.vocabulary = {
+    201:{ stage:2, mastered:true, due:now - 1 },
+    202:{ stage:2, mastered:true, due:now },
+    203:{ stage:1 },
+    204:{ stage:2, mastered:true, due:now + 1 }
+  };
+  const first = Array.from(V.plan(a, 3, now, () => 0));
+  const second = Array.from(V.plan(a, 3, now, () => .99));
+  assert.deepEqual(first.slice(0, 3), [202,201,203]);
+  assert.deepEqual(second.slice(0, 3), [201,202,203]);
+  assert.notDeepEqual(first.slice(3), second.slice(3));
+  for (const group of [first,second]) {
+    assert.equal(group.length, 10);
+    assert.equal(new Set(group).size, 10);
+    assert(group.every(id => id >= 201 && id <= 300 && id !== 204));
+  }
 }
 
 (async () => {
   testReview();
+  testShuffle();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
   async function api(route, token, body, method = body ? 'POST' : 'GET') {
@@ -78,12 +103,14 @@ function testReview() {
   }
   const imported = newAccount('wordcadet');
   imported.vocabulary = { 1:{ stage:5, mastered:true } };
+  imported.items.vocabCoin = 10;
   const token = await register(imported);
   const other = await register(newAccount('wordother', false));
   const tx = (args, auth = token) => api('/api/tx', auth, { op:'vocabulary', args });
   const read = () => JSON.parse(accounts.loadUser('wordcadet').save.data['hs-account-v1']);
 
   assert.equal(read().vocabulary, undefined);
+  assert.equal(read().items.vocabCoin, undefined);
   assert.equal((await tx(recall(1), other)).status, 400);
   assert.equal((await tx(quiz(1))).status, 400);
   for (let id = 1; id <= 9; id++) {
@@ -92,19 +119,24 @@ function testReview() {
   }
   assert((await tx(recall(10))).ok);
   assert.equal(read().exp, 200);
+  assert.equal(read().items.vocabCoin, undefined);
   const concurrent = await Promise.all([tx(quiz(10)), tx(quiz(10))]);
   assert(concurrent.every(r => r.ok));
   assert.deepEqual(concurrent.map(r => r.ext.vocabularyBefore.exp).sort((a,b) => a - b), [200,10200]);
+  assert.deepEqual(concurrent.map(r => r.ext.vocabularyBefore.coins).sort((a,b) => a - b), [0,10]);
   assert.equal(read().exp, 10200);
+  assert.equal(read().items.vocabCoin, 10);
   const { save } = await api('/api/me', token);
   const saved = JSON.parse(save.data['hs-account-v1']);
   delete saved.vocabulary[10];
   saved.vocabulary[11] = { stage:2, mastered:true };
+  saved.items.vocabCoin = 100;
   const tampered = await api('/api/save', token, { data:{ 'hs-account-v1':JSON.stringify(saved) }, rev:save.rev }, 'PUT');
   assert.equal(tampered.status, 200, tampered.error);
   assert.equal(read().vocabulary[11], undefined);
+  assert.equal(read().items.vocabCoin, 10);
   assert.equal(V.progress(read(), Date.now()).mastered, 10);
-  console.log('PASS vocabulary review intervals, per-account progress, save protections and exactly one reward per 10 distinct words');
+  console.log('PASS shuffled vocabulary groups, spaced reviews, save protections and one XP and coin reward per 10 distinct words');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   server.close(); server.closeAllConnections(); fs.rmSync(dir,{ recursive:true, force:true });
 });

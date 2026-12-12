@@ -301,6 +301,10 @@ function onUpload(u, list, oldData, newData, info) {
       delete first.vocabulary;
       reset.push('vocabulary');
     }
+    if (first && first.items && Object.prototype.hasOwnProperty.call(first.items, 'vocabCoin')) {
+      delete first.items.vocabCoin;
+      reset.push('items');
+    }
     if (clearTransactionWardrobe(first)) reset.push('wardrobeFound');
     if (reset.length) {
       newData = Object.assign({}, newData, { 'hs-account-v1':JSON.stringify(first) });
@@ -342,6 +346,7 @@ function onUpload(u, list, oldData, newData, info) {
   function chk(f, av, bv, okv, badv) { var lim = av + okv; if (bv > lim) { var to = Math.max(0, Math.min(bv - badv, lim)); over.push({ f: f, by: bv - to, to: to }); } }
   FIELDS.forEach(function (f) { chk(f, a[f], b[f], ok[f], bad[f]); });
   Object.keys(b.items).forEach(function (k) {
+    if (k === 'vocabCoin') return;   // 单词币余额按服务器存档原值恢复，不参与客户端申报。
     var paidOnly = k === 'hotpotPound' || k === 'hotpotApproval';
     chk('items.' + k, a.items[k] || 0, b.items[k], paidOnly ? 0 : ok.items[k] || 0, bad.items[k] || 0);
   });
@@ -349,6 +354,7 @@ function onUpload(u, list, oldData, newData, info) {
   var enforce = MODE === 'enforce' && (info.claims || now >= GRACE_UNTIL);
   // 先驱之塔的进度（层数、存档点、通关次数、死神代币次数、今天的塔内奖励）只由服务器推进（server/pve.js）：上传的存档改不了
   var twFix = enforce ? ownDiff(A, B) : [];
+  if (getP(A, 'items.vocabCoin') !== getP(B, 'items.vocabCoin')) twFix.push('items.vocabCoin');
   if (!enforce && JSON.stringify(A.starflight) !== JSON.stringify(B.starflight)) twFix.push('starflight');
   if (!enforce && JSON.stringify(A.vocabulary) !== JSON.stringify(B.vocabulary)) twFix.push('vocabulary');
   if (!enforce && JSON.stringify(A.forge) !== JSON.stringify(B.forge)) twFix.push('forge');
