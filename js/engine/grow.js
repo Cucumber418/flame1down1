@@ -502,6 +502,9 @@ var GROW = (function () {
   HATCH.e_inkarm = { sid: 'inkarm', lv: 1, min: 480, sum: 'up' };
   HATCH.e_phantom = { sid: 'phantom', lv: 1, min: 480, sum: 'up' };
   ['kaleo', 'leaf', 'squid', 'shroom', 'turkey', 'siren', 'hauris'].forEach(function (s) { HATCH['e_' + s] = { sid: s, lv: 1, min: 480, sum: 'rare' }; });
+  function giftableEssence(k) {
+    return typeof k === 'string' && Object.prototype.hasOwnProperty.call(HATCH, k) && relTier(HATCH[k].sid) >= 0;
+  }
   function nurseryRec(a) { if (!a.nursery || !Array.isArray(a.nursery.slots)) a.nursery = { slots: [] }; while (a.nursery.slots.length < NURSERY_N) a.nursery.slots.push(null); return a.nursery; }
   function inNursery(a, u) { return u != null && !!(a.nursery && a.nursery.keeper === u); }
   function nurseryRank(a) {
@@ -1144,7 +1147,7 @@ var GROW = (function () {
     return { ok: true, want: want, give: give, today: had + give, cap: BRAWL_CAP, none: !!rec.none, r: rec.r, daily: dh };
   });
 
-  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU,
+  return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU, giftableEssence: giftableEssence,
     FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, staffEnergyMax:staffEnergyMax, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
     farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, farmHarvestTargets:farmHarvestTargets, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
     FARM_BUYBACK:FARM_BUYBACK, FARM_BUYBACK_PRICE:FARM_BUYBACK_PRICE,

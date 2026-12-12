@@ -43,6 +43,7 @@ require('./helpuse');   // 助战使用记录（上线领取奖励）
 require('./friendpt');   // 2026-11-01：友情点、好友送经验
 require('./dm');   // 私信   // BOSS攻略板（已通过的玩家、攻略、评分、点赞）
 var txs = require('./tx');   // 交易结算（商城、代币商店、抽奖……），规则在 js/engine/tx.js
+require('./nursery-gifts');
 var pve = require('./pve');   // 单人对战由服务器结算（目前：先驱之塔），规则在 js/engine/pve.js
 
 var PORT = parseInt(process.env.PORT, 10) || 80;

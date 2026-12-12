@@ -255,6 +255,7 @@ function handle(req, res) {
           try {
             var imported = JSON.parse(body.data['hs-account-v1']);
             var changed = claims.clearTransactionWardrobe(imported);
+            if (claims.clearInitialGiftableEssence(imported)) changed = true;
             if (imported && Object.prototype.hasOwnProperty.call(imported, 'vocabulary')) {
               delete imported.vocabulary;
               changed = true;

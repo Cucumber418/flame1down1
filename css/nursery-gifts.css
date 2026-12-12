@@ -1,0 +1,45 @@
+.nursery-gift-actions { display: flex; gap: 5px; margin-left: auto; flex: 0 0 auto; }
+.nursery-gift-actions > .btn { margin: 0; min-height: 30px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+.soc-dlg > .ng-box {
+  width: min(590px, 100%); max-width: 590px; max-height: var(--dialog-height);
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: hidden;
+}
+.ng-box > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ng-box h2 { font-size: clamp(22px, 5vw, 30px); }
+.ng-box .btn { margin: 0; }
+.ng-form { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.ng-body { display: grid; gap: 7px; overflow-y: auto; min-height: 0; padding: 2px 4px 5px 2px; }
+.ng-body > label, .ng-choices legend { font-size: 13px; font-weight: 700; }
+.ng-body > label small { color: var(--pencil); font-size: 11px; font-weight: 400; }
+.ng-body > input, .ng-body > textarea {
+  width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule);
+  border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit;
+}
+.ng-body > textarea { resize: vertical; min-height: 55px; max-height: 125px; }
+.ng-choices { padding: 4px 0; margin: 0; border: 0; min-width: 0; }
+.ng-choices .nursery-essences { gap: 6px; max-height: min(200px, 34dvh); }
+.ng-choice { position: relative; padding: 7px; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 8px; }
+.ng-choice .it-ic { width: 30px; height: 30px; object-fit: contain; }
+.ng-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ng-choice:has(input:checked) { border-color: #2d7182; background: #e6f4f2; box-shadow: inset 0 0 0 1px #2d7182; }
+.ng-choice:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -3px; }
+.ng-choice.locked { cursor: default; opacity: .66; }
+.ng-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.ng-presets .btn { padding: 4px 6px; font-size: 11px; }
+.ng-box .soc-foot { flex: 0 0 auto; border-top: 1px solid var(--rule); padding-top: 9px; }
+.ng-box [data-ng-status] { flex: 1 1 142px; font-size: 12px; color: var(--pencil); }
+.ng-incoming { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ng-incoming > li { min-width: 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); }
+.ng-present { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 7px; }
+.ng-present b { font-size: 15px; overflow-wrap: anywhere; }
+.ng-present .it-ic { width: 34px; height: 34px; object-fit: contain; }
+.ng-present em { font-style: normal; font-weight: 700; }
+.ng-sender { font-size: 13px; margin: 5px 0; overflow-wrap: anywhere; }
+.ng-sender small { color: var(--pencil); }
+.ng-incoming .ng-note { padding: 6px 8px; border-inline-start: 2px solid #6d9fab; background: #e6f4f2; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .nursery-page .home-crumb > .nursery-stock { display: none; }
+}
+@media (max-width: 390px) {
+  .nursery-gift-actions > .btn { padding-inline: 4px; font-size: 11px; }
+}

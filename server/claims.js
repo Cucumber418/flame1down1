@@ -45,6 +45,13 @@ function log(obj) { try { fs.appendFileSync(LOG, JSON.stringify(obj) + '\n'); } 
 
 /* ---------- 从存档里取出钱包 ---------- */
 function accOf(data) { try { var a = JSON.parse((data || {})['hs-account-v1'] || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } }
+function clearInitialGiftableEssence(a) {
+  var E = require('./tx').engine();
+  if (!E || !a || !a.items) return false;
+  var keys = Object.keys(a.items).filter(E.GROW.giftableEssence);
+  keys.forEach(function (k) { delete a.items[k]; });
+  return keys.length > 0;
+}
 function clearTransactionWardrobe(a) {
   if (!a || !a.wardrobeFound) return false;
   var E = require('./tx').engine();
@@ -293,6 +300,7 @@ function onUpload(u, list, oldData, newData, info) {
   var now = Date.now(), ok = blank(), bad = blank(), notes = [];
   if (!accOf(oldData)) {
     var first = accOf(newData), reset = [];
+    if (clearInitialGiftableEssence(first)) reset.push('items');
     if (first && Object.prototype.hasOwnProperty.call(first, 'forge')) {
       delete first.forge;
       reset.push('forge');
@@ -345,9 +353,10 @@ function onUpload(u, list, oldData, newData, info) {
   // 上限 lim = 上一份 + 认可的申报；超过上限时，改成 min(上传值 − 不认可的申报, 上限)：既去掉没申报的部分，也扣回被拒的申报
   function chk(f, av, bv, okv, badv) { var lim = av + okv; if (bv > lim) { var to = Math.max(0, Math.min(bv - badv, lim)); over.push({ f: f, by: bv - to, to: to }); } }
   FIELDS.forEach(function (f) { chk(f, a[f], b[f], ok[f], bad[f]); });
+  var E = require('./tx').engine();
   Object.keys(b.items).forEach(function (k) {
     if (k === 'vocabCoin') return;   // 单词币余额按服务器存档原值恢复，不参与客户端申报。
-    var paidOnly = k === 'hotpotPound' || k === 'hotpotApproval';
+    var paidOnly = k === 'hotpotPound' || k === 'hotpotApproval' || E && E.GROW.giftableEssence(k);
     chk('items.' + k, a.items[k] || 0, b.items[k], paidOnly ? 0 : ok.items[k] || 0, bad.items[k] || 0);
   });
   stat.uploads++; if (!info.claims) stat.oldClient++;
@@ -390,4 +399,4 @@ var stat = { since: new Date().toISOString(), uploads: 0, oldClient: 0, over: 0,
 function status() { return { mode: MODE, graceUntil: new Date(GRACE_UNTIL).toISOString(), since: stat.since, uploads: stat.uploads, oldClient: stat.oldClient, mismatch: stat.over, fixed: stat.fixed, recent: stat.last,
   mons: { mode: MON_MODE, checked: mstat.checked, mismatch: mstat.bad, fixed: mstat.fixed, recent: mstat.last } }; }
 
-module.exports = { init: init, onUpload: onUpload, clearTransactionWardrobe: clearTransactionWardrobe, status: status, SRC: SRC, MODE: MODE };
+module.exports = { init: init, onUpload: onUpload, clearInitialGiftableEssence: clearInitialGiftableEssence, clearTransactionWardrobe: clearTransactionWardrobe, status: status, SRC: SRC, MODE: MODE };

@@ -517,15 +517,21 @@
     if (st.txq) return Promise.resolve({ ok: false, err: '上一笔还在处理，请稍等。' });
     st.txq = true;
     function end(r) { st.txing = false; st.txq = false; return r; }
-    return flush().then(idle).then(function () {
-      st.txing = true;
-      return api('POST', '/api/tx', { op: op, args: args || {}, v: st.ver, rules: st.rules });
+    return flush().then(function (synced) {
+      if (op === 'nurseryGift' && (!synced || st.reloading)) return { _code:503, error:'进度还没同步，请稍后重试。' };
+      return idle().then(function () {
+        st.txing = true;
+        var request = { op: op, args: args || {}, v: st.ver, rules: st.rules };
+        if (op === 'nurseryGift') request.rev = st.rev;
+        return api('POST', '/api/tx', request);
+      });
     }).then(function (r) {
       if (r._code === 200 && r.ok) { st.rev = r.rev; lsSet(REV, String(r.rev)); return end(r); }
       if (r._code === 409 && r.update) { end(null); showUpdate(true); return { ok: false, err: '' }; }
+      if (op === 'nurseryGift' && r._code === 409 && r.save) { end(null); takeCloud(r.save, r.error); return { ok:false, err:r.error }; }
       if (r._code === 401) { setStatus('expired'); return end({ ok: false, err: '登录已失效，请先重新登录（设置 → 账号管理）。' }); }
       return end({ ok: false, err: r.error || '没能完成，请稍后再试。' });
-    }, function () { return end({ ok: false, err: '连不上服务器，这次没有兑换，请稍后再试。' }); });
+    }, function () { return end({ ok: false, err: op === 'nurseryGift' ? '连接中断，请重试这次操作。' : '连不上服务器，这次没有兑换，请稍后再试。' }); });
   }
   /* ---------- 单人对战（2026-10-24）：先驱之塔由服务器结算（server/pve.js） ----------
    * body = { op: 'start' | 'act' | 'repl' | 'quit', ... }。开打前先把本机进度传上去（服务器按最新的配队和道具开打）。

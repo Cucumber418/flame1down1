@@ -100,10 +100,13 @@ A.use(function (req, res, url) {
     var acc = null; try { acc = JSON.parse(raw || 'null'); } catch (e) {}
     if (!acc || typeof acc !== 'object') return A.reply(res, 409, { error: '存档还没同步到服务器，请稍后再试。' });
     var op = String(body.op || ''), args = body.args && typeof body.args === 'object' && !Array.isArray(body.args) ? body.args : {};
+    if (op === 'nurseryGift' && body.rev !== u.save.rev) {
+      return A.reply(res, 409, { error:'精元库存需要同步，请刷新后重试。', save:{ data:u.save.data, rev:u.save.rev, savedAt:u.save.savedAt } });
+    }
     var before = wallet(acc), now = Date.now(), rand = TX.recorder(), r, ext = {};
     var flightBefore = acc.starflight && acc.starflight.last && acc.starflight.last.id;
     // fetch：交易要用的、只有服务器知道的资料（比如助战被借用了几次、大乱斗的结果）；结果一起发给浏览器重放用
-    var fetch = function (k, arg) { var v = HOOKS[k] ? HOOKS[k](u, arg) : null; ext[k] = v === undefined ? null : v; return ext[k]; };
+    var fetch = function (k, arg) { var v = HOOKS[k] ? HOOKS[k](u, arg, acc) : null; ext[k] = v === undefined ? null : v; return ext[k]; };
     if (['farm', 'home', 'release', 'seedShop', 'forge', 'hatch'].indexOf(op) >= 0) {
       ext.farmBefore = acc.farm ? JSON.parse(JSON.stringify(acc.farm)) : null;
       if (acc.home && Array.isArray(acc.home.mons)) ext.homeMonsBefore = JSON.parse(JSON.stringify(acc.home.mons));
@@ -115,6 +118,7 @@ A.use(function (req, res, url) {
     };
     try { r = TX.run(acc, op, args, { now: now, rand: rand, data: u.save.data, user: u.name, fetch: fetch }); } catch (e) { console.error('交易出错', op, e); return A.reply(res, 500, { error: '服务器出错了，这次没有扣费。' }); }
     if (!r || !r.ok) return A.reply(res, 400, { error: (r && r.err) || '没能完成' });
+    if (op === 'nurseryGift' && r.unchanged) return A.reply(res, 200, { ok:true, rev:u.save.rev, now:now, rolls:[], ext:ext });
     u.save.data['hs-account-v1'] = JSON.stringify(acc);
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
     var change = diff(before, wallet(acc));
@@ -135,6 +139,7 @@ A.use(function (req, res, url) {
       } catch (e) { console.error('种植园动态保存失败', e.message); }
     }
     var audit = op === 'starflight' && args.a === 'finish' ? { a:args.a, id:args.id, frames:args.frames, score:r.result.score } : args;
+    if (op === 'nurseryGift' && args.a === 'send') audit = { a:args.a, id:args.id, to:args.to, k:args.k };
     ledger(u.name, op, audit, change);
     A.reply(res, 200, { ok: true, rev: u.save.rev, now: now, rolls: rand.rolls.slice(), ext: ext });
   });

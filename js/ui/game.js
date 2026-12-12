@@ -8623,7 +8623,9 @@
     var arrange = '<button type="button" class="nursery-arrange" data-nursery-staff aria-haspopup="dialog"><span aria-hidden="true">🥚</span><b>保育精灵</b><small data-estate-staff-status>' +
       (art ? estateStaffStatus(energy) : '派驻') + '</small></button>';
     $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="nursery-back">‹ ' + (ex.nurseryBackArea ? '返回保育区' : '返回舰体图') + '</button>' +
-      '<b class="home-name">精灵保育区</b><span class="hint">精元库存 <b>' + count + '</b> 个</span></div>' +
+      '<b class="home-name">精灵保育区</b><span class="hint nursery-stock">精元库存 <b>' + count + '</b> 个</span>' +
+      (window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
+        '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '') + '</div>' +
       '<div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
       '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
       nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
@@ -11512,6 +11514,9 @@
     graduationTx: function (args, done, fail) { txRun('wardrobe', Object.assign({ a:'graduate' }, args), done, fail); },
     starflightTx: function (args, done, fail) { txRun('starflight', args, function (r) { if (r.result) renderRes(); done(r); }, fail); },
     vocabularyTx: function (args, done, fail) { txRun('vocabulary', args, function (r) { renderRes(); done(r); }, fail); },
+    nurseryGiftTx: function (args, done, fail) {
+      txRun('nurseryGift', args, function (r) { if (args.a === 'claim') igSeen(); renderRes(); nurseryRefresh(); done(r); }, fail);
+    },
     farmOpen: farmOpen, farmBackground: FARM_BG, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },
