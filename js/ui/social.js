@@ -236,6 +236,8 @@
     }).catch(function () { var body = d.el.querySelector('.pc-body'); if (body) body.innerHTML = '<p class="hint">连不上服务器</p>'; });
   }
   /* ---------- 拜访基地 ---------- */
+  var suspendedEstate = null;
+  function inEstate() { var d = st.view && st.view.data; return !!(d && d.open && !d.noChar); }
   function openHome(user, from) {
     openPlace(user, from, 'home');
   }
@@ -293,8 +295,14 @@
       if (err && /一半|已经偷过|不在基地|上限|1 小时/.test(err)) { S.n = 0; btn.remove(); }
     });
   }
+  function visitBackLabel(view) {
+    return view.from === 'base' ? '返回我的基地' : view.from === 'farm' ? '返回我的种植园' : '返回社交';
+  }
+  function visitHeading(view, title) {
+    return '<header class="planet-map-heading ship-scene-heading"><button type="button" class="btn ghost" data-back="1" aria-label="' + visitBackLabel(view) + '">‹</button><div class="ship-scene-title"><h2>' + esc(title) + '</h2></div></header>';
+  }
   function homeHTML() {
-    var V0 = st.view, d = V0.data, back = '<div class="crumb home-crumb"><button type="button" class="btn ghost" data-back="1">‹ ' + (V0.from === 'base' ? '返回我的基地' : V0.from === 'farm' ? '返回我的种植园' : '返回社交') + '</button>';
+    var V0 = st.view, d = V0.data, back = '<div class="crumb home-crumb"><button type="button" class="btn ghost" data-back="1">‹ ' + visitBackLabel(V0) + '</button>';
     if (!d) return back + '</div><p class="hint soc-load">' + (V0.err ? esc(V0.err) : '正在前往基地……') + '</p>';
     if (d.noChar) return back + '</div><div class="soc-empty"><p>@' + esc(d.user) + ' 还没有创建游戏角色。</p></div>';
     if (!d.open) return back + '<b class="home-name">' + esc(d.name) + ' 的休息舱</b></div><div class="soc-empty"><p>' + esc(d.name) + ' 还没有读完「陆羽茶室」支线，基地还没开放。</p></div>';
@@ -304,8 +312,9 @@
     }).join('');
     var mine = (A.acc().teams[A.acc().active] || []).map(A.mon).filter(Boolean);
     var room = d.layout && Object.prototype.hasOwnProperty.call(TX.D.BASE_ROOMS, d.layout.room) ? d.layout.room : 'r1';
-    return '<div class="home-page visit-home-page">' + back + '<b class="home-name">' + esc(d.homeName) + '</b></div>' +
-      '<div class="base-stage" style="--home-backdrop:url(' + new URL('images/base/room' + room.slice(1) + '.jpg', document.baseURI).href + ')">' +
+    return '<div class="home-page visit-home-page">' +
+      '<div class="base-stage" data-crew-scene="home:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL('images/base/room' + room.slice(1) + '.jpg', document.baseURI).href + ')">' +
+      visitHeading(V0, d.homeName) +
       A.baseRoom(d.layout, figs + (d.mons.length ? '' : '<p class="home-empty">主人还没有放精灵出来展示。</p>')) +
       '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vhomepanel="msg" title="留言板"><span class="bs-ic" aria-hidden="true">💬</span><span class="bs-t"><b>留言板</b></span></button><button type="button" class="bs-it" data-vhomepanel="info" title="基地信息"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>基地信息</b></span></button></div></div>' +
       '<button type="button" class="scene-go" data-visitfarm="' + esc(d.user) + '"' + ((d.friend || d.me) && d.farmOpen ? '' : ' disabled title="对方种植园尚未开放"') + '><span class="sg-ic" aria-hidden="true">🌱</span>前往种植园</button>' +
@@ -327,11 +336,11 @@
 
   function farmHTML() {
     var v = st.view, d = v.data;
-    var back = '<div class="crumb home-crumb"><button type="button" class="btn ghost" data-back="1">‹ ' + (v.from === 'farm' ? '返回我的种植园' : v.from === 'base' ? '返回我的基地' : '返回社交') + '</button>';
+    var back = '<div class="crumb home-crumb"><button type="button" class="btn ghost" data-back="1">‹ ' + visitBackLabel(v) + '</button>';
     if (!d) return back + '</div><p class="hint">' + esc(v.err || '正在前往种植园……') + '</p><button type="button" class="btn" data-vfarmrefresh="1">重试</button>';
     if (!d.open) return back + '</div><p class="hint">这名好友的种植园还没有开放。</p>';
-    return '<div class="home-page farm-page visit-farm-page">' + back + '<b class="home-name">' + esc(d.name) + '的种植园</b></div>' +
-      '<div class="base-stage" style="--home-backdrop:url(' + new URL(A.farmBackground, document.baseURI).href + ')">' + A.farmVisitorRoom(d) +
+    return '<div class="home-page farm-page visit-farm-page">' +
+      '<div class="base-stage" data-crew-scene="farm:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL(A.farmBackground, document.baseURI).href + ')">' + visitHeading(v, d.name + '的种植园') + A.farmVisitorRoom(d) +
       '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vfarmrefresh="1" title="刷新种植园"><span class="bs-ic" aria-hidden="true">↻</span><span class="bs-t"><b>刷新</b></span></button><button type="button" class="bs-it" data-vfarmrules="1" title="偷菜规则"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>偷菜规则</b><small>今天还能偷 ' + A.fmt(d.stealLeft) + ' 份</small></span></button></div></div>' +
       '<button type="button" class="scene-go" data-visithome="' + esc(d.user) + '"' + (d.homeOpen ? '' : ' disabled title="对方基地还没有开放"') + '><span class="sg-ic" aria-hidden="true">🏠</span>前往基地</button><button type="button" class="scene-go home-friends-btn" data-vfriends="farm" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>切换好友</button></div></div>';
   }
@@ -433,7 +442,7 @@
     pg.querySelectorAll('[data-social-scroll]').forEach(function (el) { scrolls[el.dataset.socialScroll] = el.scrollTop; });
     var pickFocus = document.activeElement && document.activeElement.matches('[data-pick],[data-helper],[data-badge-pick]') ? { key: document.activeElement.hasAttribute('data-badge-pick') ? 'data-badge-pick' : document.activeElement.hasAttribute('data-pick') ? 'data-pick' : 'data-helper', value: document.activeElement.getAttribute(document.activeElement.hasAttribute('data-badge-pick') ? 'data-badge-pick' : document.activeElement.hasAttribute('data-pick') ? 'data-pick' : 'data-helper') } : null;
     var searchFocus = document.activeElement && document.activeElement.id === 'social-search', searchPos = searchFocus ? $('social-search').selectionStart : 0, pickScroll = pg.querySelector('.me-pick') ? pg.querySelector('.me-pick').scrollTop : 0;
-    if (st.view) { pg.innerHTML = st.view.kind === 'farm' ? farmHTML() : homeHTML(); return; }
+    if (st.view) { pg.innerHTML = st.view.kind === 'farm' ? farmHTML() : homeHTML(); if (inEstate()) A.syncDock(); return; }
     var body;
     if (st.tab === 'mine') body = mineHTML();
     else if (st.tab === 'dm') body = dmListHTML();
@@ -465,7 +474,13 @@
       if ((t = e.target.closest('[data-tab]'))) { if (st.tab !== t.dataset.tab) { var content = $('pg-social').querySelector('.social-page-content'); if (content) content.scrollTop = 0; } st.tab = t.dataset.tab; if (st.tab === 'mine' && !st.edit) startEdit(); render(); if (st.tab === 'dm') dmLoadList(); else if (st.tab !== 'mine') load(); return; }
       if ((t = e.target.closest('[data-myhome]'))) { A.goHome(); return; }
       if ((t = e.target.closest('[data-reload]'))) { load(); return; }
-      if ((t = e.target.closest('[data-back]'))) { var from = st.view && st.view.from; st.view = null; if (from === 'base') { A.goHome(); return; } if (from === 'farm') { A.goFarm(); return; } render(); load(); return; }
+      if ((t = e.target.closest('[data-back]'))) {
+        var from = st.view && st.view.from, wasEstate = inEstate(); st.view = null;
+        if (from === 'base') { A.goHome(); return; }
+        if (from === 'farm') { A.goFarm(); return; }
+        if (wasEstate) { A.exitEstateScene(); return; }
+        render(); load(); return;
+      }
       if ((t = e.target.closest('[data-visitfarm]'))) { if (!t.disabled) { if (st.view && st.view.data && st.view.data.me) { st.view = null; A.goFarm(); } else openFarm(t.dataset.visitfarm, st.view && st.view.from); } return; }
       if ((t = e.target.closest('[data-visithome]'))) { if (!t.disabled) { if (st.view && st.view.data && st.view.data.me) { st.view = null; A.goHome(); } else openHome(t.dataset.visithome, st.view && st.view.from); } return; }
       if ((t = e.target.closest('[data-vfriends]'))) { visitPanel(t.dataset.vfriends); return; }
@@ -540,7 +555,7 @@
     st.ws.send(JSON.stringify(obj, function (k, v) { return k.slice(0, 2) === 'hq' ? undefined : v; }));
     return true;
   }
-  var lastActivity = '', activityAt = 0;
+  var lastActivity = '', activityAt = 0, queuedSceneCrew = null;
   function reportActivity(force) {
     if (!st.wsOk || !A.activity) return;
     var a = A.activity(), key = JSON.stringify(a), now = Date.now();
@@ -559,6 +574,7 @@
     ws.onclose = function () {
       if (st.ws !== ws) return;
       st.wsOk = false; st.ws = null; render();
+      if (window.HSSCENE) HSSCENE.offline();
       if (st.match) {
         closeMatchIntro();
         if (HB.pvpActive()) { st.match.aborted = 'self'; HB.pvpAbort('你和服务器的连接断开了，对战中止', 'lose'); }
@@ -575,12 +591,15 @@
 
   function onMsg(m) {
     switch (m.type) {
+      case 'scene-crew':
+        if (window.HSSCENE) HSSCENE.receive(m); else queuedSceneCrew = m;
+        break;
       case 'hotpot-invite': if (window.HSHOTPot) HSHOTPot.invited(m); break;
       case 'hotpot-change': if (window.HSHOTPot) HSHOTPot.changed(m.id); break;
       case 'graduation-invite': if (window.HSGRADUATION) HSGRADUATION.invited(m); break;
       case 'graduation-change': if (window.HSGRADUATION) HSGRADUATION.changed(m.id); break;
       case 'global-announcement': if (window.HSBROADCAST) HSBROADCAST.push(m.event); break;
-      case 'authed': st.wsOk = true; st.retry = 0; reportActivity(true); load(); render(); renderBrawl(); if (HB.castResync) HB.castResync(); dmLoadList(true); if (!hb.peeked) { hb.peeked = true; hbPeek(); farmPeek(); } break;
+      case 'authed': st.wsOk = true; st.retry = 0; reportActivity(true); if (window.HSSCENE) HSSCENE.online(); load(); render(); renderBrawl(); if (HB.castResync) HB.castResync(); dmLoadList(true); if (!hb.peeked) { hb.peeked = true; hbPeek(); farmPeek(); } break;
       case 'cast-viewers': if (HB.castViewers) HB.castViewers(m.n, m.names); break;
       case 'cast-invited': if (HB.castInvited) HB.castInvited(m.ok, m.ok ? '已向 ' + m.n + ' 位在线船员发出观战邀请，现在所有人都可以观战这场对战' : m.msg); break;
       case 'cast-note': if (HB.castNote) HB.castNote(m.msg); break;
@@ -1814,6 +1833,11 @@
 
   window.HSBRAWL = { render: renderBrawl };
   window.HSSOCIAL = { render: function () { load(); render(); },
+    reportScene: function (scene) { return st.wsOk && send({ type:'map-scene', scene:scene }); },
+    initialSceneCrew: function () { var initial = queuedSceneCrew; queuedSceneCrew = null; return initial; },
+    inEstate:inEstate,
+    suspendEstate:function () { suspendedEstate = st.view; st.view = null; },
+    resumeEstate:function () { if (suspendedEstate) { st.view = suspendedEstate; suspendedEstate = null; } },
     // 正在拜访的基地的主人选的基地音乐（game.js 选界面音乐时用）
     visitBgm: function () { var d = st.view && st.view.data; return d && d.open && !d.noChar ? st.view.kind === 'farm' ? 'garden' : d.bgm || 'base' : null; },
     // 基地信息栏与留言板（game.js 的「我的基地」页面调用，不传参数就是自己的基地）

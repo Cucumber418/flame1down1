@@ -11,7 +11,7 @@
   background: linear-gradient(180deg, #193649fa, #0b1e2cfb);
   border: 1px solid #6094a5; border-radius: 17px 17px 10px 10px; box-shadow: 0 4px 16px #0b182c65;
 }
-.dock-side { display: flex; align-items: end; justify-content: space-evenly; min-width: 0; gap: 2px; }
+.dock-side { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; min-width: 0; gap: 2px; }
 #mainnav .nav {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   position: relative; background: transparent; border: 1px solid transparent; border-radius: 9px;
@@ -30,10 +30,42 @@
 #mainnav .nav[data-page="ship"].on { background: radial-gradient(circle at 50% 35%, #3b94a0, #16314c 73%); box-shadow: inset 0 0 0 3px #112c41, 0 0 15px #8cf9ebba; }
 #mainnav .nav:disabled { opacity: .46; cursor: default; }
 #mainnav .nav-dot { top: 3px; right: 12%; }
+#mainnav .qtop-wrap { position: relative; min-width: 0; }
+#mainnav .qtop-wrap > .nav { width: 100%; }
+#mainnav .q-badge { position: absolute; top: 1px; right: 3px; margin: 0; border: 1px solid #ffdfba; }
+#mainnav .qtop-pop { inset: auto 0 calc(100% + 8px) auto; transform: none; }
+#mainnav .qtop-pop::before { top: 100%; }
 body:not(.no-acc):not(.cloud-auth):not(.battle-active):not(.story-active) .sheet { padding-bottom: var(--dock-space); }
-body.map-dock-active .sheet { padding-bottom: 0; }
-body.map-dock-active:not(.estate-landscape) .sheet { max-width: none; padding-inline: 0; }
-body.map-dock-active .topbar { width: min(var(--page-width), calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+body.map-dock-active .sheet { padding-block: 0; }
+.sheet { position: relative; }
+body .sheet > .topbar {
+  position: absolute; z-index: 241; inset: max(8px, env(safe-area-inset-top, 0px)) var(--page-gutter) auto;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: 0;
+  padding: 0; pointer-events: none; border: 0; background: none;
+}
+body.christmas-theme .sheet > .topbar::before { display: none; }
+.topbar > :is(#who, #client-btn) { pointer-events: auto; }
+.topbar #who-btn {
+  display: inline-flex; gap: 6px; align-items: center; padding: 3px 7px 3px 4px; max-width: min(36vw, 200px);
+  color: #eef9ff; background: #102535e8; border-color: #84afc3; box-shadow: none;
+}
+.topbar #who-btn .lab { color: #b7d7e5; }
+.topbar #who-btn .av { flex: 0 0 28px; width: 28px; height: 28px; }
+.topbar #who-btn b { max-width: min(21vw, 135px); }
+body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight, .estate-landscape) .sheet > .topbar { display: none; }
+#map-tools {
+  position: fixed; z-index: 240; bottom: calc(var(--dock-space) + 6px);
+  right: max(12px, env(safe-area-inset-right, 0px), calc((100% - var(--page-width)) / 2 + var(--page-gutter))); display: flex; align-items: center; gap: 4px;
+}
+#map-tools button:is(#wiki-btn, #snd-btn) {
+  display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 28px; padding: 2px 6px;
+  color: #e7f6fb; border: 1px solid #7295a7; border-radius: 6px; background: #102535de; font-size: 11px; cursor: pointer;
+}
+#map-tools button:is(#wiki-btn, #snd-btn):hover { background: #315774; }
+#map-tools:has(.soc-dlg:not([hidden])) { z-index: 330; }
+@media (min-width: 1020px) {
+  #map-tools { bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+}
 body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) { --map-dock-clearance: calc(var(--dock-space) + 6px); }
 body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) :is(.area-scene, .planet-map-stage, .base-stage, #arena-home, .spa-hall) { border-end-start-radius: 0; border-end-end-radius: 0; }
 body.map-dock-active #mainnav::before { background: linear-gradient(180deg, #193649ed, #0b1e2cf5); }
@@ -67,6 +99,12 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
   background: #24485b; color: #f0fbff; font-size: 12px; cursor: pointer;
 }
 .dock-head button:hover { background: #356674; }
+#terminal-handle {
+  display: grid; place-items: center; min-width: 44px; padding: 0; cursor: grab; touch-action: none;
+  color: #a7dfe7; border-color: #6cb5c3; background: #173c4d;
+}
+#terminal-handle:active { cursor: grabbing; }
+#terminal-handle span { width: 17px; height: 8px; border-bottom: 2px solid currentColor; border-radius: 50%; }
 #dock-close { font-size: 22px; line-height: 1; min-width: 32px; }
 #dock-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px; }
 #dock-content > .page { width: 100%; height: 100%; min-height: 0; margin: 0; }
@@ -76,7 +114,7 @@ body.dock-panel-active { overflow: hidden; }
   border-color: #6fcbd2; background: #102837;
   box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
 }
-.dock-shell[data-dock-panel="ship"] .dock-head { border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
+.dock-shell[data-dock-panel="ship"] .dock-head { touch-action: none; border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
 .dock-head [data-terminal-christmas] {
   padding-inline: 13px; color: #fff6d1; font-weight: 750; border-color: #ffd38f;
   background: linear-gradient(#b23545, #781b36); box-shadow: 0 0 10px #ffd0864d;
@@ -85,7 +123,6 @@ body.dock-panel-active { overflow: hidden; }
 .dock-shell[data-dock-panel="ship"] #dock-content { overflow: hidden; }
 .dock-shell[data-dock-panel="explore"] .dock-window:has(.star-map-page) { background:#101a27; }
 .dock-shell[data-dock-panel="explore"] #dock-content:has(.star-map-page) { padding:0; }
-.dock-shell[data-dock-panel="home"] #dock-content { overflow: hidden; }
 body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 body.dock-panel-active #dock-content .archive-page { height: 100%; }
 
@@ -138,6 +175,11 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
 .nursery-stage .ship-scene-tools { top: 53px; }
 .ship-scene-title > .home-edit { justify-content: center; pointer-events: auto; }
 .ship-scene-title .home-edit .hint { display: none; }
+.ship-area-page .ship-scene-heading, #arena-home .ship-scene-heading { min-height: 57px; padding-inline: min(36vw, 200px); }
+.map-dock-active :is(.planet-map-heading, .ship-scene-heading) > button { top: 52px; }
+.map-dock-active :is(.planet-map-heading, .ship-scene-heading) ~ .planet-map-tools { top: 60px; }
+.map-dock-active .ship-scene-tools:has(#home-rn) { top: 50px; left: 44px; }
+.map-dock-active .base-stage > .base-side { top: max(89px, 30%); }
 .ship-spa-page .spa-hud { top: 58px; }
 .ship-guest > img { display: block; height: clamp(34px, 14vh, 123px); width: auto; object-fit: contain; filter: drop-shadow(0 2px 3px #06141b8e); }
 .ship-guest:hover > img, .ship-guest:focus-visible > img { filter: drop-shadow(0 0 5px #aee4e9); }
@@ -156,9 +198,10 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
   .port-scene .ship-guest-1 { left: 79%; }
 }
 @media (max-width: 520px) {
-  :root { --dock-height: 74px; --dock-orb: 70px; }
-  #mainnav .nav { font-size: clamp(12px, 3.5vw, 14px); min-height: 49px; padding-inline: 1px; }
-  #mainnav .nav > svg { height: 23px; width: 23px; }
+  :root { --dock-height: 68px; --dock-orb: 61px; }
+  #mainnav { width: calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))); padding-inline: 3px; gap: 1px; }
+  #mainnav .nav { font-size: clamp(10px, 3.1vw, 13px); min-height: 46px; padding-inline: 1px; }
+  #mainnav .nav > svg { height: 21px; width: 21px; }
   #mainnav .nav[data-page="ship"] { font-size: 15px; }
   #mainnav .nav[data-page="ship"] > svg { height: 29px; width: 29px; }
   .dock-head { padding-left: 8px; }
@@ -183,6 +226,31 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
 @media (max-width: 760px) and (orientation: portrait) {
   .home-page .base-stage > .ship-scene-heading { min-height: 44px; padding: 9px 92px 6px; }
   .home-page .base-stage > .ship-scene-heading:has(.home-edit) { padding-inline: 44px 96px; }
-  body .home-page .base-stage > .base-side { top: 48px; transform: none; }
-  body .home-page .base-stage:has(> .base-side:not(.estate-right):not(.hid)) > .estate-right { top: 92px; }
+  body .home-page .base-stage > .base-side { top: 88px; transform: none; }
+  body .home-page .base-stage:has(> .base-side:not(.estate-right):not(.hid)) > .estate-right { top: 127px; }
 }
+.log-home { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+.log-home-card { display: grid; align-content: start; gap: 9px; padding: 13px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.log-home-card h3, .log-home-card p { margin: 0; }
+.log-home-card .btn { position: relative; justify-self: start; margin: 0; }
+.log-home-card .red-dot { position: absolute; top: 2px; right: 3px; }
+
+.scene-crew {
+  position: absolute; z-index: 12; left: 50%; translate: -50% 0;
+  bottom: max(8%, var(--map-dock-clearance, 0px));
+  display: flex; align-items: flex-end; justify-content: center; gap: 5px;
+  max-width: min(74%, 600px); padding: 2px 6px; pointer-events: none;
+}
+.scene-crew.crowded { justify-content: flex-start; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; }
+.scene-player { flex: 0 0 clamp(43px, 8vw, 89px); min-width: 0; display: grid; justify-items: center; gap: 1px; }
+.scene-player-figure { position: relative; width: 100%; height: clamp(56px, 15dvh, 128px); }
+.scene-player-figure > .wardrobe-avatar { inset: 0; }
+.scene-player-figure .wardrobe-figure { filter: drop-shadow(0 2px 2px #092332b5); }
+.scene-player b {
+  max-width: 100%; padding: 2px 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: #eaf5fa; background: #14283ce8; border: 1px solid #aac2d64d; border-radius: 5px; font-size: 10px; line-height: 1.15;
+}
+.scene-player-self b { border-color: #8cdfc9; color: #d7fff1; }
+.port-scene .scene-crew { bottom: max(12%, var(--map-dock-clearance, 0px)); }
+#arena-home .scene-crew { bottom: max(15%, calc(var(--map-dock-clearance, 0px) + 35px)); }
+.spa-hall .scene-crew { bottom: max(37%, calc(var(--map-dock-clearance, 0px) + 70px)); }

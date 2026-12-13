@@ -91,7 +91,9 @@
   function api(m, u, b) { return C.api(m, u, b); }
   function seen() { try { return +localStorage.getItem(SEEN_KEY) || 0; } catch (e) { return 0; } }
   function markSeen(t) { try { if (t > seen()) localStorage.setItem(SEEN_KEY, String(t)); } catch (e) {} badge(false); }
-  function badge(on) { var b = $('board-badge'); if (b) b.hidden = !on; }
+  var unread = false;
+  function syncBadge() { var b = $('board-badge'); if (b) b.hidden = !unread; }
+  function badge(on) { unread = on; syncBadge(); }
   function ago(t) {
     var s = Math.max(0, (Date.now() - t) / 1000);
     if (s < 60) return '刚刚';
@@ -173,7 +175,6 @@
   }
 
   if ($('about-btn')) $('about-btn').addEventListener('click', openAbout);
-  if ($('board-btn')) $('board-btn').addEventListener('click', openBoard);
   if (online) { setTimeout(poll, 3000); setInterval(poll, 120000); }
-  window.HSBOARD = { about: openAbout, board: openBoard };
+  window.HSBOARD = { about: openAbout, board: openBoard, syncBadge: syncBadge };
 })();

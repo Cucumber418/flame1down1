@@ -6,7 +6,7 @@
   var portrait = '(max-width: 820px) and (orientation: portrait)';
   function cover() { return matchMedia(portrait).matches ? BG.xiaoganPortrait : BG.xiaogan; }
   var home = document.createElement('section'); home.id = 'arena-home';
-  home.dataset.shipDeck = '孝感'; home.setAttribute('aria-label', '孝感大厅');
+  home.dataset.shipDeck = '孝感'; home.dataset.crewScene = 'ship:孝感'; home.setAttribute('aria-label', '孝感大厅');
   home.innerHTML = '<div class="arena-hall-stage"><div class="ship-scene-art"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
     '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture></div><div class="arena-hall-review"></div><div class="arena-hall-guests"></div>' +
     HSACC.shipSceneHeading('孝感大厅') + '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>大厅支线</b></button></div><div class="arena-hall-arrows"></div>';

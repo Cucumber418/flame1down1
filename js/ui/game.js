@@ -337,7 +337,7 @@
   var SHIP_SIDE = { jingchu: 1, station: 1, sarena: 1 };
   function navSync() {
     var panel = dockPanel();
-    [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
+    [].forEach.call(document.querySelectorAll('#mainnav [data-page]'), function (b) {
       var pg = b.dataset.page, on = pg === panel || pg === 'home' && page === 'explore' && ex.view === 'home';
       b.classList.toggle('on', on); b.setAttribute(pg === 'ship' ? 'aria-expanded' : 'aria-pressed', on);
     });
@@ -2162,7 +2162,7 @@
     school: { name: '省实验中学', planet: 'earth', chapter: '第一段 · 月考之后', bg: 'gate', d: '月考成绩公布后的第二天，张老师有一件「天大的好事」要宣布，还要为你们挑选伙伴精灵。' },
     river: { name: '武昌江边', planet: 'earth', chapter: '第二段 · 江边出发', bg: 'qiyi', d: '出发的日子到了。从起义门到彭刘杨路，再坐大巴驶过长江大桥，一路向西。', after: 'school' },
     jiuquan: { name: '酒泉卫星发射中心', planet: 'earth', chapter: '第三段 · 准备发射', bg: 'jslc', d: '穿过戈壁和沙丘，大巴终于抵达发射中心。在这里，你们遇见了要去太空寻找奶弟的女孩 Threego。', after: 'river' },
-    board: { name: '鄂州港', planet: 'jingchu', dept: '鄂州', chapter: '第四段 · 登上荆楚号', bg: 'orbit', d: '火箭升空，进入轨道。等在那里的，是一艘和湖北省地图一模一样的飞船。', after: 'jiuquan', pos: [50, 79] },
+    board: { name: '鄂州港', planet: 'jingchu', dept: '鄂州', chapter: '第四段 · 登上荆楚号', bg: 'orbit', d: '火箭升空，进入轨道。等在那里的，是一艘和湖北省地图一模一样的飞船。', after: 'jiuquan', pos: [50, 71] },
     academy: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 黄冈秘鉴', side: true, bg: 'pod_p', d: '学院部里收着一本记录所有精灵的「黄冈秘鉴」。读完后开放「黄冈秘鉴」。', after: 'board', pos: [50, 72] },
     dexApprentice: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 见习做题家', side: true, bg: 'pod_p', d: '黄冈秘鉴里亮起了新的记录，回学院部找 Bttp 盖章。', after: 'academy', pos: [77, 78], need: function () { return qClaimed('w_dex') || litCount() >= 3; }, needText: '在黄冈秘鉴中点亮 3 类精灵', endText: '可以在任务面板领取「见习做题家」的支线奖励。' },
     flora1: { name: '盐碱地', planet: 'flora', chapter: '第五段 · 降临芙罗拉', bg: 'fl_salt', d: '第一支地面探索小队降落在了芙罗拉星。可着陆舱偏离了坐标，落进了弥漫着瘴气的盐碱地……', after: 'board' },
@@ -2326,20 +2326,20 @@
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'area', starMap: 'mayar', planet: 'jingchu', area: '鄂州', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
-  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', home:'我的基地', christmas:'圣诞活动' };
-  var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockHomePanel = false;
+  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
+  var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockVisitOrigin = null;
   var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel'];
   var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa'];
   function dockPanel() {
     if (page === 'explore') {
       if (ex.view === 'planets' || ex.view === 'archive' && dockArchiveFromMap) return 'explore';
       if (ex.view === 'sites' && ex.planet === 'jingchu') return 'ship';
-      if (ex.view === 'home' && dockHomePanel) return 'home';
       var open = $('dock-shell').dataset.dockPanel;
       if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open;
       return null;
     }
     if (page === 'store' || page === 'release' || page === 'dex') return 'bag';
+    if (page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate()) return null;
     return dockLabels[page] ? page : null;
   }
   function dockInScene(view) {
@@ -2347,23 +2347,24 @@
   }
   function parkDockScene() {
     var world = $('dock-world');
-    if (!dockMounted && dockWorld.page === 'explore' && !world.hasChildNodes()) world.append(...$('pg-explore').childNodes);
+    if (!dockMounted && dockWorld.page !== 'arena' && !world.hasChildNodes()) world.append(...$('pg-' + dockWorld.page).childNodes);
   }
   function dockSync() {
     var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav'), world = $('dock-world'), arena = $('pg-arena');
     var available = ready() && !ex.fighting && $('battle').hidden && !ex.mode && ex.view !== 'vn';
-    dock.hidden = !available;
+    dock.hidden = !available; $('map-tools').hidden = !available;
     var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
     // 探索和终端共用探索容器。打开面板前把原场景的节点移到下层，继续用原来的画面和交互物件。
     if (panel) parkDockScene();
     if (dockMounted !== target) {
+      if (terminalMotion) { terminalMotion.cancel(); terminalMotion = null; }
       if (dockMounted) dock.before(dockMounted);
       if (target) content.appendChild(target);
       content.scrollTop = 0;
       dockMounted = target || null;
     }
     shell.hidden = !panel;
-    world.hidden = !panel || dockWorld.page !== 'explore';
+    world.hidden = !panel || dockWorld.page === 'arena';
     arena.inert = !!panel && dockWorld.page === 'arena';
     if (arena.inert) arena.hidden = false;
     else if (available && page !== 'arena') arena.hidden = true;
@@ -2371,12 +2372,14 @@
     if (panel) {
       $('dock-title').textContent = dockLabels[panel];
       shell.dataset.dockPanel = panel;
+      $('terminal-handle').hidden = panel !== 'ship';
       shell.querySelector('[data-terminal-christmas]').hidden = panel !== 'ship' || !CHRISTMAS.RANK_EVENT.enabled || !PVE.helenaOpen(acc);
       return;
     }
     if (!ready() || available) world.replaceChildren();
-    if (!available || !(page === 'arena' || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0)) return;
-    dockHomePanel = false;
+    var visiting = page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate();
+    if (!available || !(page === 'arena' || visiting || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0)) return;
+    if (visiting && dockWorld.page !== 'social') dockVisitOrigin = dockWorld;
     dockWorld = { page:page, music:dockWorld.music };
     if (page === 'explore') {
       dockLocationKeys.forEach(function (key) { dockWorld[key] = ex[key]; });
@@ -2391,21 +2394,24 @@
       else if (dockMounted) closeDock();
       return;
     }
+    if (p === 'home') { ex.bpanel = null; HSACC.goHome(); return; }
     dockSync();
     dockFocus = $('mainnav').querySelector('[data-page="' + p + '"]') || $('mainnav').querySelector('[data-page="ship"]');
-    dockHomePanel = p === 'home';
-    if (p === 'home') { ex.bpanel = null; HSACC.goHome(); }
+    if (p === 'social' && page === 'social' && HSSOCIAL.inEstate()) HSSOCIAL.suspendEstate();
     if (p === 'explore') { ex.view = 'planets'; PM.panel = null; }
     if (p === 'christmas') { ui.xmasPanel = 'home'; switchPage(p); }
-    else if (p !== 'home') go(p);
+    else go(p);
     if (!$('dock-shell').hidden) $('dock-close').focus({ preventScroll:true });
   }
   function closeDock() {
     if ($('dock-shell').hidden || battlePending()) return;
     arcStop(); cancelDestinationLoad(); stopTimers();
-    ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false; dockHomePanel = false;
+    ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false;
     var keepScene = false;
-    if (dockWorld.page === 'explore') {
+    if (dockWorld.page === 'social') {
+      HSSOCIAL.resumeEstate();
+      $('pg-social').replaceChildren(...$('dock-world').childNodes);
+    } else if (dockWorld.page === 'explore') {
       dockLocationKeys.forEach(function (key) { ex[key] = dockWorld[key]; });
       Object.assign(PM, dockWorld.map);
       var scene = $('dock-world');
@@ -2418,6 +2424,55 @@
     if (dockFocus) dockFocus.focus({ preventScroll:true });
   }
   $('dock-close').addEventListener('click', closeDock);
+  function exitEstateScene() {
+    var origin = dockVisitOrigin || { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
+    dockVisitOrigin = null;
+    if (origin.page === 'arena') { switchPage('arena'); }
+    else {
+      dockLocationKeys.forEach(function (key) { ex[key] = origin[key]; });
+      Object.assign(PM, origin.map || { panel:null });
+      switchPage('explore');
+    }
+    openDock('social');
+  }
+  var terminalHandle = $('terminal-handle'), terminalWindow = $('dock-window');
+  var terminalHead = terminalHandle.parentNode, terminalDrag = null, terminalMotion = null;
+  function slideTerminalAway(offset) {
+    var shell = $('dock-shell');
+    if (shell.hidden || shell.dataset.dockPanel !== 'ship') return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !terminalWindow.animate) { closeDock(); return; }
+    if (terminalMotion) terminalMotion.cancel();
+    var motion = terminalMotion = terminalWindow.animate([
+      { transform:'translateY(' + offset + 'px)', opacity:1 },
+      { transform:'translateY(' + (offset + Math.min(220, terminalWindow.offsetHeight)) + 'px)', opacity:0 }
+    ], { duration:200, easing:'ease-in', fill:'forwards' });
+    motion.onfinish = function () {
+      motion.cancel(); terminalMotion = null;
+      if (!shell.hidden && shell.dataset.dockPanel === 'ship') closeDock();
+    };
+  }
+  terminalHandle.addEventListener('click', function (e) { if (e.detail === 0) slideTerminalAway(0); });
+  terminalHead.addEventListener('pointerdown', function (e) {
+    if (terminalHandle.hidden || e.button !== 0 || !e.isPrimary || e.target.closest('button:not(#terminal-handle)')) return;
+    terminalDrag = { pointer:e.pointerId, y:e.clientY, offset:0 };
+    terminalHead.setPointerCapture(e.pointerId);
+  });
+  terminalHead.addEventListener('pointermove', function (e) {
+    if (!terminalDrag || terminalDrag.pointer !== e.pointerId) return;
+    terminalDrag.offset = Math.max(0, e.clientY - terminalDrag.y);
+    terminalWindow.style.transform = 'translateY(' + terminalDrag.offset + 'px)';
+  });
+  function finishTerminalDrag(e) {
+    if (!terminalDrag || terminalDrag.pointer !== e.pointerId) return;
+    var y = terminalDrag.offset; terminalDrag = null; terminalWindow.style.transform = '';
+    if (e.type === 'pointerup' && y >= 54) slideTerminalAway(y);
+    else if (y && terminalWindow.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      terminalWindow.animate([{ transform:'translateY(' + y + 'px)' }, { transform:'translateY(0)' }], { duration:150, easing:'ease-out' });
+    }
+  }
+  terminalHead.addEventListener('pointerup', finishTerminalDrag);
+  terminalHead.addEventListener('pointercancel', finishTerminalDrag);
+  terminalHead.addEventListener('lostpointercapture', finishTerminalDrag);
   $('dock-shell').addEventListener('click', function (e) {
     if (e.target === this) closeDock();
     if (e.target.closest('[data-terminal-christmas]')) openDock('christmas');
@@ -2833,6 +2888,8 @@
     if (!prog('helenaArrival').done) { ui.xmasPanel = 'home'; go('christmas', 'port'); }
     else HSACC.goHelena(0);
   }
+  function sceneAttribute(key) { return ' data-crew-scene="' + esc(key) + '"'; }
+  function estateScene(kind) { return kind + ':' + (window.CLOUD && CLOUD.user() || 'local'); }
   function shipSceneHeading(name, opt) {
     opt = opt || {};
     return '<header class="planet-map-heading ship-scene-heading">' + (opt.back ? '<button type="button" class="btn ghost" id="' + opt.back + '" aria-label="' + esc(opt.backLabel) + '" title="' + esc(opt.backLabel) + '">‹</button>' : '') +
@@ -2850,7 +2907,7 @@
         '<span class="mk-dot">' + (pr.done ? '✓' : open ? '!' : '锁') + '</span><span class="mk-lab"><b>' + S.chapter + '</b><small>' + st + '</small></span></button>';
     }).join('');
     $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '">' +
-      '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene' + (n === '鄂州' ? ' port-scene' : '') + '">' +
+      '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene' + (n === '鄂州' ? ' port-scene' : '') + '"' + sceneAttribute('ship:' + n) + '>' +
       (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipSceneHeading(d[0]) + shipWalkArrows(n) + mapReviewButton(ids) + '<div id="ship-area-guests">' + shipGuestHTML(n) + '</div>' +
       mk + (n === '天门' ? '<div id="ship-room-links">' + hallSpots() + '</div>' : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
@@ -3172,7 +3229,7 @@
         return '<img class="pile-' + item.slot + '" src="images/wardrobe/icon-' + item.icon + '.webp" alt="" draggable="false">';
       }).join('') + '</button>' : '';
     var photo = scene[0] === WARDROBE.PHOTO_SCENE ? '<button type="button" class="scene-go graduation-entry" data-graduation-open aria-haspopup="dialog">📷 拍照</button>' : '';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo + mapReviewButton(place.stories || []) +
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"' + sceneAttribute('earth:' + scene[0]) + '><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo + mapReviewButton(place.stories || []) +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
@@ -5112,7 +5169,7 @@
     var objects = open ? fieldSceneObjects(R, F, F.scene) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
     var mapHint = P.id === 'flora' && floraMapHint() && !(acc.guide && acc.guide.coach) && !PM.panel;
     var review = mapReviewButton(planetSideIds(P.id));
-    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav>' + review + '</div></div>' + planetMapPanel(P));
+    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"' + sceneAttribute('field:' + R.id + ':' + F.scene) + '><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav>' + review + '</div></div>' + planetMapPanel(P));
     if (open) startFieldMove(); else stopField();
   }
   function startFieldMove() {
@@ -6679,8 +6736,18 @@
       if (e.target.closest('[data-snq]')) { d.remove(); openQuests('main'); }
     });
   }
-  var QQ_GROUP = '1124145809';   // 航行日志最上方显示的船员 QQ 群
+  var QQ_GROUP = '1124145809';
+  var LOG_HOME = '航行日志-首页';
+  function logHomeHTML() {
+    var signed = !!(acc.checkin && (acc.checkin.days || []).indexOf(ACC.dayStr(Date.now())) >= 0);
+    return '<div class="log-home"><section class="log-home-card"><h3>船员 QQ 群</h3><b class="qq-no">' + QQ_GROUP +
+      '</b><button type="button" class="btn" data-copyqq>复制群号</button></section><section class="log-home-card"><h3>每日签到</h3><p>' +
+      (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section>' +
+      '<section class="log-home-card"><h3>讨论区</h3><p>和其他船员交流</p><button type="button" class="btn" id="board-btn">打开讨论区<i class="red-dot" id="board-badge" hidden></i></button></section></div>';
+  }
   $('pg-log').addEventListener('click', function (e) {
+    if (e.target.closest('#checkin-btn') && window.HSCHECKIN) { HSCHECKIN.open(); return; }
+    if (e.target.closest('#board-btn') && window.HSBOARD) { HSBOARD.board(); return; }
     var gb = e.target.closest('[data-gift]'); if (gb && !gb.disabled && ready()) { gb.disabled = true; txRun('compGift', { id: gb.dataset.gift }, function () { toast(gb.dataset.gift === 'sum1' ? '领取了召唤上线纪念：圣晶石 ×30！去荆楚号的「召唤」试试手气吧。' : gb.dataset.gift === 'base1' ? '领取了基地改版纪念礼包！三个纪念摆件已经放进基地的摆件库。' : '领取了补偿大礼包！经验已放进经验背包，道具已放入储存箱。'); renderRes(); renderLog(); }, function () { gb.disabled = false; }); return; }
     if (!e.target.closest('[data-copyqq]')) return;
     var done = function () { toast('群号 ' + QQ_GROUP + ' 已复制，打开 QQ 搜索加群即可。'); };
@@ -6901,11 +6968,11 @@
     var E = [], add = function (t, h, group) { if (h) E.push({ t: t, h: h, group: group || logGroupOf(t) }); };
     var now = new Date(), on = mysteryTime();
     var wait = on ? '' : (function () { var t = new Date(now); t.setHours(MYSTERY.from, 0, 0, 0); var m = Math.max(0, Math.round((t - now) / 60000)); return '距离今天的活动开始还有 ' + Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分钟'; })();
+    add(LOG_HOME, logHomeHTML(), '船员交流');
     ['comp1'].forEach(function (id) { var G0 = TX.D.GIFTS[id]; if (G0 && !(acc.gifts && acc.gifts[id])) add('限时领取-' + G0.name, giftLogHTML(id)); });   // 还没领的礼包放在最上面（领完自动消失）；基地改版纪念礼包改在「基地全面翻新！」里领（2026-11-03）
     add('近期重点-本期更新', recentLogHTML(), '近期重点');
     logTopics().forEach(function (c) { add(c.key, topicLogHTML(c), c.group); });
     add('版本更新-基地全面翻新！', baseLogHTML());
-    add('船员交流-QQ群', '<article class="log-card wide qq-card"><span class="tape l"></span><span class="tape r"></span><div class="qq-txt"><span class="chip log-tag">船员交流</span><h3>QQ 群：<b class="qq-no">' + QQ_GROUP + '</b></h3><p class="hint">攻略、组队切磋、bug 反馈、新精灵立绘抢先看，都在群里。</p></div><button type="button" class="btn primary" data-copyqq="1">复制群号</button></article>', '船员交流');
     add('新玩法-圣晶石召唤', summonLogHTML());
     add('获取精灵-陨石带的飞翼莱克', leibnizLogHTML());
     add('限时活动-明明教官的试炼', mmLogHTML());
@@ -6947,6 +7014,7 @@
     $('pg-log').innerHTML = '<div class="log-split"><nav class="log-nav" role="tablist" aria-label="航行日志">' + E.map(function (x) { var p = x.t.split('-'), ty = p.length > 1 ? p.shift() : '', nm = p.join('-'), on = x.t === sel, heading = group === x.group ? '' : '<div class="log-group" role="presentation">' + esc(x.group) + '</div>'; group = x.group; return heading + '<button type="button" role="tab" class="log-nv' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-logsel="' + esc(x.t) + '">' + (ty ? '<small>' + esc(ty) + '</small>' : '') + '<b>' + esc(nm) + '</b>' + (!logRead()[logKeyOf(x.t)] && x.t !== sel ? '<i class="red-dot" aria-label="未读"></i>' : '') + '</button>'; }).join('') + '</nav>' +
       '<div class="log-view" tabindex="0" role="region" aria-label="日志内容">' + E.map(function (x) { return '<section class="log-sec" data-logsec="' + esc(x.t) + '"' + (x.t === sel ? '' : ' hidden') + '>' + x.h + '</section>'; }).join('') + '</div></div>';
     wireLogPromos(host);
+    if (window.HSBOARD) HSBOARD.syncBadge();
     host.querySelector('.log-nav').scrollTop = oldTab && oldTab.dataset.logsel === sel ? navScroll : 0;
     if (oldTab && oldTab.dataset.logsel === sel) host.querySelector('.log-view').scrollTop = viewScroll;
   }
@@ -8834,7 +8902,7 @@
       }).join('') + '</div></div>';
     }
     $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page">' +
-      '<div class="spa-hall' + (on ? ' soaking' : '') + '" style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' +
+      '<div class="spa-hall' + (on ? ' soaking' : '') + '"' + sceneAttribute('room:spa') + ' style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' +
         shipSceneHeading('温泉大厅', { back:'spa-back', backLabel:'返回温泉生活区' }) + hud +
         '<div class="spa-steam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<div class="spa-pool"><div class="spa-wave" aria-hidden="true"></div>' + floats +
@@ -8933,7 +9001,7 @@
       (art ? estateStaffStatus(energy) : '派驻') + '</small></button>';
     var gifts = window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
       '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '';
-    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage">' +
+    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage"' + sceneAttribute('room:nursery') + '>' +
       shipSceneHeading('精灵保育区', { back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
       '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
       nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
@@ -9107,7 +9175,7 @@
     var m = mon(GROW.forgeState(acc).staff), art = m && form(m), energy = m ? GROW.staffEnergy(acc, m.u, Date.now()) : null;
     var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [77, 87, 10, 4],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(m), 'data-staff-energy="' + m.u + '"')) : '';
-    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage">' +
+    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage"' + sceneAttribute('room:forge') + '>' +
       shipSceneHeading('冶炼房', { back:'forge-back', backLabel:'返回冶炼工坊' }) +
       '<div class="home-room forge-room"><img class="home-bg" src="' + FORGE_BG + '" alt=""><div class="forge-worker-layer">' + worker + '</div>' +
       '<button type="button" class="forge-console" data-forge-panel="recipes" aria-label="查看冶炼配方" aria-haspopup="dialog"></button></div>' +
@@ -9421,7 +9489,7 @@
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
-    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage">' +
+    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage"' + sceneAttribute(estateScene('farm')) + '>' +
       shipSceneHeading('太空种植园', { back:'farm-back', backLabel:'返回生态舱' }) +
       room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
@@ -10082,7 +10150,7 @@
       : '';
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '">' +
+    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + '>' +
         shipSceneHeading(H.name || '我的基地', { back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
         baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
         (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
@@ -10548,7 +10616,7 @@
       return '<div class="hm-fig" data-csid="' + x.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" style="left:' + p[0] + '%;top:' + p[1] + '%"><button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tag">' + esc(f.name) + ' · LV' + x.lv + '</span></div>';
     }).join('');
     var N = NPC[R.k], inside = N && npcHome(R.k), won = N && npcWon(R.k);
-    $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="home-room"><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="home-room"' + sceneAttribute('room:' + R.k) + '><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' +
       shipSceneHeading(R.n, { back:'home-back', backLabel:'返回陆羽茶室大厅' }) + figs +
       (inside ? '<button type="button" class="npc-stand" data-npctalk="' + R.k + '" aria-label="和 ' + esc(N.name) + ' 对话"><img src="' + npcArt(R.k) + '" alt=""><span class="npc-bubble">！</span></button>' : '') +
       (list.length || inside ? '' : '<p class="home-empty">房间的主人不在，这里还没有展示精灵。</p>') + '</div>' +
@@ -10882,7 +10950,7 @@
       else questPathGo('boss:tiger:0');
     } else if (q[0] === 'tower') { ex.view = 'sites'; ex.planet = 'tower'; go('explore'); }
     else if (q[0] === 'task') planetMapEnter(q[1], null, null, 'task');
-    else if (q[0] === 'signin') $('checkin-btn').click();
+    else if (q[0] === 'signin' && window.HSCHECKIN) HSCHECKIN.open();
     else if (q[0] === 'home') HSACC.goHome();
     else if (q[0] === 'helena') HSACC.goHelena(0);
     else if (q[0] === 'bosshub') { ex.view = 'bosshub'; go('explore'); }
@@ -11806,7 +11874,8 @@
     arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
     shipSceneHeading:shipSceneHeading,
     arenaGuests:function () { return shipGuestHTML('孝感'); },
-    arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
+    arenaOpen: arenaOpen, syncDock:dockSync, exitEstateScene:exitEstateScene,
+    goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {
       if (document.hidden) return { kind:'away' };
       if ($('helena-snow')) return { kind:'snow' };

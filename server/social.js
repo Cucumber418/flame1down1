@@ -235,6 +235,64 @@ function presence(name) {
   allSockets.forEach(function (w) { if (w.user) out(w, msg); });
 }
 
+var SCENE_PORT = 'ship:鄂州', scenePlayers = new Map();
+function sceneKey(value, E) {
+  if (!E || typeof value !== 'string' || value.length > 64) return null;
+  var parts = value.split(':'), kind = parts[0], id = parts[1];
+  if (parts.length === 2) {
+    if (kind === 'ship' && E.SHIP_ROUTE.indexOf(id) >= 0 ||
+        kind === 'earth' && Object.hasOwn(E.BG, id) ||
+        kind === 'room' && ['b','v','t','y','h','nursery','forge','spa'].indexOf(id) >= 0) return value;
+    if (kind !== 'home' && kind !== 'farm') return null;
+    if (!/^[\p{Script=Han}a-z0-9_]{2,16}$/iu.test(id)) return null;
+    var u = A.loadUser(id), owner = u && parseSave(u).acc;
+    if (owner && owner.introDone && (kind === 'farm' ? E.GROW.farmOpen(owner) : E.STY.done(owner, 'tea'))) return kind + ':' + u.name;
+  }
+  if (kind === 'field' && parts.length === 3 && /^\d{1,2}$/.test(parts[2])) {
+    var R = E.PVE.regionById(id);
+    if (R && +parts[2] <= E.PVE.sceneCount(R)) return 'field:' + R.id + ':' + Number(parts[2]);
+  }
+  return null;
+}
+function scenePacket(key) {
+  return { type:'scene-crew', scene:key, players:Array.from(scenePlayers.values())
+    .filter(function (p) { return p.key === key; }).map(function (p) { return p.profile; }) };
+}
+function broadcastScene(key) {
+  if (!key) return;
+  var packet = scenePacket(key);
+  allSockets.forEach(function (ws) { if (ws.user && ws.sceneKey === key) out(ws, packet); });
+}
+function updateScene(ws, value) {
+  var now = Date.now(), old = scenePlayers.get(ws.user);
+  if (value === ws.sceneRequest && now - (ws.sceneAt || 0) < 1500) return;
+  var E = require('./tx').engine(), key = sceneKey(value, E);
+  if (!key) return;
+  if (ws.sceneKey !== key) ws.sceneEntered = now;
+  else if (old && old.socket !== ws) {
+    // 同一账号的后台标签页只接收所在场景，心跳不会抢回位置。
+    ws.sceneRequest = value; ws.sceneAt = now; out(ws, scenePacket(key)); return;
+  }
+  ws.sceneKey = key; ws.sceneRequest = value; ws.sceneAt = now;
+  var u = A.loadUser(ws.user), acc = u && parseSave(u).acc;
+  if (!acc || !acc.introDone) return;
+  var profile = { user:ws.user, name:str(acc.name, 20) || ws.user, gender:acc.gender === 'f' ? 'f' : 'm', outfit:E.WARDROBE.outfit(acc) };
+  scenePlayers.set(ws.user, { socket:ws, key:key, profile:profile });
+  if (!old || old.key !== key || JSON.stringify(old.profile) !== JSON.stringify(profile)) {
+    if (old && old.key !== key) broadcastScene(old.key);
+    broadcastScene(key);
+  } else out(ws, scenePacket(key));
+}
+function leaveScene(ws) {
+  var current = scenePlayers.get(ws.user);
+  if (!current || current.socket !== ws) return;
+  scenePlayers.delete(ws.user);
+  var next = (online[ws.user] || []).filter(function (w) { return w.sceneKey; })
+    .sort(function (a, b) { return b.sceneEntered - a.sceneEntered; })[0];
+  if (next) { next.sceneAt = 0; updateScene(next, next.sceneKey); }
+  if (!next || next.sceneKey !== current.key) broadcastScene(current.key);
+}
+
 /* ---------- 服务器生成的全服小喇叭 ---------- */
 var loginAnnounced = Object.create(null), LOGIN_ANNOUNCE_GAP = 60000;
 function announce(event) { allSockets.forEach(function (w) { if (w.user) out(w, { type: 'global-announcement', event: event }); }); }
@@ -618,6 +676,9 @@ function canWatch(ws, name) {
 
 function onMessage(ws, msg) {
   switch (msg.type) {
+    case 'map-scene':
+      if (ws.user) updateScene(ws, msg.scene);
+      return true;
     case 'activity': {
       if (!ws.user) return true;
       var label = activityPresence.label(msg.activity), now = Date.now(), old = ws.activity;
@@ -634,6 +695,9 @@ function onMessage(ws, msg) {
       var first = !isOnline(who.user);
       (online[who.user] = online[who.user] || []).push(ws); A.touchOnline(who.user, true);
       out(ws, { type: 'authed', user: who.user });
+      var existing = scenePlayers.get(ws.user);
+      if (existing) { ws.sceneKey = existing.key; ws.sceneEntered = Date.now(); out(ws, scenePacket(ws.sceneKey)); }
+      else updateScene(ws, SCENE_PORT);
       if (first) { presence(who.user); announceOnline(who.user); }
       return true;
     }
@@ -864,6 +928,7 @@ function onClose(ws) {
   if (ws.user && online[ws.user]) {
     online[ws.user] = online[ws.user].filter(function (w) { return w !== ws; });
     if (!online[ws.user].length) { delete online[ws.user]; lastSeen[ws.user] = Date.now(); A.touchOnline(ws.user, true); }
+    leaveScene(ws);
     presence(ws.user);
   }
 }
