@@ -289,7 +289,12 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
   container-type: size;
 }
 body:not(.estate-landscape):has(.estate-stage:not(.editing, [hidden] *, [inert] *)) > .global-broadcast {
-  top: max(8px, env(safe-area-inset-top, 0px)); width: max(66px, min(540px, calc(100% - 255px)));
+  top: max(8px, env(safe-area-inset-top, 0px)); left: calc(50% + 10px);
+  width: max(66px, min(540px, calc(100% - 275px)));
+}
+body:has(.estate-stage:not([hidden] *, [inert] *)) > .global-broadcast {
+  border: 0; background: transparent; box-shadow: none;
+  text-shadow: 0 1px 3px #071421, 0 0 4px #071421;
 }
 body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast {
   width: max-content; pointer-events: none;
@@ -297,7 +302,11 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast {
 body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-events: auto; }
 .estate-stage > .ship-scene-heading {
   top: var(--estate-heading-top); min-height: 36px; padding: 5px 89px;
+  background: transparent;
 }
+.estate-stage .ship-scene-title h2 { text-shadow: 0 1px 3px #071421, 0 0 5px #071421; }
+.estate-stage > .ship-scene-heading > .btn.ghost { background: #123047e6; color: #eff7ff; border-color: #91b8cd; }
+.estate-stage > .ship-scene-heading > .btn.ghost:is(:hover, :focus-visible) { background: #315774; }
 .map-dock-active .estate-stage > .ship-scene-heading > button,
 .map-dock-active .estate-stage .ship-scene-tools:has(#home-rn) { top: 3px; }
 .estate-stage .ship-scene-heading:has(.home-edit) { padding-inline: 46px 8px; }
