@@ -43,7 +43,10 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
   .log-topic-art > img { height: 160px; }
 }
 :is(.star-map-page, .ship-map-page) { height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 0 4px 4px 0; }
-.star-map-page .mayar { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.star-map-page { padding:0; }
+.star-map-page .mayar { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border:0; border-radius:0; box-shadow:none; }
+.star-map-page .mp .mp-ic, .star-map-page .mp:is(:hover, :focus-visible):not(.locked) .mp-ic { filter: drop-shadow(0 3px 6px #050d19b0); }
+.star-map-page .mp.locked .mp-ic { filter: grayscale(1) brightness(.55); }
 .star-map-tabs { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 5px 8px; background: #15161f; border-bottom: 1px solid #2c2d3a; }
 .star-map-tabs [data-star-map] { border: 1px solid transparent; border-radius: 8px; padding: 5px 14px; cursor: pointer; color: #b7c2d6; background: transparent; font: 600 14px/1.3 var(--f-body, sans-serif); }
 .star-map-tabs button[aria-pressed="true"] { color: #fff3d4; background: #2a3244; border-color: #66758b; }
@@ -63,9 +66,9 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-map { background: radial-gradient(ellipse at center, #193145, #0b111c 75%); }
 .earth-atlas-fit { position: absolute; inset: 5px 12px; display: grid; place-items: center; container-type: size; }
 .earth-atlas { position: relative; width: min(100%, 200cqh); aspect-ratio: 2 / 1; }
-.earth-atlas > img { display: block; width: 100%; height: 100%; border: 1px solid #526b8290; border-radius: 10px; }
+.earth-atlas > img { display:block; width:100%; height:100%; border-radius:10px; }
 .earth-pin { position: absolute; left: var(--pin-x); top: var(--pin-y); transform: translate(-50%, -50%); width: 24px; height: 24px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; color: #fff3d4; background: #172534b0; }
-.earth-pin i { width: 10px; height: 10px; border: 2px solid #fff3d4; border-radius: 50%; background: #ffd074; box-shadow: 0 0 10px #ffc76f; }
+.earth-pin i { width:10px; height:10px; border:2px solid #805828; border-radius:50%; background:#ffd074; box-shadow:0 0 10px #ffc76f; }
 .earth-pin b { position: absolute; left: 21px; padding: 6px 9px; border: 1px solid #8e9eb6; border-radius: 8px; background: #131a2bef; white-space: nowrap; font-size: 13px; }
 .earth-pin.label-left b { left: auto; right: 21px; }
 .earth-pin[data-earth-place="rome"] b { top: 21px; left: 50%; transform: translateX(-50%); }
@@ -75,6 +78,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .earth-place[data-earth-scene="rome_court"] .earth-place-art { object-position: center 76%; }
 .earth-place[data-earth-scene="edinburgh_docks"] .earth-place-art { object-position: 70% center; }
 .earth-place .tenerife-market { left: auto; right: 7%; bottom: 17%; min-height: 44px; }
+.earth-place .npc-stand img { filter:drop-shadow(0 4px 4px #07131d90); }
 .earth-place .earth-map-tools {
   position: static; transform: none; width: 112px; grid-template-columns: 1fr; margin: 8px auto 0;
 }
@@ -315,9 +319,6 @@ body.scene-page-active #pg-explore:has(> .station-page) {
 .ship-interior > .crumb { flex: none; margin: 0; }
 .ship-interior > :is(.area, .home-room, .spa-hall) { flex: 1 1 0; height: auto; min-height: 0; max-height: none; margin: 0; aspect-ratio: auto; }
 .ship-area-page .area-scene { height: 100%; max-height: none; aspect-ratio: auto; }
-.ship-area-page .ship-walk-arrow { top: 43%; border: 1px solid #cadfe8; background: #132d44df; }
-.ship-area-page .ship-walk-arrow:hover:not(:disabled), .ship-area-page .ship-walk-arrow:focus-visible { background: #315774; }
-.ship-area-page .ship-walk-arrow:disabled { opacity: .35; cursor: default; }
 .ship-room-page .npc-bar { flex: 0 1 auto; min-height: 0; max-height: 27%; margin: 0; overflow-y: auto; }
 .ship-spa-page .ship-spa-controls { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; overscroll-behavior: contain; }
 .ship-spa-controls .spa-ctl { margin-top: 0; }

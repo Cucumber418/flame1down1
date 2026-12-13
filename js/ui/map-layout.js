@@ -35,7 +35,11 @@
     var full = estate ? estate.height : window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--scene-full-height', full + 'px');
     var height = estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
-    prop('--scene-view-height', height + 'px');
+    var dock = target.closest('#dock-content');
+    if (dock) {
+      var value = height + 'px';
+      if (dock.style.getPropertyValue('--scene-view-height') !== value) dock.style.setProperty('--scene-view-height', value);
+    } else prop('--scene-view-height', height + 'px');
     if (competitive || activity || journal || socialMain || exploring && !!(challenges || interior)) { flag('home-compact', false); return; }
     if (items) {
       var grid = inventory.querySelector('.ib-grid');

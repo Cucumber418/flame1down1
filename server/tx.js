@@ -76,6 +76,12 @@ function ledger(name, op, args, change) {
 /* ---------- 接口 ---------- */
 A.use(function (req, res, url) {
   if (url === '/api/version' && req.method === 'GET') { A.reply(res, 200, { v: VERSION, rules: RULES_VERSION }); return true; }
+  if (url === '/api/ship-guests' && req.method === 'GET') {
+    var now = Date.now();
+    if (!ENGINE) { A.reply(res, 503, { error: '舰内轮换暂不可用' }); return true; }
+    A.reply(res, 200, { now: now, visits: ENGINE.SHIPGUESTS.all(now) });
+    return true;
+  }
   if (url === '/api/summon-history' && req.method === 'GET') {
     var session = A.whoIs(req), account = session && A.loadUser(session.user);
     if (!account) { A.reply(res, 401, { error: '请登录账号后查看。' }); return true; }

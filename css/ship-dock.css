@@ -68,6 +68,8 @@ body.dock-panel-active { overflow: hidden; }
 .dock-shell[data-dock-panel="ship"] .dock-head { border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
 .dock-shell[data-dock-panel="ship"] .dock-jump { color: #d9fffa; border-color: #69c6bc; background: #235358; }
 .dock-shell[data-dock-panel="ship"] #dock-content { overflow: hidden; }
+.dock-shell[data-dock-panel="explore"] .dock-window:has(.star-map-page) { border:0; background:#101a27; }
+.dock-shell[data-dock-panel="explore"] #dock-content:has(.star-map-page) { padding:0; }
 body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 body.dock-panel-active #dock-content .archive-page { height: 100%; }
 
@@ -92,7 +94,13 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
 .teleport-pod[data-ship-port="helena"] { --pod-x: 81%; --pod-color: #e3b2ff; }
 .teleport-pod > b { padding: 3px clamp(4px, .9cqw, 9px); border: 1px solid currentColor; border-radius: 6px; background: #102434f4; font-weight: 620; font-size: clamp(10px, 1.9cqw, 17px); white-space: nowrap; }
 .teleport-pod > small { position: absolute; top: 100%; padding: 0 3px; color: inherit; text-shadow: 0 1px 3px #0a111f; font-size: clamp(8px, 1.25cqw, 12px); white-space: nowrap; }
-.port-scene .ship-walk-arrow { top: 84%; }
+:is(.ship-area-page, #arena-home) .ship-walk-arrow {
+  top:50%; transform:translateY(-50%); margin-top:0;
+  width:clamp(28px, 5vw, 44px); height:clamp(36px, 8vh, 60px);
+  border:1px solid #8bafc3; border-radius:8px; background:#132d44df; font-size:clamp(23px, 4vw, 33px);
+}
+:is(.ship-area-page, #arena-home) .ship-walk-arrow:is(:hover:not(:disabled), :focus-visible) { background:#315774; }
+:is(.ship-area-page, #arena-home) .ship-walk-arrow:disabled { opacity:.35; cursor:default; }
 .port-scene .mk { z-index: 4; }
 .ship-guest {
   position: absolute; z-index: 11; left: 16%; top: 91%; transform: translate(-50%, -100%);
@@ -100,10 +108,13 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
   border: 0; background: none; max-width: 92px; padding: 0; color: #f5fbff; cursor: pointer;
 }
 .ship-guest-1 { left: 84%; }
+.ship-guest-2 { left: 50%; top: 98%; }
 .port-scene .ship-guest { left: 27%; top: 97%; }
 .port-scene .ship-guest-1 { left: 75%; }
+.port-scene .ship-guest-2 { left: 50%; }
 .arena-hall-stage .ship-guest { top: 99%; left: 23%; }
 .arena-hall-stage .ship-guest-1 { left: 77%; }
+.arena-hall-stage .ship-guest-2 { left: 39%; }
 .ship-scene-heading { border-radius: inherit; background: linear-gradient(#101f2be8, #11253680 65%, transparent); }
 .ship-scene-title { min-width: 0; }
 .ship-scene-title h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

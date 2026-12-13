@@ -338,7 +338,7 @@
   function navSync() {
     var panel = dockPanel();
     [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
-      var pg = b.dataset.page, on = pg === panel;
+      var pg = b.dataset.page, on = pg === panel || pg === 'home' && page === 'explore' && ex.view === 'home';
       b.classList.toggle('on', on); b.setAttribute(pg === 'ship' ? 'aria-expanded' : 'aria-pressed', on);
     });
     setTimeout(navDots, 0);
@@ -767,6 +767,7 @@
     acc.introDone = true; ex.mode = null; ex.view = 'planets'; stopTimers(); save();
     $('onboard').innerHTML = '';
     ui.welcome = true; ex.planet = 'jingchu'; ex.area = '鄂州'; ex.view = 'area'; page = 'explore'; renderTop(); HSVIEW.to(0, 0);
+    syncShipGuestClock();
   }
 
   /* ---------- 共用：精灵卡片、资料面板 ---------- */
@@ -2336,9 +2337,11 @@
   function openDock(p) {
     if (!ready() || ex.fighting || ex.mode || battlePending()) return;
     if (p === dockPanel()) { closeDock(); return; }
+    if (p === 'home' && page === 'explore' && ex.view === 'home') return;
     dockSync();
     if (window.HSESTATE) HSESTATE.exit();
-    if (p === 'explore' && SPA.on && ex.view === 'spa') { spaLeaveAsk(function () { openDock(p); }); return; }
+    if ((p === 'explore' || p === 'home') && SPA.on && ex.view === 'spa') { spaLeaveAsk(function () { openDock(p); }); return; }
+    if (p === 'home') { HSACC.goHome(); return; }
     dockFocus = $('mainnav').querySelector('[data-page="' + p + '"]') || $('mainnav').querySelector('[data-page="ship"]');
     if (p === 'explore') { ex.view = 'planets'; PM.panel = null; }
     if (p === 'christmas') ui.xmasPanel = 'home';
@@ -2678,22 +2681,46 @@
     jg: { lines:['编钟刚完成校准。你要在外面遇到杂音，先报位置，我好帮你查是哪一段频率。','可以切磋一场。我今天带了两只精灵，正好试试你能不能看出它们的分工。'], team:['siren','squid'] },
     r: { lines:['反应堆没事。它真有事的时候，你先听到的是我的脚步声。','我给电路留了点余量。你们出门探索，也给自己多留一手。'] }
   };
-  var DECK_GUESTS = {
-    鄂州:['b','v','t'], 武汉:['mm','b','jg'], 孝感:['h','mm','v'], 黄冈:['b','mm','y'],
-    黄石:['r','t'], 咸宁:['v','y','t'], 随州:['jg','b'], 襄阳:['mm','jg'], 十堰:['r','t'],
-    宜昌:['r','jg'], 恩施:['t','y'], 神农架:['t','b','y'], 荆州:['b','jg'], 荆门:['b','v'],
-    天门:['t','v','y'], 潜江:['v','y'], 仙桃:['mm','v','h']
-  };
-  var shipGuests = {};
-  function rollShipGuests(deck) {
-    var pool = DECK_GUESTS[deck].slice(), result = [];
-    if (Math.random() < .72) {
-      result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      if (Math.random() < .22) result.push(pool[Math.floor(Math.random() * pool.length)]);
-    }
-    return result;
+  var shipGuestClock = null, shipGuestSyncing = false, shipGuestTimer = 0;
+  function shipGuestTime() {
+    return shipGuestClock ? shipGuestClock.now + performance.now() - shipGuestClock.measured : srvMode() ? null : Date.now();
   }
-  function shipGuestsNow(deck) { return shipGuests[deck] || (shipGuests[deck] = rollShipGuests(deck)); }
+  function shipGuestsNow(deck) {
+    var now = shipGuestTime();
+    return now === null ? [] : SHIPGUESTS.all(now).filter(function (visit) { return visit.scene === deck; }).map(function (visit) { return visit.key; });
+  }
+  function refreshShipGuests() {
+    clearTimeout(shipGuestTimer);
+    var now = shipGuestTime();
+    if (now === null) return;
+    var end = Math.min.apply(null, SHIPGUESTS.all(now).map(function (visit) { return visit.end; }));
+    shipGuestTimer = setTimeout(refreshShipGuests, Math.max(50, end - now + 50));
+    if (!ready() || ex.fighting) return;
+    if (page === 'arena' && window.HSARENA) HSARENA.refresh();
+    if (page !== 'explore') return;
+    if (ex.view === 'area') {
+      var crew = $('ship-area-guests'), rooms = $('ship-room-links'), visitors = shipGuestHTML(ex.area);
+      if (crew && crew.innerHTML !== visitors) crew.innerHTML = visitors;
+      if (rooms) {
+        var spots = hallSpots();
+        if (rooms.innerHTML !== spots) rooms.innerHTML = spots;
+      }
+    } else if (ex.view === 'room' && !!$('pg-explore').querySelector('.npc-stand[data-npctalk]') !== npcHome(ex.room)) renderRoom();
+  }
+  function syncShipGuestClock() {
+    if (!ready() || shipGuestSyncing) return;
+    if (!srvMode()) { refreshShipGuests(); return; }
+    shipGuestSyncing = true;
+    var started = performance.now();
+    CLOUD.api('GET', '/api/ship-guests').then(function (r) {
+      if (r._code !== 200 || !Number.isFinite(r.now)) throw new Error('无法校准舰内时间');
+      shipGuestClock = { now:r.now, measured:(started + performance.now()) / 2 };
+    }).catch(function () {
+      if (!shipGuestClock) setTimeout(syncShipGuestClock, 15000);
+    }).finally(function () {
+      shipGuestSyncing = false; refreshShipGuests();
+    });
+  }
   function shipGuestHTML(deck) {
     return shipGuestsNow(deck).map(function (key, i) {
       var c = CAST[key], name = esc(c.name());
@@ -2709,6 +2736,7 @@
   }
   function shipGuestFight(key, deck) {
     if (ex.fighting || battlePending()) return;
+    if (shipGuestsNow(deck).indexOf(key) < 0) { toast(CAST[key].name() + ' 已经离开这里了。'); return; }
     var team = ACC.team(acc).slice(0, TEAM_SIZE);
     if (!team.length) { toast('请先在「精灵」里安排出战配队。'); return; }
     var n = SHIP_GUESTS[key], name = CAST[key].name();
@@ -2762,8 +2790,8 @@
     }).join('');
     $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '">' +
       '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene' + (n === '鄂州' ? ' port-scene' : '') + '">' +
-      (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipSceneHeading(d[0]) + shipWalkArrows(n) + mapReviewButton(ids) + shipGuestHTML(n) +
-      mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
+      (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipSceneHeading(d[0]) + shipWalkArrows(n) + mapReviewButton(ids) + '<div id="ship-area-guests">' + shipGuestHTML(n) + '</div>' +
+      mk + (n === '天门' ? '<div id="ship-room-links">' + hallSpots() + '</div>' : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
       (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
       (n === '荆门' ? '<button type="button" class="mk shop' + (shopOpen() ? '' : ' locked') + '"' + (shopOpen() ? ' data-shop="1"' : ' disabled') + ' style="left:74%;top:40%"><span class="mk-dot">' + (shopOpen() ? '商' : '锁') + '</span><span class="mk-lab"><b>商城 · 物资兑换</b><small>' + (shopOpen() ? '普通捕捉装置和补药' : '读完「物资仓储」支线后开放') + '</small></span></button>' : '') +
@@ -3198,9 +3226,8 @@
   }
   function enterArena(mode, step, after) {
     if (!deptOpen('孝感') || ex.fighting || battlePending() || !$('battle').hidden) return;
-    var visitors = ex.area === '孝感' ? shipGuestsNow('孝感') : rollShipGuests('孝感');
+    var visitors = shipGuestsNow('孝感');
     function enter() {
-      shipGuests.孝感 = visitors;
       if (window.HSARENA) HSARENA.home();
       if (ex.mode === 'replay') { stopTimers(); ex.mode = null; }
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = '孝感';
@@ -3234,9 +3261,8 @@
   function teleport(n, step) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
     if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
-    var title = DEPTS[n][0], visitors = rollShipGuests(n);
+    var title = DEPTS[n][0], visitors = shipGuestsNow(n);
     loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), function () {
-      shipGuests[n] = visitors;
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
       if (page === 'arena') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
@@ -10375,13 +10401,12 @@
     var my = acc.starter && SPMAP[acc.starter].types[0];
     return STARTERS.filter(function (sid) { return sid !== acc.starter && my && eff(my, SPMAP[sid].types[0]) > 1; })[0] || STARTERS.filter(function (sid) { return sid !== acc.starter; })[0];
   }
-  /* ---------- 朋友回家：Threego / Dr.黄 / Bttp 每天在随机时段回房间，对话后可以对战 ----------
-   * 时段和携带的精灵都用「北京时间的日期」做种子算出来，所有玩家同一天看到的一样（全服共通）。
+  /* ---------- 朋友回家：Threego / Dr.黄 / Bttp 按全服轮换时段回房间，对话后可以对战 ----------
+   * 精灵阵容按北京时间的日期轮换。
    * 精灵等级 = 玩家出战配队平均等级 −5 / 0 / +5（三个等级随机分给三只）。电脑操作为白银段位水平。
    * 胜利奖励 3000 累积经验，每个人每天最多领一次。 */
   // 朋友们的房间：NPC 资料和每天的安排在 js/engine/pve.js（服务器和浏览器共用，2026-10-25）
-  var NPC_WIN_EXP = PVE.NPC_WIN_EXP, NPC_HOURS = PVE.NPC_HOURS, NPC_FROM = PVE.NPC_FROM, NPC_TO = PVE.NPC_TO, NPC_AI_RANK = PVE.NPC_AI_RANK, NPC = PVE.NPC, NPC_SECRET = PVE.NPC_SECRET, NPC_POOL = PVE.NPC_POOL;
-  function bjNow() { return new Date(Date.now() + 8 * 3600e3); }
+  var NPC_WIN_EXP = PVE.NPC_WIN_EXP, NPC_AI_RANK = PVE.NPC_AI_RANK, NPC = PVE.NPC;
   function bjDay() { return PVE.bjDay(Date.now()); }
   function seeded(str) {
     var h = 2166136261;
@@ -10389,7 +10414,7 @@
     return function () { h = (h + 0x6D2B79F5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   function npcPlan(k, day) { return PVE.npcPlan(k, day || bjDay()); }
-  function npcHome(k) { if (!NPC[k]) return false; var P = npcPlan(k), d = bjNow(), h = d.getUTCHours() + d.getUTCMinutes() / 60; return h >= P.start && h < P.end; }
+  function npcHome(k) { return shipGuestsNow('room:' + k).indexOf(k) >= 0; }
   function npcWon(k) { return !!(acc.npcWin && acc.npcWin.d === bjDay() && acc.npcWin[k]); }
   function teamAvgLv() {
     var t = (acc.teams[acc.active] || []).map(mon).filter(Boolean); if (!t.length) t = acc.mons;
@@ -11931,5 +11956,9 @@
     var guest = e.target.closest('[data-ship-guest]');
     if (guest) shipGuestTalk(guest.dataset.shipGuest, guest);
   });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncShipGuestClock(); });
+  window.addEventListener('online', syncShipGuestClock);
+  setInterval(syncShipGuestClock, 5 * 60000);
   renderTop(); syncBattle(); bgmScene();
+  syncShipGuestClock();
 })();

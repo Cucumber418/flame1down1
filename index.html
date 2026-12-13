@@ -8,23 +8,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 手写字体来自 Google Fonts，国内经常连不上；用 media=print 技巧异步加载，连不上也不会卡住页面，会自动用楷体代替 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Long+Cang&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261212-3">
+<link rel="stylesheet" href="css/style.css?v=20261213-5">
 <link rel="stylesheet" href="css/battle-layout.css?v=20261210-1">
 <link rel="stylesheet" href="css/bag-layout.css?v=20261123-1">
 <link rel="stylesheet" href="css/collection-layout.css?v=20261116-8">
-<link rel="stylesheet" href="css/map-layout.css?v=20261210-5">
+<link rel="stylesheet" href="css/map-layout.css?v=20261213-5">
 <link rel="stylesheet" href="css/hotpot.css?v=20261210-1">
 <link rel="stylesheet" href="css/starflight.css">
 <link rel="stylesheet" href="css/vocabulary.css?v=20261212-7">
 <link rel="stylesheet" href="css/log-showcase.css?v=20261127-1">
-<link rel="stylesheet" href="css/planet-map.css?v=20261211-2">
+<link rel="stylesheet" href="css/planet-map.css?v=20261213-5">
 <link rel="stylesheet" href="css/storage-layout.css?v=20261208-2">
 <link rel="stylesheet" href="css/wardrobe.css?v=20261211-8">
 <link rel="stylesheet" href="css/graduation.css?v=20261211-8">
 <link rel="stylesheet" href="css/versus.css?v=20261211-5">
 <link rel="stylesheet" href="css/estate-view.css?v=20261209-1">
 <link rel="stylesheet" href="css/shop-ui.css?v=20261208-1">
-<link rel="stylesheet" href="css/arena.css?v=20261213-2">
+<link rel="stylesheet" href="css/arena.css?v=20261213-5">
 <link rel="stylesheet" href="css/settings.css?v=20261205-1">
 <link rel="stylesheet" href="css/personal-info.css?v=20261205-1">
 <link rel="stylesheet" href="css/account-auth.css?v=20261205-3">
@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="css/life-skills.css?v=20261210-1">
 <link rel="stylesheet" href="css/summon-layout.css?v=20261209-1">
 <link rel="stylesheet" href="css/story-layout.css?v=20261213-2">
-<link rel="stylesheet" href="css/ship-dock.css?v=20261213-2">
+<link rel="stylesheet" href="css/ship-dock.css?v=20261213-5">
 <link rel="stylesheet" href="css/helena-fate.css?v=20261203-4">
 </head>
 <body>
@@ -212,7 +212,19 @@
   <div class="page" id="pg-items" hidden></div>
   <div class="page" id="pg-social" hidden></div>
   <div class="page" id="pg-explore" hidden></div>
-  <nav class="game-dock" id="mainnav" aria-label="导航栏" hidden><div class="dock-side"><button type="button" class="nav" data-page="log" aria-label="航行日志" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 0v16m4-11h5m-5 4h5"/></svg><span>日志</span></button><button type="button" class="nav" data-page="bag" aria-label="精灵一览" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 16c-1 0-3 1-3 3s2 2 3 2l4-1 4 1c1 0 3 0 3-2s-2-3-3-3l-2-3a2 2 0 0 0-4 0zM5 8v1m4-5v2m6-2v2m4 2v1"/></svg><span>精灵</span></button><button type="button" class="nav" data-page="explore" aria-label="星际探索" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17c-1-2 2-6 7-9s10-4 11-2-2 6-7 9-10 4-11 2Zm15-5a6 6 0 1 1-7-6"/></svg><span>探索</span></button></div><button type="button" class="nav" data-page="ship" aria-label="飞船终端" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v12H4zm5 15h6m-3-3v3M7 12l3-3 3 4 4-3"/></svg><span>终端</span></button><div class="dock-side"><button type="button" class="nav" data-page="items" aria-label="储存箱" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v10l-8 3-8-3zm0 0 8 4 8-4m-8 4v9"/></svg><span>储存</span></button><button type="button" class="nav" data-page="social" aria-label="社交" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5a4 4 0 0 1 4 4 4 4 0 0 1-4 4l-3 3v-3H8a4 4 0 1 1 0-8Zm1 15h1l3 2v-3h1a3 3 0 0 0 0-6"/></svg><span>社交</span></button></div></nav>
+  <nav class="game-dock" id="mainnav" aria-label="导航栏" hidden>
+    <div class="dock-side">
+      <button type="button" class="nav" data-page="log" aria-label="航行日志" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 0v16m4-11h5m-5 4h5"/></svg><span>日志</span></button>
+      <button type="button" class="nav" data-page="bag" aria-label="精灵一览" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 16c-1 0-3 1-3 3s2 2 3 2l4-1 4 1c1 0 3 0 3-2s-2-3-3-3l-2-3a2 2 0 0 0-4 0zM5 8v1m4-5v2m6-2v2m4 2v1"/></svg><span>精灵</span></button>
+      <button type="button" class="nav" data-page="explore" aria-label="星际探索" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17c-1-2 2-6 7-9s10-4 11-2-2 6-7 9-10 4-11 2Zm15-5a6 6 0 1 1-7-6"/></svg><span>探索</span></button>
+    </div>
+    <button type="button" class="nav" data-page="ship" aria-label="飞船终端" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v12H4zm5 15h6m-3-3v3M7 12l3-3 3 4 4-3"/></svg><span>终端</span></button>
+    <div class="dock-side">
+      <button type="button" class="nav" data-page="items" aria-label="储存箱" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v10l-8 3-8-3zm0 0 8 4 8-4m-8 4v9"/></svg><span>储存</span></button>
+      <button type="button" class="nav" data-page="home" aria-label="我的基地" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10m-9 10v-6h4v6"/></svg><span>基地</span></button>
+      <button type="button" class="nav" data-page="social" aria-label="社交" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5a4 4 0 0 1 4 4 4 4 0 0 1-4 4l-3 3v-3H8a4 4 0 1 1 0-8Zm1 15h1l3 2v-3h1a3 3 0 0 0 0-6"/></svg><span>社交</span></button>
+    </div>
+  </nav>
   <div class="dock-shell" id="dock-shell" hidden>
     <section class="dock-window" id="dock-window" role="dialog" aria-modal="false" aria-labelledby="dock-title">
       <header class="dock-head"><h2 id="dock-title"></h2><button class="dock-jump" type="button" data-terminal-explore hidden>星际探索 <span aria-hidden="true">↗</span></button><button class="dock-jump" type="button" data-terminal-christmas hidden>圣诞活动</button><button type="button" id="dock-close" aria-label="关闭面板">×</button></header>
@@ -263,7 +275,7 @@ CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261213-4',
+  'js/data/changelog.js?v=20261213-5',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -284,6 +296,7 @@ CLOUD.boot([
   'js/engine/pvp.js',
   'js/engine/acc.js',
   'js/engine/life.js',
+  'js/engine/ship-guests.js',
   'js/engine/pve.js',
   'js/engine/grow.js',
   'js/engine/nursery-gifts.js',
@@ -310,7 +323,7 @@ CLOUD.boot([
   'js/ui/mon-growth.js',
   'js/ui/mon-acquire.js?v=20261212-3',
   'js/ui/wardrobe.js?v=20261211-11',
-  'js/ui/game.js?v=20261213-4',
+  'js/ui/game.js?v=20261213-5',
   'js/ui/nursery-gifts.js?v=20261212-5',
   'js/ui/vocabulary.js?v=20261212-7',
   'js/ui/graduation.js?v=20261211-8',
@@ -318,7 +331,7 @@ CLOUD.boot([
   'js/ui/starflight.js?v=20261212-3',
   'js/ui/shop-ui.js?v=20261212-4',
   'js/ui/daily-login.js?v=20261123-2',
-  'js/ui/arena.js?v=20261213-4',
+  'js/ui/arena.js?v=20261213-5',
   'js/ui/broadcast.js?v=20261124-2',
   'js/ui/social.js?v=20261213-1',
   'js/ui/board.js?v=20261209-1',
@@ -326,7 +339,7 @@ CLOUD.boot([
   'js/ui/battle-layout.js?v=20261210-2',
   'js/ui/bag-layout.js?v=20261213-3',
   'js/ui/collection-layout.js?v=20261213-3',
-  'js/ui/map-layout.js?v=20261213-3',
+  'js/ui/map-layout.js?v=20261213-5',
   'js/ui/estate-view.js?v=20261213-3',
   'js/ui/summon-layout.js?v=20261202-1',
   'js/ui/story-layout.js?v=20261213-3'
