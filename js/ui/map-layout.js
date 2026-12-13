@@ -17,7 +17,10 @@
     var items = !inventory.hidden, journal = !log.hidden, socialMain = !social.hidden && !visitingEstate, exploring = !page.hidden;
     var target = !world.hidden ? world : competitive ? arena : activity ? christmas : journal ? log : !social.hidden ? social : items ? inventory : page;
     var on = !body.classList.contains('no-acc') && (!world.hidden || competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || challenges || interior))) && !body.classList.contains('battle-active');
+    var map = on && (competitive || visitingEstate && target === social ||
+      !target.closest('#dock-content') && !!target.querySelector('.ship-interior, .planet-map-stage, .star-map-page, .home-page'));
     flag('scene-page-active', on);
+    flag('map-dock-active', !!map);
     flag('arena-page-active', on && competitive);
     flag('challenge-page-active', on && exploring && !!challenges);
     flag('star-map-active', on && exploring && !!star);
@@ -36,7 +39,8 @@
     var estate = window.HSESTATE && HSESTATE.dimensions();
     var full = estate ? estate.height : window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--scene-full-height', full + 'px');
-    var height = estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
+    var height = map ? Math.max(0, full - (estate ? 0 : target.getBoundingClientRect().top)) :
+      estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
     if (!target.closest('#dock-content')) prop('--scene-view-height', height + 'px');
     if (dock.firstElementChild) {
       var value = HSVIEW.available(dock.firstElementChild, full) + 'px';
@@ -45,8 +49,11 @@
     if (items) {
       var grid = inventory.querySelector('.ib-grid');
       if (grid && window.HSACC) {
-        var minWidth = root.clientWidth <= 640 ? 96 : 124;
-        HSACC.layoutItems(Math.max(1, Math.min(8, Math.floor((grid.clientWidth + 8) / (minWidth + 8)))), Math.max(1, Math.floor((grid.clientHeight + 8) / 96)));
+        var sizing = getComputedStyle(grid), gap = parseFloat(sizing.gap);
+        var tileWidth = parseFloat(sizing.getPropertyValue('--storage-cell-width')), tileHeight = parseFloat(sizing.getPropertyValue('--storage-cell-height'));
+        var cols = Math.max(1, Math.min(12, Math.floor((grid.clientWidth + gap) / (tileWidth + gap))));
+        var rows = Math.max(1, Math.floor((grid.clientHeight + gap) / (tileHeight + gap)));
+        HSACC.layoutItems(cols, rows);
       }
     }
     if (planet && !visitingEstate) {

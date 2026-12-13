@@ -970,7 +970,7 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'iceAncient', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -1043,17 +1043,17 @@
   var SPEC_EWK = { shipToken: '飞船', floraJade: '草', kbDrop: '水', ppAsh: '火', ltOrb: '电', whFrost: '冰' };
   var ITEM_INFO = {
     // 战斗道具
-    cap1: ['最普通的精灵捕捉装置。', '野外对战时在「道具」页投向野生精灵。对方体力越低、身上有异常状态时越容易成功（占用一回合）。', '荆门 · 物资仓储的商城（200 能量）；世界任务「草甸上的奔跑者」、支线「物资仓储」、排位赛季段位奖励也会送。'],
+    cap1: ['标准的精灵捕捉装置。', '野外对战时在「道具」页投向野生精灵。对方体力越低、身上有异常状态时越容易成功（占用一回合）。', '荆门 · 物资仓储的商城（200 能量）；新手物资、支线「物资仓储」或排位段位奖励。'],
     cap2: ['加强版的捕捉装置。', '野外对战时使用，捕捉成功率是普通装置的 1.5 倍（占用一回合）。', '黄石 · 冶炼坊用星砂 ×50 合成。'],
-    cap3: ['华为出品的捕捉装置，从不失手。', '野外对战时使用，必定捕捉成功（占用一回合）。', '黄石 · 冶炼坊用圣晶石 ×10 合成；先驱之塔的代币商店（80 先驱代币）。'],
-    pot1: ['一小瓶补药。', '对战中为出战精灵恢复 30% 最大体力（占用一回合）。', '荆门 · 物资仓储的商城（100 能量）；世界任务「林下的蘑菇」。'],
-    pot2: ['浓缩过的补药。', '对战中为出战精灵恢复 50% 最大体力（占用一回合）。', '荆门 · 物资仓储的商城（250 能量）。'],
+    cap3: ['华为出品的捕捉装置。', '野外对战时对可捕捉的精灵使用，必定捕捉成功（占用一回合）。', '黄石 · 冶炼坊用圣晶石 ×10 合成；圣晶石召唤；先驱之塔的代币商店（80 先驱代币）。'],
+    pot1: ['旧版体力补药。', '旧存档迁移时，每瓶转为 100 能量。', '旧版商城和任务奖励，现已下架。'],
+    pot2: ['旧版强能体力补药。', '旧存档迁移时，每瓶转为 250 能量。', '旧版商城售卖，现已下架。'],
     antidote: ['用蘑菇毒囊和药草调成的解毒药。', '对战中解除出战精灵身上全部的中毒状态，不管叠了几层（占用一回合）。', '黄石 · 冶炼坊用蘑菇毒囊 ×1、药草 ×5 合成。'],
     m_psac: ['玛西一族身上的毒囊，鼓鼓的，别捏破。', '1 个加 5 个药草，在黄石 · 冶炼坊合成「解毒药剂」。', '在野外击败玛西一族，每只有 10% 的概率掉落。'],
-    pot100: ['用药草熬成的 hp 药水。', '对战中为出战精灵恢复 100 点体力（占用一回合）。', '黄石 · 冶炼坊用药草 ×1 合成。'],
+    pot100: ['用药草熬成的 hp 药水。', '对战中为出战精灵恢复 100 点体力（占用一回合）。', '黄石 · 冶炼坊用药草 ×1 合成；明明代币抽奖。'],
     pot200: ['用药草熬成的 hp 药水，比 100hp 药水更浓。', '对战中为出战精灵恢复 200 点体力（占用一回合）。', '黄石 · 冶炼坊用药草 ×2 合成。'],
     pp5: ['用活力花卉炼成的蓝色药水。', '对战中为出战精灵的每个技能各恢复 5 点 PP（占用一回合）。', '已停止合成，手里有的照样能用。'],
-    pp10: ['用活力花卉炼成的 pp 药水。', '对战中为出战精灵的每个技能各恢复 10 点 PP（占用一回合）。', '黄石 · 冶炼坊用活力花卉 ×3 合成。'],
+    pp10: ['用活力花卉炼成的 pp 药水。', '对战中为出战精灵的每个技能各恢复 10 点 PP（占用一回合）。', '黄石 · 冶炼坊用活力花卉 ×3 合成；明明代币抽奖。'],
     pp20: ['用活力花卉炼成的 pp 药水，比 10PP 药水更浓。', '对战中为出战精灵的每个技能各恢复 20 点 PP（占用一回合）。', '黄石 · 冶炼坊用活力花卉 ×5 合成。'],
     pp15: ['用活力花卉炼成的蓝色药水。', '对战中为出战精灵的每个技能各恢复 15 点 PP（占用一回合）。', '已停止合成，手里有的照样能用。'],
     // 精灵培养
@@ -1063,12 +1063,12 @@
     ivBone: ['凶骨专用的天赋药剂。', '只能用在骨刃一系：六项天赋重新随机，每项掷两次取较高的一次。', '竞技代币商店（100 竞技代币）。'],
     natAny: ['一粒能改变精灵脾气的胶囊。', '用在任意一只精灵身上，把性格改成你指定的性格。', '先驱之塔的代币商店（2,000 先驱代币）。'],
     natTagore: ['泰戈尔专用的性格药剂。', '用在泰戈尔一系（小胖虎、胖虎也可以），把性格改成你指定的性格。', '首次击败困难难度的泰戈尔得 3 个；泰戈尔日常挑战（普通、困难）有机会掉落。'],
-    ev50: ['一管小份的学习力合剂。', '用在任意一只精灵身上，增加 50 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '明明代币抽奖。'],
+    ev50: ['一管小份的学习力合剂。', '给精灵增加 50 点可分配学习力，可在精灵资料中分配，最多补至学习力上限。', '友情点召唤；明明代币抽奖。'],
     evAny: ['一管学习力合剂。', '用在任意一只精灵身上，增加 100 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '竞技代币商店（100 竞技代币）；先驱之塔的代币商店（150 先驱代币）；BOSS 日常挑战、明明代币抽奖（每逢 4 的倍数的奖池）、排位赛季段位奖励。'],
     evTagore: ['泰戈尔专用的学习力合剂。', '用在泰戈尔一系，增加 100 点可分配学习力。', '泰戈尔日常挑战有机会掉落。'],
-    evReset: ['把学习力退回去的胶囊。', '用在一只精灵身上，已经分配的学习力全部退回「可分配学习力」，可以重新分配。', '竞技代币商店（80 竞技代币）；先驱之塔的代币商店（200 先驱代币）。'],
-    fruit1: ['一颗饱满的果子。', '用在一只精灵身上，直接增加经验（每颗 = 精灵等级 × 100）。到了等级上限就不能用。', '竞技代币商店（30 竞技代币）；黄石 · 冶炼坊用经验原果 ×10 合成；Threego的苏格兰杂货铺（20 拐杖糖）。'],
-    fruit2: ['长得特别快的果子。', '用在一只精灵身上，直接增加经验（每颗 = 精灵等级 × 250）。到了等级上限就不能用。', '竞技代币商店（60 竞技代币）；先驱之塔的代币商店（60 先驱代币）；明明代币抽奖；Threego的苏格兰杂货铺（50 拐杖糖）。'],
+    evReset: ['用来重新规划学习力的胶囊。', '把一只精灵已分配的学习力全部退回「可分配学习力」。', '友情点召唤；竞技代币商店（80 竞技代币）；先驱之塔的代币商店（200 先驱代币）。'],
+    fruit1: ['用经验原果炼成的成长果实。', '给精灵增加等级 ×100 的经验，到达等级上限后需先突破。', '黄石 · 冶炼坊用经验原果 ×10 合成；友情点召唤；竞技代币商店（30 竞技代币）；Threego的苏格兰杂货铺（20 拐杖糖）。'],
+    fruit2: ['浓缩了更多经验的成长果实。', '给精灵增加等级 ×250 的经验，到达等级上限后需先突破。', '友情点召唤；竞技代币商店（60 竞技代币）；先驱之塔的代币商店（60 先驱代币）；明明代币抽奖；Threego的苏格兰杂货铺（50 拐杖糖）。'],
     nameTag: ['给精灵使用的命名牌。', '消耗 1 张，对选中的个体永久解锁无限次免费改名；在基础信息中点击名字旁的小羽毛改名，留空可恢复默认名。', '黄石 · 冶炼坊用圣晶石 ×5 合成；荆门 · 商城用 20000 能量购买。'],
     formDev: ['用圣晶石和星砂做成的小装置。', '用在一只精灵身上，永久解锁一个它长到过的更小形态的外观；之后在精灵资料的「外观形态」里随时免费切换。只改外观。', '黄石 · 冶炼坊用圣晶石 ×6、星砂 ×300 合成；圣诞活动 · Threego的苏格兰杂货铺兑换'],
     earthShard: ['出发前从地球上带来的元素结晶，带着家乡的气息。', '每 100 个让三只初始精灵（叶粒之果、水臂领主、涅槃方头一系）领悟一个还没领悟的隐藏技能；三只初始精灵、幻境叶果、幽冥水臂、小月亮与骨刃一系到LV70后，用地球元素突破等级上限，每次500个，LV80后另需圣杯。', '黄冈 · 学院部的支线「隐藏技能」奖励 1,000 个；地球日常挑战；友情点召唤；Threego的苏格兰杂货铺用拐杖糖兑换。'],
@@ -1078,35 +1078,40 @@
     brTwig: ['从荒芜体内的古代除草程序里提取出的一小瓶药剂。', '每 100 个让荒芜一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的荒芜得 40 个、困难难度得 80 个；荒芜日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     snowCrystal: ['冰雪汇聚的晶石', '1个兑换1个雪精怪的精元或100个库珀石', '圣诞堆雪人 · 第三轮堆出库珀或库珀菲尔'],
     e_cooper: ['雪精怪的精元', '精灵保育仓孵化8小时后获得LV1雪精怪', '圣诞堆雪人 · 雪晶石兑换'],
-    highlandPt: ['高地之王对实力的认可', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂', '格伦高地 · 完成世界BOSS试炼'],
+    highlandPt: ['高地之王对挑战者实力的认可。', '在莫格伦处兑换格伦的精元、片麻岩与专属天赋重置合剂。', '完成格伦高地的世界 BOSS 试炼后，按伤害获得 40–100 个。'],
     hotpotPound: ['在爱丁堡使用的英镑。', '香巴辣火锅每位收取 24 英镑，任选一杯饮料加收 3 英镑。', '地球 · 爱丁堡 · 王子街，用 20 能量兑换 1 英镑。'],
     hotpotApproval: ['香巴辣老板给食客的用餐纪念。', '在香巴辣火锅兑换茶叶蛋、瑞士卷、福州鱼丸摆件和火锅桌子。', '地球 · 爱丁堡 · 香巴辣火锅，按全桌吃完的食材与饮料得分结算。'],
     e_glen: ['格伦的精元', '放进神农架 · 精灵保育仓，8小时后孵化出LV1格伦', '格伦高地 · 莫格伦兑换（10铃铛和1000认可）'],
-    evilTouch: ['邪恶水臂一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '12月6日起在召唤代币商店兑换：100代币换100个'],
+    evilTouch: ['邪恶水臂一系的专属培养道具。', '每 100 个可领悟一个隐藏技能；突破等级上限使用地球元素。', '召唤代币商店，每 100 代币兑换 100 个。'],
     phLeaf: ['叶粒魔种一系的专属培养道具', '每100个领悟一个隐藏技能；等级上限突破改用地球元素，每次500个，LV80后另需圣杯', '召唤代币商店兑换：100代币换100个，精灵暂时绝版后仍可兑换'],
     shipToken: ['飞船研发的机械精灵的培养凭证', '100个解锁至高之盾一系的一个隐藏技能；每次突破等级上限需要500个，LV80后另需圣杯', '飞船精灵挑战（日常挑战），简单 / 普通 / 困难分别掉落8–12 / 16–24 / 30–45个'],
     cooperStone: ['雪精怪一系的专属培养道具', '每100个解锁一个隐藏技能；等级上限突破使用永久冻土', '圣诞堆雪人 · 1个雪晶石兑换100个'],
     gneiss: ['格伦高地的层状岩石', '每100个解锁格伦一系的一个隐藏技能，每次突破等级上限需500个', '格伦高地 · 莫格伦兑换（1个高地的认可换5个）'],
     ivGlen: ['格伦一系专用的天赋合剂', '每项天赋随机两次，取较高值', '格伦高地 · 莫格伦兑换（200认可）'],
-    xmasBell: ['Vanber准备的稀有圣诞铃铛', '在Threego的苏格兰杂货铺兑换道具', '圣诞活动 · Vanber的圣诞礼物'],
-    xmasCandy: ['红白相间的圣诞拐杖糖', '在Threego的苏格兰杂货铺兑换道具或能量', '圣诞活动 · Vanber的圣诞礼物；Threego的苏格兰杂货铺；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地 · 高地之王试炼'],
+    xmasBell: ['Vanber 准备的稀有圣诞铃铛。', '在 Threego 的苏格兰杂货铺兑换房型、摆件、合剂或拐杖糖。也是格伦精元的兑换材料。', '圣诞活动 · Vanber的圣诞礼物。'],
+    xmasCandy: ['红白相间的圣诞拐杖糖。', '在 Threego 的苏格兰杂货铺兑换培养材料、成长果实和能量。', 'Vanber的圣诞礼物；圣诞仙境 · 讨伐鲁普雷希特骑士；格伦高地试炼；圣诞堆雪人；在 Threego 的杂货铺用铃铛兑换。'],
     crossEssence: ['凝聚着海伦娜星能量的十字精粹', '每100个解锁巴洛或巴利一系的一个隐藏技能，LV75、LV80突破各需500个', '击败圣诞城堡的野生精灵，每只掉落1–6个；Threego的苏格兰杂货铺可用1个拐杖糖兑换1个'],
     fireNote: ['凝聚烈焰的音符', '每100个让克莱一系领悟一个隐藏技能，也用于突破等级上限', '普通 / 困难难度首次击败分别获得40 / 80个；日常挑战每次15 / 30 / 50个（简单 / 普通 / 困难）'],
     odoFin: ['从深海的奥多亚克身上脱落的古老鳍甲。', '每 100 个让奥多亚克一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的奥多亚克得 40 个、困难难度得 80 个；奥多亚克日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     hrDisk: ['盘面上的星点会自己转动的小星盘。', '每 100 个让幽灵鱼一系（幽灵鱼、哈蒙德、哈尔达蒙）领悟一个隐藏技能。', '击败野外随机出现的幽灵鱼，每只掉落 50–70 个。'],
     deathTok: ['先驱之塔死神留下的代币。', '1 颗让帕努托尔一系领悟一个隐藏技能；在先驱之塔的代币商店兑换「帕努托尔的精元」也要 1 颗。', '击败先驱之塔第 60 层的死神「帕努托尔」获得，一个账号最多 3 颗。'],
+    fencArc: ['剑尖划过的弧线，在空气里凝成了实体。', '每 100 个让尖盔虫或蒂亚戈领悟一个隐藏技能。', '使用做题大王争霸赛的精灵兑换券时获得；收到参赛选手分享的精灵礼物也会附赠。'],
+    iceAncient: ['从白之星冰层深处凿下来的古老冰块。', '每 100 个让亚哆一系领悟一个隐藏技能，也可用于突破这一系的等级上限。', '解救冰层里的亚哆时获得 80–120 个；击败白之星野生精灵有 10% 概率掉落 10–20 个。'],
     mmEye: ['雷明灯一系的专属结晶。', '每 100 个让雷明灯一系领悟一个隐藏技能。', '明明代币抽奖：从第 5 个奖池起，每逢 5 的倍数的奖池里有 50 个。'],
     // 材料
-    g_sand: ['从星球表面收来的矿砂。', '黄石 · 冶炼坊用来合成加强捕捉装置（2 个一个）和形态切换装置。', '各星球野外的采集点，每个点每天 1 次、每次 12 个；瘴气驱逐战的全服里程碑奖励。'],
-    g_core: ['雷暴和永冻里凝出来的核。', '黄石 · 冶炼坊用来合成华为捕捉装置（4 个一个）和形态切换装置。', '活动「明明教官的试炼」每关每个难度首次通过；芙罗拉星挑战路线累计星数奖励；瘴气驱逐战的全服里程碑奖励；明明代币抽奖。'],
+    g_sand: ['在星球表面采集的细矿砂。', '黄石 · 冶炼坊用 50 个合成一件加强捕捉装置，或用 300 个星砂和 6 个圣晶石合成形态切换装置。', '各星球野外采集点；友情点召唤、圣晶石召唤；瘴气驱逐战的全服里程碑奖励。'],
+    g_core: ['雷暴和永冻里凝结出的七彩晶石。', '用于圣晶石召唤、购买部分装扮和扩建后段田块，也能在冶炼坊合成捕捉装置、命名牌和形态切换装置。', '挑战任务阶段大奖、主线及关卡奖励、瘴气驱逐战里程碑、明明代币抽奖或召唤代币商店。'],
+    grail: ['通关主线章节纪念用的金色圣杯。', '突破 LV80 之后的每一档等级上限时，和对应培养材料一起消耗 1 个。', '通关主线章节后领取章节奖励。'],
+    relPt: ['放生记录里累计的点数。', '可在「精灵一览 → 放生」查看累计点数，用于记录放生情况。', '放生精灵后获得，稀有度越高获得越多，异色精灵给 3 倍。'],
+    fertilizer: ['太空种植园使用的肥料。', '每株作物可施肥一次，收获量提高 50%。', '恩施 · 生态舱的种植商店，用 1,000 能量购买 10 个。'],
     s_herb: ['绿色的药草籽。', '在恩施 · 太空种植园种下，8 小时后收获药草 ×40–60；收获时有 20% 的概率掉落 1 颗药草种子。', '恩施 · 生态舱的种植商店（100 能量）；第一次在芙罗拉星的丛林或草甸采集送 4 颗；支线「伟大的种植园」。'],
     s_flower: ['蓝色的花籽。', '在恩施 · 太空种植园种下，8 小时后收获活力花卉 ×40–60；收获时有 20% 的概率掉落 1 颗活力花种子。', '恩施 · 生态舱的种植商店（100 能量）。'],
     s_exp: ['蕴藏成长能量的种子', '在太空种植园种下，8小时后收获经验原果 ×40–60；收获时有20%概率返还1颗经验种子', '种植园 · 种植商店：100能量 / 颗'],
     s_rice: ['芙罗拉星野外的稻种。', '在恩施 · 太空种植园种下，12 小时后收获米饭 ×250，种子会退回来。', '在芙罗拉星击败野生精灵时有 10% 的概率掉落。'],
-    c_exp: ['种植园收获的经验原果', '黄石 · 冶炼坊用10个合成1个成长果实', '在种植园种下经验种子，8小时后收获'],
-    c_herb: ['太空种植园收获的药草。', '黄石 · 冶炼坊用 1 份合成 100hp药水、2 份合成 200hp药水。', '在太空种植园种药草种子收获。'],
-    c_flower: ['太空种植园收获的蓝色小花，闻一闻就精神了。', '黄石 · 冶炼坊炼成 pp 药水：3 朵一瓶 10PP、5 朵一瓶 20PP，大的更划算。', '在太空种植园种活力花种子收获。'],
-    c_rice: ['水稻收获后煮好的米饭，一粒一粒数得清。', '黄石 · 冶炼坊用 500 粒盛成一碗饭。', '在太空种植园种水稻种子收获。'],
+    c_exp: ['太空种植园收获的经验原果。', '在黄石 · 冶炼坊用 10 个合成一个成长果实。', '在太空种植园种下经验种子，成熟后收获。'],
+    c_herb: ['太空种植园收获的药草。', '在黄石 · 冶炼坊用来合成 100hp 药水、200hp 药水和解毒药剂。', '在太空种植园种下药草种子，成熟后收获。'],
+    c_flower: ['闻一闻就能提神的蓝色小花。', '在黄石 · 冶炼坊每 3 朵可炼成一瓶 10PP 药水，或用 5 朵炼一瓶 20PP 药水。', '在太空种植园种下活力花种子，成熟后收获。'],
+    c_rice: ['水稻收获后煮熟的米饭。', '在黄石 · 冶炼坊用 500 粒盛成一碗饭。庞贝星主线也需要提交 100 粒。', '在太空种植园种下水稻种子，成熟后收获。'],
     c_bowl: ['满满一碗香喷喷的米饭。', '进入庞贝星 · 熔岩原，在想放的场景里点「放下一碗饭」。之后这个场景刷新精灵时有 2% 的概率是稀有的米饭火鸡；捕捉或击败它之后，这碗饭就被吃掉了。', '黄石 · 冶炼坊用米饭 ×500 合成。'],
     m_lcleaf: ['旅行精灵叶子喵身上掉下来的叶片，还带着一点光。', '每 2 片让叶子喵一系领悟一个隐藏技能；5 片可以在黄石 · 冶炼坊合成叶子喵的精元。', '击败旅行精灵叶子喵时有 50% 的概率掉落。'],
     e_leafcat: ['用叶子喵的叶片凝成的精元。', '放进神农架 · 精灵保育仓，孵化 8 小时后诞生一只叶子小小喵。', '黄石 · 冶炼坊用叶子喵的叶片 ×5 合成。'],
@@ -1118,6 +1123,13 @@
     m_mcry: ['凝着马亚尔星系各处能量的晶体。', '在黄石 · 冶炼坊的「特产互换」里，每 10 个换成 10 个任意一种星球特产（芙罗拉玉、不化水滴、火山灰烬、闪电球体、永久冻土）。', '每个BOSS每档难度首次击败（简单 100、普通 200、困难 400）；BOSS 日常挑战每次掉落；深渊潜底。'],
     m_cu: ['在野外挖到的马亚尔煤炭。', '在荆楚号 · 宜昌的三峡能源核心换成能量（每块 150 能量，每天有上限）。', '芙罗拉星、坎伯兰星野外的矿点，每处每天挖 1 次（要挖矿钻头）。'],
     m_fe: ['在野外挖到的马亚尔铁矿石，比煤炭更值钱。', '在荆楚号 · 宜昌的三峡能源核心换成能量（每块 250 能量，每天有上限）。', '芙罗拉星、坎伯兰星野外的矿点，每处每天挖 1 次（要挖矿钻头）。'],
+    m_sj: ['长在坎伯兰星深海礁石缝里的沙姜。', '在坎伯兰星主线中交给辰爷配药，需要 5 份。', '坎伯兰星 · 深海区，在场景中点击采集。'],
+    m_xml: ['闻着就辣眼睛的深海小米辣。', '在坎伯兰星主线中交给辰爷配药，需要 2 份。', '坎伯兰星 · 深海区，在场景中点击采集。'],
+    s2MonTicket: ['S2 竞技排位的精灵兑换凭证。', '目前可在储存箱查看并保留，兑换入口尚未开放。', 'S2 赛季首次达到星耀段位时获得 1 张。'],
+    vocabCoin: ['荆楚号学院部发放的背词奖励。', '用于记录背词获得的单词币，可在学院部的背单词面板查看余额。', '每掌握 10 个新单词并领取经验奖励时，一起获得 10 枚。'],
+    insChip: ['解锁刻印槽的激活晶片。', '在精灵资料的「刻印」页使用，消耗 1 个开启该精灵的第三个刻印槽。', '圣晶石召唤有机会获得。'],
+    fPt: ['与好友互助获得的点数。', '在召唤室消耗 100 友情点召唤一次。', '在社交里给好友送经验，或在挑战中借用好友的助战精灵。'],
+    sumTok: ['圣晶石召唤附赠的代币。', '在召唤代币商店兑换圣晶石、专属培养材料或限定刻印。', '每次圣晶石召唤获得 10 个，抽到当期 UP 精灵额外获得 200 个。'],
     mmTok: ['活动「明明教官的试炼」的代币。', '在全息作战场地或航行日志里抽奖：10 个抽一次，100 个十连。', '通过活动「明明教官的试炼」的关卡（首次通过另有奖励）；明明代币抽奖里也能抽到；读完活动任务「明明教官的试炼」送 500 个。'],
     ctShare: ['第一届做题大王争霸赛所有参赛选手的纪念。', '在储存箱里使用：选一位好友，送 Ta 一只 LV10 的尖盔虫和 200 个花剑圆弧（对方会收到邮件）。', '参加做题大王争霸赛，通过邮件发放。'],
     ctTicket: ['第一届做题大王争霸赛的参赛奖励。', '在储存箱里使用：1 张兑换一只 LV10 的战斗系精灵「尖盔虫」，同时获得 200 个花剑圆弧（解锁它的隐藏技能用）。', '参加做题大王争霸赛，比赛结束后按名次发放。'],
@@ -1125,7 +1137,8 @@
     rename: ['一张可以重写名字的卡片。', '点右上角的名字，在菜单里使用，修改做题家名字（最多 ' + NAME_MAX + ' 个字）。', '荆门 · 物资仓储的商城（1,000 能量）。'],
     permit: ['用于参加日常挑战。', '日常挑战获胜后消耗 1 枚。', '每 12 小时自动恢复 1 枚，最多同时持有 ' + PVE.PERMIT.max + ' 枚。'],
     trans: ['汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。', '剧情道具：戴上后能听懂精灵说的话。不能使用，也不会消耗。', '主线剧情里获得。'],
-    helmet: ['Bttp 用无人机空投下来的头盔，很容易摔坏。', '剧情道具：戴上后在浓密的瘴气里也能呼吸、看清路。不能使用，也不会消耗。', '主线剧情里获得。']
+    helmet: ['Bttp 用无人机空投下来的防护头盔。', '剧情中用于在芙罗拉星的瘴气里呼吸和辨路。', '芙罗拉星主线「瘴气」期间获得。'],
+    shovel: ['编钟通讯站的 Jager 上尉从仓柜里找出来的小铲子。', '世界任务「荒芜的谜团？」中用于采集土样。', '在「荒芜的谜团？」剧情中由 Jager 上尉交给玩家。']
   };
   Object.keys(SPEC_OF).forEach(function (k) {
     var P = SPEC_OF[k];
@@ -1133,7 +1146,31 @@
       '每 100 个让' + P[1] + '一系（进化前的形态也可以）领悟一个还没领悟的隐藏技能；' + P[2] + '系精灵到 LV70 后，也可以用它解锁更高的等级上限。',
       P[3] + '的野外场景里每天有机会捡到 1~3 个；' + P[2] + '系日常挑战；先驱之塔的代币商店（10 先驱代币）；明明代币抽奖' + (k === 'floraJade' ? '；荒芜日常挑战、瘴气驱逐战的全服里程碑奖励、芙罗拉星挑战路线累计星数奖励' : k === 'kbDrop' ? '；奥多亚克日常挑战' : '') + '；友情点召唤；Threego的苏格兰杂货铺用拐杖糖兑换；也可以在黄石 · 冶炼坊用别的特产互换。'];
   });
+  SUM_ESS.forEach(function (k) {
+    var H0 = GROW.HATCH[k], name = form({ sid:H0.sid, lv:H0.lv }).name;
+    var banner = H0.sum === 'up' && SUMMON.BANNERS.find(function (b) { return b.ess === k; });
+    ITEM_INFO[k] = [name + '力量凝聚成的精元。',
+      '放入神农架 · 精灵保育仓，基础孵化时间为 ' + growText(H0.min) + '，可孵化出 LV' + H0.lv + ' ' + name + '。',
+      banner ? '该精灵担任当期 UP 时，可在圣晶石召唤抽到。' : '圣晶石召唤的稀有精元奖池。'];
+  });
+  INS_KEYS.forEach(function (k) {
+    var seal = SUMMON.INS[k];
+    ITEM_INFO[k] = [seal.lim ? '带有特殊效果或属性加成的限定刻印。' : '增强精灵基础能力的常规刻印。',
+      '在精灵资料的「刻印」页装备后绑定该精灵。PVE 效果为' + SUMMON.insDesc(k) + '。',
+      seal.source || (seal.lim ? '圣晶石召唤，或在召唤代币商店兑换。' : '友情点召唤。')];
+  });
+  GROW.FARM_BUYBACK.forEach(function (k) { ITEM_INFO[k][1] += ' 在种植商店可按每份 ' + GROW.FARM_BUYBACK_PRICE + ' 能量出售。'; });
+  CHRISTMAS.SHOP.forEach(function (offer) {
+    var info = ITEM_INFO[offer.k];
+    if (info && offer.coin === 'xmasCandy' && info[2].indexOf('Threego') < 0) {
+      info[2] = info[2].replace(/。$/, '') + '；Threego的苏格兰杂货铺（' + offer.price + ' 拐杖糖）。';
+    }
+  });
   function itemInfo(k) { var x = ITEM_INFO[k]; return x ? { intro: x[0], use: x[1], get: x[2] } : null; }
+  function itemInfoHTML(info) {
+    return '<dl class="ib-info"><div><dt>简介</dt><dd>' + esc(info.intro) + '</dd></div><div><dt>用途</dt><dd>' + esc(info.use) +
+      '</dd></div><div><dt>获得方式</dt><dd>' + esc(info.get) + '</dd></div></dl>';
+  }
   // 形态切换装置还能解锁的形态：已经长到过、比原本形态小、还没解锁过的
   function formOpts(m) { return GROW.formOpts(m); }
   // 精灵资料里的「形态」：解锁过形态的精灵，在原本形态和解锁的形态之间免费切换
@@ -1233,7 +1270,7 @@
       { id: 'battle', n: '战斗道具', subs: [['捕捉装置', ['cap1', 'cap2', 'cap3']], ['hp药水', ['pot100', 'pot200']], ['PP 药水', ['pp10', 'pp20', 'pp5', 'pp15']], ['解毒药剂', ['antidote']]] },
       { id: 'mat', n: '材料', subs: [['采集物', GATHER_ORDER], ['种子', SEED_ORDER], ['作物', CROP_ORDER], ['精灵素材与精元', listed], ['活动道具', evt]] },
       { id: 'ins', n: '刻印', subs: [['常规刻印', SUMMON.INS_NORMAL1.concat(SUMMON.INS_NORMAL2)], ['限定刻印', INS_KEYS.filter(function (k) { return SUMMON.INS[k].lim; })], ['刻印激活晶片', ['insChip']]] },
-      { id: 'other', n: '其他', subs: [['召唤', ['sumTok', 'fPt']], ['功能道具', ['rename', 'auto'].concat(wk ? ['permit'] : [])], ['剧情道具', Object.keys(KEY_ITEMS)]] }
+      { id: 'other', n: '其他', subs: [['召唤', ['sumTok', 'fPt']], ['功能道具', ['rename'].concat(wk ? ['permit'] : [])], ['剧情道具', Object.keys(KEY_ITEMS).concat('m_sj', 'm_xml')]] }
     ];
   }
   function storageIcon(k) {
@@ -1263,12 +1300,11 @@
     if (ui.itSel && allKeys.indexOf(ui.itSel) < 0) ui.itSel = null;
     var tab = ui.itTab || 'all', wear = tab === 'wardrobe';
     var keys = tab === 'all' ? allKeys : keysOf(G.filter(function (g) { return g.id === tab; })[0] || G[0]);
-    var size = ui.itPageSize || 12, pages = Math.max(1, Math.ceil(keys.length / size));
+    var size = ui.itPageSize || 16, pages = Math.max(1, Math.ceil(keys.length / size));
     ui.itPage = Math.max(0, Math.min(pages - 1, ui.itPage || 0));
     var cell = function (k) {
-      var ic = storageIcon(k);
       var n = k === 'permit' ? pn + '/' + PERMIT.max : KEY_ITEMS[k] ? '' : '×' + fmt(acc.items[k]);
-      return '<button type="button" class="ib-it' + (ui.itSel === k ? ' sel' : '') + '" data-itsel="' + k + '"><span class="ib-ic">' + ic + '</span><b>' + (k === 'permit' ? '挑战许可' : itemName(k)) + '</b>' + (n ? '<span class="cnt">' + n + '</span>' : '') + '</button>';
+      return itemTile(k, 'data-itsel="' + k + '"', n, '', ui.itSel === k);
     };
     var tabs = [{ id: 'all', n: '全部', c: allKeys.length }].concat(G.map(function (g) {
       return { id: g.id, n: g.n, c: keysOf(g).length };
@@ -1276,7 +1312,7 @@
     var content = wear ? HSWARDROBE.chooser(acc) :
       '<div class="ib-grid" aria-label="道具列表">' + (keys.length ? keys.slice(ui.itPage * size, (ui.itPage + 1) * size).map(cell).join('') : '<p class="empty-note">' + (tab === 'all' ? '储存箱是空的。' : '这一类还没有道具。') + '</p>') + '</div>' +
       '<nav class="storage-pages" aria-label="道具翻页"><button type="button" class="btn ghost" data-itpage="-1" aria-label="上一页"' + (ui.itPage ? '' : ' disabled') + '>‹</button><span role="status" aria-live="polite">' + (ui.itPage + 1) + ' / ' + pages + '</span><button type="button" class="btn ghost" data-itpage="1" aria-label="下一页"' + (ui.itPage < pages - 1 ? '' : ' disabled') + '>›</button></nav>';
-    var html = '<div class="storage-page" style="--storage-cols:' + (ui.itCols || 3) + ';--storage-rows:' + (ui.itRows || 4) + '">' +
+    var html = '<div class="storage-page" style="--storage-cols:' + (ui.itCols || 4) + '">' +
       HSWARDROBE.preview(acc, WARDROBE.outfit(acc), true) + '<section class="itembox"><div class="storage-toolbar"><span class="storage-energy"><img src="images/items/energy.png" alt="">能量 <b>' + fmt(acc.energy) + '</b></span><div class="ib-tabs" role="tablist" aria-label="道具分类">' +
       tabs.map(function (t) {
         return '<button type="button" role="tab" class="ib-tab' + (tab === t.id ? ' on' : '') + '" data-ittab="' + t.id + '" aria-selected="' + (tab === t.id) + '">' + t.n + (t.c == null ? '' : ' <small>' + t.c + '</small>') + '</button>';
@@ -1313,8 +1349,8 @@
       else if (MATS[k] && MATS[k].hatch) act = '<button type="button" class="btn" data-itgo="nursery">去精灵保育仓</button>';
       if (SUMMON.INS[k] || k === 'insChip') act = '<button type="button" class="btn" data-itgo="store">去精灵仓库装备</button>';
       else if (k === 'sumTok' || k === 'fPt') act = '<button type="button" class="btn" data-itgo="summon">去召唤</button>';
-      var dsc = (INS_ITEMS[k] && INS_ITEMS[k].d) || (ITEMS[k] && ITEMS[k].d) || (USE_ITEMS[k] && USE_ITEMS[k].d) || (KEY_ITEMS[k] && KEY_ITEMS[k].d) || (GATHER_ITEMS[k] && GATHER_ITEMS[k].d) || (SEEDS[k] && SEEDS[k].d) || (CROPS[k] && CROPS[k].d) || (MATS[k] && MATS[k].d) || '';
-      body = (inf ? '<dl class="ib-info"><div><dt>简介</dt><dd>' + esc(inf.intro) + '</dd></div><div><dt>用途</dt><dd>' + esc(inf.use) + '</dd></div><div><dt>获得方式</dt><dd>' + esc(inf.get) + '</dd></div></dl>' : '<p>' + esc(dsc) + '</p>') +
+      var dsc = itemRecord(k);
+      body = itemInfoHTML(inf || { intro:itemName(k), use:dsc && (dsc.sd || dsc.d) || '目前可在储存箱查看和保留。', get:'暂无可查的获取记录。' }) +
         (act ? '<div class="ib-act">' + act + '</div>' : '');
       html += '<div class="soc-dlg ib-dialog"><div class="soc-box ib-dialog-box" role="dialog" aria-modal="true" aria-label="' + esc(itemName(k)) + '"><div class="ib-detail"><h4><span class="ib-ic">' + (KEY_ITEMS[k] && KEY_ITEMS[k].img && ITEM_IMG[KEY_ITEMS[k].img] ? '' : H.itemIcon(k)) + '</span>' + (k === 'permit' ? '挑战许可' : itemName(k)) + (k !== 'permit' ? ' <small class="cnt">×' + fmt(acc.items[k] || 0) + '</small>' : '') + '</h4>' + body + (ui.itMsg ? '<p class="exp-msg">' + esc(ui.itMsg) + '</p>' : '') + '</div><div class="soc-foot"><button type="button" class="btn primary" data-itclose="1">关闭</button></div></div></div>';
     }
@@ -1732,6 +1768,7 @@
   $('pg-items').addEventListener('click', function (e) {
     if (e.target.classList.contains('ib-dialog')) { closeItemDetail(); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (ui.itTab === 'wardrobe' && b.dataset.wearInfo) { HSWARDROBE.openInfo(acc, b); return; }
     if (ui.itTab === 'wardrobe' && HSWARDROBE.click(acc, b, save)) {
       var attribute = b.hasAttribute('data-wear-slot') ? 'data-wear-slot' : 'data-wear-item';
       renderItems();
@@ -2783,7 +2820,7 @@
   function teleportBay() {
     var ports = [ ['explore','星际探索'], ['arena','竞技大厅'], ['home','我的基地'] ];
     if (CHRISTMAS.RANK_EVENT.enabled) ports.push(['helena','海伦娜星']);
-    return '<div class="teleport-bay" style="--teleport-art:url(' + new URL(BG.hangar_p, document.baseURI).href + ');--teleport-mobile-art:url(' + new URL(BG.portPortrait, document.baseURI).href + ')"><div class="teleport-artframe"><picture><source media="' + PORT_PORTRAIT + '" srcset="' + BG.portPortrait + '"><img src="' + BG.hangar_p + '" alt="鄂州港传送舱"></picture><div class="teleport-buttons" aria-label="传送舱位">' + ports.map(function (p) {
+    return '<div class="teleport-bay"><div class="teleport-artframe ship-scene-art"><picture><source media="' + PORT_PORTRAIT + '" srcset="' + BG.portPortrait + '"><img src="' + BG.hangar_p + '" alt="鄂州港传送舱"></picture><div class="teleport-buttons" aria-label="传送舱位">' + ports.map(function (p) {
       return '<button type="button" class="teleport-pod" data-ship-port="' + p[0] + '"' + (p[0] === 'arena' ? ' aria-label="竞技大厅（孝感大厅）"' : '') + '><b>' + p[1] + '</b>' + (p[0] === 'helena' ? '<small>活动限定</small>' : '') + '</button>';
     }).join('') + '</div></div></div>';
   }
@@ -8896,7 +8933,7 @@
       (art ? estateStaffStatus(energy) : '派驻') + '</small></button>';
     var gifts = window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
       '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '';
-    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
+    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage">' +
       shipSceneHeading('精灵保育区', { back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
       '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
       nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
@@ -9009,11 +9046,13 @@
   function forgeOutText(r, n) {
     return Object.keys(r.out).map(function (k) { return itemName(k) + ' ×' + r.out[k] * (n || 1); }).join('、');
   }
-  function tradeTile(k, attr, price) {
-    return '<button type="button" class="ib-it" ' + attr + ' aria-haspopup="dialog"><span class="ib-ic">' + H.itemIcon(k) +
-      '</span><b>' + esc(itemName(k)) + '</b><span class="cnt">×' + fmt(acc.items[k] || 0) + '</span>' +
+  function itemTile(k, attr, count, price, selected) {
+    var name = k === 'permit' ? '挑战许可' : itemName(k);
+    return '<button type="button" class="ib-it' + (selected ? ' sel' : '') + '" ' + attr + ' aria-haspopup="dialog"><span class="ib-ic">' + storageIcon(k) +
+      '</span><b title="' + esc(name) + '">' + esc(name) + '</b>' + (count ? '<span class="cnt">' + count + '</span>' : '') +
       (price ? '<small>' + esc(price) + '</small>' : '') + '</button>';
   }
+  function tradeTile(k, attr, price) { return itemTile(k, attr, '×' + fmt(acc.items[k] || 0), price); }
   function shopTileAction(kind, k) { return 'data-shop-product="' + kind + '" data-shop-key="' + k + '"'; }
   function tradeStock(groups, tile, showBalance, tabs) {
     return '<section class="itembox trade-stock">' +
@@ -9068,7 +9107,7 @@
     var m = mon(GROW.forgeState(acc).staff), art = m && form(m), energy = m ? GROW.staffEnergy(acc, m.u, Date.now()) : null;
     var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [77, 87, 10, 4],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(m), 'data-staff-energy="' + m.u + '"')) : '';
-    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
+    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage">' +
       shipSceneHeading('冶炼房', { back:'forge-back', backLabel:'返回冶炼工坊' }) +
       '<div class="home-room forge-room"><img class="home-bg" src="' + FORGE_BG + '" alt=""><div class="forge-worker-layer">' + worker + '</div>' +
       '<button type="button" class="forge-console" data-forge-panel="recipes" aria-label="查看冶炼配方" aria-haspopup="dialog"></button></div>' +
@@ -9319,7 +9358,7 @@
       estateWorkerContent(art, energy, m ? GROW.staffEnergyMax(m) : art.maxEnergy || 100, m ? 'data-fhelper-energy="' + art.u + '"' : ''));
   }
   function farmRoomHTML(plots, helpers) {
-    return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园">' + plots +
+    return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
       '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div>';
   }
   function farmVisitorRoom(d) {
@@ -9382,7 +9421,7 @@
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
-    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage" style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' +
+    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage">' +
       shipSceneHeading('太空种植园', { back:'farm-back', backLabel:'返回生态舱' }) +
       room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
@@ -10033,7 +10072,6 @@
       homeReapBadge();
     }, 20000);
     var E0 = ex.baseEdit, LY = E0 || baseLayout();
-    var roomBg = new URL((BASE_UI[LY.room] || BASE_UI.r1).img, document.baseURI).href;
     // 2026-10-31：基地里的精灵只显示精灵本身；鼠标悬停看基本信息；点击是摸摸（2026-11-01 改回，面板在「精灵展示」里看）
     var figs = H.mons.map(function (x, i) {
       var m = mon(x.u), f = form(m), p = baseMonPos(LY.room, GROW.homeSlots(acc).indexOf(x));
@@ -10044,7 +10082,7 @@
       : '';
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '" style="--home-backdrop:url(' + roomBg + ')">' +
+    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '">' +
         shipSceneHeading(H.name || '我的基地', { back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
         baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
         (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
@@ -11821,13 +11859,14 @@
     layoutItems: function (cols, rows) {
       if (!ready()) return;
       if (ui.itCols === cols && ui.itRows === rows) return;
-      var first = (ui.itPage || 0) * (ui.itPageSize || 12);
+      var first = (ui.itPage || 0) * (ui.itPageSize || 16);
       var select = $('it-nat'), value = select && select.value, detail = document.querySelector('#pg-items .ib-detail'), scroll = detail ? detail.scrollTop : 0;
       ui.itCols = cols; ui.itRows = rows; ui.itPageSize = cols * rows;
       ui.itPage = Math.floor(first / ui.itPageSize); renderItems();
       select = $('it-nat'); if (select && Array.prototype.some.call(select.options, function (o) { return o.value === value; })) select.value = value;
       detail = document.querySelector('#pg-items .ib-detail'); if (detail) detail.scrollTop = scroll;
     },
+    itemInfoHTML: itemInfoHTML,
     titleName: titleName, mon: mon, fmt: fmt, milRank: milRank, avatarInner: avatarInner, avatarSpec: function () { return avatarCur(); },
     pveStat: function (m, key) { return bagStatParts(m, key, 'pve').value; },
     npcPlan: npcPlan, npcHome: npcHome,

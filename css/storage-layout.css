@@ -8,15 +8,28 @@
 .storage-toolbar .ib-tabs { justify-content: flex-end; gap: 5px; }
 .storage-toolbar .ib-tab { padding: 4px 8px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
 .storage-toolbar .ib-tab small { font-size: 10px; }
-.storage-page .ib-grid { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--storage-cols, 3), minmax(0, 1fr)) !important; grid-template-rows: repeat(var(--storage-rows, 4), minmax(0, 1fr)); gap: 8px; }
-.storage-page .ib-it { display: flex !important; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; gap: 4px !important; padding: 6px !important; }
-.storage-page .ib-it > .ib-ic { flex: 0 0 auto; width: 40px; height: 40px; }
-.storage-page .ib-it .ib-ic .it-ic { width: 38px; height: 38px; }
-.storage-page .ib-it b { max-width: 100%; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
-.storage-page .ib-it .cnt { font-size: 10px; padding: 0 4px; top: 3px; right: 3px; }
-.storage-page .empty-note { grid-column: 1 / -1; grid-row: 1 / -1; place-self: center; }
-.storage-pages { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 36px; }
-.storage-pages .btn { width: 38px; height: 32px; min-height: 32px; padding: 0; font-size: 24px; line-height: 24px; }
+.storage-page .ib-grid {
+  --storage-cell-width: 73px; --storage-cell-height: 64px;
+  flex: 1 1 0; min-height: 0; display: grid; align-content: start; gap: 5px;
+  grid-template-columns: repeat(var(--storage-cols, 4), minmax(0, 1fr)) !important;
+  grid-auto-rows: var(--storage-cell-height); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.storage-page .ib-it {
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; gap: 2px !important; padding: 4px 3px !important; border-radius: 8px;
+}
+.storage-page .ib-it > .ib-ic { flex: 0 0 auto; width: 30px; height: 30px; }
+.storage-page .ib-it .ib-ic .it-ic { width: 30px; height: 30px; }
+.storage-page .ib-grid .ib-it { gap: 1px !important; padding-block: 2px !important; }
+.storage-page .ib-grid .ib-ic, .storage-page .ib-grid .ib-ic .it-ic { width: 26px; height: 26px; }
+.storage-page .ib-it b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
+.storage-page .ib-grid .ib-it b { flex-shrink: 0; }
+.storage-page .ib-it .cnt { font-size: 10px; line-height: 1.3; padding: 0 3px; top: 2px; right: 2px; }
+.storage-page .ib-it:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.storage-page .empty-note { grid-column: 1 / -1; place-self: center; }
+.storage-pages { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 30px; }
+.storage-pages .btn { width: 34px; height: 30px; min-height: 30px; padding: 0; font-size: 22px; line-height: 22px; }
 .storage-pages > span { min-width: 54px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 body.storage-active #toast { bottom: 64px; }
 .ib-dialog-box { display: flex; flex-direction: column; min-height: 0; max-width: 760px; overflow: hidden !important; }
@@ -52,13 +65,19 @@ body.storage-active #toast { bottom: 64px; }
   .storage-toolbar .ib-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .storage-toolbar .ib-tab { padding: 4px 2px; font-size: 11px; }
   .storage-toolbar .storage-energy { font-size: 11px; gap: 3px; }
+  .storage-page .ib-grid { --storage-cell-width: 54px; --storage-cell-height: 56px; gap: 4px; }
+  .storage-page .ib-grid .ib-ic, .storage-page .ib-grid .ib-ic .it-ic { width: 23px; height: 23px; }
   .storage-page .ib-it b { font-size: 11px; }
   .ib-dialog-box .ib-info > div { padding: 6px 8px; }
 }
 @media (max-width: 360px) {
-  .storage-toolbar .ib-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .storage-toolbar .ib-tabs { gap: 3px; }
+  .storage-toolbar .ib-tab small { display: none; }
 }
 @media (min-width: 641px) and (max-height: 520px) {
+  .storage-page .ib-grid { --storage-cell-width: 65px; --storage-cell-height: 55px; }
+  .storage-page .ib-grid .ib-ic, .storage-page .ib-grid .ib-ic .it-ic { width: 22px; height: 22px; }
+  .storage-page .ib-grid .ib-it b { font-size: 11px; }
   .storage-page .storage-toolbar { gap: 5px; }
   .storage-page .storage-toolbar .ib-tabs { gap: 3px; }
   .storage-page .storage-toolbar .ib-tab { padding-inline: 4px; font-size: 11px; }

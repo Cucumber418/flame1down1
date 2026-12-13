@@ -38,7 +38,7 @@ body.story-short .vn-pay-rice p { font-size:11.5px; }
 .map-story-review:hover, .map-story-review:focus-visible { background:#213e51; border-color:#e8f3fb; }
 .mayar-tools > .map-story-review { position:static; }
 .crumb > .map-story-review { position:static; margin-inline-start:auto; }
-.earth-place > .map-story-review, .planet-map-stage > .map-story-review { top:auto; bottom:8px; }
+.earth-place > .map-story-review, .planet-map-stage > .map-story-review { top:auto; bottom:calc(8px + var(--map-dock-clearance, 0px)); }
 body.archive-active { overflow:hidden; }
 body.archive-active .sheet { height:var(--archive-full-height,var(--game-view-height,100dvh)); min-height:0; padding-block:8px; overflow:hidden; }
 .archive-page { height:var(--archive-view-height,calc(100dvh - 110px)); min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }

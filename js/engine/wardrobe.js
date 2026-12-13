@@ -70,6 +70,9 @@ var WARDROBE = (function () {
     return MONT.every(function (item) { return owns(a, item.id); });
   }
   function offer(k) { return SHOP.find(function (item) { return item.id === k; }); }
+  function offerForPart(id) {
+    return SHOP.find(function (item) { return item.id === id || (item.parts || []).some(function (part) { return part.id === id; }); });
+  }
   function onSale(product, now) { return !product.saleEnd || now < product.saleEnd; }
   function limitedShop(now) {
     return LIMITED.filter(function (item) { return onSale(item, now); });
@@ -137,6 +140,6 @@ var WARDROBE = (function () {
   return { MONT:MONT, MONT_SCENE:MONT_SCENE, MIEPU_HAT:MIEPU_HAT, DIVE_HELMET:DIVE_HELMET, THREEGO:THREEGO, LAOFUZI_SHIRT:LAOFUZI_SHIRT,
     ITEMS:ITEMS, SLOTS:SLOTS, STARTER:STARTER, STANDARD:STANDARD, SHOP_PARTS:SHOP_PARTS, GRADUATION:GRADUATION,
     PHOTO_SCENE:PHOTO_SCENE, PHOTO_BACKDROPS:PHOTO_BACKDROPS, PHOTO_UNIFORM:PHOTO_UNIFORM,
-    graduated:graduated, photoOutfit:photoOutfit, photoMons:photoMons, offer:offer, onSale:onSale, limitedShop:limitedShop,
+    graduated:graduated, photoOutfit:photoOutfit, photoMons:photoMons, offer:offer, offerForPart:offerForPart, onSale:onSale, limitedShop:limitedShop,
     shopOwned:shopOwned, owns:owns, montComplete:montComplete, outfit:outfit };
 })();

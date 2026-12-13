@@ -1,25 +1,17 @@
-/* 孝感大厅的地图保持画幅比例，点击画面里的装置进入对应模式。 */
+/* 装置与立绘使用同一画幅，标题和区域切换固定在可见画面里。 */
 body.arena-page-active #pg-arena {
   height: var(--scene-view-height); min-height: 0; display: flex; flex-direction: column;
   overflow: hidden; overscroll-behavior: contain;
 }
 body.arena-page-active #builder { flex: 1 1 0; min-height: 0; }
 #arena-home {
-  --hall-ratio: 1672 / 941;
-  --hall-backdrop: url("../images/backgrounds/xiaogan_arena.webp");
-  position: relative; display: grid; place-items: start center; width: 100%; height: 100%; min-height: 0;
+  --ship-art-ratio: calc(1672 / 941);
+  position: relative; width: 100%; height: 100%; min-height: 0;
   overflow: hidden; container-type: size; border: 1px solid #294758; border-radius: 12px;
   background: #152632;
 }
-#arena-home::before {
-  content: ""; position: absolute; inset: -14px; pointer-events: none;
-  background: linear-gradient(#142a3c80, #142a3caa), var(--hall-backdrop) center / cover;
-  filter: blur(12px); opacity: .7;
-}
-.arena-hall-stage { position: relative; width: min(100%, calc(100cqh * var(--hall-ratio))); aspect-ratio: var(--hall-ratio); container-type: inline-size; }
-.arena-hall-stage picture, .arena-hall-image, .arena-devices { position: absolute; inset: 0; width: 100%; height: 100%; }
-.arena-hall-image { display: block; }
-.arena-devices { pointer-events: none; }
+.arena-hall-stage { position: absolute; inset: 0; }
+.arena-devices { position: absolute; inset: 0; pointer-events: none; }
 .arena-device {
   position: absolute; top: var(--device-top, 37%); left: var(--device-x); width: var(--device-width, 19%);
   height: var(--device-height, 30%); transform: translateX(-50%); pointer-events: auto; cursor: pointer;
@@ -40,7 +32,7 @@ body.arena-page-active #builder { flex: 1 1 0; min-height: 0; }
 .arena-device:is(:hover, :focus-visible) b { color: var(--device-color); }
 .arena-device.locked b { border-style: dashed; }
 .arena-hall-guide {
-  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: max(6%, var(--map-dock-clearance, 0px)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 6px; padding: 6px 9px; cursor: pointer;
   white-space: nowrap; font: inherit; font-size: clamp(10px, 2cqw, 14px);
 }
@@ -49,14 +41,13 @@ body.arena-page-active #builder { flex: 1 1 0; min-height: 0; }
 .arena-hall-arrows { position:absolute; inset:0; pointer-events:none; }
 .arena-hall-arrows .ship-walk-arrow { pointer-events:auto; }
 @media (max-width: 820px) and (orientation: portrait) {
-  #arena-home { --hall-ratio: 3 / 4; --hall-backdrop: url("../images/backgrounds/xiaogan_arena_portrait.webp"); }
+  #arena-home { --ship-art-ratio: calc(3 / 4); }
   .arena-device { --device-top: 34%; --device-width: 38%; --device-height: 18.5%; }
   .arena-device[data-arena-device="sandbox"] { --device-x: 28.4%; }
   .arena-device[data-arena-device="rank"] { --device-x: 71%; }
   .arena-device[data-arena-device="brawl"] { --device-x: 25%; --device-top: 53%; --device-height: 25.5%; }
   .arena-device[data-arena-device="contest"] { --device-x: 75%; --device-top: 53%; --device-height: 25.5%; }
   .arena-device b { font-size: clamp(11px, 3.2cqw, 18px); }
-  .arena-hall-guide { bottom: 8%; }
 }
 @media (prefers-reduced-motion: reduce) { .arena-device { transition: none; } }
 

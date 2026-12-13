@@ -165,7 +165,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 }
 
 .home-page { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-:is(#dock-world, #pg-explore) > .home-page { padding: 0 4px 4px 0; }
+:is(#dock-world, #pg-explore) > .home-page { padding: 0; }
 .home-page .home-crumb { flex: 0 0 36px; min-height: 0; flex-wrap: nowrap; margin: 0; gap: 6px; }
 .home-page .home-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; }
 .home-page .home-crumb > .btn { flex: 0 0 auto; padding: 4px 8px; font-size: 12px; min-height: 30px; }
@@ -173,18 +173,13 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .home-page .home-edit input { flex: 1; min-width: 70px; width: 8em; font-size: 14px; padding: 4px 6px; }
 .home-page .home-edit .btn { padding: 4px 6px; font-size: 12px; }
 .home-page .base-stage { flex: 1 1 0; min-height: 0; min-width: 0; display: grid; place-items: center; isolation: isolate; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 14px; background: #121a2a; }
-.home-page .base-stage::before { content: ''; position: absolute; inset: -24px; z-index: 0; background: var(--home-backdrop) center / cover; filter: blur(18px) brightness(.45); pointer-events: none; }
-.home-page .base-stage > :is(.base-room, .farm-room) {
+.home-page .base-stage > :is(.base-room, .farm-room, .nursery-room, .forge-room) {
   position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; aspect-ratio: auto;
   border: 0; border-radius: 0;
 }
-.home-page .base-room > .home-bg { object-fit: fill; }
-.home-page .farm-room > .home-bg { object-position: center bottom; }
-@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
-  .home-page .base-stage > :is(.base-room, .farm-room) {
-    width: var(--home-room-width); height: var(--home-room-height); margin: auto;
-  }
-}
+.home-page :is(.base-room, .farm-room) > .home-bg { object-fit: cover; object-position: center bottom; }
+.farm-plot-layer { position: absolute; inset: 0 0 var(--map-dock-clearance, 0px); }
+.base-stage > .scene-go:not(.estate-toggle) { bottom: max(8px, var(--map-dock-clearance, 0px)); }
 .home-page .home-crumb > .hint { flex: 0 0 auto; font-size: 11px; }
 .farm-page .fp-soil:disabled, .farm-page .fp-bub:disabled { cursor: default; }
 .farm-page .fp-bub:disabled { filter: saturate(.5); }
@@ -319,8 +314,19 @@ body.scene-page-active #pg-explore:has(> .station-page) {
 .ship-interior > .crumb { flex: none; margin: 0; }
 .ship-interior > :is(.area, .home-room, .spa-hall) { flex: 1 1 0; height: auto; min-height: 0; max-height: none; margin: 0; aspect-ratio: auto; }
 .ship-area-page .area-scene { height: 100%; max-height: none; aspect-ratio: auto; }
+.ship-scene-art {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  width: max(100%, min(120%, calc(100cqh * var(--ship-art-ratio))));
+  height: max(100%, min(120%, calc(100cqw / var(--ship-art-ratio))));
+}
+.ship-scene-art > :is(picture, img), .ship-scene-art > picture > img { display: block; width: 100%; height: 100%; }
 .ship-room-page .npc-bar { flex: 0 1 auto; min-height: 0; max-height: 27%; margin: 0; overflow-y: auto; }
-.ship-spa-page .ship-spa-controls { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; overscroll-behavior: contain; }
+.ship-spa-page { position: relative; }
+.ship-spa-page .ship-spa-controls {
+  position: absolute; z-index: 3; left: 8px; right: 8px; bottom: max(8px, var(--map-dock-clearance, 0px));
+  max-height: 40%; overflow-y: auto; overscroll-behavior: contain; border-radius: 10px;
+  background: var(--paper); padding: 5px;
+}
 .ship-spa-controls .spa-ctl { margin-top: 0; }
 @media (max-height: 480px) {
   .ship-interior > .crumb .hint { display: none; }

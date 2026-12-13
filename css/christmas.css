@@ -173,7 +173,7 @@ body.christmas-page-active #pg-christmas { height: var(--scene-view-height); min
 .xmas-friends.walking > span { animation: xmas-friend-enter 2.4s both; animation-delay: calc(var(--friend) * .5s); }
 @keyframes xmas-friend-enter { from { opacity: 0; transform: translate(-35px, -6px); } to { opacity: 1; transform: translate(0,0); } }
 .xmas-scene-friends { position: absolute; z-index: 95; width: 45%; left: 11%; bottom: 15%; pointer-events: none; }
-.xmas-wonder-return { position: absolute; z-index: 101; bottom: 12px; left: 14px; font-size: 12px; }
+.xmas-wonder-return { position: absolute; z-index: 101; bottom: calc(12px + var(--map-dock-clearance, 0px)); left: 14px; font-size: 12px; }
 @media (min-width: 641px) { .xmas-shop-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 640px) {
   .xmas-shop-grid { gap: 6px; }
@@ -203,8 +203,8 @@ body.christmas-page-active #pg-christmas { height: var(--scene-view-height); min
 .xmas-friends-talk > button > img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: bottom; }
 .xmas-friends-talk > button > span { flex: 0 0 auto; font-size: 11px; padding: 3px 5px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); white-space: nowrap; }
 .xmas-friends-talk > button:hover, .xmas-friends-talk > button:focus-visible { filter: drop-shadow(0 0 5px #ffdc8c); }
-.xmas-friend-hint { position: absolute; z-index: 102; left: 10%; bottom: 7%; margin: 0; padding: 5px 8px; border-radius: 5px; background: var(--paper); color: var(--red); font-size: 12px; max-width: 70%; }
-.xmas-highland-enter { position: absolute; z-index: 102; bottom: 12px; right: 14px; font-size: 12px; }
+.xmas-friend-hint { position: absolute; z-index: 102; left: 10%; bottom: calc(7% + var(--map-dock-clearance, 0px)); margin: 0; padding: 5px 8px; border-radius: 5px; background: var(--paper); color: var(--red); font-size: 12px; max-width: 70%; }
+.xmas-highland-enter { position: absolute; z-index: 102; bottom: calc(12px + var(--map-dock-clearance, 0px)); right: 14px; font-size: 12px; }
 .xmas-highland-npc { width: clamp(160px,38%,360px); height: 66%; }
 .xmas-highland-box { width: min(840px,calc(100vw - 24px)); height: min(640px,calc(100dvh - 24px)); overflow: hidden; }
 .xmas-highland-box .xmas-npc-layout { flex: 1 1 0; min-height: 0; }

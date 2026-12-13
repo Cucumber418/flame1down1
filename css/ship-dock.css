@@ -31,7 +31,14 @@
 #mainnav .nav:disabled { opacity: .46; cursor: default; }
 #mainnav .nav-dot { top: 3px; right: 12%; }
 body:not(.no-acc):not(.cloud-auth):not(.battle-active):not(.story-active) .sheet { padding-bottom: var(--dock-space); }
-body.estate-landscape :is(#dock-world, #pg-explore, #pg-social):not(#dock-content *) { height: calc(var(--estate-height) - var(--dock-space)); }
+body.map-dock-active .sheet { padding-bottom: 0; }
+body.map-dock-active:not(.estate-landscape) .sheet { max-width: none; padding-inline: 0; }
+body.map-dock-active .topbar { width: min(var(--page-width), calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) { --map-dock-clearance: calc(var(--dock-space) + 6px); }
+body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) :is(.area-scene, .planet-map-stage, .base-stage, #arena-home, .spa-hall) { border-end-start-radius: 0; border-end-end-radius: 0; }
+body.map-dock-active #mainnav::before { background: linear-gradient(180deg, #193649ed, #0b1e2cf5); }
+.earth-place :is(.hotpot-scene-action, .graduation-entry, .tenerife-market) { bottom: max(12%, var(--map-dock-clearance, 0px)); }
+body.estate-landscape:not(.map-dock-active) :is(#dock-world, #pg-explore, #pg-social):not(#dock-content *) { height: calc(var(--estate-height) - var(--dock-space)); }
 body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #mainnav,
 body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #dock-shell { display: none; }
 body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { bottom: calc(var(--dock-space) + 9px); }
@@ -82,26 +89,20 @@ body.dock-panel-active { overflow: hidden; }
 body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 body.dock-panel-active #dock-content .archive-page { height: 100%; }
 
-.port-scene { container-type: size; background: #0c202a; }
-.teleport-bay { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
-.teleport-bay::before { content: ""; position: absolute; inset: -14px; background: var(--teleport-art) center / cover; opacity: .58; filter: blur(12px); }
-.teleport-artframe {
-  position: relative; width: min(100%, calc(100cqh * 1672 / 941)); aspect-ratio: 1672 / 941;
-  container-type: inline-size;
-}
-.teleport-artframe img { display: block; width: 100%; }
+.port-scene { container-type: size; background: #0c202a; --ship-art-ratio: calc(16 / 9); }
+.teleport-bay { position: absolute; inset: 0; overflow: hidden; }
 .teleport-buttons { position: absolute; inset: 0; pointer-events: none; }
 .teleport-pod {
-  position: absolute; top: var(--pod-y, 24%); left: var(--pod-x); translate: -50% 0; display: flex; flex-direction: column;
-  justify-content: end; align-items: center; width: var(--pod-width, 18%); height: var(--pod-height, 41%); gap: 0; padding: 0; border-radius: 11px;
+  position: absolute; top: var(--pod-y, 29%); left: var(--pod-x); translate: -50% 0; display: flex; flex-direction: column;
+  justify-content: end; align-items: center; width: var(--pod-width, 19%); height: var(--pod-height, 35%); gap: 0; padding: 0; border-radius: 11px;
   border: 1px solid transparent; pointer-events: auto; cursor: pointer; color: var(--pod-color); background: transparent;
 }
 .teleport-pod:is(:hover, :focus-visible) { border-color: currentColor; background: #c9fcf91c; outline: none; }
-.teleport-pod[data-ship-port="explore"] { --pod-x: 19.5%; --pod-color: #87efff; }
+.teleport-pod[data-ship-port="explore"] { --pod-x: 18%; --pod-color: #87efff; }
 .teleport-pod[data-ship-port="arena"] { --pod-x: 40%; --pod-color: #ffd78b; }
-.teleport-pod[data-ship-port="home"] { --pod-x: 60.5%; --pod-color: #a6f5af; }
-.teleport-pod[data-ship-port="helena"] { --pod-x: 81%; --pod-color: #e3b2ff; }
-.teleport-pod > b { padding: 3px clamp(4px, .9cqw, 9px); border: 1px solid currentColor; border-radius: 6px; background: #102434f4; font-weight: 620; font-size: clamp(10px, 1.9cqw, 17px); white-space: nowrap; }
+.teleport-pod[data-ship-port="home"] { --pod-x: 61.5%; --pod-color: #a6f5af; }
+.teleport-pod[data-ship-port="helena"] { --pod-x: 83%; --pod-color: #e3b2ff; }
+.teleport-pod > b { padding: 4px clamp(4px, .9cqw, 10px); border: 1px solid currentColor; border-radius: 6px; background: #102434f4; font-weight: 650; font-size: clamp(12px, 1.7cqw, 17px); white-space: nowrap; }
 .teleport-pod > small { position: absolute; top: 100%; padding: 0 3px; color: inherit; text-shadow: 0 1px 3px #0a111f; font-size: clamp(8px, 1.25cqw, 12px); white-space: nowrap; }
 :is(.ship-area-page, #arena-home) .ship-walk-arrow {
   top:50%; transform:translateY(-50%); margin-top:0;
@@ -118,10 +119,11 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
 }
 .ship-guest-1 { left: 84%; }
 .ship-guest-2 { left: 50%; top: 98%; }
-.port-scene .ship-guest { left: 27%; top: 97%; }
+.ship-area-page .ship-guest, .arena-hall-stage .ship-guest { top: min(91%, calc(100% - var(--map-dock-clearance, 0px))); }
+.port-scene .ship-guest { left: 27%; }
 .port-scene .ship-guest-1 { left: 75%; }
 .port-scene .ship-guest-2 { left: 50%; }
-.arena-hall-stage .ship-guest { top: 99%; left: 23%; }
+.arena-hall-stage .ship-guest { left: 23%; }
 .arena-hall-stage .ship-guest-1 { left: 77%; }
 .arena-hall-stage .ship-guest-2 { left: 39%; }
 .ship-scene-heading { border-radius: inherit; background: linear-gradient(#101f2be8, #11253680 65%, transparent); }
@@ -144,13 +146,12 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
 .portrait-placeholder, .ship-guest small { display: block; font-size: 9px; color: #ffdba6; }
 .vn-tag .portrait-placeholder { margin-top: 2px; }
 @media (max-width: 700px) and (orientation: portrait) {
-  .teleport-bay::before { background-image: var(--teleport-mobile-art); }
-  .teleport-artframe { width: min(100%, 75cqh); aspect-ratio: 3 / 4; }
-  .teleport-pod { --pod-width: 38%; --pod-height: 24%; }
-  .teleport-pod[data-ship-port="explore"] { --pod-x: 30%; --pod-y: 16%; }
-  .teleport-pod[data-ship-port="arena"] { --pod-x: 70%; --pod-y: 16%; }
-  .teleport-pod[data-ship-port="home"] { --pod-x: 26%; --pod-y: 43%; }
-  .teleport-pod[data-ship-port="helena"] { --pod-x: 74%; --pod-y: 43%; }
+  .port-scene { --ship-art-ratio: calc(3 / 4); }
+  .teleport-pod { --pod-width: 34%; --pod-height: 23%; }
+  .teleport-pod[data-ship-port="explore"] { --pod-x: 28%; --pod-y: 19.5%; }
+  .teleport-pod[data-ship-port="arena"] { --pod-x: 73%; --pod-y: 19.5%; }
+  .teleport-pod[data-ship-port="home"] { --pod-x: 26%; --pod-y: 44.5%; }
+  .teleport-pod[data-ship-port="helena"] { --pod-x: 74.5%; --pod-y: 44.5%; }
   .port-scene .ship-guest { left: 21%; }
   .port-scene .ship-guest-1 { left: 79%; }
 }

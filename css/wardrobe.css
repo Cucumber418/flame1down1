@@ -57,8 +57,15 @@
 .wardrobe-slots .ib-tab { min-width: 0; min-height: 35px; border-radius: 8px; padding: 4px 2px; font-size: 13px; white-space: nowrap; }
 .wardrobe-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 5px; }
 .wardrobe-items h3 { margin: 0 0 8px; color: var(--pencil); font-size: 14px; }
-.wardrobe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); gap: 8px; }
-.storage-page .wardrobe-item { min-height: 86px; }
+.wardrobe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 90px), 1fr)); gap: 5px; }
+.wardrobe-tile { position: relative; min-width: 0; }
+.wardrobe-tile .wardrobe-item { width: 100%; height: 100%; }
+.storage-page .wardrobe-item { min-height: 70px; }
+.wardrobe-item-info {
+  position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 50%; color: var(--blue); background: var(--paper-2); cursor: pointer; line-height: 1;
+}
+.wardrobe-item-info:is(:hover, :focus-visible) { background: #e4ecfc; }
 .storage-page .wardrobe-backgrounds .ib-it > .ib-ic { width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .storage-page .wardrobe-backgrounds .ib-ic .it-ic { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
 .wardrobe-item small { color: var(--blue); }
@@ -68,5 +75,5 @@
   .wardrobe-preview figcaption { font-size: 12px; padding: 4px; }
   .wardrobe-slots { gap: 3px; }
   .wardrobe-slots .ib-tab { font-size: 11px; min-height: 30px; }
-  .wardrobe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .wardrobe-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 65px), 1fr)); }
 }
