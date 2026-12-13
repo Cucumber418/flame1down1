@@ -36,8 +36,9 @@
       return '<div class="scene-player' + (i ? '' : ' scene-player-self') + '" data-scene-player="' + esc(p.user || 'local') + '">' +
         '<div class="scene-player-figure">' + HSWARDROBE.figureHTML(p, p.outfit) + '</div><b title="' + esc(p.name) + '">' + esc(p.name) + '</b></div>';
     }).join('');
-    layer.classList.toggle('crowded', players.length > 4);
-    if (players.length > 4) layer.tabIndex = 0; else layer.removeAttribute('tabindex');
+    var crowded = players.length > (stage.classList.contains('estate-stage') ? 3 : 4);
+    layer.classList.toggle('crowded', crowded);
+    if (crowded) layer.tabIndex = 0; else layer.removeAttribute('tabindex');
     layer.scrollLeft = scroll;
   }
 

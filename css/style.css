@@ -3621,7 +3621,7 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .estate-walker > .hm-tip {
   max-width: min(34cqw, 140px); overflow: hidden; text-overflow: ellipsis;
 }
-.estate-walker > .hm-poke, .farm-helper-spot { pointer-events: auto; }
+.estate-walker > .hm-poke { pointer-events: auto; }
 .estate-walker:hover > .hm-tip { display: none; }
 .estate-walker > .hm-poke:focus-visible + .hm-tip,
 .estate-walker > .hm-poke[aria-expanded="true"] + .hm-tip { display: block; }
@@ -3638,15 +3638,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 @media (prefers-reduced-motion: reduce) {
   .estate-walker.hm-fig .hm-poke img { animation: none; }
 }
-.farm-helper-spot {
-  position: absolute; z-index: 8; left: 89%; top: 91%; transform: translate(-50%, -100%);
-  width: max-content; max-width: 19%; display: grid; justify-items: center; gap: 1px;
-  padding: 4px; border: 1px solid #82cde7; border-radius: 8px; background: #19344ad9; color: #eaf7ff;
-  font: inherit; font-size: clamp(9px, 2cqw, 14px); line-height: 1.13; text-align: center;
-}
-button.farm-helper-spot { cursor: pointer; }
-button.farm-helper-spot:hover, button.farm-helper-spot:focus-visible { border-color: #d9f7ff; background: #214967; }
-.farm-helper-spot b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* 场景左下角：前往种植园 / 前往基地（有东西可以收时带红点） */
 .scene-go { position: absolute; left: 10px; bottom: 10px; z-index: 210; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid rgba(143, 211, 255, .7); border-radius: 12px; background: rgba(18, 40, 74, .84); color: #e8f4ff; font: inherit; font-size: 13.5px; cursor: pointer; backdrop-filter: blur(2px); transition: background .15s, transform .15s; }
 .scene-go:hover, .scene-go:focus-visible { background: rgba(40, 80, 140, .94); transform: translateY(-1px); outline: none; border-color: #8fd3ff; }

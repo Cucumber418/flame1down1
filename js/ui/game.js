@@ -2328,7 +2328,7 @@
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
   var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
   var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockVisitOrigin = null;
-  var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel'];
+  var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel','nurseryReturnFarm'];
   var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa'];
   function dockPanel() {
     if (page === 'explore') {
@@ -9028,13 +9028,13 @@
   }
   var NURSERY_BG = 'images/base/nursery.webp';
   function enterNursery() {
-    var keeper = mon(nursery().keeper), imgs = [NURSERY_BG], fromDeck = ex.view === 'area' && ex.area === '神农架';
+    var keeper = mon(nursery().keeper), imgs = [NURSERY_BG], fromFarm = page === 'explore' && ex.view === 'farm';
     if (keeper) imgs.push(form(keeper).img);
     var icons = document.createElement('template');
     icons.innerHTML = nursery().slots.map(function (slot) { return slot ? H.itemIcon(slot.k) : ''; }).join('');
     icons.content.querySelectorAll('img').forEach(function (im) { imgs.push(im.getAttribute('src')); });
     loadDestination('正在前往精灵保育区…', imgs, function () {
-      ex.shipBack = null; ex.nurseryBackArea = fromDeck; ex.fpanel = null; ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu';
+      ex.shipBack = null; ex.nurseryReturnFarm = fromFarm; ex.fpanel = null; ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu';
       if (page === 'explore') renderExplore(); else go('explore');
     });
   }
@@ -9043,15 +9043,16 @@
     var staff = mon(nursery().keeper), art = staff && form(staff), energy = staff ? GROW.staffEnergy(acc, staff.u, Date.now()) : null;
     var keeper = art ? estateWalkingFig('nursery-keeper', '', staff.sid, art.stage, [53, 83, 18, 5],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(staff), 'data-staff-energy="' + staff.u + '"')) : '';
-    var arrange = '<button type="button" class="nursery-arrange" data-nursery-staff aria-haspopup="dialog"><span aria-hidden="true">🥚</span><b>保育精灵</b><small data-estate-staff-status>' +
-      (art ? estateStaffStatus(energy) : '派驻') + '</small></button>';
+    var arrange = '<div class="base-side estate-right"><div class="bs-list"><button type="button" class="bs-it nursery-arrange" data-nursery-staff aria-haspopup="dialog" aria-label="保育精灵" title="保育精灵">' +
+      '<span class="bs-ic" aria-hidden="true">🥚</span><span class="bs-t"><b>保育精灵</b><small data-estate-staff-status>' +
+      (art ? estateStaffStatus(energy) : '派驻') + '</small></span></button></div></div>';
     var gifts = window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
       '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '';
-    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage"' + sceneAttribute('room:nursery') + '>' +
-      shipSceneHeading('精灵保育区', { back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
-      '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
-      nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
-      arrange + sceneGoHTML('home') + '</div></section>';
+    var room = '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
+      nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>';
+    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage estate-stage"' + sceneAttribute('room:nursery') + '>' +
+      shipSceneHeading('精灵保育区', { back:'nursery-back', backLabel:ex.nurseryReturnFarm ? '返回种植园' : '返回保育区大厅', tools:gifts }) +
+      estateDeck(room, arrange, sceneGoHTML('home')) + '</div></section>';
     nurseryTick();
   }
   function nurseryCards(available) {
@@ -9464,9 +9465,8 @@
     if (open) estateSpeak(figure, estateIdleTalk(figure));
   });
   function farmHelperFigure(job, art, F) {
-    var attrs = ' data-farm-agent="' + job + '"', control = ' type="button" data-fpanel="helper:' + job + '" aria-haspopup="dialog"';
-    if (!art) return F && job === 'water' ? '<button class="farm-helper-spot"' + attrs + control +
-      '><span aria-hidden="true">＋</span><b>代理浇水</b></button>' : '';
+    if (!art) return '';
+    var attrs = ' data-farm-agent="' + job + '"';
     var m = F && mon(art.u), energy = m ? GROW.farmEnergy(F, m, Date.now()) : art.energy;
     return estateWalkingFig('farm-helper-fig', attrs + ' data-farm-identity="' + esc(farmHelperKey(art)) + '"', art.sid, art.stage, FARM_WALK[job],
       estateWorkerContent(art, energy, m ? GROW.staffEnergyMax(m) : art.maxEnergy || 100, m ? 'data-fhelper-energy="' + art.u + '"' : ''));
@@ -10109,7 +10109,7 @@
     var box = el.closest('.wf-scene, .spa-hall, .home-room'), pr = box && box.getBoundingClientRect(), br = b.getBoundingClientRect();
     if (pr) {
       if (el.classList.contains('estate-walker')) {
-        var staff = box.parentElement.querySelector('.nursery-arrange'), control = staff && staff.getBoundingClientRect();
+        var stage = box.closest('.base-stage'), staff = stage && stage.querySelector('.nursery-arrange'), control = staff && staff.getBoundingClientRect();
         if (control && br.right > control.left && br.left < control.right && br.bottom > control.top && br.top < control.bottom) {
           b.style.marginBottom = (br.bottom - control.top + 6) + 'px';
           br = b.getBoundingClientRect();
@@ -11303,7 +11303,11 @@
     if (b.id === 'medal-back') { ex.view = 'area'; ex.area = '黄冈'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.promote) { promote(); return; }
     if (b.dataset.mdtype) { ex.mdType = b.dataset.mdtype; renderMedal(); return; }
-    if (b.id === 'nursery-back') { ex.view = 'area'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.id === 'nursery-back') {
+      var returnToFarm = ex.nurseryReturnFarm && farmOpen();
+      ex.view = returnToFarm ? 'farm' : 'area'; ex.area = returnToFarm ? '恩施' : '神农架'; ex.planet = 'jingchu';
+      renderExplore(); return;
+    }
     if (b.dataset.incub) { nurseryPut(+b.dataset.incub.split('|')[0], b.dataset.incub.split('|')[1]); return; }
     if (b.hasAttribute('data-nursery-pick')) { nurseryChoose(+b.dataset.nurseryPick); return; }
     if (b.hasAttribute('data-nursery-staff')) { nurseryStaff(b); return; }
