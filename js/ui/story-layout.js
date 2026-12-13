@@ -14,7 +14,7 @@
     if (HSVIEW.y()) HSVIEW.to(0, 0);
     var zoom = parseFloat(body.style.zoom) || 1;
     var full = parseFloat(body.style.getPropertyValue('--game-view-height')) || (window.visualViewport ? visualViewport.height : root.clientHeight) / zoom;
-    var height = Math.max(0, full - HSVIEW.top(on ? stage : archive) - 10), prefix = on ? '--story-' : '--archive-';
+    var height = HSVIEW.available(on ? stage : archive, full), prefix = on ? '--story-' : '--archive-';
     prop(prefix + 'full-height', full + 'px');
     prop(prefix + 'view-height', height + 'px');
     if (on) body.classList.toggle('story-short', height < 400);

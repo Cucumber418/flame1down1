@@ -13,7 +13,7 @@
     if (current !== page) { HSVIEW.to(0, 0); current = page; }
     var full = window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--collection-full-height', full + 'px');
-    prop('--collection-view-height', Math.max(0, full - HSVIEW.top(page) - 10) + 'px');
+    prop('--collection-view-height', HSVIEW.available(page, full) + 'px');
     var grid = page.querySelector('.collection-grid'); if (!grid || !window.HSACC) return;
     var cols = Math.max(1, Math.min(8, Math.floor((grid.clientWidth + 8) / (root.clientWidth <= 640 ? 100 : 132))));
     var rows = Math.max(1, Math.floor((grid.clientHeight + 8) / 150));

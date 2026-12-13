@@ -599,12 +599,15 @@
   var battleLoad = null, battleRequest = false;
   var PVE_VS_LABELS = { story: '剧情对战', wild: '野外对战', boss: 'BOSS挑战', weekly: '日常挑战', ewk: '日常挑战',
     chal: '星球关卡', tower: '先驱之塔', endless: '无尽作战', mm: '明明教官的试炼', cumber: '坎伯兰星保卫战',
-    npc: '剧情角色切磋', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
+    npc: '剧情角色切磋', shipSpar: '舰内切磋', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
   var PVE_VS_CHARACTERS = {
     'Threego': { img: CHARS.threego, facesLeft: true },
     '辰爷': { img: CHARS.cy },
     'Dr.黄': { img: CHARS.drh, facesLeft: true },
-    'Bttp': { img: CHARS.bttp }
+    'Bttp': { img: CHARS.bttp },
+    'Vanber': { img: CHARS.vanber, facesLeft:true },
+    '明明教官': { img: CHARS.mm, facesLeft:true, placeholder:true },
+    'Jager 上尉': { img: CHARS.jg, facesLeft:true, placeholder:true }
   };
   function pveVersus(S, bg, opt) {
     var acc = window.HSACC && HSACC.acc(), lead = S.sides[1].team[S.sides[1].active];
@@ -618,7 +621,7 @@
       name: trainer ? declared : S.training ? '训练木桩' : name || venue || '神秘对手',
       img: trainer ? trainer.img : !hidden && (liveImg(lead) || SPRITES[lead.id]),
       facesLeft: trainer && trainer.facesLeft,
-      detail: (trainer ? [name, level] : [level, name && venue, opt.diff]).filter(Boolean).join(' · '),
+      detail: (trainer ? [trainer.placeholder && '占位立绘', name, level] : [level, name && venue, opt.diff]).filter(Boolean).join(' · '),
       types: !trainer && name && lead.id !== 'dummy' ? typesOf(lead) : []
     };
     var player = { name: acc && acc.name, gender: acc && acc.gender, outfit: acc ? WARDROBE.outfit(acc) : {}, title: acc && acc.title, rankInfo: acc && app.rank };
@@ -799,7 +802,7 @@
     if (remote) { opt.p = app.S.sides[0].team; opt.a = app.S.sides[1].team; }
     if (!opt.resume && !(app.S.hiddenEntry && app.S.hiddenEntry[1])) {
       if (opt.wild) { addLog('野生的【' + nn(opt.a[0]) + '】（LV' + opt.a[0].lv + '）出现了！你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.wild.where + ' · 野外对战', 'turn'); }
-      else { addLog(opt.foe + '派出了【' + nn(opt.a[0]) + '】，你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.diff ? 'BOSS战 · ' + opt.diff : '剧情对战 · ' + opt.foe, 'turn'); }
+      else { addLog(opt.foe + '派出了【' + nn(opt.a[0]) + '】，你派出了【' + nn(opt.p[0]) + '】！', ''); addLog(opt.diff ? 'BOSS战 · ' + opt.diff : (PVE_VS_LABELS[opt.kind] || '剧情对战') + ' · ' + opt.foe, 'turn'); }
     }
     if (opt.env === 'miasma') addLog('这里弥漫着瘴气：每回合结束时，场上的精灵各获得 1 层瘴气（每层物攻、特攻 +5%，物防、特防 −5%）', 'bad');
     renderSnap(snap(app.S), true);

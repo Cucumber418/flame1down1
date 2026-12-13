@@ -19,10 +19,17 @@
   if (touch.addEventListener) touch.addEventListener('change', syncZoom); else touch.addListener(syncZoom);
   syncZoom();
   function to(x, top) { if (typeof x === 'object') window.scrollTo(x); else window.scrollTo(x, top); }
+  function available(el, bottom) {
+    var panel = el.closest('#dock-content');
+    if (panel) return Math.max(0, panel.clientHeight - 2 * parseFloat(getComputedStyle(panel).paddingTop));
+    var nav = document.getElementById('mainnav');
+    if (nav && !nav.hidden && nav.getClientRects().length) bottom = Math.min(bottom, nav.getBoundingClientRect().top + 5);
+    return Math.max(0, bottom - el.getBoundingClientRect().top - 10);
+  }
   window.HSVIEW = {
     scroller: function () { return window; },
     y: function () { return window.scrollY || 0; },
-    to: to,
+    to: to, available: available,
     top: function (el) { return el.getBoundingClientRect().top + (window.scrollY || 0); }
   };
 })();

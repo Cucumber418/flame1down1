@@ -7,14 +7,14 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var H = window.HSUI, esc = H.esc, tchip = H.tchip, tchips = H.tchips, atkTip = H.atkTip;
-  var KEY = 'hs-account-v1', PKEY = 'hs-page';
+  var KEY = 'hs-account-v1';
   var STARTERS = ['leaf', 'squid', 'shroom'], START_LV = 5, NAME_MAX = 20, TEAM_N = 3, TEAM_SIZE = 5;   // TEAM_N：免费的配队数（2026-10-27：2 → 3；第 4 ~ 10 个用能量解锁，见 TX.D.TEAM_PRICE）
   function tName(i) { var n = typeof acc !== 'undefined' && acc && acc.tNames && acc.tNames[i]; return n ? String(n) : TEAM_NAME0[i]; }   // 配队可以改名（2026-11-02，存在 acc.tNames）
   var TEAM_NAME0 = ['配队一', '配队二', '配队三', '配队四', '配队五', '配队六', '配队七', '配队八', '配队九', '配队十'];
   var NAT_KEYS = Object.keys(NATURES), STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
   var BASE_NAME = { hp: '体力', atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度' };
   var STAGE = ['一阶', '二阶', '最终形态'];
-  var acc = null, page = 'log';
+  var acc = null, page = 'explore';
   // 进账申报的缓冲区（见下面的 earn）。要放在最前面：读存档时的修复代码就会用到
   var claimBuf = [], WALLET_KEYS = ['exp', 'energy', 'tokens', 'twTok', 'merit', 'meritXp'];
   var ui = { sel: null, pick: -1, ob: { step: 1, name: '', starter: null }, f: { type: '', min: 1, max: 100, sort: 'lvd' }, resetArmed: 0, welcome: false };
@@ -25,7 +25,6 @@
   var HL_GATED = ACC.HL_GATED;   // 名单在 js/engine/acc.js
   window.HL_GATED = HL_GATED;   // battle.js 里用来跳过战斗中领悟
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (valid(raw)) acc = raw; } catch (e) {}
-  try { var pg = localStorage.getItem(PKEY); if (pg) page = pg; } catch (e) {}
   if (acc) {   // 清理坏数据
     acc.mons = acc.mons.filter(function (m) { return SPMAP[m.sid]; });
     while (acc.teams.length < TEAM_N + (acc.teamX | 0)) acc.teams.push([]);
@@ -113,7 +112,7 @@
     }
     if (!acc.mons.length) { var tm = newMon('leaf', 20); acc.starter = 'leaf'; acc.rival = rivalOf('leaf'); acc.teams[0] = [tm.u]; }
     if (!teaWas) page = 'explore';
-    save(); savePage();
+    save();
   }
   // 旧的六种采集物、三种种子并进星砂、圣晶石和药草。已经种下的旧种子在打开种植园时清掉。
   var matsBusy = false;
@@ -195,7 +194,6 @@
       save(); done(res);
     }, function () { txBusy = false; setTimeout(txNext, 0); if (fail) fail('连不上服务器，请稍后再试。'); else toast('连不上服务器，这次没有兑换，请稍后再试。'); });
   }
-  function savePage() { try { localStorage.setItem(PKEY, page); } catch (e) {} }
 
   /* ---------- 精灵实例 ---------- */
   function mon(u) { return ACC.mon(acc, u); }
@@ -310,6 +308,7 @@
     deliverMail(); checkRankRewards(); daily();
     setTimeout(function () { storyNewsCheck(); newsCheck(); }, 1500);
     ['holo', 'arena', 'log', 'christmas', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = p !== page; });
+    dockSync();
     if (page !== 'bag' && !(page === 'store' && ui.storePanel === 'detail') && ui.bagPanel) closeBagPanel();
     if (page !== 'store') ui.storePanel = null;
     if (page !== 'dex') ui.dexPanel = false;
@@ -335,19 +334,12 @@
     if (acc && acc.farm && acc.farm.assist && acc.farm.assist.garden) setTimeout(farmSyncHelpers, 0);
     $('res').textContent = ''; $('res').hidden = true; setTimeout(renderQBadge, 0); }
   // 导航高亮：飞船内的场景归「飞船终端」，精灵相关页面归「精灵一览」。
-  // 舰内场景也会在打开其他大栏后保留，用场景本身判断它属于哪个入口。
-  var SHIP_VIEWS = { summon: 1, area: 1, shop: 1, forge: 1, nursery: 1, medal: 1, farm: 1, seedshop: 1, spa: 1, home: 1, room: 1, teashop: 1, baseshop: 1 };
-  var SHIP_SIDE = { jingchu: 1, station: 1, sarena: 1 }, SHIP_HUBS = { bosshub: 1, wkhub: 1, weekly: 1, ewk: 1, endless: 1, mmArena: 1, mmGacha: 1 };
-  function isShipView() {
-    if (!ex || ex.mode) return false;
-    var P = ex.view === 'sites' && planetOf(ex.planet);
-    return !!(SHIP_VIEWS[ex.view] || SHIP_HUBS[ex.view] || (ex.view === 'boss' && ex.bossFrom === 'hub') || (P && (SHIP_SIDE[P.id] || P.inStation)));
-  }
+  var SHIP_SIDE = { jingchu: 1, station: 1, sarena: 1 };
   function navSync() {
-    var ship = page === 'explore' && isShipView();
+    var panel = dockPanel();
     [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
-      var pg = b.dataset.page, on = ship ? pg === 'ship' : pg === page || (page === 'arena' && pg === 'ship') || ((page === 'store' || page === 'release' || page === 'dex') && pg === 'bag');   // 精灵仓库、图鉴在「精灵一览」里；荆楚号在「飞船终端」里
-      b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
+      var pg = b.dataset.page, on = pg === panel;
+      b.classList.toggle('on', on); b.setAttribute(pg === 'ship' ? 'aria-expanded' : 'aria-pressed', on);
     });
     setTimeout(navDots, 0);
   }
@@ -357,7 +349,8 @@
     if (p === 'christmas' && PVE.helenaOpen(acc) && !prog('helenaArrival').done && !(typeof SPA !== 'undefined' && SPA.on && ex.view === 'spa')) {
       loadDestination('正在载入圣诞序章～', vnAssets('helenaArrival'), function () {
         stopTimers(); page = 'explore'; ex.planet = 'helena'; ex.view = 'vn';
-        startVN0('helenaArrival', 'replay', $('pg-explore')); savePage(); renderTop(); HSVIEW.to(0, 0);
+        ex.arc = false; ex.helenaViaPort = mode === 'port';
+        startVN0('helenaArrival', 'replay', $('pg-explore')); renderTop(); HSVIEW.to(0, 0);
       });
       return;
     }
@@ -374,7 +367,7 @@
     if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
     PAGE_Y[page] = HSVIEW.y();
     if (p === 'log' && page !== 'log') ui.logSel = null;
-    page = p; ui.pick = -1; savePage(); renderTop();
+    page = p; ui.pick = -1; renderTop();
     var y0 = PAGE_Y[p] || 0;
     HSVIEW.to(0, y0);
     requestAnimationFrame(function () { if (page === p) HSVIEW.to(0, y0); });
@@ -382,14 +375,7 @@
   var PAGE_Y = {};   // 2026-11-01：切换大栏时记住每一栏的滚动位置，回来时停在原来的地方
   $('mainnav').addEventListener('click', function (e) {
     var b = e.target.closest('[data-page]'); if (!b || b.disabled || battlePending()) return;
-    if (b.classList.contains('lockA')) {
-      if (b.dataset.page === 'dex') toast('读完星际探索 · 荆楚号 · 学院部的剧情后，「黄冈秘鉴」才会开放。', prog('board').done ? '前往学院部' : '', '黄冈');
-      else toast('登上荆楚号后就可以前往孝感大厅。');
-      return;
-    }
-    if (b.dataset.page === 'christmas') ui.xmasPanel = 'home';
-    if (b.dataset.page === 'explore' && isShipView()) ex.view = 'planets';
-    go(b.dataset.page);
+    openDock(b.dataset.page);
   });
   function toast(msg, act, area) {
     if (typeof REW !== 'undefined' && REW.capture && !act) { REW.lines.push(String(msg)); return; }   // 对战刚结束：消息收进奖励面板，不弹提示条
@@ -402,16 +388,9 @@
   function syncBattle() {
     var inB = !$('battle').hidden, story = typeof ex !== 'undefined' && ex.fighting;
     if ($('arena-crumb')) $('arena-crumb').hidden = inB || story;
-    [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
-      var pg = b.dataset.page, lockA = (pg === 'arena' && !deptOpen('孝感')) || (pg === 'dex' && !dexOpen());
-      b.disabled = inB && (story || pg !== 'arena');
-      if (lockA) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
-      b.title = inB && b.disabled ? '对战进行中，结束后才能切换' : lockA ? (pg === 'dex' ? '读完星际探索 · 荆楚号 · 学院部的剧情后开放' : '登上荆楚号后开放孝感大厅') : '';
-      if (pg === 'arena') b.classList.toggle('lockA', lockA);
-      if (pg === 'dex') { b.classList.toggle('lockA', lockA); b.querySelector('small').textContent = lockA ? '在学院部解锁' : (acc ? '已点亮 ' + litCount() + ' / ' + DEX_ALL.length + ' 类' : '精灵图鉴'); }
-    });
+    $('mainnav').querySelectorAll('button').forEach(function (b) { b.disabled = inB || !!story; });
   }
-  new MutationObserver(function () { syncBattle(); if (ready() && $('battle').hidden) checkRankRewards(); }).observe($('battle'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { syncBattle(); dockSync(); if (ready() && $('battle').hidden) checkRankRewards(); }).observe($('battle'), { attributes: true, attributeFilter: ['hidden'] });
   // 个人信息与二级称号面板
   function renderPersonalFacts() {
     $('personal-name').textContent = acc.name;
@@ -788,7 +767,7 @@
   function finishIntro() {
     acc.introDone = true; ex.mode = null; ex.view = 'planets'; stopTimers(); save();
     $('onboard').innerHTML = '';
-    ui.welcome = true; page = 'bag'; savePage(); renderTop(); HSVIEW.to(0, 0);
+    ui.welcome = true; ex.planet = 'jingchu'; ex.area = '鄂州'; ex.view = 'area'; page = 'explore'; renderTop(); HSVIEW.to(0, 0);
   }
 
   /* ---------- 共用：精灵卡片、资料面板 ---------- */
@@ -2131,7 +2110,7 @@
   function planetOf(pid) { return PLANETS.filter(function (p) { return p.id === pid; })[0]; }
   // 荆楚号的 17 个部门，对应湖北省的 17 个市州（林区）
   var DEPTS = {
-    武汉: ['指挥中枢', '舰桥所在，统筹全舰'], 孝感: ['孝感大厅', '竞技对战与模拟对战系统'], 鄂州: ['鄂州港', '停泊与对接'],
+    武汉: ['指挥中枢', '舰桥所在，统筹全舰'], 孝感: ['孝感大厅', '竞技对战与模拟对战系统'], 鄂州: ['鄂州港', '传送舱与新船员报到'],
     黄冈: ['学院部', '课堂与做题家培训'], 黄石: ['冶炼工坊', '维修与制造'], 咸宁: ['温泉生活区', '宿舍与休息'],
     随州: ['编钟通讯站', '对外通讯与广播'], 襄阳: ['古城防卫部', '护盾与武备'], 十堰: ['引擎舱', '主引擎与动力'],
     宜昌: ['三峡能源核心', '全舰能源供给'], 恩施: ['生态舱', '种植与氧气循环'], 神农架: ['精灵保育区', '收容与照料野生精灵'],
@@ -2143,7 +2122,7 @@
     school: { name: '省实验中学', planet: 'earth', chapter: '第一段 · 月考之后', bg: 'gate', d: '月考成绩公布后的第二天，张老师有一件「天大的好事」要宣布，还要为你们挑选伙伴精灵。' },
     river: { name: '武昌江边', planet: 'earth', chapter: '第二段 · 江边出发', bg: 'qiyi', d: '出发的日子到了。从起义门到彭刘杨路，再坐大巴驶过长江大桥，一路向西。', after: 'school' },
     jiuquan: { name: '酒泉卫星发射中心', planet: 'earth', chapter: '第三段 · 准备发射', bg: 'jslc', d: '穿过戈壁和沙丘，大巴终于抵达发射中心。在这里，你们遇见了要去太空寻找奶弟的女孩 Threego。', after: 'river' },
-    board: { name: '鄂州港', planet: 'jingchu', dept: '鄂州', chapter: '第四段 · 登上荆楚号', bg: 'orbit', d: '火箭升空，进入轨道。等在那里的，是一艘和湖北省地图一模一样的飞船。', after: 'jiuquan', pos: [22, 70] },
+    board: { name: '鄂州港', planet: 'jingchu', dept: '鄂州', chapter: '第四段 · 登上荆楚号', bg: 'orbit', d: '火箭升空，进入轨道。等在那里的，是一艘和湖北省地图一模一样的飞船。', after: 'jiuquan', pos: [50, 79] },
     academy: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 黄冈秘鉴', side: true, bg: 'pod_p', d: '学院部里收着一本记录所有精灵的「黄冈秘鉴」。读完后开放「黄冈秘鉴」。', after: 'board', pos: [50, 72] },
     dexApprentice: { name: '学院部', planet: 'jingchu', dept: '黄冈', chapter: '支线 · 见习做题家', side: true, bg: 'pod_p', d: '黄冈秘鉴里亮起了新的记录，回学院部找 Bttp 盖章。', after: 'academy', pos: [77, 78], need: function () { return qClaimed('w_dex') || litCount() >= 3; }, needText: '在黄冈秘鉴中点亮 3 类精灵', endText: '可以在任务面板领取「见习做题家」的支线奖励。' },
     flora1: { name: '盐碱地', planet: 'flora', chapter: '第五段 · 降临芙罗拉', bg: 'fl_salt', d: '第一支地面探索小队降落在了芙罗拉星。可着陆舱偏离了坐标，落进了弥漫着瘴气的盐碱地……', after: 'board' },
@@ -2192,14 +2171,14 @@
     xiaogan: { name: '孝感大厅', planet: 'jingchu', dept: '孝感', chapter: '支线 · 孝感大厅', side: true, bg: 'xiaogan', d: '舰上切磋对战的地方。听说那里有个奇怪的家伙在等着新船员。读完后开放「竞技对战」。', after: 'board', pos: [50, 66] }
   };
   Object.keys(RW.STORY).forEach(function (k) { if (SITES[k]) SITES[k].reward = RW.STORY[k]; });   // 奖励数额在 js/engine/rewards.js（服务器按它核对）
-  // 已有画面的舰内区域；其余区域先用占位画面
+  // 舰内区域使用各自的场景背景。
   var AREA_BG = {
     宜昌: 'energy_core', 黄冈: 'pod_p', 鄂州: 'hangar_p', 孝感: 'xiaogan', 武汉: 'cockpit_p', 咸宁: 'cabin_p',
     仙桃: 'gym_p', 荆门: 'storage_p', 恩施: 'greenhouse_p', 天门: 'teahall', 随州: 'bridge2_p', 襄阳: 'bridge_p',
     十堰: 'ship_engine', 神农架: 'ship_nursery_hall', 荆州: 'ship_archive', 黄石: 'ship_workshop', 潜江: 'ship_canteen'
   };
   var BG_POS = { qiyi: '50% 42%', desert: '50% 40%', jslc: '50% 38%', street: '50% 55%', bridge: '45% 55%', tower: '50% 55%' };
-  var BG_NAME = { gate: '校门', school: '校门', flag: '教学楼', garden: '牌坊花园', qiyi: '起义门', street: '彭刘杨路', bridge: '长江大桥', desert: '鸣沙山 · 月牙泉', jslc: '发射中心', tower: '发射塔', launch: '火箭升空', orbit: '地球轨道', hangar: '鄂州港 · 停泊区', cockpit_p: '武汉 · 指挥中枢', hangar_p: '鄂州港 · 停泊区', cabin_p: '温泉生活区', greenhouse_p: '太空温室', pp_lake: '熔浆大湖', pp_slag: '熔渣矿区', pp_fort: '湖心堡垒', pp_core: '炙热核心', fl_lab: '地下实验室', fl_meadow_mia: '瘴气草甸', fl_beech_mia: '瘴气丛林', gym_p: '体能馆', storage_p: '物资仓储', pod_p: '学院部 · 资料室', tea_p: '陆羽茶室 · 04 号舱', teahall: '陆羽茶室 · 大厅', bridge2_p: '编钟通讯站', bridge_p: '古城防卫部', xiaogan: '孝感大厅', paifang: '惟楚有材牌坊', hall: '报告厅', field: '操场', aerial: '校园全景' };
+  var BG_NAME = { gate: '校门', school: '校门', flag: '教学楼', garden: '牌坊花园', qiyi: '起义门', street: '彭刘杨路', bridge: '长江大桥', desert: '鸣沙山 · 月牙泉', jslc: '发射中心', tower: '发射塔', launch: '火箭升空', orbit: '地球轨道', hangar: '鄂州港 · 传送舱', cockpit_p: '武汉 · 指挥中枢', hangar_p: '鄂州港 · 传送舱', cabin_p: '温泉生活区', greenhouse_p: '太空温室', pp_lake: '熔浆大湖', pp_slag: '熔渣矿区', pp_fort: '湖心堡垒', pp_core: '炙热核心', fl_lab: '地下实验室', fl_meadow_mia: '瘴气草甸', fl_beech_mia: '瘴气丛林', gym_p: '体能馆', storage_p: '物资仓储', pod_p: '学院部 · 资料室', tea_p: '陆羽茶室 · 04 号舱', teahall: '陆羽茶室 · 大厅', bridge2_p: '编钟通讯站', bridge_p: '古城防卫部', xiaogan: '孝感大厅', paifang: '惟楚有材牌坊', hall: '报告厅', field: '操场', aerial: '校园全景' };
   // 芙罗拉星的场景名；瘴气化后的 *_mia 版本沿用同一个名字
   Object.assign(BG_NAME, { lt_field: '雷暴星尘', lt_jupiter: '巨星之下' });
   Object.assign(BG_NAME, { kb_shore: '黄昏礁滩', kb_dusk: '暮色海面', kb_wave: '巨浪', black: '', kb_dock: '水星码头', kb_isle: '冥岛', kb_lookup: '仰望水面', kb_shoal: '群灵深海', kb_temple: '古代神殿', kb_floor: '幽深地', kb_abyss: '深渊潜底' });
@@ -2217,7 +2196,7 @@
     b: { name: function () { return 'Bttp'; }, color: '#7a5a7e', tall: 1.0, img: 'bttp' },
     h: { name: function () { return 'Dr.黄'; }, color: '#a8841f', tall: 1.0, img: 'drh' },
     ai: { name: function () { return '舰载广播'; }, color: '#2a7bd8' },
-    mm: { name: function () { return '明明教官'; }, color: '#4a6a8a', tall: 1.0, img: 'mm' },   // 2026-10-24：暂定立绘
+    mm: { name: function () { return '明明教官'; }, color: '#4a6a8a', tall: 1.0, img: 'mm', placeholder: true },
     tg: { name: function () { return '泰戈尔'; }, color: '#b0702a', tall: 0.92, spr: 'tagore' },
     yd: { name: function () { return '亚哆'; }, color: '#5b8fb8', tall: 0.55, spr: 'wild', sprLv: 15 },   // 2026-11-01：冰层里救出来的亚哆
     kr: { name: function () { return '卡罗'; }, color: '#4f9159', tall: 0.55, spr: 'wind', sprLv: 3 },     // 戴上精灵翻译器之后能听懂的卡罗
@@ -2232,7 +2211,7 @@
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
     yn: { name: function () { return '一鸟'; }, color: '#5a2a3a' },   // 常春藤，辰爷的上级（只出声音，立绘待补）
-    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0 },   // 2026-10-31：编钟通讯站站长（立绘待补）
+    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', placeholder: true },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
     wom: { name: function () { return '女人'; }, color: '#8a6a7a' }   // 戴着翻译器能听懂的玛西（第八段）   // 「常春藤怀克」，常春藤组织的特工（第八段登场）
@@ -2305,7 +2284,86 @@
     return a.filter(Boolean);
   }
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
-  var ex = { view: 'planets', starMap: 'mayar', planet: 'earth', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
+  var ex = { view: 'area', starMap: 'mayar', planet: 'jingchu', area: '鄂州', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
+  var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
+  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
+  var dockMounted = null, dockFocus = null, dockArchiveFromMap = false;
+  var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack'];
+  function dockPanel() {
+    if (page === 'explore') {
+      if (ex.view === 'planets' || ex.view === 'archive' && dockArchiveFromMap) return 'explore';
+      if (ex.view === 'sites' && ex.planet === 'jingchu') return 'ship';
+      return null;
+    }
+    if (page === 'store' || page === 'release' || page === 'dex') return 'bag';
+    return dockLabels[page] ? page : null;
+  }
+  function dockSceneArt() {
+    if (page === 'arena') return window.HSARENA ? HSARENA.cover() : BG.xiaogan;
+    if (ex.view === 'area' && ex.area === '鄂州') return portCover();
+    if (ex.view === 'area') return BG[AREA_BG[ex.area]];
+    if (ex.view === 'field') { var F = fields[ex.region]; return F && F.scenes[F.scene].bg; }
+    if (ex.view === 'earthPlace') return BG[EARTH_PLACES[ex.earthPlace].scenes[ex.earthScene][0]];
+    var im = $('pg-explore').querySelector('.home-bg, .area-scene > img, .spa-art');
+    return im ? im.src : BG[AREA_BG[ex.area]];
+  }
+  function dockSync() {
+    var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav');
+    var available = ready() && !ex.fighting && $('battle').hidden && !ex.mode && ex.view !== 'vn';
+    dock.hidden = !available;
+    var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
+    if (dockMounted !== target) {
+      if (dockMounted) dock.before(dockMounted);
+      if (target) content.appendChild(target);
+      dockMounted = target || null;
+    }
+    shell.hidden = !panel;
+    document.body.classList.toggle('dock-panel-active', !!panel);
+    if (panel) {
+      $('dock-title').textContent = dockLabels[panel];
+      shell.dataset.dockPanel = panel;
+      shell.querySelector('[data-terminal-explore]').hidden = panel !== 'ship';
+      shell.querySelector('[data-terminal-christmas]').hidden = panel !== 'ship' || !CHRISTMAS.RANK_EVENT.enabled || !PVE.helenaOpen(acc);
+      var source = dockWorld.art || BG[AREA_BG.鄂州];
+      shell.style.setProperty('--dock-map-art', source ? 'url("' + new URL(source, document.baseURI).href + '")' : 'none');
+      return;
+    }
+    if (!available || !(page === 'arena' || page === 'explore' && ['area','field','earthPlace','home','farm','forge','nursery','room','spa'].indexOf(ex.view) >= 0)) return;
+    dockWorld = { page:page, art:dockSceneArt() };
+    if (page === 'explore') dockLocationKeys.forEach(function (key) { dockWorld[key] = ex[key]; });
+    var world = dockWorld;
+    requestAnimationFrame(function () { if (world === dockWorld && !dockPanel()) world.art = dockSceneArt(); });
+  }
+  function openDock(p) {
+    if (!ready() || ex.fighting || ex.mode || battlePending()) return;
+    if (p === dockPanel()) { closeDock(); return; }
+    dockSync();
+    if (window.HSESTATE) HSESTATE.exit();
+    if (p === 'explore' && SPA.on && ex.view === 'spa') { spaLeaveAsk(function () { openDock(p); }); return; }
+    dockFocus = $('mainnav').querySelector('[data-page="' + p + '"]') || $('mainnav').querySelector('[data-page="ship"]');
+    if (p === 'explore') { ex.view = 'planets'; PM.panel = null; }
+    if (p === 'christmas') ui.xmasPanel = 'home';
+    go(p);
+    if (!$('dock-shell').hidden) $('dock-close').focus({ preventScroll:true });
+  }
+  function closeDock() {
+    if ($('dock-shell').hidden || battlePending()) return;
+    arcStop(); cancelDestinationLoad(); stopTimers();
+    ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false;
+    if (dockWorld.page === 'explore') dockLocationKeys.forEach(function (key) { ex[key] = dockWorld[key]; });
+    else { ex.planet = 'jingchu'; ex.area = '孝感'; ex.view = 'area'; }
+    switchPage(dockWorld.page);
+    if (dockFocus) dockFocus.focus({ preventScroll:true });
+  }
+  $('dock-close').addEventListener('click', closeDock);
+  $('dock-shell').addEventListener('click', function (e) {
+    if (e.target === this) closeDock();
+    if (e.target.closest('[data-terminal-explore]')) openDock('explore');
+    if (e.target.closest('[data-terminal-christmas]')) openDock('christmas');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('dock-shell').hidden && !document.querySelector('.soc-dlg:not([hidden]), dialog[open]') && !e.target.closest('#dock-content [role="dialog"]')) closeDock();
+  });
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
   function prog(site) { var st = story(); if (!st[site]) st[site] = { at: 0, done: false, ch: null }; return st[site]; }
   function monName(sid) { return sid ? form({ sid: sid, lv: START_LV }).name : '精灵'; }
@@ -2406,6 +2464,7 @@
     navSync();
     if (ex.mode === 'intro') return;
     if (typeof SPA !== 'undefined' && SPA.on && ex.view !== 'spa') { var pend = Object.assign({}, ex); ex.view = 'spa'; ex.area = '咸宁'; renderSpa(); spaLeaveAsk(function () { Object.assign(ex, pend); renderExplore(); }); return; }   // 正在泡温泉：离开前先确认
+    dockSync();
     stopTimers(); setTimeout(bgmScene, 0);
     var el = $('pg-explore');
     if (ex.view === 'vn') { renderVN(); return; }
@@ -2519,7 +2578,7 @@
   // 主导航上的小红点：航行日志（没读过的）、飞船终端（有东西可以领 / 免费）
   function navDots() {
     if (!acc) return;
-    var want = { log: logUnread() > 0, ship: shipDot(), christmas: CHRISTMAS.claimable(acc,Date.now()) };
+    var want = { log:logUnread() > 0, ship:shipDot() || CHRISTMAS.RANK_EVENT.enabled && CHRISTMAS.claimable(acc, Date.now()) };
     Object.keys(want).forEach(function (pg) {
       var b = document.querySelector('#mainnav .nav[data-page="' + pg + '"]'); if (!b) return;
       var d = b.querySelector('.red-dot');
@@ -2611,6 +2670,82 @@
         '>' + (step < 0 ? '‹' : '›') + '</button>';
     }).join('');
   }
+  var SHIP_GUESTS = {
+    b: { lines:['我把今天收到的信整理好了。你要是发现什么稀奇事，回来记得告诉我。','把精灵图鉴借我看看？上次你带回来的那只，我还没认出来。'], team:['squid','wind'] },
+    v: { lines:['我刚把杯子放在桌上，怎么一转身就找不到了……你有看见吗？','刚才谁说今天风平浪静？我才把盖饭热好，广播就响了。'], team:['leaf','turkey'] },
+    t: { lines:['我在试一个小装置。刚才它自己跑了两圈，应该算通过吧？','有空来看看我种的苗，今天总算有一棵肯长了。'], team:['shroom','aegis'] },
+    y: { lines:['你来得正好，刚闷着没人说话。要不要出去走一圈？','这里挺安静的。让我再待一会儿，我一会儿就回去。'] },
+    h: { lines:['我的测试数据差一场。你要肯帮忙，咱俩就当切磋。','有时候配队差一招，整场的打法就不一样。要现场试试看吗？'], team:['glen','barlow'] },
+    mm: { lines:['先看看你的队伍，别急着出招。练习时吃点亏，到了地面就少走些弯路。','训练还有空档，想练就来。打完咱们再说刚才哪一手值得换。'], team:['aegis','hephaestus'] },
+    jg: { lines:['编钟刚完成校准。你要在外面遇到杂音，先报位置，我好帮你查是哪一段频率。','可以切磋一场。我今天带了两只精灵，正好试试你能不能看出它们的分工。'], team:['siren','squid'] },
+    r: { lines:['反应堆没事。它真有事的时候，你先听到的是我的脚步声。','我给电路留了点余量。你们出门探索，也给自己多留一手。'] }
+  };
+  var DECK_GUESTS = {
+    鄂州:['b','v','t'], 武汉:['mm','b','jg'], 孝感:['h','mm','v'], 黄冈:['b','mm','y'],
+    黄石:['r','t'], 咸宁:['v','y','t'], 随州:['jg','b'], 襄阳:['mm','jg'], 十堰:['r','t'],
+    宜昌:['r','jg'], 恩施:['t','y'], 神农架:['t','b','y'], 荆州:['b','jg'], 荆门:['b','v'],
+    天门:['t','v','y'], 潜江:['v','y'], 仙桃:['mm','v','h']
+  };
+  var shipGuests = {};
+  function rollShipGuests(deck) {
+    var pool = DECK_GUESTS[deck].slice(), result = [];
+    if (Math.random() < .72) {
+      result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      if (Math.random() < .22) result.push(pool[Math.floor(Math.random() * pool.length)]);
+    }
+    return result;
+  }
+  function shipGuestsNow(deck) { return shipGuests[deck] || (shipGuests[deck] = rollShipGuests(deck)); }
+  function shipGuestHTML(deck) {
+    return shipGuestsNow(deck).map(function (key, i) {
+      var c = CAST[key], name = esc(c.name());
+      return '<button type="button" class="ship-guest ship-guest-' + i + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><img src="' + CHARS[c.img] + '" alt=""><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
+    }).join('');
+  }
+  function shipGuestTalk(key, trigger) {
+    var n = SHIP_GUESTS[key], c = CAST[key], deck = page === 'arena' ? '孝感' : ex.area;
+    if (!n || !deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || shipGuestsNow(deck).indexOf(key) < 0 || ex.fighting || battlePending()) return;
+    var lines = [esc(n.lines[Math.floor(Math.random() * n.lines.length)])], actions = [['聊到这里']];
+    if (n.team) { lines.push('这是舰内切磋。可以用当前出战配队试试。'); actions.push(['切磋', function () { shipGuestFight(key, deck); }]); }
+    npcDlg({ name:c.name(), sub:DEPTS[deck][0] + (c.placeholder ? ' · 占位立绘' : ''), img:CHARS[c.img], lines:lines, btns:actions, trigger:trigger });
+  }
+  function shipGuestFight(key, deck) {
+    if (ex.fighting || battlePending()) return;
+    var team = ACC.team(acc).slice(0, TEAM_SIZE);
+    if (!team.length) { toast('请先在「精灵」里安排出战配队。'); return; }
+    var n = SHIP_GUESTS[key], name = CAST[key].name();
+    var lv = Math.max(1, Math.min(100, Math.round(team.reduce(function (sum, m) { return sum + m.lv; }, 0) / team.length)));
+    var party = team.map(function (m) { var copy = storyMon(m); delete copy.u; return copy; });
+    var opposition = n.team.slice(0, team.length).map(function (sid) { return storyMon({ sid:sid, lv:lv, moves:foeMoves(sid, lv) }); });
+    var from = page;
+    ex.fighting = true; document.body.classList.add('story-fight');
+    dockSync(); syncBattle(); $('pg-explore').hidden = true; $('pg-arena').hidden = false;
+    window.HSBATTLE.start({ kind:'shipSpar', p:party, a:opposition, foe:name, bg:BG[AREA_BG[deck]], back:DEPTS[deck][0],
+      onEnd:function (res, seen, downs, quit) {
+        ex.fighting = false; document.body.classList.remove('story-fight');
+        if (from === 'arena' && window.HSARENA) HSARENA.home();
+        renderTop(); syncBattle();
+        if (!quit) toast(res === 'win' ? '切磋胜利。' : '切磋结束。');
+      } });
+  }
+  var PORT_PORTRAIT = '(max-width: 700px) and (orientation: portrait)';
+  function portCover() { return matchMedia(PORT_PORTRAIT).matches ? BG.portPortrait : BG.hangar_p; }
+  function teleportBay() {
+    var ports = [ ['explore','星际探索'], ['arena','竞技大厅'], ['home','我的基地'] ];
+    if (CHRISTMAS.RANK_EVENT.enabled) ports.push(['helena','海伦娜星']);
+    return '<div class="teleport-bay" style="--teleport-art:url(' + new URL(BG.hangar_p, document.baseURI).href + ');--teleport-mobile-art:url(' + new URL(BG.portPortrait, document.baseURI).href + ')"><div class="teleport-artframe"><picture><source media="' + PORT_PORTRAIT + '" srcset="' + BG.portPortrait + '"><img src="' + BG.hangar_p + '" alt="鄂州港传送舱"></picture><div class="teleport-buttons" aria-label="传送舱位">' + ports.map(function (p) {
+      return '<button type="button" class="teleport-pod" data-ship-port="' + p[0] + '"' + (p[0] === 'arena' ? ' aria-label="竞技大厅（孝感大厅）"' : '') + '><b>' + p[1] + '</b>' + (p[0] === 'helena' ? '<small>活动限定</small>' : '') + '</button>';
+    }).join('') + '</div></div></div>';
+  }
+  function useShipPort(port) {
+    if (port === 'explore') { openDock('explore'); return; }
+    if (port === 'arena') { if (deptOpen('孝感')) go('arena'); else toast('请先在鄂州港完成「登上荆楚号」。'); return; }
+    if (port === 'home') { if (homeOpen()) HSACC.goHome(); else toast('完成陆羽茶室支线后开放基地。'); return; }
+    if (port !== 'helena' || !CHRISTMAS.RANK_EVENT.enabled) return;
+    if (!PVE.helenaOpen(acc)) { toast('完成地球主线后开放海伦娜星。'); return; }
+    if (!prog('helenaArrival').done) { ui.xmasPanel = 'home'; go('christmas', 'port'); }
+    else HSACC.goHelena(0);
+  }
   // 区域：传送过来后，点击场景里的剧情点开始剧情
   function renderArea() {
     var n = ex.area, d = DEPTS[n], bg = AREA_BG[n], ids = deptSites(n);
@@ -2622,8 +2757,8 @@
         '<span class="mk-dot">' + (pr.done ? '✓' : open ? '!' : '锁') + '</span><span class="mk-lab"><b>' + S.chapter + '</b><small>' + st + '</small></span></button>';
     }).join('');
     $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b></div>' +
-      '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene">' +
-      '<img src="' + BG[bg] + '" alt="' + d[0] + '">' + shipWalkArrows(n) + mapReviewButton(ids) +
+      '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene' + (n === '鄂州' ? ' port-scene' : '') + '">' +
+      (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipWalkArrows(n) + mapReviewButton(ids) + shipGuestHTML(n) +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
       (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
@@ -3059,7 +3194,9 @@
   }
   function enterArena(mode, step, after) {
     if (!deptOpen('孝感') || ex.fighting || battlePending() || !$('battle').hidden) return;
+    var visitors = ex.area === '孝感' ? shipGuestsNow('孝感') : rollShipGuests('孝感');
     function enter() {
+      shipGuests.孝感 = visitors;
       if (window.HSARENA) HSARENA.home();
       if (ex.mode === 'replay') { stopTimers(); ex.mode = null; }
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = '孝感';
@@ -3072,7 +3209,7 @@
       if (after) after();
     }
     if (page === 'arena') enter();
-    else loadDestination('正在前往孝感大厅～', [window.HSARENA ? HSARENA.cover() : BG.xiaogan], enter,
+    else loadDestination('正在前往孝感大厅～', [window.HSARENA ? HSARENA.cover() : BG.xiaogan].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), enter,
       { delay:0, failed:'孝感大厅的图片还没加载好' });
   }
   function arenaStories() {
@@ -3087,14 +3224,15 @@
     loadDestination('正在载入剧情～', vnAssets(id), function () {
       ex.arc = false; page = 'explore';
       startVN0(id, 'replay', $('pg-explore'), !prog(id).at || prog(id).done);
-      savePage(); renderTop(); HSVIEW.to(0, 0);
+      renderTop(); HSVIEW.to(0, 0);
     });
   }
   function teleport(n, step) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
     if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
-    var title = DEPTS[n][0];
-    loadDestination('正在前往' + title + '～', [BG[AREA_BG[n]]], function () {
+    var title = DEPTS[n][0], visitors = rollShipGuests(n);
+    loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), function () {
+      shipGuests[n] = visitors;
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
       if (page === 'arena') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
@@ -4680,7 +4818,7 @@
       planetMapField(R).scene = next;
       PM.panel = panel || null; PM.helpers = false; PM.challenge = null; PM.story = route && route.story || null; PM.storyScroll = 0;
       if (PM.panel === 'map') planetAtlasOpen();
-      if (page === 'explore') { navSync(); renderField(); } else go('explore');
+      if (page === 'explore') renderExplore(); else go('explore');
       setTimeout(bgmScene, 0); setTimeout(cumberCheck, 400);
       if (route && route.after) route.after();
       if (pid === 'helena' && !(route && route.skipSceneIntro)) HSCHRISTMAS.sceneEntered(scenes[next].bgKey);
@@ -7628,6 +7766,7 @@
     { k: 'h', facts: [['xiaogan', '省实验的学生，常驻孝感大厅，介绍模拟对战系统。'], ['flora2', '把精灵翻译器交给了地面小队，只说「以前在别的地方用过差不多的」。'], ['brawl', '说自己以前在很远很远的地方玩过差不多的东西，打了很久很久……被追问时慌忙岔开了话题。']] },
     { k: 'ai', facts: [['board', '荆楚号的舰内系统语音。']] },
     { k: 'mm', facts: [['mingming', '古城防卫部的教官，给队员们配备机械精灵董之盾。'], ['fl_chal2', '按防卫部「出任务可以向队友借精灵」的老规矩，把自己的 LV30 赫菲斯借给你助战。']] },
+    { k: 'jg', facts: [['kb1', '编钟通讯站站长，负责舰外通讯，在荆楚号上向探索小队交代坎伯兰星的任务。']] },
     { k: 'tg', facts: [['tiger', '从东北招募的特殊虎系精灵，常驻古城防卫部，辅助船员们训练。'], ['tiger2', '在东北受过语言训练，一开口就是东北话。']] },
     { k: 'kr', facts: [['flora2', '芙罗拉星草甸上的原住民。被瘴气污染时袭击过小队，瘴气散去后带你们逃到了草甸。戴上翻译器就能听懂它说话。'], ['flora5', '说盐碱地几千年来一直静静地在那里，一次小地震之后才开始冒瘴气。']] },
     { k: 'kl', facts: [['flora3', '在丛林里专门猎杀瘴气精灵的「猎杀者」，不回应翻译器。'], ['flora5', '原本是住在林子最深处的森林守护者。'], ['flora6', '猎杀瘴气精灵的卡莱，是被辰爷用瘴气驯化的。']] },
@@ -7690,6 +7829,7 @@
     var place = ex.view === 'earthPlace' && EARTH_PLACES[ex.earthPlace], planet = planetOf(ex.planet);
     var ids = finishedMapStories(deck ? deptSites(deck) : place ? place.stories || [] : planetSideIds(ex.planet));
     if (!ids.length || battlePending()) return;
+    dockArchiveFromMap = false;
     ex.arcLocal = { ids:ids, name:deck ? DEPTS[deck][0] : place ? place.name : planet.name, inArena:inArena, view:ex.view };
     ex.view = 'archive';
     if (inArena) go('explore'); else renderExplore();
@@ -7732,7 +7872,7 @@
       var C = CAST[c.k], imgs = arcImgs(c.k), f1 = (c.facts[0] && c.facts[0][0]) || arcFirst(c.k), known = c.facts.filter(function (f) { return !f[0] || prog(f[0]).done; }), more = known.length < c.facts.length;
       var sel = (ex.arcFace && ex.arcFace[c.k]) | 0; if (sel >= imgs.length) sel = 0;
       return '<article class="arc-ch"><span class="tape r"></span><div class="arc-face' + (C.img || c.k === 'p' ? '' : ' arc-mon') + '">' + (imgs.length ? '<img src="' + imgs[sel] + '" alt="' + esc(C.name()) + '">' : '<span class="arc-ini" style="background:' + C.color + '">' + esc(C.name().slice(0, 1)) + '</span>') + '</div>' +
-        '<div class="arc-cht"><h3 style="color:' + C.color + '">' + esc(C.name()) + '</h3>' + (f1 && c.k !== 'p' ? '<small class="hint">首次登场：' + esc(SITES[f1].chapter) + '</small>' : '') +
+        '<div class="arc-cht"><h3 style="color:' + C.color + '">' + esc(C.name()) + '</h3>' + (C.placeholder ? '<small class="hint">占位立绘</small>' : '') + (f1 && c.k !== 'p' ? '<small class="hint">首次登场：' + esc(SITES[f1].chapter) + '</small>' : '') +
         '<ul>' + known.map(function (f) { return '<li>' + esc(fill(f[1])) + '</li>'; }).join('') + (more ? '<li class="hint">？？？（继续推进剧情，会知道更多）</li>' : '') + '</ul>' +
         (imgs.length > 1 ? '<div class="arc-vars">' + imgs.map(function (u, i) { return '<button type="button" class="' + (i === sel ? 'on' : '') + '" data-arcface="' + c.k + '|' + i + '" aria-label="差分 ' + (i + 1) + '"><img src="' + u + '" alt=""></button>'; }).join('') + '</div>' : '') + '</div></article>';
     });
@@ -10674,7 +10814,7 @@
     go('explore');
     if (S.dept) { teleport(S.dept); return; }
     if (S.planet === 'earth') {
-      if (prog(id).done) { ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
+      if (prog(id).done) { dockArchiveFromMap = false; ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
       else openEarthStoryPlace(id);
       return;
     }
@@ -10875,6 +11015,7 @@
       return;
     }
     if (b.dataset.area) { teleport(b.dataset.area); return; }
+    if (b.dataset.shipPort) { useShipPort(b.dataset.shipPort); return; }
     if (b.dataset.npctalk) { npcTalk(b.dataset.npctalk); return; }
     if (b.dataset.room) { ex.view = 'room'; ex.room = b.dataset.room; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · 陆羽茶室'); return; }
     if (b.dataset.home) { ex.view = 'home'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · 陆羽茶室'); return; }
@@ -10890,7 +11031,7 @@
     if (b.dataset.weeklygo) { startBoss(curWk().boss, curWk().d, true); return; }
     if (b.hasAttribute('data-map-review')) { openMapReview(); return; }
     if (b.hasAttribute('data-map-review-back')) { closeMapReview(); return; }
-    if (b.dataset.archive) { ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (b.dataset.archive) { dockArchiveFromMap = true; ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.hasAttribute('data-archive-home')) { ex.arcTab = 'main'; ex.arcChapter = null; renderArchive(); return; }
     if (b.dataset.arcchapter) { var chapter = arcChapter(b.dataset.arcchapter); if (!arcChapterOpen(chapter)) return; ex.arcTab = 'main'; ex.arcChapter = chapter.id; renderArchive(); return; }
     if (b.dataset.arctab) { ex.arcTab = b.dataset.arctab; ex.arcChapter = null; renderArchive(); return; }
@@ -11122,6 +11263,7 @@
     if (fromStart) { pr.at = 0; pr.ch = null; }
     ex.finPending = null;
     ex.mode = mode; ex.host = host; ex.view = mode === 'replay' ? 'vn' : ex.view;
+    dockSync();
     ex.i = stepAt(pr.at); ex.log = []; ex.auto = false; ex.skip = false; ex.pickSel = null; ex.curBg = null; ex.curCg = null;
     renderVN(); bgmScene();
   }
@@ -11234,7 +11376,7 @@
     if (st.tableau) { $('vn').insertAdjacentHTML('beforeend', vnTableauHTML(st.tableau)); ex.tableauAt = Date.now(); }
     $('vn-chars').innerHTML = on.map(function (o) {
       var k = o[0], pos = o[1], speak = st.s === k;
-      return '<div class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + '</span></div>';
+      return '<div class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span></div>';
     }).join('');
     // Bttp 不在现场、通过无线电说话时：在画面右上方显示他的全息投影（荆楚号上的剧情是当面说话，不显示）
     if ((st.s === 'b' && SITES[ex.site].planet !== 'jingchu' || st.remote && st.s === 't') && !on.some(function (o) { return o[0] === st.s; })) {
@@ -11397,7 +11539,14 @@
   }
   function finishShow(R, chPaid, firstDone, failMsg) {
     var intro = ex.mode === 'intro';
-    if (ex.site === 'helenaArrival' && prog('helenaArrival').done && !failMsg) { stopTimers(); ex.mode = null; ex.view = 'sites'; go('christmas'); return; }
+    if (ex.site === 'helenaArrival' && prog('helenaArrival').done && !failMsg) {
+      stopTimers(); ex.mode = null;
+      if (ex.helenaViaPort) {
+        ex.helenaViaPort = false; ex.planet = 'jingchu'; ex.area = '鄂州'; ex.view = 'area'; renderExplore();
+        HSACC.goHelena(0);
+      } else { ex.view = 'sites'; go('christmas'); }
+      return;
+    }
     if (!$('vn-end')) { if (R || chPaid) renderRes(); return; }   // 已经离开剧情画面了
     if (ex.site === 'flora6' && firstDone) setTimeout(floraFallenNotice, 600);
     if ((ex.site === 'kb6' || ex.site === 'kb7' || ex.site === 'kb8') && firstDone) { fields = {}; var kbTo = ex.site === 'kb8' ? 0 : ex.site === 'kb7' ? 4 : 2; setTimeout(function () { kbShiftNotice(kbTo); }, 600); }
@@ -11567,6 +11716,7 @@
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaStories:arenaStories, playArenaStory:playArenaStory, arenaArrows:function () { return shipWalkArrows('孝感'); },
     arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
+    arenaGuests:function () { return shipGuestHTML('孝感'); },
     arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {
       if (document.hidden) return { kind:'away' };
@@ -11773,8 +11923,9 @@
   function bgmScene() { if (window.HSAUDIO && HSAUDIO.scene) HSAUDIO.scene(sceneNow()); }
   setInterval(bgmScene, 500);
 
-  // 2026-11-03：每次打开游戏（登录后）默认进自己的基地；基地还没开放的照旧回到上次的页面
-  if (ready() && homeOpen()) { page = 'explore'; ex.planet = 'jingchu'; ex.area = '天门'; ex.view = 'home'; ex.mode = null; }
-  if (ready() && page === 'items') { page = 'log'; go('items'); }
+  document.addEventListener('click', function (e) {
+    var guest = e.target.closest('[data-ship-guest]');
+    if (guest) shipGuestTalk(guest.dataset.shipGuest, guest);
+  });
   renderTop(); syncBattle(); bgmScene();
 })();

@@ -157,8 +157,8 @@ var BG = {
   "orbit": "images/backgrounds/orbit.jpg",
   "xiaogan": "images/backgrounds/xiaogan_arena.webp",
   "xiaoganPortrait": "images/backgrounds/xiaogan_arena_portrait.webp",
-  "cabin_p": "images/backgrounds/cabin_p.jpg",
-  "greenhouse_p": "images/backgrounds/greenhouse_p.jpg",
+  "cabin_p": "images/backgrounds/ship_cabin_p.webp",
+  "greenhouse_p": "images/backgrounds/ship_greenhouse_p.webp",
   "pp_lake": "images/backgrounds/pp_lake.jpg",
   "kb_dock": "images/backgrounds/kb_dock.jpg",
   "wh_ice": "images/backgrounds/wh_ice.jpg?v=2",
@@ -205,14 +205,15 @@ var BG = {
   "pp_slag": "images/backgrounds/pp_slag.jpg",
   "pp_fort": "images/backgrounds/pp_fort.jpg",
   "pp_core": "images/backgrounds/pp_core.jpg",
-  "bridge_p": "images/backgrounds/bridge_p.jpg",
-  "gym_p": "images/backgrounds/gym_p.jpg",
-  "hangar_p": "images/backgrounds/hangar_p.jpg",
-  "storage_p": "images/backgrounds/storage_p.jpg",
-  "bridge2_p": "images/backgrounds/bridge2_p.jpg",
-  "cockpit_p": "images/backgrounds/cockpit_p.jpg",
-  "energy_core": "images/backgrounds/energy_core.jpg",
-  "pod_p": "images/backgrounds/pod_p.jpg",
+  "bridge_p": "images/backgrounds/ship_bridge_p.webp",
+  "gym_p": "images/backgrounds/ship_gym_p.webp",
+  "hangar_p": "images/backgrounds/ship_teleport.webp",
+  "portPortrait": "images/backgrounds/ship_teleport_portrait.webp",
+  "storage_p": "images/backgrounds/ship_storage_p.webp",
+  "bridge2_p": "images/backgrounds/ship_bridge2_p.webp",
+  "cockpit_p": "images/backgrounds/ship_cockpit_p.webp",
+  "energy_core": "images/backgrounds/ship_energy_core.webp",
+  "pod_p": "images/backgrounds/ship_pod_p.webp",
   "ship_archive": "images/backgrounds/ship_archive.webp",
   "ship_canteen": "images/backgrounds/ship_canteen.webp",
   "ship_engine": "images/backgrounds/ship_engine.webp",
@@ -243,7 +244,7 @@ var BG = {
   "fl_village_mia": "images/backgrounds/fl_village_mia.jpg",
   "fl_horizon_mia": "images/backgrounds/fl_horizon_mia.jpg",
   "tea_p": "images/backgrounds/tea_p.jpg",
-  "teahall": "images/backgrounds/teahall.jpg"
+  "teahall": "images/backgrounds/ship_teahall.webp"
 };
 
 // 角色立绘、立绘差分、图标  →  images/characters/
@@ -257,7 +258,8 @@ var CHARS = {
   "threego_christmas": "images/characters/threego_christmas.png",
   "ship_icon": "images/characters/ship_icon_v3.webp",
   "zwg": "images/characters/zwg.webp",
-  "mm": "images/characters/mm.webp",   // 明明教官（暂定立绘）
+  "mm": "images/characters/mm-ship-portrait.webp",
+  "jg": "images/characters/jager-ship-portrait.webp",
   "threego": "images/characters/threego.webp",
   "vanber": "images/characters/vanber.webp",
   "vanber_sweat": "images/characters/vanber_sweat.webp",

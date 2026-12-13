@@ -8,7 +8,7 @@
   var home = document.createElement('section'); home.id = 'arena-home';
   home.dataset.shipDeck = '孝感'; home.setAttribute('aria-label', '孝感大厅');
   home.innerHTML = '<div class="arena-hall-stage"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
-    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div><div class="arena-hall-review"></div>' +
+    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div><div class="arena-hall-review"></div><div class="arena-hall-guests"></div>' +
     '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>Dr.黄</b><span>大厅支线</span></button></div>';
   builder.prepend(home);
   home.querySelector('.arena-hall-stage').appendChild(bar);
@@ -57,6 +57,8 @@
     guide.toggleAttribute('data-has-story', stories.some(function (s) { return s.open; }));
     var review = home.querySelector('.arena-hall-review'), reviewHTML = HSACC.arenaReview();
     if (review.innerHTML !== reviewHTML) review.innerHTML = reviewHTML;
+    var guests = home.querySelector('.arena-hall-guests'), visitorHTML = HSACC.arenaGuests();
+    if (guests.innerHTML !== visitorHTML) guests.innerHTML = visitorHTML;
     Object.keys(titles).forEach(function (mode) {
       var b = $('mode-' + mode), reason = locked(mode);
       b.classList.toggle('locked', !!reason); b.title = reason || titles[mode];

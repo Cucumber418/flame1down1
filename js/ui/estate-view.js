@@ -58,6 +58,6 @@
   observer.observe(social, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   observer.observe(body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', schedule); if (window.visualViewport) visualViewport.addEventListener('resize', schedule);
-  window.HSESTATE = { dimensions: dimensions, active: function () { return active; } };
+  window.HSESTATE = { dimensions: dimensions, active: function () { return active; }, exit:function () { if (active) leave(false); } };
   sync();
 })();

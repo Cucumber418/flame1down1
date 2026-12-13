@@ -34,7 +34,7 @@
     var estate = window.HSESTATE && HSESTATE.dimensions();
     var full = estate ? estate.height : window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--scene-full-height', full + 'px');
-    var height = estate ? full : Math.max(0, full - HSVIEW.top(target) - 10);
+    var height = estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
     prop('--scene-view-height', height + 'px');
     if (competitive || activity || journal || socialMain || exploring && !!(challenges || interior)) { flag('home-compact', false); return; }
     if (items) {

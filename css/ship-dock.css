@@ -1,0 +1,142 @@
+/* 通用导航固定在可交互的场景底部。 */
+:root { --dock-height: 65px; --dock-space: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
+#mainnav {
+  position: fixed; z-index: 270; bottom: env(safe-area-inset-bottom, 0px); left: 50%; translate: -50% 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 5px;
+  width: min(680px, calc(100% - 14px)); height: var(--dock-height); padding: 3px 5px 5px;
+  color: #dceff5; isolation: isolate;
+}
+#mainnav::before {
+  content: ""; position: absolute; z-index: -1; inset: 9px 0 0;
+  background: linear-gradient(180deg, #193649fa, #0b1e2cfb);
+  border: 1px solid #6094a5; border-radius: 17px 17px 10px 10px; box-shadow: 0 4px 16px #0b182c65;
+}
+.dock-side { display: flex; align-items: end; justify-content: space-evenly; min-width: 0; gap: 2px; }
+#mainnav .nav {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  position: relative; background: transparent; border: 1px solid transparent; border-radius: 9px;
+  color: inherit; min-width: 0; min-height: 43px; padding: 3px 6px; flex: 1 1 0; font-size: 11px; cursor: pointer;
+}
+#mainnav .nav > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+#mainnav .nav.on, #mainnav .nav:hover:not(:disabled), #mainnav .nav:focus-visible { background: #294d60; color: #fff; border-color: #77bdc690; }
+#mainnav .nav:focus-visible, .dock-head button:focus-visible { outline: 2px solid #a7f5ff; outline-offset: 1px; }
+#mainnav .nav[data-page="ship"] {
+  align-self: end; width: 61px; height: 61px; border-radius: 50%; font-weight: 650;
+  border: 2px solid #94f5ed; color: #e1fffa; background: radial-gradient(circle at 50% 35%, #297987, #102b46 73%);
+  box-shadow: inset 0 0 0 3px #142c41, 0 0 12px #61e7df65;
+}
+#mainnav .nav[data-page="ship"] > svg { width: 25px; height: 25px; }
+#mainnav .nav[data-page="ship"].on { background: radial-gradient(circle at 50% 35%, #3b94a0, #16314c 73%); box-shadow: inset 0 0 0 3px #112c41, 0 0 15px #8cf9ebba; }
+#mainnav .nav:disabled { opacity: .46; cursor: default; }
+#mainnav .nav-dot { top: 3px; right: 12%; }
+body:not(.no-acc):not(.cloud-auth):not(.battle-active):not(.story-active) .sheet { padding-bottom: var(--dock-space); }
+body.estate-landscape:not(.dock-panel-active) :is(#pg-explore, #pg-social) { height: calc(var(--estate-height) - var(--dock-space)); }
+body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #mainnav,
+body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #dock-shell { display: none; }
+body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { bottom: calc(var(--dock-space) + 9px); }
+
+.dock-shell {
+  position: fixed; z-index: 250; inset: 0; display: grid; place-items: center;
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) calc(var(--dock-space) + 4px) max(8px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(#07172380, #06111f9c), var(--dock-map-art) center / cover no-repeat, #102534;
+}
+.dock-shell:has(.soc-dlg:not([hidden]):not([hidden] *), .planet-panel:not([hidden]):not([hidden] *)) { z-index: 310; }
+.dock-window {
+  display: flex; flex-direction: column; position: relative; color: var(--ink);
+  height: min(790px, 100%); width: min(1104px, 100%); min-width: 0; min-height: 0;
+  border: 1px solid #83aabb; border-radius: 12px;
+  background: var(--paper); overflow: clip; box-shadow: 0 15px 40px #04101ab0;
+}
+.dock-head {
+  min-height: 41px; padding: 4px 7px 4px 13px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+  background: #182b3c; color: #e8f4fb; border-bottom: 1px solid #476579;
+}
+.dock-head h2 { margin: 0 auto 0 0; white-space: nowrap; font-size: clamp(14px, 2.8vw, 18px); font-weight: 650; }
+.dock-head button {
+  min-height: 29px; white-space: nowrap; border: 1px solid #7ba7b6; border-radius: 6px; padding: 3px 8px;
+  background: #24485b; color: #f0fbff; font-size: 12px; cursor: pointer;
+}
+.dock-head button:hover { background: #356674; }
+#dock-close { font-size: 22px; line-height: 1; min-width: 32px; }
+#dock-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px; }
+#dock-content > .page { width: 100%; height: 100%; min-height: 0; margin: 0; }
+body.dock-panel-active { overflow: hidden; }
+.dock-shell[data-dock-panel="ship"] .dock-window {
+  border-color: #6fcbd2; background: #102837;
+  box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
+}
+.dock-shell[data-dock-panel="ship"] .dock-head { border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
+.dock-shell[data-dock-panel="ship"] .dock-jump { color: #d9fffa; border-color: #69c6bc; background: #235358; }
+.dock-shell[data-dock-panel="ship"] #dock-content { overflow: hidden; }
+body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
+body.dock-panel-active #dock-content .archive-page { height: 100%; }
+
+.port-scene { container-type: size; background: #0c202a; }
+.teleport-bay { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.teleport-bay::before { content: ""; position: absolute; inset: -14px; background: var(--teleport-art) center / cover; opacity: .58; filter: blur(12px); }
+.teleport-artframe {
+  position: relative; width: min(100%, calc(100cqh * 1672 / 941)); aspect-ratio: 1672 / 941;
+  container-type: inline-size;
+}
+.teleport-artframe img { display: block; width: 100%; }
+.teleport-buttons { position: absolute; inset: 0; pointer-events: none; }
+.teleport-pod {
+  position: absolute; top: var(--pod-y, 24%); left: var(--pod-x); translate: -50% 0; display: flex; flex-direction: column;
+  justify-content: end; align-items: center; width: var(--pod-width, 18%); height: var(--pod-height, 41%); gap: 0; padding: 0; border-radius: 11px;
+  border: 1px solid transparent; pointer-events: auto; cursor: pointer; color: var(--pod-color); background: transparent;
+}
+.teleport-pod:is(:hover, :focus-visible) { border-color: currentColor; background: #c9fcf91c; outline: none; }
+.teleport-pod[data-ship-port="explore"] { --pod-x: 19.5%; --pod-color: #87efff; }
+.teleport-pod[data-ship-port="arena"] { --pod-x: 40%; --pod-color: #ffd78b; }
+.teleport-pod[data-ship-port="home"] { --pod-x: 60.5%; --pod-color: #a6f5af; }
+.teleport-pod[data-ship-port="helena"] { --pod-x: 81%; --pod-color: #e3b2ff; }
+.teleport-pod > b { padding: 3px clamp(4px, .9cqw, 9px); border: 1px solid currentColor; border-radius: 6px; background: #102434f4; font-weight: 620; font-size: clamp(10px, 1.9cqw, 17px); white-space: nowrap; }
+.teleport-pod > small { position: absolute; top: 100%; padding: 0 3px; color: inherit; text-shadow: 0 1px 3px #0a111f; font-size: clamp(8px, 1.25cqw, 12px); white-space: nowrap; }
+.port-scene .ship-walk-arrow { top: 84%; }
+.port-scene .mk { z-index: 4; }
+.ship-guest {
+  position: absolute; z-index: 11; left: 16%; top: 91%; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 2px;
+  border: 0; background: none; max-width: 92px; padding: 0; color: #f5fbff; cursor: pointer;
+}
+.ship-guest-1 { left: 84%; }
+.port-scene .ship-guest { left: 27%; top: 97%; }
+.port-scene .ship-guest-1 { left: 75%; }
+.arena-hall-stage .ship-guest { top: 99%; left: 23%; }
+.arena-hall-stage .ship-guest-1 { left: 77%; }
+.ship-guest > img { display: block; height: clamp(34px, 14vh, 123px); width: auto; object-fit: contain; filter: drop-shadow(0 2px 3px #06141b8e); }
+.ship-guest:hover > img, .ship-guest:focus-visible > img { filter: drop-shadow(0 0 5px #aee4e9); }
+.ship-guest > span { padding: 2px 5px; line-height: 1.2; border: 1px solid #9ec4d25e; background: #122835df; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+.ship-area-page .area-scene:not(.port-scene) .mk { z-index: 12; }
+.portrait-placeholder, .ship-guest small { display: block; font-size: 9px; color: #ffdba6; }
+.vn-tag .portrait-placeholder { margin-top: 2px; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .teleport-bay::before { background-image: var(--teleport-mobile-art); }
+  .teleport-artframe { width: min(100%, 75cqh); aspect-ratio: 3 / 4; }
+  .teleport-pod { --pod-width: 38%; --pod-height: 24%; }
+  .teleport-pod[data-ship-port="explore"] { --pod-x: 30%; --pod-y: 16%; }
+  .teleport-pod[data-ship-port="arena"] { --pod-x: 70%; --pod-y: 16%; }
+  .teleport-pod[data-ship-port="home"] { --pod-x: 26%; --pod-y: 43%; }
+  .teleport-pod[data-ship-port="helena"] { --pod-x: 74%; --pod-y: 43%; }
+  .port-scene .ship-guest { left: 21%; }
+  .port-scene .ship-guest-1 { left: 79%; }
+}
+@media (max-width: 520px) {
+  #mainnav .nav { font-size: 10px; padding-inline: 3px; }
+  #mainnav .nav > svg { height: 19px; width: 19px; }
+  .dock-head { padding-left: 8px; }
+  .dock-head .dock-jump { padding-inline: 5px; }
+  .ship-guest > span { font-size: 10px; }
+}
+@media (max-height: 450px) {
+  :root { --dock-height: 47px; }
+  #mainnav { padding-bottom: 2px; }
+  #mainnav::before { inset-block-start: 4px; }
+  #mainnav .nav { min-height: 34px; font-size: 9px; }
+  #mainnav .nav > svg { height: 15px; width: 15px; }
+  #mainnav .nav[data-page="ship"] { width: 44px; height: 44px; }
+  #mainnav .nav[data-page="ship"] > svg { width: 18px; height: 18px; }
+  .dock-head { min-height: 33px; padding-block: 2px; }
+  #dock-content { padding: 3px; }
+  .arena-hall-stage .ship-guest > img { height: 36px; }
+}
