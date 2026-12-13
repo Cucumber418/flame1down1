@@ -166,3 +166,10 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
   .nursery-stage .ship-scene-tools { top: 46px; }
   .ship-spa-page .spa-hud { top: 46px; padding-block: 4px; }
 }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .home-page .base-stage > .ship-scene-heading { min-height: 44px; padding: 9px 92px 6px; }
+  .home-page .base-stage > .ship-scene-heading:has(.home-edit) { padding-inline: 44px 96px; }
+  body .home-page .base-stage > .base-side { top: 48px; transform: none; }
+  body .home-page .base-stage:has(> .base-side:not(.estate-right):not(.hid)) > .estate-right { top: 92px; }
+}

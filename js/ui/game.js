@@ -2775,7 +2775,7 @@
   function shipSceneHeading(name, opt) {
     opt = opt || {};
     return '<header class="planet-map-heading ship-scene-heading">' + (opt.back ? '<button type="button" class="btn ghost" id="' + opt.back + '" aria-label="' + esc(opt.backLabel) + '" title="' + esc(opt.backLabel) + '">‹</button>' : '') +
-      '<div class="ship-scene-title"><small>' + esc(opt.context || '荆楚号') + '</small>' + (opt.editor || '<h2>' + esc(name) + '</h2>') + '</div>' +
+      '<div class="ship-scene-title">' + (opt.editor || '<h2>' + esc(name) + '</h2>') + '</div>' +
       (opt.tools ? '<div class="ship-scene-tools">' + opt.tools + '</div>' : '') + '</header>';
   }
   // 区域：传送过来后，点击场景里的剧情点开始剧情
@@ -3112,7 +3112,7 @@
       }).join('') + '</button>' : '';
     var photo = scene[0] === WARDROBE.PHOTO_SCENE ? '<button type="button" class="scene-go graduation-entry" data-graduation-open aria-haspopup="dialog">📷 拍照</button>' : '';
     return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo + mapReviewButton(place.stories || []) +
-      '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
+      '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
   function openEarthPlace(id, sceneIndex, after) {
@@ -5051,7 +5051,7 @@
     var objects = open ? fieldSceneObjects(R, F, F.scene) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
     var mapHint = P.id === 'flora' && floraMapHint() && !(acc.guide && acc.guide.coach) && !PM.panel;
     var review = mapReviewButton(planetSideIds(P.id));
-    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav>' + review + '</div></div>' + planetMapPanel(P));
+    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav>' + review + '</div></div>' + planetMapPanel(P));
     if (open) startFieldMove(); else stopField();
   }
   function startFieldMove() {
@@ -8774,7 +8774,7 @@
     }
     $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page">' +
       '<div class="spa-hall' + (on ? ' soaking' : '') + '" style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' +
-        shipSceneHeading('温泉大厅', { context:'荆楚号 · 咸宁', back:'spa-back', backLabel:'返回温泉生活区' }) + hud +
+        shipSceneHeading('温泉大厅', { back:'spa-back', backLabel:'返回温泉生活区' }) + hud +
         '<div class="spa-steam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<div class="spa-pool"><div class="spa-wave" aria-hidden="true"></div>' + floats +
         (on ? '<img class="spa-player" src="images/characters/spa_' + gender() + '.webp" alt="' + esc(acc.name) + '">' : '') + '</div></div>' +
@@ -8865,7 +8865,6 @@
   }
   function renderNursery() {
     var keys = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
-    var count = keys.reduce(function (n, k) { return n + acc.items[k]; }, 0);
     var staff = mon(nursery().keeper), art = staff && form(staff), energy = staff ? GROW.staffEnergy(acc, staff.u, Date.now()) : null;
     var keeper = art ? estateWalkingFig('nursery-keeper', '', staff.sid, art.stage, [53, 83, 18, 5],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(staff), 'data-staff-energy="' + staff.u + '"')) : '';
@@ -8874,7 +8873,7 @@
     var gifts = window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
       '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '';
     $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
-      shipSceneHeading('精灵保育区', { context:'荆楚号 · 神农架 · 精元 ' + count + ' 个', back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
+      shipSceneHeading('精灵保育区', { back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
       '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
       nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
       arrange + sceneGoHTML('home') + '</div></section>';
@@ -9046,7 +9045,7 @@
     var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [77, 87, 10, 4],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(m), 'data-staff-energy="' + m.u + '"')) : '';
     $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
-      shipSceneHeading('冶炼房', { context:'荆楚号 · 黄石', back:'forge-back', backLabel:'返回冶炼工坊' }) +
+      shipSceneHeading('冶炼房', { back:'forge-back', backLabel:'返回冶炼工坊' }) +
       '<div class="home-room forge-room"><img class="home-bg" src="' + FORGE_BG + '" alt=""><div class="forge-worker-layer">' + worker + '</div>' +
       '<button type="button" class="forge-console" data-forge-panel="recipes" aria-label="查看冶炼配方" aria-haspopup="dialog"></button></div>' +
       '<div class="forge-actions"><button type="button" class="scene-go" data-forge-panel="recipes" aria-haspopup="dialog"><span aria-hidden="true">🔥</span><b>冶炼配方</b></button>' +
@@ -9360,7 +9359,7 @@
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
     $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage" style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' +
-      shipSceneHeading('太空种植园', { context:'荆楚号 · 恩施 · ' + farmN() + ' / ' + FARM_POS.length + ' 块田', back:'farm-back', backLabel:'返回生态舱' }) +
+      shipSceneHeading('太空种植园', { back:'farm-back', backLabel:'返回生态舱' }) +
       room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
     farmHelperTick(F);
@@ -10022,7 +10021,7 @@
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
     $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '" style="--home-backdrop:url(' + roomBg + ')">' +
-        shipSceneHeading(H.name || '我的基地', { context:'荆楚号 · 陆羽茶室', back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
+        shipSceneHeading(H.name || '我的基地', { back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
         baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
         (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
       (E0 ? baseEditBar() : '') + '</div>' + pan;
@@ -10488,7 +10487,7 @@
     }).join('');
     var N = NPC[R.k], inside = N && npcHome(R.k), won = N && npcWon(R.k);
     $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="home-room"><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' +
-      shipSceneHeading(R.n, { context:'荆楚号 · 陆羽茶室', back:'home-back', backLabel:'返回陆羽茶室大厅' }) + figs +
+      shipSceneHeading(R.n, { back:'home-back', backLabel:'返回陆羽茶室大厅' }) + figs +
       (inside ? '<button type="button" class="npc-stand" data-npctalk="' + R.k + '" aria-label="和 ' + esc(N.name) + ' 对话"><img src="' + npcArt(R.k) + '" alt=""><span class="npc-bubble">！</span></button>' : '') +
       (list.length || inside ? '' : '<p class="home-empty">房间的主人不在，这里还没有展示精灵。</p>') + '</div>' +
       (N ? '<div class="tea-bar npc-bar"><span class="tape l"></span><div class="tea-txt"><b>' + (inside ? esc(N.name) + ' 在家' : esc(N.name) + ' 不在房间里') + '</b>' +
