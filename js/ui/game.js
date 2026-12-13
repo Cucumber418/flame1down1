@@ -2352,12 +2352,15 @@
   function dockSync() {
     var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav'), world = $('dock-world'), arena = $('pg-arena');
     var available = ready() && !ex.fighting && $('battle').hidden && !ex.mode && ex.view !== 'vn';
-    dock.hidden = !available; $('map-tools').hidden = !available;
     var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
+    var visiting = page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate();
+    var scene = page === 'arena' || visiting || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0;
+    var map = available && !panel && scene;
+    document.body.classList.toggle('dock-scene-ready', !!map);
+    dock.hidden = !map; $('dock-toggle').hidden = !map; $('map-tools').hidden = !map;
     // 探索和终端共用探索容器。打开面板前把原场景的节点移到下层，继续用原来的画面和交互物件。
     if (panel) parkDockScene();
     if (dockMounted !== target) {
-      if (terminalMotion) { terminalMotion.cancel(); terminalMotion = null; }
       if (dockMounted) dock.before(dockMounted);
       if (target) content.appendChild(target);
       content.scrollTop = 0;
@@ -2372,13 +2375,11 @@
     if (panel) {
       $('dock-title').textContent = dockLabels[panel];
       shell.dataset.dockPanel = panel;
-      $('terminal-handle').hidden = panel !== 'ship';
       shell.querySelector('[data-terminal-christmas]').hidden = panel !== 'ship' || !CHRISTMAS.RANK_EVENT.enabled || !PVE.helenaOpen(acc);
       return;
     }
     if (!ready() || available) world.replaceChildren();
-    var visiting = page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate();
-    if (!available || !(page === 'arena' || visiting || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0)) return;
+    if (!map) return;
     if (visiting && dockWorld.page !== 'social') dockVisitOrigin = dockWorld;
     dockWorld = { page:page, music:dockWorld.music };
     if (page === 'explore') {
@@ -2421,7 +2422,8 @@
     else { ex.planet = 'jingchu'; ex.area = '孝感'; ex.view = 'area'; }
     switchPage(dockWorld.page, keepScene);
     if (keepScene && ex.view === 'field' && regionOpen(regionById(ex.region))) startFieldMove();
-    if (dockFocus) dockFocus.focus({ preventScroll:true });
+    var focus = dockFocus && dockFocus.getClientRects().length && !$('mainnav').inert ? dockFocus : $('dock-toggle');
+    if (focus.getClientRects().length) focus.focus({ preventScroll:true });
   }
   $('dock-close').addEventListener('click', closeDock);
   function exitEstateScene() {
@@ -2435,44 +2437,38 @@
     }
     openDock('social');
   }
-  var terminalHandle = $('terminal-handle'), terminalWindow = $('dock-window');
-  var terminalHead = terminalHandle.parentNode, terminalDrag = null, terminalMotion = null;
-  function slideTerminalAway(offset) {
-    var shell = $('dock-shell');
-    if (shell.hidden || shell.dataset.dockPanel !== 'ship') return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !terminalWindow.animate) { closeDock(); return; }
-    if (terminalMotion) terminalMotion.cancel();
-    var motion = terminalMotion = terminalWindow.animate([
-      { transform:'translateY(' + offset + 'px)', opacity:1 },
-      { transform:'translateY(' + (offset + Math.min(220, terminalWindow.offsetHeight)) + 'px)', opacity:0 }
-    ], { duration:200, easing:'ease-in', fill:'forwards' });
-    motion.onfinish = function () {
-      motion.cancel(); terminalMotion = null;
-      if (!shell.hidden && shell.dataset.dockPanel === 'ship') closeDock();
-    };
+  var dockToggle = $('dock-toggle'), dockNav = $('mainnav');
+  var dockCollapsed = false, dockDrag = null, dockSwiped = false;
+  function setDockCollapsed(collapsed) {
+    dockCollapsed = collapsed;
+    document.body.classList.toggle('dock-collapsed', collapsed);
+    dockNav.inert = collapsed;
+    dockToggle.setAttribute('aria-expanded', String(!collapsed));
+    dockToggle.setAttribute('aria-label', collapsed ? '展开导航栏' : '收起导航栏');
   }
-  terminalHandle.addEventListener('click', function (e) { if (e.detail === 0) slideTerminalAway(0); });
-  terminalHead.addEventListener('pointerdown', function (e) {
-    if (terminalHandle.hidden || e.button !== 0 || !e.isPrimary || e.target.closest('button:not(#terminal-handle)')) return;
-    terminalDrag = { pointer:e.pointerId, y:e.clientY, offset:0 };
-    terminalHead.setPointerCapture(e.pointerId);
+  dockToggle.addEventListener('click', function (e) {
+    if (!dockSwiped || e.detail === 0) setDockCollapsed(!dockCollapsed);
   });
-  terminalHead.addEventListener('pointermove', function (e) {
-    if (!terminalDrag || terminalDrag.pointer !== e.pointerId) return;
-    terminalDrag.offset = Math.max(0, e.clientY - terminalDrag.y);
-    terminalWindow.style.transform = 'translateY(' + terminalDrag.offset + 'px)';
+  dockToggle.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    dockSwiped = false;
+    dockDrag = { id:e.pointerId, y:e.clientY, down:0 };
+    dockToggle.setPointerCapture(e.pointerId);
   });
-  function finishTerminalDrag(e) {
-    if (!terminalDrag || terminalDrag.pointer !== e.pointerId) return;
-    var y = terminalDrag.offset; terminalDrag = null; terminalWindow.style.transform = '';
-    if (e.type === 'pointerup' && y >= 54) slideTerminalAway(y);
-    else if (y && terminalWindow.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      terminalWindow.animate([{ transform:'translateY(' + y + 'px)' }, { transform:'translateY(0)' }], { duration:150, easing:'ease-out' });
-    }
+  dockToggle.addEventListener('pointermove', function (e) {
+    if (!dockDrag || dockDrag.id !== e.pointerId || dockCollapsed) return;
+    dockDrag.down = Math.max(0, e.clientY - dockDrag.y);
+    dockNav.classList.add('dock-dragging');
+    dockNav.style.setProperty('--dock-drag', dockDrag.down + 'px');
+  });
+  function finishDockDrag(e) {
+    if (!dockDrag || dockDrag.id !== e.pointerId) return;
+    var offset = dockDrag.down; dockDrag = null;
+    dockNav.classList.remove('dock-dragging');
+    dockNav.style.removeProperty('--dock-drag');
+    if (e.type === 'pointerup' && offset >= 28) { dockSwiped = true; setDockCollapsed(true); }
   }
-  terminalHead.addEventListener('pointerup', finishTerminalDrag);
-  terminalHead.addEventListener('pointercancel', finishTerminalDrag);
-  terminalHead.addEventListener('lostpointercapture', finishTerminalDrag);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function (name) { dockToggle.addEventListener(name, finishDockDrag); });
   $('dock-shell').addEventListener('click', function (e) {
     if (e.target === this) closeDock();
     if (e.target.closest('[data-terminal-christmas]')) openDock('christmas');
@@ -9426,8 +9422,8 @@
       estateWorkerContent(art, energy, m ? GROW.staffEnergyMax(m) : art.maxEnergy || 100, m ? 'data-fhelper-energy="' + art.u + '"' : ''));
   }
   function farmRoomHTML(plots, helpers) {
-    return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
-      '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div>';
+    return '<div class="estate-playfield"><div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
+      '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div></div>';
   }
   function farmVisitorRoom(d) {
     var now = Date.now() + (d.offset || 0), helpers = d.helpers || { water:d.helper };
@@ -9489,7 +9485,7 @@
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
-    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage"' + sceneAttribute(estateScene('farm')) + '>' +
+    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage estate-stage"' + sceneAttribute(estateScene('farm')) + ' style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' +
       shipSceneHeading('太空种植园', { back:'farm-back', backLabel:'返回生态舱' }) +
       room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
@@ -10150,8 +10146,8 @@
       : '';
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + '>' +
-        shipSceneHeading(H.name || '我的基地', { back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
+    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage estate-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + ' style="--home-backdrop:url(' + new URL((BASE_UI[LY.room] || BASE_UI.r1).img, document.baseURI).href + ')">' +
+        shipSceneHeading(E0 ? '编辑基地' : H.name || '我的基地', { back:E0 ? null : 'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:E0 || editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
         baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
         (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
       (E0 ? baseEditBar() : '') + '</div>' + pan;
@@ -10333,8 +10329,8 @@
   }
   function baseRoomHTML(L, inner, edit) {
     L = L || { room: 'r1', deco: [] }; var R = BASE_UI[L.room] || BASE_UI.r1;
-    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
-      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div>';
+    return '<div class="estate-playfield"><div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
+      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div></div>';
   }
   function baseEditBar() {
     var E0 = ex.baseEdit, used = {}; E0.deco.forEach(function (d) { used[d.k] = (used[d.k] | 0) + 1; });
@@ -10391,7 +10387,7 @@
     }
     if (b.dataset.bemin) { ex.beMin = !ex.beMin; var bar0 = document.querySelector('.base-edit'); if (bar0) bar0.outerHTML = baseEditBar(); return; }
     if (b.dataset.bshop) { if (ex.baseEdit && !confirmLeaveEdit()) return; ex.baseEdit = null; ex.view = 'baseshop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.bedit) { ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return { k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }; }), sel: -1 }; renderHome(); var rm = $('base-room'); if (rm) HSVIEW.to(0, HSVIEW.top(rm) - 10); return; }
+    if (b.dataset.bedit) { ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return { k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }; }), sel: -1 }; renderHome(); return; }
     var E0 = ex.baseEdit; if (!E0) return;
     if (b.dataset.becancel) { ex.baseEdit = null; renderHome(); return; }
     if (b.dataset.besave) { var H = home(); H.layout = { room: E0.room, deco: E0.deco.map(function (d) { return baseClamp({ k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }, E0.room); }) }; ex.baseEdit = null; save(); renderHome(); toast('基地布置已保存。'); return; }

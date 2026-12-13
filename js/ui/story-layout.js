@@ -6,7 +6,8 @@
   function sync() {
     frame = 0;
     var stage = document.getElementById('vn'), page = document.getElementById('pg-explore'), archive = !page.hidden && page.querySelector('.archive-page');
-    var fighting = body.classList.contains('battle-active'), on = !!stage && !stage.closest('[hidden]') && !fighting, reviewing = !!archive && !fighting;
+    var fighting = body.classList.contains('battle-active'), on = !!stage && !stage.closest('[hidden]') && !fighting;
+    var reviewing = !!archive && !archive.closest('#dock-content') && !fighting;
     if (body.classList.contains('story-active') !== on) { body.classList.toggle('story-active', on); if (on) HSVIEW.to(0, 0); }
     if (body.classList.contains('archive-active') !== reviewing) { body.classList.toggle('archive-active', reviewing); if (reviewing) HSVIEW.to(0, 0); }
     if (!on && body.classList.contains('story-short')) body.classList.remove('story-short');

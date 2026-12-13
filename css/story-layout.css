@@ -36,14 +36,18 @@ body.story-short .vn-pay-rice p { font-size:11.5px; }
   white-space:nowrap; cursor:pointer;
 }
 .map-story-review:hover, .map-story-review:focus-visible { background:#213e51; border-color:#e8f3fb; }
+.ship-area-page .map-story-review, .arena-hall-review .map-story-review { top: 49px; }
 .mayar-tools > .map-story-review { position:static; }
 .crumb > .map-story-review { position:static; margin-inline-start:auto; }
 .earth-place > .map-story-review, .planet-map-stage > .map-story-review { top:auto; bottom:calc(8px + var(--map-dock-clearance, 0px)); }
 body.archive-active { overflow:hidden; }
 body.archive-active .sheet { height:var(--archive-full-height,var(--game-view-height,100dvh)); min-height:0; padding-block:8px; overflow:hidden; }
 .archive-page { height:var(--archive-view-height,calc(100dvh - 110px)); min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
-.archive-head { flex:0 0 auto; margin:0; gap:10px; }
+#dock-content .archive-page { height:100%; }
+.dock-shell:has(.archive-page) .dock-window { height:100%; }
+.archive-head { flex:0 0 auto; margin:0; gap:8px; flex-wrap:nowrap; }
 .archive-head .btn { font-size:12px; padding:5px 10px; }
+.archive-head > b { min-width:0; overflow-wrap:anywhere; line-height:1.25; }
 .archive-scroll { flex:1 1 0; min-height:0; min-width:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; touch-action:pan-y; padding:3px 6px 6px 2px; }
 .arc-chapter-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .arc-chapter-card { position:relative; display:grid; grid-template-columns:36% minmax(0,1fr) 12px; align-items:center; gap:14px; min-height:156px; padding:14px; border:1.5px solid var(--ink); border-radius:13px; background:var(--paper-2); text-align:left; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }

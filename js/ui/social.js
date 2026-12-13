@@ -313,7 +313,7 @@
     var mine = (A.acc().teams[A.acc().active] || []).map(A.mon).filter(Boolean);
     var room = d.layout && Object.prototype.hasOwnProperty.call(TX.D.BASE_ROOMS, d.layout.room) ? d.layout.room : 'r1';
     return '<div class="home-page visit-home-page">' +
-      '<div class="base-stage" data-crew-scene="home:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL('images/base/room' + room.slice(1) + '.jpg', document.baseURI).href + ')">' +
+      '<div class="base-stage estate-stage" data-crew-scene="home:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL('images/base/room' + room.slice(1) + '.jpg', document.baseURI).href + ')">' +
       visitHeading(V0, d.homeName) +
       A.baseRoom(d.layout, figs + (d.mons.length ? '' : '<p class="home-empty">主人还没有放精灵出来展示。</p>')) +
       '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vhomepanel="msg" title="留言板"><span class="bs-ic" aria-hidden="true">💬</span><span class="bs-t"><b>留言板</b></span></button><button type="button" class="bs-it" data-vhomepanel="info" title="基地信息"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>基地信息</b></span></button></div></div>' +
@@ -340,7 +340,7 @@
     if (!d) return back + '</div><p class="hint">' + esc(v.err || '正在前往种植园……') + '</p><button type="button" class="btn" data-vfarmrefresh="1">重试</button>';
     if (!d.open) return back + '</div><p class="hint">这名好友的种植园还没有开放。</p>';
     return '<div class="home-page farm-page visit-farm-page">' +
-      '<div class="base-stage" data-crew-scene="farm:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL(A.farmBackground, document.baseURI).href + ')">' + visitHeading(v, d.name + '的种植园') + A.farmVisitorRoom(d) +
+      '<div class="base-stage estate-stage" data-crew-scene="farm:' + esc(d.user) + '" style="--home-backdrop:url(' + new URL(A.farmBackground, document.baseURI).href + ')">' + visitHeading(v, d.name + '的种植园') + A.farmVisitorRoom(d) +
       '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vfarmrefresh="1" title="刷新种植园"><span class="bs-ic" aria-hidden="true">↻</span><span class="bs-t"><b>刷新</b></span></button><button type="button" class="bs-it" data-vfarmrules="1" title="偷菜规则"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>偷菜规则</b><small>今天还能偷 ' + A.fmt(d.stealLeft) + ' 份</small></span></button></div></div>' +
       '<button type="button" class="scene-go" data-visithome="' + esc(d.user) + '"' + (d.homeOpen ? '' : ' disabled title="对方基地还没有开放"') + '><span class="sg-ic" aria-hidden="true">🏠</span>前往基地</button><button type="button" class="scene-go home-friends-btn" data-vfriends="farm" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>切换好友</button></div></div>';
   }

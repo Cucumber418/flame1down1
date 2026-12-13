@@ -23,7 +23,7 @@
     var panel = el.closest('#dock-content');
     if (panel) return Math.max(0, panel.clientHeight - 2 * parseFloat(getComputedStyle(panel).paddingTop));
     var nav = document.getElementById('mainnav');
-    if (nav && !nav.hidden && nav.getClientRects().length) bottom = Math.min(bottom, nav.getBoundingClientRect().top + 5);
+    if (nav && !nav.hidden && !nav.inert && nav.getClientRects().length) bottom = Math.min(bottom, nav.getBoundingClientRect().top + 5);
     return Math.max(0, bottom - el.getBoundingClientRect().top - 10);
   }
   window.HSVIEW = {

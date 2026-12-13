@@ -43,8 +43,8 @@
 <link rel="stylesheet" href="css/broadcast.css?v=20261124-1">
 <link rel="stylesheet" href="css/life-skills.css?v=20261210-1">
 <link rel="stylesheet" href="css/summon-layout.css?v=20261209-1">
-<link rel="stylesheet" href="css/story-layout.css?v=20261213-8">
-<link rel="stylesheet" href="css/ship-dock.css?v=20261213-10">
+<link rel="stylesheet" href="css/story-layout.css?v=20261213-11">
+<link rel="stylesheet" href="css/ship-dock.css?v=20261213-11">
 <link rel="stylesheet" href="css/helena-fate.css?v=20261203-4">
 </head>
 <body>
@@ -220,13 +220,14 @@
       <button type="button" class="nav" data-page="social" aria-label="社交" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5a4 4 0 0 1 4 4 4 4 0 0 1-4 4l-3 3v-3H8a4 4 0 1 1 0-8Zm1 15h1l3 2v-3h1a3 3 0 0 0 0-6"/></svg><span>社交</span></button>
     </div>
   </nav>
+  <button type="button" id="dock-toggle" aria-label="收起导航栏" aria-controls="mainnav" aria-expanded="true" hidden><svg aria-hidden="true" viewBox="0 0 16 12"><path d="m3 4 5 5 5-5"/></svg></button>
   <div id="map-tools" aria-label="游戏工具" hidden>
     <button type="button" id="wiki-btn" aria-label="Wiki：精灵和技能资料"><span aria-hidden="true">▤</span><b>Wiki</b></button>
     <div class="snd-wrap"><button type="button" id="snd-btn" aria-haspopup="dialog" aria-controls="snd-menu" aria-expanded="false"><span aria-hidden="true">⚙</span><b>设置</b></button><div class="snd-menu" id="snd-menu" hidden></div></div>
   </div>
   <div class="dock-shell" id="dock-shell" hidden>
     <section class="dock-window" id="dock-window" role="dialog" aria-modal="false" aria-labelledby="dock-title">
-      <header class="dock-head"><button type="button" id="terminal-handle" aria-label="下拉收起终端" hidden><span aria-hidden="true"></span></button><h2 id="dock-title"></h2><button type="button" data-terminal-christmas hidden><span aria-hidden="true">🎄</span> 圣诞活动</button><button type="button" id="dock-close" aria-label="关闭面板">×</button></header>
+      <header class="dock-head"><h2 id="dock-title"></h2><button type="button" data-terminal-christmas hidden><span aria-hidden="true">🎄</span> 圣诞活动</button><button type="button" id="dock-close" aria-label="关闭面板">×</button></header>
       <div id="dock-content"></div>
     </section>
   </div>
@@ -256,7 +257,7 @@
 <!-- 脚本按顺序加载：数据 → 对战引擎 → 界面。顺序不能乱 -->
 <!-- cloud.js 先加载：用服务器打开时先登录、取回存档，再按下面的顺序加载游戏脚本（数据 → 引擎 → 界面，顺序不能调换） -->
 <script src="js/ui/season-theme.js?v=20261122-1"></script>
-<script src="js/ui/viewport.js?v=20261213-3"></script>
+<script src="js/ui/viewport.js?v=20261213-11"></script>
 <script src="js/ui/land.js?v=20261116-12"></script>
 <script src="js/ui/skill-inspect.js?v=20261118-1"></script>
 <script src="js/ui/loader.js?v=20261210-1"></script>
@@ -272,7 +273,7 @@ CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261213-9',
+  'js/data/changelog.js?v=20261213-11',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -320,7 +321,7 @@ CLOUD.boot([
   'js/ui/mon-growth.js',
   'js/ui/mon-acquire.js?v=20261212-3',
   'js/ui/wardrobe.js?v=20261213-8',
-  'js/ui/game.js?v=20261213-9',
+  'js/ui/game.js?v=20261213-11',
   'js/ui/nursery-gifts.js?v=20261212-5',
   'js/ui/vocabulary.js?v=20261212-7',
   'js/ui/graduation.js?v=20261211-8',
@@ -330,7 +331,7 @@ CLOUD.boot([
   'js/ui/daily-login.js?v=20261213-9',
   'js/ui/arena.js?v=20261213-9',
   'js/ui/broadcast.js?v=20261124-2',
-  'js/ui/social.js?v=20261213-9',
+  'js/ui/social.js?v=20261213-11',
   'js/ui/scene-presence.js?v=20261213-9',
   'js/ui/board.js?v=20261213-9',
   'js/ui/battle-layout.js?v=20261210-2',
@@ -339,7 +340,7 @@ CLOUD.boot([
   'js/ui/map-layout.js?v=20261213-8',
   'js/ui/estate-view.js?v=20261213-7',
   'js/ui/summon-layout.js?v=20261202-1',
-  'js/ui/story-layout.js?v=20261213-3'
+  'js/ui/story-layout.js?v=20261213-11'
 ]);
 </script>
 </body>
