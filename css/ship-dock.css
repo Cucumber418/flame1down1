@@ -274,22 +274,19 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
 #arena-home .scene-crew { bottom: max(15%, calc(var(--map-dock-clearance, 0px) + 35px)); }
 .spa-hall .scene-crew { bottom: max(37%, calc(var(--map-dock-clearance, 0px) + 70px)); }
 
-/* 家园画面保留原始比例，菜单和入口贴在画面边缘。 */
+/* 家园插画铺满场景，交互区为标题、两侧菜单和底部入口预留空间。 */
 .home-page > .estate-stage {
-  --estate-art-ratio: calc(1400 / 817);
   --estate-heading-top: 44px;
-  --estate-heading-end: 86px;
-  --estate-menus-h: 43px;
-  --estate-footer-h: 43px;
+  --estate-menus-top: 83px;
+  --estate-menus-h: 39px;
+  --estate-footer-h: 42px;
   --estate-tool-space: 28px;
+  --estate-footer-y: calc(var(--map-dock-clearance) + var(--estate-tool-space));
+  --estate-figure-h: clamp(26px, 8cqh, 74px);
+  --estate-crew-y: calc(var(--estate-footer-y) + var(--estate-footer-h) + 2px);
+  --estate-world-top: calc(var(--estate-menus-top) + var(--estate-menus-h));
+  --estate-world-bottom: calc(var(--estate-crew-y) + var(--estate-figure-h) + 17px);
   container-type: size;
-  display: grid; place-items: center;
-  padding: var(--estate-heading-end) 6px calc(var(--map-dock-clearance) + var(--estate-tool-space));
-  background: radial-gradient(ellipse at 50% 55%, #28394d, #101b29 82%);
-}
-.farm-page > .estate-stage {
-  --estate-art-ratio: calc(1672 / 941);
-  background: radial-gradient(ellipse at 50% 55%, #244957, #102a36 82%);
 }
 body:not(.estate-landscape):has(.estate-stage:not(.editing, [hidden] *, [inert] *)) > .global-broadcast {
   top: max(8px, env(safe-area-inset-top, 0px)); width: max(66px, min(540px, calc(100% - 255px)));
@@ -306,41 +303,36 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-stage .ship-scene-heading:has(.home-edit) { padding-inline: 46px 8px; }
 .estate-stage:has(.home-edit) > .estate-toggle { display: none; }
 .estate-stage > .estate-toggle { top: calc(var(--estate-heading-top) + 3px); }
-.estate-deck {
-  width: 100%; min-width: 0;
-  --estate-picture-width: max(0px, calc((100cqh - var(--estate-menus-h) - var(--estate-footer-h)) * var(--estate-art-ratio)));
-}
-.estate-playfield {
-  position: relative; container-type: size;
-  width: min(100%, var(--estate-picture-width)); aspect-ratio: var(--estate-art-ratio); margin-inline: auto;
-  border-radius: 8px; overflow: hidden; background: #18273a;
-}
-.estate-playfield .home-room {
-  position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto;
+.estate-deck, .estate-playfield, .estate-playfield .home-room {
+  position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto;
   border: 0; border-radius: 0;
 }
-.estate-playfield .home-bg { object-fit: contain; }
-.estate-playfield .farm-plot-layer { inset: 0 0 20%; }
-.estate-playfield .farm-helper-spot { left: 87%; top: 40%; }
+.estate-playfield .home-bg { object-fit: cover; object-position: center; }
+.estate-playfield .base-room-content,
+.estate-playfield :is(.farm-plot-layer, .farm-helpers) {
+  position: absolute; inset: var(--estate-world-top) 4% var(--estate-world-bottom);
+}
+.estate-playfield .farm-helper-spot { left: 90%; top: 29%; }
 .estate-playfield .fp-bub { z-index: 9; }
 .estate-playfield .fp-lab { pointer-events: none; }
 .estate-playfield .fp-care { z-index: 10; }
-.estate-playfield > .scene-crew {
-  z-index: 2; bottom: 2%; max-width: 65%; padding-block: 0;
-}
-.estate-playfield .scene-player { flex-basis: clamp(27px, 7cqw, 72px); }
-.estate-playfield .scene-player-figure { height: clamp(17px, 13cqh, 85px); }
+.estate-playfield > .scene-crew { z-index: 2; bottom: var(--estate-crew-y); max-width: 65%; padding-block: 0; }
+.estate-playfield .scene-player { flex-basis: clamp(32px, 7cqw, 72px); }
+.estate-playfield .scene-player-figure { height: var(--estate-figure-h); }
 .estate-playfield .scene-player b { font-size: clamp(8px, 1.2cqw, 10px); }
-.estate-playfield .home-empty { bottom: 33%; }
+.estate-playfield .home-empty { bottom: 10%; }
 .estate-menus, .estate-footer {
+  position: absolute; z-index: 10; inset-inline: 8px;
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  width: min(100%, max(610px, var(--estate-picture-width))); margin-inline: auto;
+  pointer-events: none;
 }
-.estate-menus { height: var(--estate-menus-h); padding-bottom: 3px; }
-.estate-footer { height: var(--estate-footer-h); padding-top: 3px; }
-.estate-footer .scene-go { position: relative; inset: auto; min-height: 28px; transform: none; }
+.estate-menus { top: var(--estate-menus-top); height: var(--estate-menus-h); padding-bottom: 3px; }
+.estate-footer { bottom: var(--estate-footer-y); height: var(--estate-footer-h); padding-top: 3px; }
+.estate-footer .scene-go { position: relative; inset: auto; min-height: 28px; transform: none; pointer-events: auto; }
 .estate-footer .home-friends-btn { margin-left: auto; }
-body .home-page .estate-stage .estate-menus > .base-side { position: relative; inset: auto; transform: none; min-width: 0; }
+body .home-page .estate-stage .estate-menus > .base-side {
+  position: relative; inset: auto; transform: none; min-width: 0; pointer-events: auto;
+}
 .estate-menus .estate-right { margin-left: auto; }
 .estate-menus .base-side .bs-list {
   width: auto; padding: 0; display: flex; flex-direction: row; gap: 3px;
@@ -355,15 +347,12 @@ body .home-page .estate-stage .estate-menus > .base-side { position: relative; i
 .estate-menus .bs-it[data-fatigue="low"] { border-color: #ffd383; }
 .estate-menus .bs-it[data-fatigue="empty"] { border-color: #ffaba7; }
 .home-page > .estate-stage.editing {
-  --estate-menus-h: 0px; --estate-footer-h: 0px; --estate-heading-top: 8px;
-  --estate-heading-end: 43px; --estate-tool-space: 0px;
-  padding-bottom: 4px;
+  --estate-heading-top: 8px; --estate-world-top: 42px; --estate-world-bottom: 5px;
 }
 body:has(.estate-stage.editing:not([hidden] *)) .topbar > :is(#who, #client-btn) { display: none; }
-body.estate-landscape .estate-stage:not(.editing) { --estate-heading-top: 6px; --estate-heading-end: 43px; }
+body.estate-landscape .estate-stage:not(.editing) { --estate-heading-top: 6px; --estate-menus-top: 45px; }
 @media (min-width: 1020px) { .home-page > .estate-stage { --estate-tool-space: 0px; } }
 @media (max-width: 1080px), (max-height: 690px) {
-  .estate-menus .bs-it { padding: 3px 6px; }
   .estate-menus .base-side .bs-it .bs-t { display: none; }
 }
 @media (max-width: 500px) and (orientation: portrait) {
@@ -371,22 +360,19 @@ body.estate-landscape .estate-stage:not(.editing) { --estate-heading-top: 6px; -
   body:not(.estate-rotated) .farm-page .estate-menus { flex-wrap: wrap; align-content: center; }
   .estate-footer .scene-go { padding-inline: 6px; }
 }
-@media (max-height: 500px) and (min-width: 660px) {
-  .home-page > .estate-stage:not(.editing) { --estate-heading-end: 54px; --estate-heading-top: 4px; --estate-tool-space: 1px; }
-  body:not(.estate-landscape):has(.estate-stage:not(.editing, [hidden] *, [inert] *)) > .global-broadcast { top: 38px; }
-  .map-dock-active .estate-stage > .ship-scene-heading > button,
-  .map-dock-active .estate-stage .ship-scene-tools:has(#home-rn) { top: 41px; }
+@media (max-width: 372px) {
+  .estate-footer .scene-go { font-size: 10.5px; gap: 3px; }
 }
-body.estate-rotated .estate-stage { --estate-tool-space: 1px; }
-body.estate-rotated #map-tools { bottom: max(8px, calc(var(--map-dock-clearance) - var(--dock-tab-height))); }
-@container (min-width: 610px) and (max-height: 395px) {
-  .estate-deck { position: relative; --estate-menus-h: 0px; --estate-footer-h: 0px; }
-  .estate-deck:has(.estate-menus) .estate-playfield { width: min(calc(100% - 216px), var(--estate-picture-width)); }
-  .estate-menus, .estate-footer { position: absolute; z-index: 2; left: 0; right: 0; width: 100%; height: auto; pointer-events: none; }
-  .estate-menus { top: 26px; align-items: flex-start; }
-  .estate-footer { bottom: 11px; }
-  .estate-menus .base-side .bs-list { display: grid; grid-template-columns: repeat(2, max-content); }
-  .estate-menus .base-side .bs-it .bs-t { display: none; }
-  .estate-menus .base-side, .estate-footer .scene-go { pointer-events: auto; }
-  .estate-footer .visit-challenge-btn { position: absolute; left: 0; bottom: calc(100% + 3px); }
+@media (max-height: 500px) and (min-width: 660px) {
+  .home-page > .estate-stage:not(.editing) { --estate-figure-h: 30px; --estate-menus-top: 74px; --estate-crew-y: var(--estate-footer-y); }
+}
+body.estate-rotated .estate-stage:not(.editing) { --estate-figure-h: 30px; --estate-crew-y: var(--estate-footer-y); }
+@container (min-width: 610px) and (max-height: 500px) {
+  .estate-playfield > .scene-crew { max-width: 34%; }
+  .estate-playfield .base-room-content,
+  .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-inline: 9%; }
+  .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-block-start: 48px; }
+  .estate-playfield .farm-helper-spot { top: 42%; }
+  .estate-playfield .fp-bub { width: clamp(13px, calc(var(--plot-w) * .24), 22px); }
+  .estate-footer .visit-challenge-btn { position: absolute; left: 0; bottom: calc(100% + 2px); }
 }

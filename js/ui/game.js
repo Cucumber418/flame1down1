@@ -10383,8 +10383,8 @@
   }
   function baseRoomHTML(L, inner, edit) {
     L = L || { room: 'r1', deco: [] }; var R = BASE_UI[L.room] || BASE_UI.r1;
-    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
-      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div>';
+    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt=""><div class="base-room-content">' +
+      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div></div>';
   }
   function baseEditBar() {
     var E0 = ex.baseEdit, used = {}; E0.deco.forEach(function (d) { used[d.k] = (used[d.k] | 0) + 1; });
@@ -10491,7 +10491,7 @@
       var E0 = ex.baseEdit; if (!E0) return;
       var el = e.target.closest('#base-room .bdeco'); if (!el) { if (e.target.closest('#base-room') && E0.sel >= 0) { E0.sel = -1; renderHome(); } return; }
       e.preventDefault();
-      var i = +el.dataset.bi, room = $('base-room').getBoundingClientRect();
+      var i = +el.dataset.bi, room = el.closest('.base-room-content').getBoundingClientRect();
       if (E0.sel !== i) { E0.sel = i; Array.prototype.forEach.call(document.querySelectorAll('#base-room .bdeco'), function (x) { var j = +x.dataset.bi, on = j === i; x.classList.toggle('sel', on); if (E0.deco[j]) x.style.zIndex = on ? 150 : decoLayer(E0.deco[j].k) === 'wall' ? 2 : Math.round(E0.deco[j].y); }); var bar = document.querySelector('.base-edit'); if (bar) bar.outerHTML = baseEditBar(); }
       drag = { i: i, el: $('base-room').querySelector('.bdeco[data-bi="' + i + '"]'), rect: room, x0: e.clientX, y0: e.clientY, dx: E0.deco[i].x, dy: E0.deco[i].y, rotated: document.body.classList.contains('estate-rotated') };
       try { $('base-room').setPointerCapture(e.pointerId); } catch (er) {}
