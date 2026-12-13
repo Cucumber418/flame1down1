@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var body = document.body, root = document.documentElement, sheet = document.querySelector('.sheet');
-  var explore = document.getElementById('pg-explore'), social = document.getElementById('pg-social');
+  var explore = document.getElementById('pg-explore'), social = document.getElementById('pg-social'), world = document.getElementById('dock-world');
   var active = false, frame = 0, oldY = 0, oldPage = '';
   var exit = document.createElement('button'); exit.type = 'button'; exit.id = 'estate-exit'; exit.className = 'scene-go'; exit.hidden = true;
   exit.innerHTML = '<span aria-hidden="true">↩</span><b>返回</b>'; exit.setAttribute('aria-label', '退出场景横屏'); sheet.appendChild(exit);
@@ -12,8 +12,8 @@
   function dimensions() { if (!active) return null; var v = viewport(); return { width: Math.max(v.width, v.height), height: Math.min(v.width, v.height) }; }
   function scene() {
     if (body.classList.contains('no-acc')) return null;
-    var page = !explore.hidden ? explore : !social.hidden ? social : null; if (!page) return null;
-    var earth = page === explore && page.querySelector('.earth-map, .earth-place');
+    var page = active && !world.hidden ? world : !explore.hidden ? explore : !social.hidden ? social : null; if (!page) return null;
+    var earth = page !== social && page.querySelector('.earth-map, .earth-place');
     if (earth) return { frame: page.querySelector('.star-map-tabs'), page: page, earth: true };
     var stage = page.querySelector('.home-page > .base-stage');
     if (stage) return { frame: stage, page: page, visitHome: false };
@@ -52,9 +52,10 @@
   }
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
   exit.addEventListener('click', function () { leave(true); });
-  document.addEventListener('keydown', function (e) { if (active && e.key === 'Escape' && !Array.prototype.some.call(document.querySelectorAll('.soc-dlg'), function (d) { return d.getClientRects().length > 0; })) { leave(true); e.preventDefault(); } });
+  document.addEventListener('keydown', function (e) { if (active && !e.defaultPrevented && e.key === 'Escape' && !Array.prototype.some.call(document.querySelectorAll('.soc-dlg'), function (d) { return d.getClientRects().length > 0; })) { leave(true); e.preventDefault(); } });
   var observer = new MutationObserver(schedule);
   observer.observe(explore, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  observer.observe(world, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   observer.observe(social, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   observer.observe(body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', schedule); if (window.visualViewport) visualViewport.addEventListener('resize', schedule);

@@ -3,31 +3,33 @@
   'use strict';
   var body = document.body, root = document.documentElement;
   var page = document.getElementById('pg-explore'), inventory = document.getElementById('pg-items'), social = document.getElementById('pg-social'), log = document.getElementById('pg-log'), christmas = document.getElementById('pg-christmas'), header = document.querySelector('.topbar');
+  var world = document.getElementById('dock-world'), dock = document.getElementById('dock-content');
   var frame = 0, was = false;
   function prop(key, value) { if (body.style.getPropertyValue(key) !== value) body.style.setProperty(key, value); }
   function sync() {
     frame = 0;
     var visitingEstate = !social.hidden && social.querySelector('.visit-farm-page, .visit-home-page');
-    var star = page.querySelector('.star-map-page'), home = visitingEstate || page.querySelector('.home-page'), ship = page.querySelector('.ship-map-page'), planet = page.querySelector('.planet-map-page');
+    var star = page.querySelector('.star-map-page'), home = visitingEstate || (!world.hidden && world.querySelector('.home-page')) || page.querySelector('.home-page'), ship = page.querySelector('.ship-map-page');
+    var planet = (!world.hidden && world.querySelector('.planet-map-page')) || page.querySelector('.planet-map-page');
     var challenges = page.querySelector('.challenge-page'), interior = page.querySelector('.ship-interior, .trade-page');
     var arena = document.getElementById('pg-arena'), competitive = arena && !arena.hidden;
     var activity = !!christmas && !christmas.hidden;
     var items = !inventory.hidden, journal = !log.hidden, socialMain = !social.hidden && !visitingEstate, exploring = !page.hidden;
-    var target = competitive ? arena : activity ? christmas : journal ? log : !social.hidden ? social : items ? inventory : page;
-    var on = !body.classList.contains('no-acc') && (competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || challenges || interior))) && !body.classList.contains('battle-active');
+    var target = !world.hidden ? world : competitive ? arena : activity ? christmas : journal ? log : !social.hidden ? social : items ? inventory : page;
+    var on = !body.classList.contains('no-acc') && (!world.hidden || competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || challenges || interior))) && !body.classList.contains('battle-active');
     flag('scene-page-active', on);
     flag('arena-page-active', on && competitive);
     flag('challenge-page-active', on && exploring && !!challenges);
     flag('star-map-active', on && exploring && !!star);
-    flag('home-page-active', on && (!!visitingEstate || exploring) && !!home);
+    flag('home-page-active', on && (!!visitingEstate || exploring || !world.hidden) && !!home);
     flag('ship-page-active', on && exploring && !!ship);
     flag('storage-active', on && items);
-    flag('planet-map-active', on && exploring && !!planet);
-    flag('farm-page-active', on && (!!visitingEstate || exploring) && !!home && home.classList.contains('farm-page'));
+    flag('planet-map-active', on && (exploring || !world.hidden) && !!planet);
+    flag('farm-page-active', on && (!!visitingEstate || exploring || !world.hidden) && !!home && home.classList.contains('farm-page'));
     flag('christmas-page-active', on && activity);
     flag('log-page-active', on && journal);
     flag('social-page-active', on && socialMain);
-    if (!on || items || !home) flag('home-compact', false);
+    if (!on || !home) flag('home-compact', false);
     if (!on) { was = false; return; }
     if (!was) HSVIEW.to(0, 0);
     was = true;
@@ -35,27 +37,38 @@
     var full = estate ? estate.height : window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--scene-full-height', full + 'px');
     var height = estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
-    var dock = target.closest('#dock-content');
-    if (dock) {
-      var value = height + 'px';
+    if (!target.closest('#dock-content')) prop('--scene-view-height', height + 'px');
+    if (dock.firstElementChild) {
+      var value = HSVIEW.available(dock.firstElementChild, full) + 'px';
       if (dock.style.getPropertyValue('--scene-view-height') !== value) dock.style.setProperty('--scene-view-height', value);
-    } else prop('--scene-view-height', height + 'px');
-    if (competitive || activity || journal || socialMain || exploring && !!(challenges || interior)) { flag('home-compact', false); return; }
+    }
     if (items) {
       var grid = inventory.querySelector('.ib-grid');
       if (grid && window.HSACC) {
         var minWidth = root.clientWidth <= 640 ? 96 : 124;
         HSACC.layoutItems(Math.max(1, Math.min(8, Math.floor((grid.clientWidth + 8) / (minWidth + 8)))), Math.max(1, Math.floor((grid.clientHeight + 8) / 96)));
       }
-    } else if (planet && !visitingEstate) {
+    }
+    if (planet && !visitingEstate) {
       prop('--planet-scene-height', planet.querySelector('.wf-scene').clientHeight + 'px');
-    } else if (star && !visitingEstate) {
+    }
+    if (star && !visitingEstate) {
       var map = star.querySelector('.mayar-planets');
       if (map) prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
-    } else if (home) {
-      var stage = home.querySelector('.base-stage');
-      var ratio = home.matches('.farm-page, .nursery-page, .forge-room-page') ? 1672 / 941 : 1400 / 817;
-      var width = Math.max(0, Math.min(stage.clientWidth, stage.clientHeight * ratio));
+    }
+    if (home) sizeHome(home);
+    var panelHome = dock.querySelector('.home-page');
+    if (panelHome && panelHome !== home) sizeHome(panelHome);
+  }
+  function sizeHome(home) {
+    var stage = home.querySelector('.base-stage');
+    var ratio = home.matches('.farm-page, .nursery-page, .forge-room-page') ? 1672 / 941 : 1400 / 817;
+    var width = Math.max(0, Math.min(stage.clientWidth, stage.clientHeight * ratio));
+    if (home.closest('#dock-content')) {
+      if (home.style.getPropertyValue('--home-room-width') !== width + 'px') home.style.setProperty('--home-room-width', width + 'px');
+      if (home.style.getPropertyValue('--home-room-height') !== width / ratio + 'px') home.style.setProperty('--home-room-height', width / ratio + 'px');
+      if (!world.querySelector('.home-page')) flag('home-compact', width / ratio < 330);
+    } else {
       prop('--home-room-width', width + 'px');
       prop('--home-room-height', width / ratio + 'px');
       flag('home-compact', width / ratio < 330);
@@ -65,6 +78,8 @@
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
   var observer = new MutationObserver(schedule);
   observer.observe(page, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+  observer.observe(world, { attributes: true, attributeFilter: ['hidden'], childList: true });
+  observer.observe(dock, { childList: true });
   observer.observe(inventory, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
   observer.observe(social, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
   if (christmas) observer.observe(christmas, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });

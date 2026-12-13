@@ -288,7 +288,7 @@
   function stat(m, k) { return fullStat(SPMAP[m.sid].base[k], k, m.lv, m.ev, m.nat, ivOf(m)); }
 
   /* ---------- 顶栏、导航 ---------- */
-  function renderTop() {
+  function renderTop(keepScene) {
     document.body.classList.toggle('no-acc', !ready());
     $('onboard').hidden = ready();
     if (!ready()) { renderOnboard(); return; }
@@ -325,7 +325,7 @@
     else if (page === 'store') renderStore();
     else if (page === 'release') renderRelease();
     else if (page === 'items') renderItems();
-    else if (page === 'explore') renderExplore();
+    else if (page === 'explore' && keepScene !== true) renderExplore();
     else if (page === 'holo') renderHolo();
     if (typeof bgmScene === 'function') bgmScene();
   }
@@ -348,13 +348,15 @@
     cancelDestinationLoad();
     if (p === 'christmas' && PVE.helenaOpen(acc) && !prog('helenaArrival').done && !(typeof SPA !== 'undefined' && SPA.on && ex.view === 'spa')) {
       loadDestination('正在载入圣诞序章～', vnAssets('helenaArrival'), function () {
+        parkDockScene();
         stopTimers(); page = 'explore'; ex.planet = 'helena'; ex.view = 'vn';
-        ex.arc = false; ex.helenaViaPort = mode === 'port';
+        ex.arc = false; ex.helenaEntry = mode;
         startVN0('helenaArrival', 'replay', $('pg-explore')); renderTop(); HSVIEW.to(0, 0);
       });
       return;
     }
-    if (p !== 'explore' && $('en-modal')) $('en-modal').remove(); if (typeof SPA !== 'undefined' && SPA.on && page === 'explore' && ex.view === 'spa' && p !== 'explore') { spaLeaveAsk(function () { go(p, mode, after); }); return; }
+    if (p !== 'explore' && $('en-modal')) $('en-modal').remove();
+    if (typeof SPA !== 'undefined' && SPA.on && dockInScene('spa') && p !== 'explore' && !dockLabels[p]) { spaLeaveAsk(function () { go(p, mode, after); }); return; }
     if (p === 'items' && page !== 'items') {
       loadDestination('正在打开储存箱～', storageImages(), function () { switchPage(p); }, { delay:0, failed:'储存箱的图片还没加载好' });
       return;
@@ -362,12 +364,13 @@
     if (p === 'arena') { enterArena(mode, null, after); return; }
     switchPage(p);
   }
-  function switchPage(p) {
+  function switchPage(p, keepScene) {
     if (p !== 'arena' && page === 'arena' && window.HSARENA) HSARENA.home();
     if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
     PAGE_Y[page] = HSVIEW.y();
     if (p === 'log' && page !== 'log') ui.logSel = null;
-    page = p; ui.pick = -1; renderTop();
+    page = p; ui.pick = -1; renderTop(keepScene);
+    if (dockPanel()) return;
     var y0 = PAGE_Y[p] || 0;
     HSVIEW.to(0, y0);
     requestAnimationFrame(function () { if (page === p) HSVIEW.to(0, y0); });
@@ -2286,85 +2289,106 @@
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'area', starMap: 'mayar', planet: 'jingchu', area: '鄂州', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
-  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
-  var dockMounted = null, dockFocus = null, dockArchiveFromMap = false;
-  var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack'];
+  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', home:'我的基地', christmas:'圣诞活动' };
+  var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockHomePanel = false;
+  var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel'];
+  var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa'];
   function dockPanel() {
     if (page === 'explore') {
       if (ex.view === 'planets' || ex.view === 'archive' && dockArchiveFromMap) return 'explore';
       if (ex.view === 'sites' && ex.planet === 'jingchu') return 'ship';
+      if (ex.view === 'home' && dockHomePanel) return 'home';
+      var open = $('dock-shell').dataset.dockPanel;
+      if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open;
       return null;
     }
     if (page === 'store' || page === 'release' || page === 'dex') return 'bag';
     return dockLabels[page] ? page : null;
   }
-  function dockSceneArt() {
-    if (page === 'arena') return window.HSARENA ? HSARENA.cover() : BG.xiaogan;
-    if (ex.view === 'area' && ex.area === '鄂州') return portCover();
-    if (ex.view === 'area') return BG[AREA_BG[ex.area]];
-    if (ex.view === 'field') { var F = fields[ex.region]; return F && F.scenes[F.scene].bg; }
-    if (ex.view === 'earthPlace') return BG[EARTH_PLACES[ex.earthPlace].scenes[ex.earthScene][0]];
-    var im = $('pg-explore').querySelector('.home-bg, .area-scene > img, .spa-art');
-    return im ? im.src : BG[AREA_BG[ex.area]];
+  function dockInScene(view) {
+    return dockMounted ? dockWorld.page === 'explore' && dockWorld.view === view : page === 'explore' && ex.view === view;
+  }
+  function parkDockScene() {
+    var world = $('dock-world');
+    if (!dockMounted && dockWorld.page === 'explore' && !world.hasChildNodes()) world.append(...$('pg-explore').childNodes);
   }
   function dockSync() {
-    var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav');
+    var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav'), world = $('dock-world'), arena = $('pg-arena');
     var available = ready() && !ex.fighting && $('battle').hidden && !ex.mode && ex.view !== 'vn';
     dock.hidden = !available;
     var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
+    // 探索和终端共用探索容器。打开面板前把原场景的节点移到下层，继续用原来的画面和交互物件。
+    if (panel) parkDockScene();
     if (dockMounted !== target) {
       if (dockMounted) dock.before(dockMounted);
       if (target) content.appendChild(target);
+      content.scrollTop = 0;
       dockMounted = target || null;
     }
     shell.hidden = !panel;
+    world.hidden = !panel || dockWorld.page !== 'explore';
+    arena.inert = !!panel && dockWorld.page === 'arena';
+    if (arena.inert) arena.hidden = false;
+    else if (available && page !== 'arena') arena.hidden = true;
     document.body.classList.toggle('dock-panel-active', !!panel);
     if (panel) {
       $('dock-title').textContent = dockLabels[panel];
       shell.dataset.dockPanel = panel;
-      shell.querySelector('[data-terminal-explore]').hidden = panel !== 'ship';
       shell.querySelector('[data-terminal-christmas]').hidden = panel !== 'ship' || !CHRISTMAS.RANK_EVENT.enabled || !PVE.helenaOpen(acc);
-      var source = dockWorld.art || BG[AREA_BG.鄂州];
-      shell.style.setProperty('--dock-map-art', source ? 'url("' + new URL(source, document.baseURI).href + '")' : 'none');
       return;
     }
-    if (!available || !(page === 'arena' || page === 'explore' && ['area','field','earthPlace','home','farm','forge','nursery','room','spa'].indexOf(ex.view) >= 0)) return;
-    dockWorld = { page:page, art:dockSceneArt() };
-    if (page === 'explore') dockLocationKeys.forEach(function (key) { dockWorld[key] = ex[key]; });
-    var world = dockWorld;
-    requestAnimationFrame(function () { if (world === dockWorld && !dockPanel()) world.art = dockSceneArt(); });
+    if (!ready() || available) world.replaceChildren();
+    if (!available || !(page === 'arena' || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0)) return;
+    dockHomePanel = false;
+    dockWorld = { page:page, music:dockWorld.music };
+    if (page === 'explore') {
+      dockLocationKeys.forEach(function (key) { dockWorld[key] = ex[key]; });
+      dockWorld.map = { panel:PM.panel, helpers:PM.helpers, challenge:PM.challenge, story:PM.story, storyScroll:PM.storyScroll };
+    }
   }
   function openDock(p) {
     if (!ready() || ex.fighting || ex.mode || battlePending()) return;
     if (p === dockPanel()) { closeDock(); return; }
-    if (p === 'home' && page === 'explore' && ex.view === 'home') return;
+    if (p === 'home' && (!homeOpen() || dockInScene('home'))) {
+      if (!homeOpen()) HSACC.goHome();
+      else if (dockMounted) closeDock();
+      return;
+    }
     dockSync();
-    if (window.HSESTATE) HSESTATE.exit();
-    if ((p === 'explore' || p === 'home') && SPA.on && ex.view === 'spa') { spaLeaveAsk(function () { openDock(p); }); return; }
-    if (p === 'home') { HSACC.goHome(); return; }
     dockFocus = $('mainnav').querySelector('[data-page="' + p + '"]') || $('mainnav').querySelector('[data-page="ship"]');
+    dockHomePanel = p === 'home';
+    if (p === 'home') { ex.bpanel = null; HSACC.goHome(); }
     if (p === 'explore') { ex.view = 'planets'; PM.panel = null; }
-    if (p === 'christmas') ui.xmasPanel = 'home';
-    go(p);
+    if (p === 'christmas') { ui.xmasPanel = 'home'; switchPage(p); }
+    else if (p !== 'home') go(p);
     if (!$('dock-shell').hidden) $('dock-close').focus({ preventScroll:true });
   }
   function closeDock() {
     if ($('dock-shell').hidden || battlePending()) return;
     arcStop(); cancelDestinationLoad(); stopTimers();
-    ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false;
-    if (dockWorld.page === 'explore') dockLocationKeys.forEach(function (key) { ex[key] = dockWorld[key]; });
+    ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false; dockHomePanel = false;
+    var keepScene = false;
+    if (dockWorld.page === 'explore') {
+      dockLocationKeys.forEach(function (key) { ex[key] = dockWorld[key]; });
+      Object.assign(PM, dockWorld.map);
+      var scene = $('dock-world');
+      keepScene = scene.hasChildNodes() && ['area','field','earthPlace','spa','room'].indexOf(ex.view) >= 0;
+      $('pg-explore').replaceChildren(...scene.childNodes);
+    }
     else { ex.planet = 'jingchu'; ex.area = '孝感'; ex.view = 'area'; }
-    switchPage(dockWorld.page);
+    switchPage(dockWorld.page, keepScene);
+    if (keepScene && ex.view === 'field' && regionOpen(regionById(ex.region))) startFieldMove();
     if (dockFocus) dockFocus.focus({ preventScroll:true });
   }
   $('dock-close').addEventListener('click', closeDock);
   $('dock-shell').addEventListener('click', function (e) {
     if (e.target === this) closeDock();
-    if (e.target.closest('[data-terminal-explore]')) openDock('explore');
     if (e.target.closest('[data-terminal-christmas]')) openDock('christmas');
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('dock-shell').hidden && !document.querySelector('.soc-dlg:not([hidden]), dialog[open]') && !e.target.closest('#dock-content [role="dialog"]')) closeDock();
+    if (e.key === 'Escape' && !$('dock-shell').hidden && !document.querySelector('.soc-dlg:not([hidden]):not([hidden] *):not([inert] *), dialog[open]') && !e.target.closest('#dock-content [role="dialog"]')) {
+      e.preventDefault(); closeDock();
+    }
   });
   function story() { if (!acc.story) acc.story = {}; return acc.story; }
   function prog(site) { var st = story(); if (!st[site]) st[site] = { at: 0, done: false, ch: null }; return st[site]; }
@@ -2465,7 +2489,7 @@
     if (ex.shipBack && !shipBackOn()) ex.shipBack = null;
     navSync();
     if (ex.mode === 'intro') return;
-    if (typeof SPA !== 'undefined' && SPA.on && ex.view !== 'spa') { var pend = Object.assign({}, ex); ex.view = 'spa'; ex.area = '咸宁'; renderSpa(); spaLeaveAsk(function () { Object.assign(ex, pend); renderExplore(); }); return; }   // 正在泡温泉：离开前先确认
+    if (typeof SPA !== 'undefined' && SPA.on && ex.view !== 'spa' && !dockPanel()) { var pend = Object.assign({}, ex); ex.view = 'spa'; ex.area = '咸宁'; renderSpa(); spaLeaveAsk(function () { Object.assign(ex, pend); renderExplore(); }); return; }   // 正在泡温泉：离开前先确认
     dockSync();
     stopTimers(); setTimeout(bgmScene, 0);
     var el = $('pg-explore');
@@ -8718,7 +8742,7 @@
   // 每 2 秒结算一次；只有在温泉页面里、并且已经「开始泡温泉」才算。两次结算间隔太久（电脑睡眠）就不算这段
   function spaTick() {   // 每 15 秒让服务器结算一次（只有在温泉页面里、并且已经「开始泡温泉」才报）
     if (!SPA.on || !ready() || !spaOpen()) return;
-    if (!(page === 'explore' && ex.view === 'spa')) return;
+    if (!dockInScene('spa')) return;
     if (Date.now() - (SPA.sent || 0) < 15000) return;
     SPA.sent = Date.now();
     txRun('spaRun', { a: 'tick' }, function (r) { spaGot(r); }, function () {});
@@ -11568,10 +11592,9 @@
     var intro = ex.mode === 'intro';
     if (ex.site === 'helenaArrival' && prog('helenaArrival').done && !failMsg) {
       stopTimers(); ex.mode = null;
-      if (ex.helenaViaPort) {
-        ex.helenaViaPort = false; ex.planet = 'jingchu'; ex.area = '鄂州'; ex.view = 'area'; renderExplore();
-        HSACC.goHelena(0);
-      } else { ex.view = 'sites'; go('christmas'); }
+      var entry = ex.helenaEntry; ex.helenaEntry = null;
+      ex.view = 'sites'; switchPage('christmas');
+      if (entry === 'port' || entry === 'travel') HSACC.goHelena(0);
       return;
     }
     if (!$('vn-end')) { if (R || chPaid) renderRes(); return; }   // 已经离开剧情画面了
@@ -11852,7 +11875,11 @@
     shopOffer: shopOffer,
     christmasTx: function (args, ok, fail) { txRun('christmas', args, ok, fail); },
     goChristmas: goChristmas,
-    goHelena: function (scene) { if (!PVE.helenaOpen(acc)) return; planetMapEnter('helena', 'hl_castle', scene == null ? 0 : scene); },
+    goHelena: function (scene) {
+      if (!PVE.helenaOpen(acc)) return;
+      if (!prog('helenaArrival').done) { go('christmas', 'travel'); return; }
+      planetMapEnter('helena', 'hl_castle', scene == null ? 0 : scene);
+    },
     goWonderland: function (after) { if (!CHRISTMAS.wonderOpen(acc)) { toast('先接通杂货铺角落的管道'); return; } planetMapEnter('helena', 'hl_wonderland', 0, null, { after: after }); },
     fightChristmasKnight: fightChristmasKnight,
     highlandTx: function (args, ok, fail) { txRun('highland', args, ok, fail); },
@@ -11948,7 +11975,13 @@
     return 'ui';
   }
   function nebulaSeen() { var p7 = prog('kb7'); if (p7.done) return true; var i7 = (SCRIPT.kb7 || []).findIndex(function (st) { return st.battle === 'nebula'; }); return i7 >= 0 && p7.at >= i7; }
-  function bgmScene() { if (window.HSAUDIO && HSAUDIO.scene) HSAUDIO.scene(sceneNow()); }
+  function bgmScene() {
+    if (!window.HSAUDIO || !HSAUDIO.scene) return;
+    var scene = sceneNow();
+    if (dockMounted && dockWorld.music && !$('dock-shell').hidden && !document.querySelector('.sum-anim') && scene === 'ui') scene = dockWorld.music;
+    else if (!dockMounted && page === dockWorld.page && (page === 'arena' || ex.view === dockWorld.view) && !ex.mode) dockWorld.music = scene;
+    HSAUDIO.scene(scene);
+  }
   setInterval(bgmScene, 500);
 
   document.addEventListener('click', function (e) {

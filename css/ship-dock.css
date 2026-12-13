@@ -1,46 +1,49 @@
 /* 通用导航固定在可交互的场景底部。 */
-:root { --dock-height: 65px; --dock-space: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
+:root { --dock-height: 84px; --dock-orb: 80px; --dock-space: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
 #mainnav {
   position: fixed; z-index: 270; bottom: env(safe-area-inset-bottom, 0px); left: 50%; translate: -50% 0;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 5px;
-  width: min(680px, calc(100% - 14px)); height: var(--dock-height); padding: 3px 5px 5px;
+  width: min(730px, calc(100% - 14px)); height: var(--dock-height); padding: 0 5px 4px;
   color: #dceff5; isolation: isolate;
 }
 #mainnav::before {
-  content: ""; position: absolute; z-index: -1; inset: 9px 0 0;
+  content: ""; position: absolute; z-index: -1; inset: 16px 0 0;
   background: linear-gradient(180deg, #193649fa, #0b1e2cfb);
   border: 1px solid #6094a5; border-radius: 17px 17px 10px 10px; box-shadow: 0 4px 16px #0b182c65;
 }
 .dock-side { display: flex; align-items: end; justify-content: space-evenly; min-width: 0; gap: 2px; }
 #mainnav .nav {
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   position: relative; background: transparent; border: 1px solid transparent; border-radius: 9px;
-  color: inherit; min-width: 0; min-height: 43px; padding: 3px 6px; flex: 1 1 0; font-size: 11px; cursor: pointer;
+  color: inherit; min-width: 0; min-height: 56px; padding: 3px 4px; flex: 1 1 0; font-size: 15px; font-weight: 700; cursor: pointer;
 }
-#mainnav .nav > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+#mainnav .nav > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+#mainnav .nav > span { display: block; text-align: center; line-height: 1.1; white-space: nowrap; }
 #mainnav .nav.on, #mainnav .nav:hover:not(:disabled), #mainnav .nav:focus-visible { background: #294d60; color: #fff; border-color: #77bdc690; }
 #mainnav .nav:focus-visible, .dock-head button:focus-visible { outline: 2px solid #a7f5ff; outline-offset: 1px; }
 #mainnav .nav[data-page="ship"] {
-  align-self: end; width: 61px; height: 61px; border-radius: 50%; font-weight: 650;
+  align-self: end; width: var(--dock-orb); height: var(--dock-orb); border-radius: 50%; font-size: 17px;
   border: 2px solid #94f5ed; color: #e1fffa; background: radial-gradient(circle at 50% 35%, #297987, #102b46 73%);
   box-shadow: inset 0 0 0 3px #142c41, 0 0 12px #61e7df65;
 }
-#mainnav .nav[data-page="ship"] > svg { width: 25px; height: 25px; }
+#mainnav .nav[data-page="ship"] > svg { width: 32px; height: 32px; }
 #mainnav .nav[data-page="ship"].on { background: radial-gradient(circle at 50% 35%, #3b94a0, #16314c 73%); box-shadow: inset 0 0 0 3px #112c41, 0 0 15px #8cf9ebba; }
 #mainnav .nav:disabled { opacity: .46; cursor: default; }
 #mainnav .nav-dot { top: 3px; right: 12%; }
 body:not(.no-acc):not(.cloud-auth):not(.battle-active):not(.story-active) .sheet { padding-bottom: var(--dock-space); }
-body.estate-landscape:not(.dock-panel-active) :is(#pg-explore, #pg-social) { height: calc(var(--estate-height) - var(--dock-space)); }
+body.estate-landscape :is(#dock-world, #pg-explore, #pg-social):not(#dock-content *) { height: calc(var(--estate-height) - var(--dock-space)); }
 body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #mainnav,
 body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) #dock-shell { display: none; }
 body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { bottom: calc(var(--dock-space) + 9px); }
 
+#dock-world { position: relative; isolation: isolate; }
+#pg-arena[inert] { isolation: isolate; }
 .dock-shell {
   position: fixed; z-index: 250; inset: 0; display: grid; place-items: center;
   padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) calc(var(--dock-space) + 4px) max(8px, env(safe-area-inset-left, 0px));
-  background: linear-gradient(#07172380, #06111f9c), var(--dock-map-art) center / cover no-repeat, #102534;
+  background: #06111f4d;
 }
-.dock-shell:has(.soc-dlg:not([hidden]):not([hidden] *), .planet-panel:not([hidden]):not([hidden] *)) { z-index: 310; }
+.dock-shell:has(.soc-dlg:not([hidden]):not([hidden] *)) { z-index: 310; }
 .dock-window {
   display: flex; flex-direction: column; position: relative; color: var(--ink);
   height: min(790px, 100%); width: min(1104px, 100%); min-width: 0; min-height: 0;
@@ -62,14 +65,20 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
 #dock-content > .page { width: 100%; height: 100%; min-height: 0; margin: 0; }
 body.dock-panel-active { overflow: hidden; }
 .dock-shell[data-dock-panel="ship"] .dock-window {
+  width: min(1320px, 100%); height: 100%;
   border-color: #6fcbd2; background: #102837;
   box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
 }
 .dock-shell[data-dock-panel="ship"] .dock-head { border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
-.dock-shell[data-dock-panel="ship"] .dock-jump { color: #d9fffa; border-color: #69c6bc; background: #235358; }
+.dock-head [data-terminal-christmas] {
+  padding-inline: 13px; color: #fff6d1; font-weight: 750; border-color: #ffd38f;
+  background: linear-gradient(#b23545, #781b36); box-shadow: 0 0 10px #ffd0864d;
+}
+.dock-head [data-terminal-christmas]:is(:hover, :focus-visible) { background: #a62b41; }
 .dock-shell[data-dock-panel="ship"] #dock-content { overflow: hidden; }
-.dock-shell[data-dock-panel="explore"] .dock-window:has(.star-map-page) { border:0; background:#101a27; }
+.dock-shell[data-dock-panel="explore"] .dock-window:has(.star-map-page) { background:#101a27; }
 .dock-shell[data-dock-panel="explore"] #dock-content:has(.star-map-page) { padding:0; }
+.dock-shell[data-dock-panel="home"] #dock-content { overflow: hidden; }
 body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 body.dock-panel-active #dock-content .archive-page { height: 100%; }
 
@@ -146,26 +155,29 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
   .port-scene .ship-guest-1 { left: 79%; }
 }
 @media (max-width: 520px) {
-  #mainnav .nav { font-size: 10px; padding-inline: 3px; }
-  #mainnav .nav > svg { height: 19px; width: 19px; }
+  :root { --dock-height: 74px; --dock-orb: 70px; }
+  #mainnav .nav { font-size: clamp(12px, 3.5vw, 14px); min-height: 49px; padding-inline: 1px; }
+  #mainnav .nav > svg { height: 23px; width: 23px; }
+  #mainnav .nav[data-page="ship"] { font-size: 15px; }
+  #mainnav .nav[data-page="ship"] > svg { height: 29px; width: 29px; }
   .dock-head { padding-left: 8px; }
-  .dock-head .dock-jump { padding-inline: 5px; }
   .ship-guest > span { font-size: 10px; }
 }
 @media (max-height: 450px) {
-  :root { --dock-height: 47px; }
+  :root { --dock-height: 57px; --dock-orb: 55px; }
   #mainnav { padding-bottom: 2px; }
   #mainnav::before { inset-block-start: 4px; }
-  #mainnav .nav { min-height: 34px; font-size: 9px; }
-  #mainnav .nav > svg { height: 15px; width: 15px; }
-  #mainnav .nav[data-page="ship"] { width: 44px; height: 44px; }
-  #mainnav .nav[data-page="ship"] > svg { width: 18px; height: 18px; }
+  #mainnav .nav { min-height: 43px; font-size: 12px; }
+  #mainnav .nav > svg { height: 20px; width: 20px; }
+  #mainnav .nav[data-page="ship"] { font-size: 13px; }
+  #mainnav .nav[data-page="ship"] > svg { width: 24px; height: 24px; }
   .dock-head { min-height: 33px; padding-block: 2px; }
   #dock-content { padding: 3px; }
   .arena-hall-stage .ship-guest > img { height: 36px; }
   .nursery-stage .ship-scene-tools { top: 46px; }
   .ship-spa-page .spa-hud { top: 46px; padding-block: 4px; }
 }
+body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; gap: 0; padding: 0; }
 
 @media (max-width: 760px) and (orientation: portrait) {
   .home-page .base-stage > .ship-scene-heading { min-height: 44px; padding: 9px 92px 6px; }

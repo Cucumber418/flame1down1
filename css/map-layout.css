@@ -1,7 +1,7 @@
 /* 主页面占用顶栏以下的同一视口；日志左右栏与社交内容各自在框内滚动。 */
 body.scene-page-active { overflow: hidden; }
 body.scene-page-active .sheet { height: var(--scene-full-height, 100dvh); min-height: 0; overflow: hidden; padding-block: 8px; }
-body.scene-page-active #pg-explore, body.scene-page-active #pg-items { height: var(--scene-view-height); min-height: 0; }
+body.scene-page-active :is(#dock-world, #pg-explore, #pg-items) { height: var(--scene-view-height); min-height: 0; }
 body.scene-page-active #pg-social { height: var(--scene-view-height); min-height: 0; }
 body.scene-page-active #pg-log { height: var(--scene-view-height); min-height: 0; }
 body.log-page-active #pg-log { overflow: hidden; }
@@ -165,7 +165,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 }
 
 .home-page { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-#pg-explore > .home-page { padding: 0 4px 4px 0; }
+:is(#dock-world, #pg-explore) > .home-page { padding: 0 4px 4px 0; }
 .home-page .home-crumb { flex: 0 0 36px; min-height: 0; flex-wrap: nowrap; margin: 0; gap: 6px; }
 .home-page .home-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; }
 .home-page .home-crumb > .btn { flex: 0 0 auto; padding: 4px 8px; font-size: 12px; min-height: 30px; }
