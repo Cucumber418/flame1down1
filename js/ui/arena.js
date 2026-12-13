@@ -9,7 +9,7 @@
   home.dataset.shipDeck = '孝感'; home.setAttribute('aria-label', '孝感大厅');
   home.innerHTML = '<div class="arena-hall-stage"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
     '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div><div class="arena-hall-review"></div><div class="arena-hall-guests"></div>' +
-    '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>Dr.黄</b><span>大厅支线</span></button></div>';
+    HSACC.shipSceneHeading('孝感大厅') + '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>Dr.黄</b><span>大厅支线</span></button></div>';
   builder.prepend(home);
   home.querySelector('.arena-hall-stage').appendChild(bar);
   bar.className = 'arena-devices'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '竞技装置');

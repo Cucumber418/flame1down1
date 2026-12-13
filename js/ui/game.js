@@ -387,7 +387,6 @@
   // 竞技对战进行中时锁住其他大栏，避免中途离开
   function syncBattle() {
     var inB = !$('battle').hidden, story = typeof ex !== 'undefined' && ex.fighting;
-    if ($('arena-crumb')) $('arena-crumb').hidden = inB || story;
     $('mainnav').querySelectorAll('button').forEach(function (b) { b.disabled = inB || !!story; });
   }
   new MutationObserver(function () { syncBattle(); dockSync(); if (ready() && $('battle').hidden) checkRankRewards(); }).observe($('battle'), { attributes: true, attributeFilter: ['hidden'] });
@@ -2596,13 +2595,12 @@
   function shipQuickGo(k) {
     var q = SHIP_QUICK.filter(function (x) { return x.k === k; })[0]; if (!q) return;
     if (!q.open()) { toast(q.lock); return; }
-    var back = { k:q.k, y:HSVIEW.y() };
-    if (k === 'nursery') { enterNursery(back); return; }
-    if (k === 'forge') { enterForge(back); return; }
-    ex.shipBack = back;   // 从飞船终端点进来的：返回时直接回飞船终端（2026-11-01）
+    if (k === 'nursery') { enterNursery(); return; }
+    if (k === 'forge') { enterForge(); return; }
+    ex.shipBack = k === 'shop' ? { k:k, y:HSVIEW.y() } : null;
     ex.view = q.k; ex.area = q.area; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
   }
-  var SHIP_BACK = { home: { views: ['home'], btn: 'home-back' }, farm: { views: ['farm', 'seedshop'], btn: 'farm-back' }, forge: { views: ['forge'], btn: 'forge-back' }, nursery: { views: ['nursery'], btn: 'nursery-back' }, shop: { views: ['shop'], btn: 'ex-area' } };
+  var SHIP_BACK = { shop: { views: ['shop'], btn: 'ex-area' } };
   function shipBackOn() { var B = ex.shipBack && SHIP_BACK[ex.shipBack.k]; return B && B.views.indexOf(ex.view) >= 0 ? B : null; }
   if (window.MutationObserver) new MutationObserver(function () { shipBackLabel(); }).observe($('pg-explore'), { childList: true });
   function shipBackLabel() { var B = shipBackOn(); if (!B) return; var el = $(B.btn); if (el) el.textContent = '‹ 返回飞船终端'; }
@@ -2746,6 +2744,12 @@
     if (!prog('helenaArrival').done) { ui.xmasPanel = 'home'; go('christmas', 'port'); }
     else HSACC.goHelena(0);
   }
+  function shipSceneHeading(name, opt) {
+    opt = opt || {};
+    return '<header class="planet-map-heading ship-scene-heading">' + (opt.back ? '<button type="button" class="btn ghost" id="' + opt.back + '" aria-label="' + esc(opt.backLabel) + '" title="' + esc(opt.backLabel) + '">‹</button>' : '') +
+      '<div class="ship-scene-title"><small>' + esc(opt.context || '荆楚号') + '</small>' + (opt.editor || '<h2>' + esc(name) + '</h2>') + '</div>' +
+      (opt.tools ? '<div class="ship-scene-tools">' + opt.tools + '</div>' : '') + '</header>';
+  }
   // 区域：传送过来后，点击场景里的剧情点开始剧情
   function renderArea() {
     var n = ex.area, d = DEPTS[n], bg = AREA_BG[n], ids = deptSites(n);
@@ -2756,9 +2760,9 @@
       return '<button type="button" class="mk' + (S.side ? ' side' : '') + (pr.done ? ' done' : '') + (open ? '' : ' locked') + '"' + (open ? ' data-go="' + id + '" data-from="' + (started ? 'cont' : '0') + '"' : ' disabled') + ' style="left:' + pos[0] + '%;top:' + pos[1] + '%">' +
         '<span class="mk-dot">' + (pr.done ? '✓' : open ? '!' : '锁') + '</span><span class="mk-lab"><b>' + S.chapter + '</b><small>' + st + '</small></span></button>';
     }).join('');
-    $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b></div>' +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '">' +
       '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene' + (n === '鄂州' ? ' port-scene' : '') + '">' +
-      (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipWalkArrows(n) + mapReviewButton(ids) + shipGuestHTML(n) +
+      (n === '鄂州' ? teleportBay() : '<img src="' + BG[bg] + '" alt="' + d[0] + '">') + shipSceneHeading(d[0]) + shipWalkArrows(n) + mapReviewButton(ids) + shipGuestHTML(n) +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
       (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
@@ -8414,7 +8418,6 @@
     var ml = e.target.closest('[data-mmlog]'); if (ml) { var mk = ml.dataset.mmlog; if (mk === 'task') { ex.planet = 'jingchu'; go('explore'); teleport('襄阳'); return; } ex.mmFrom = 'holo'; ex.view = mk === 'gacha' ? 'mmGacha' : 'mmArena'; go('explore'); renderExplore(); return; }
     if (e.target.closest('[data-gosarena]')) { goContest(); return; }
   });
-  $('arena-back').addEventListener('click', function () { ex.planet = 'jingchu'; ex.view = 'sites'; go('explore'); });
   $('pg-arena').addEventListener('click', function (e) {
     var arrow = e.target.closest('#arena-home [data-ship-step]');
     if (arrow && !arrow.disabled) {
@@ -8743,8 +8746,9 @@
         return '<button type="button" class="spa-it' + (inS ? ' on' : '') + '" data-spain="' + m.u + '"' + (tea || garden || nursery || forge ? ' disabled' : '') + '><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + (tea ? ' · 茶室展示中' : garden ? ' · 种植园展示中' : nursery ? ' · 保育仓' : forge ? ' · 冶炼房' : inS ? ' · 泡着呢' : ' · 每小时 +' + fmt(spaRate(m))) + '</small></button>';
       }).join('') + '</div></div>';
     }
-    $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page"><div class="crumb"><button type="button" class="btn ghost" id="spa-back">‹ 返回温泉生活区</button><b>咸宁 · 温泉大厅</b></div>' +
-      '<div class="spa-hall' + (on ? ' soaking' : '') + '" style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' + hud +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-spa-page">' +
+      '<div class="spa-hall' + (on ? ' soaking' : '') + '" style="background-image:url(images/backgrounds/spa_hall.jpg?v=2)">' +
+        shipSceneHeading('温泉大厅', { context:'荆楚号 · 咸宁', back:'spa-back', backLabel:'返回温泉生活区' }) + hud +
         '<div class="spa-steam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<div class="spa-pool"><div class="spa-wave" aria-hidden="true"></div>' + floats +
         (on ? '<img class="spa-player" src="images/characters/spa_' + gender() + '.webp" alt="' + esc(acc.name) + '">' : '') + '</div></div>' +
@@ -8822,14 +8826,14 @@
       (top ? '' : '<button type="button" class="btn primary" data-promote="1"' + (xp >= c ? '' : ' disabled') + '>晋升</button>') + '</section>';
   }
   var NURSERY_BG = 'images/base/nursery.webp';
-  function enterNursery(back) {
+  function enterNursery() {
     var keeper = mon(nursery().keeper), imgs = [NURSERY_BG], fromDeck = ex.view === 'area' && ex.area === '神农架';
     if (keeper) imgs.push(form(keeper).img);
     var icons = document.createElement('template');
     icons.innerHTML = nursery().slots.map(function (slot) { return slot ? H.itemIcon(slot.k) : ''; }).join('');
     icons.content.querySelectorAll('img').forEach(function (im) { imgs.push(im.getAttribute('src')); });
     loadDestination('正在前往精灵保育区…', imgs, function () {
-      ex.shipBack = back || null; ex.nurseryBackArea = fromDeck; ex.fpanel = null; ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu';
+      ex.shipBack = null; ex.nurseryBackArea = fromDeck; ex.fpanel = null; ex.view = 'nursery'; ex.area = '神农架'; ex.planet = 'jingchu';
       if (page === 'explore') renderExplore(); else go('explore');
     });
   }
@@ -8841,11 +8845,10 @@
       estateWorkerContent(art, energy, GROW.staffEnergyMax(staff), 'data-staff-energy="' + staff.u + '"')) : '';
     var arrange = '<button type="button" class="nursery-arrange" data-nursery-staff aria-haspopup="dialog"><span aria-hidden="true">🥚</span><b>保育精灵</b><small data-estate-staff-status>' +
       (art ? estateStaffStatus(energy) : '派驻') + '</small></button>';
-    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="nursery-back">‹ ' + (ex.nurseryBackArea ? '返回保育区' : '返回舰体图') + '</button>' +
-      '<b class="home-name">精灵保育区</b><span class="hint nursery-stock">精元库存 <b>' + count + '</b> 个</span>' +
-      (window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
-        '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '') + '</div>' +
-      '<div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
+    var gifts = window.CLOUD && CLOUD.user() ? '<div class="nursery-gift-actions"><button type="button" class="btn" data-nursery-gifts="send" aria-haspopup="dialog">赠送精元</button>' +
+      '<button type="button" class="btn ghost" data-nursery-gifts="inbox" aria-haspopup="dialog">收到的礼物</button></div>' : '';
+    $('pg-explore').innerHTML = '<section class="nursery-page home-page"><div class="base-stage nursery-stage" style="--home-backdrop:url(' + new URL(NURSERY_BG, document.baseURI).href + ')">' +
+      shipSceneHeading('精灵保育区', { context:'荆楚号 · 神农架 · 精元 ' + count + ' 个', back:ex.nurseryBackArea && 'nursery-back', backLabel:'返回保育区大厅', tools:gifts }) +
       '<div class="home-room nursery-room"><img class="home-bg" src="' + NURSERY_BG + '" alt=""><div class="nursery-slots">' +
       nurseryCards(keys.length > 0) + '</div><div class="nursery-keeper-layer">' + keeper + '</div></div>' +
       arrange + sceneGoHTML('home') + '</div></section>';
@@ -8995,11 +8998,11 @@
       empty:'暂无派驻精灵', detail:forgeSkillText, block:GROW.forgeBlock, op:'forge', act:'staff', refresh:forgeRefresh
     });
   }
-  function enterForge(back) {
+  function enterForge() {
     var m = mon(GROW.forgeState(acc).staff), imgs = [FORGE_BG];
     if (m) imgs.push(form(m).img);
     loadDestination('正在前往黄石冶炼房…', imgs, function () {
-      ex.shipBack = back || null; ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu';
+      ex.shipBack = null; ex.view = 'forge'; ex.area = '黄石'; ex.planet = 'jingchu';
       renderExplore();
     });
   }
@@ -9016,8 +9019,8 @@
     var m = mon(GROW.forgeState(acc).staff), art = m && form(m), energy = m ? GROW.staffEnergy(acc, m.u, Date.now()) : null;
     var worker = art ? estateWalkingFig('forge-worker', '', m.sid, art.stage, [77, 87, 10, 4],
       estateWorkerContent(art, energy, GROW.staffEnergyMax(m), 'data-staff-energy="' + m.u + '"')) : '';
-    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="forge-back">‹ 返回冶炼工坊</button><b class="home-name">黄石 · 冶炼房</b></div>' +
-      '<div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
+    $('pg-explore').innerHTML = '<section class="home-page forge-room-page"><div class="base-stage forge-stage" style="--home-backdrop:url(' + new URL(FORGE_BG, document.baseURI).href + ')">' +
+      shipSceneHeading('冶炼房', { context:'荆楚号 · 黄石', back:'forge-back', backLabel:'返回冶炼工坊' }) +
       '<div class="home-room forge-room"><img class="home-bg" src="' + FORGE_BG + '" alt=""><div class="forge-worker-layer">' + worker + '</div>' +
       '<button type="button" class="forge-console" data-forge-panel="recipes" aria-label="查看冶炼配方" aria-haspopup="dialog"></button></div>' +
       '<div class="forge-actions"><button type="button" class="scene-go" data-forge-panel="recipes" aria-haspopup="dialog"><span aria-hidden="true">🔥</span><b>冶炼配方</b></button>' +
@@ -9330,8 +9333,9 @@
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
-    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="crumb home-crumb"><button type="button" class="btn ghost" id="farm-back">‹ 返回生态舱</button><b class="home-name">太空种植园</b><span class="hint">' + farmN() + ' / ' + FARM_POS.length + ' 块田</span></div>' +
-      '<div class="base-stage" style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' + room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
+    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage" style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' +
+      shipSceneHeading('太空种植园', { context:'荆楚号 · 恩施 · ' + farmN() + ' / ' + FARM_POS.length + ' 块田', back:'farm-back', backLabel:'返回生态舱' }) +
+      room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
     farmHelperTick(F);
     clearInterval(ex.farmTick);
@@ -9986,14 +9990,14 @@
       var m = mon(x.u), f = form(m), p = baseMonPos(LY.room, GROW.homeSlots(acc).indexOf(x));
       return '<div class="hm-fig' + (H.mons.length > 3 ? ' many' : '') + '" data-csid="' + m.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" data-hu="' + m.u + '" style="left:' + p[0] + '%;top:' + p[1] + '%;--fw:' + baseFigW(m.sid, f.stage, LY.room, p[1]) + '">' + (homeFull(x) && !E0 ? homeReadyBub(x) : '') + '<button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tip" data-htag="' + i + '">' + homeTag(x) + '</span></div>';
     }).join('');
-    var title = ex.homeEdit
+    var editor = ex.homeEdit
       ? '<form class="home-edit" onsubmit="return false"><input id="home-name" maxlength="10" value="' + esc(H.name || '我的基地') + '" aria-label="基地名字"><button type="button" class="btn primary" id="home-ok">保存</button><button type="button" class="btn ghost" id="home-cancel">取消</button><span class="hint">最多 10 个字</span></form>'
-      : '<b class="home-name">' + esc(H.name || '我的基地') + '</b><button type="button" class="btn ghost" id="home-rn">改名</button>';
+      : '';
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    $('pg-explore').innerHTML = '<div class="home-page">' +
-      '<div class="crumb home-crumb"><button type="button" class="btn ghost" id="home-back">‹ 返回大厅</button>' + title + '</div>' +
-      '<div class="base-stage' + (E0 ? ' editing' : '') + '" style="--home-backdrop:url(' + roomBg + ')">' + baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
+    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage' + (E0 ? ' editing' : '') + '" style="--home-backdrop:url(' + roomBg + ')">' +
+        shipSceneHeading(H.name || '我的基地', { context:'荆楚号 · 陆羽茶室', back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
+        baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
         (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
       (E0 ? baseEditBar() : '') + '</div>' + pan;
     var dl1 = document.querySelector('.bp-dlg'); if (dl1 && dl0) dl1.scrollTop = dlTop;
@@ -10458,8 +10462,8 @@
       return '<div class="hm-fig" data-csid="' + x.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" style="left:' + p[0] + '%;top:' + p[1] + '%"><button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tag">' + esc(f.name) + ' · LV' + x.lv + '</span></div>';
     }).join('');
     var N = NPC[R.k], inside = N && npcHome(R.k), won = N && npcWon(R.k);
-    $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="crumb"><button type="button" class="btn ghost" id="home-back">‹ 返回大厅</button><b class="home-name">' + R.n + '</b></div>' +
-      '<div class="home-room"><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' + figs +
+    $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="home-room"><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' +
+      shipSceneHeading(R.n, { context:'荆楚号 · 陆羽茶室', back:'home-back', backLabel:'返回陆羽茶室大厅' }) + figs +
       (inside ? '<button type="button" class="npc-stand" data-npctalk="' + R.k + '" aria-label="和 ' + esc(N.name) + ' 对话"><img src="' + npcArt(R.k) + '" alt=""><span class="npc-bubble">！</span></button>' : '') +
       (list.length || inside ? '' : '<p class="home-empty">房间的主人不在，这里还没有展示精灵。</p>') + '</div>' +
       (N ? '<div class="tea-bar npc-bar"><span class="tape l"></span><div class="tea-txt"><b>' + (inside ? esc(N.name) + ' 在家' : esc(N.name) + ' 不在房间里') + '</b>' +
@@ -11095,7 +11099,7 @@
     if (b.id === 'medal-back') { ex.view = 'area'; ex.area = '黄冈'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.promote) { promote(); return; }
     if (b.dataset.mdtype) { ex.mdType = b.dataset.mdtype; renderMedal(); return; }
-    if (b.id === 'nursery-back') { ex.view = ex.nurseryBackArea ? 'area' : 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.id === 'nursery-back') { ex.view = 'area'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.incub) { nurseryPut(+b.dataset.incub.split('|')[0], b.dataset.incub.split('|')[1]); return; }
     if (b.hasAttribute('data-nursery-pick')) { nurseryChoose(+b.dataset.nurseryPick); return; }
     if (b.hasAttribute('data-nursery-staff')) { nurseryStaff(b); return; }
@@ -11166,7 +11170,6 @@
     if (b.id === 'field-back') { var FR = regionById(ex.region); ex.view = 'sites'; if (FR) ex.planet = FR.planet; ex.fpart = 'catch'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.goshop) { ex.planet = 'jingchu'; ex.area = '荆门'; ex.view = 'shop'; ex.tp = true; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.id === 'ex-area') { ex.view = 'area'; renderExplore(); return; }
-    if (b.id === 'ex-ship') { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.starMap && STAR_MAPS.some(function (map) { return map[0] === b.dataset.starMap; })) {
       var earth = b.dataset.starMap === 'earth';
       loadDestination(earth ? '正在载入地球地图～' : '正在载入马亚尔星系～', htmlImages(earth ? earthMap() : mayarMap()), function () {
@@ -11716,6 +11719,7 @@
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaStories:arenaStories, playArenaStory:playArenaStory, arenaArrows:function () { return shipWalkArrows('孝感'); },
     arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
+    shipSceneHeading:shipSceneHeading,
     arenaGuests:function () { return shipGuestHTML('孝感'); },
     arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {

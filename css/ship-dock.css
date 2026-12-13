@@ -104,6 +104,19 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
 .port-scene .ship-guest-1 { left: 75%; }
 .arena-hall-stage .ship-guest { top: 99%; left: 23%; }
 .arena-hall-stage .ship-guest-1 { left: 77%; }
+.ship-scene-heading { border-radius: inherit; background: linear-gradient(#101f2be8, #11253680 65%, transparent); }
+.ship-scene-title { min-width: 0; }
+.ship-scene-title h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ship-scene-tools { position: absolute; top: 8px; right: 8px; pointer-events: auto; }
+.ship-scene-tools > .btn, .ship-scene-tools .nursery-gift-actions > .btn {
+  border: 1px solid #8dacbe; background: #172f42e8; color: #eef9fd; box-shadow: none; font-size: 11px;
+}
+.ship-scene-tools .btn:hover { background: #315774; }
+.ship-scene-tools:has(#home-rn) { left: 46px; right: auto; }
+.nursery-stage .ship-scene-tools { top: 53px; }
+.ship-scene-title > .home-edit { justify-content: center; pointer-events: auto; }
+.ship-scene-title .home-edit .hint { display: none; }
+.ship-spa-page .spa-hud { top: 58px; }
 .ship-guest > img { display: block; height: clamp(34px, 14vh, 123px); width: auto; object-fit: contain; filter: drop-shadow(0 2px 3px #06141b8e); }
 .ship-guest:hover > img, .ship-guest:focus-visible > img { filter: drop-shadow(0 0 5px #aee4e9); }
 .ship-guest > span { padding: 2px 5px; line-height: 1.2; border: 1px solid #9ec4d25e; background: #122835df; border-radius: 5px; font-size: 11px; white-space: nowrap; }
@@ -139,4 +152,6 @@ body.dock-panel-active #dock-content .archive-page { height: 100%; }
   .dock-head { min-height: 33px; padding-block: 2px; }
   #dock-content { padding: 3px; }
   .arena-hall-stage .ship-guest > img { height: 36px; }
+  .nursery-stage .ship-scene-tools { top: 46px; }
+  .ship-spa-page .spa-hud { top: 46px; padding-block: 4px; }
 }
