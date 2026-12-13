@@ -76,6 +76,22 @@ jobs:
           fi
           echo "已连上服务器"
 
+      - name: 检查部署空间
+        if: steps.cfg.outputs.ok == 'yes' && !inputs.admin_envelope
+        run: |
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" 'bash -s' <<'REMOTE'
+          set -e
+          deploy_dir=/opt/flame1down1
+          free_kb=$(df -Pk "$deploy_dir" | awk 'END {print $4}')
+          if [ "$free_kb" -lt 65536 ]; then
+            echo "部署分区剩余空间较低，清理中断的传输文件与可重新下载的软件包缓存。"
+            sudo find "$deploy_dir" -xdev -type d -name '.~tmp~' -prune -exec rm -rf -- {} +
+            sudo apt-get clean
+            df -h "$deploy_dir"
+            sudo du -xsh /opt/flame1down1 /opt/flame1down-data /opt/flame1down-backups /var/log 2>/dev/null || true
+          fi
+          REMOTE
+
       - name: 上传新版本
         if: steps.cfg.outputs.ok == 'yes' && !inputs.admin_envelope
         run: |
