@@ -8,7 +8,7 @@
   var home = document.createElement('section'); home.id = 'arena-home';
   home.dataset.shipDeck = '孝感'; home.setAttribute('aria-label', '孝感大厅');
   home.innerHTML = '<div class="arena-hall-stage"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
-    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div>' +
+    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div><div class="arena-hall-review"></div>' +
     '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>Dr.黄</b><span>大厅支线</span></button></div>';
   builder.prepend(home);
   home.querySelector('.arena-hall-stage').appendChild(bar);
@@ -52,7 +52,11 @@
     if (!HSACC.ready()) return;
     var arrows = home.querySelector('.arena-hall-arrows'), html = HSACC.arenaArrows();
     if (arrows.innerHTML !== html) arrows.innerHTML = html;
-    home.querySelector('[data-arena-story-menu]').toggleAttribute('data-has-story', HSACC.arenaStories().some(function (s) { return s.open && !s.done; }));
+    var stories = HSACC.arenaStories(), guide = home.querySelector('[data-arena-story-menu]');
+    guide.hidden = !stories.length;
+    guide.toggleAttribute('data-has-story', stories.some(function (s) { return s.open; }));
+    var review = home.querySelector('.arena-hall-review'), reviewHTML = HSACC.arenaReview();
+    if (review.innerHTML !== reviewHTML) review.innerHTML = reviewHTML;
     Object.keys(titles).forEach(function (mode) {
       var b = $('mode-' + mode), reason = locked(mode);
       b.classList.toggle('locked', !!reason); b.title = reason || titles[mode];
@@ -60,7 +64,7 @@
   }
   function storyMenu() {
     var d = modal('Dr.黄 · 大厅支线','<div class="arena-story-list">' + HSACC.arenaStories().map(function (s) {
-      var hint = s.open ? s.done ? '已读完 · 重温' : s.started ? '继续剧情' : '开始剧情' : s.hint;
+      var hint = s.open ? s.started ? '继续剧情' : '开始剧情' : s.hint;
       return '<button type="button" class="btn arena-story" data-arena-story="' + s.id + '"' + (s.open ? '' : ' disabled') + '><b>' +
         esc(s.name) + '</b><span>' + esc(hint) + '</span></button>';
     }).join('') + '</div>');
@@ -210,6 +214,7 @@
     draw();
   }
   document.addEventListener('click',function(e){
+    if(e.target.closest('#arena-home [data-map-review]'))HSACC.openMapReview();
     if(e.target.closest('[data-arena-home]'))back();
     if(e.target.closest('[data-arena-story-menu]'))storyMenu();
     var source=e.target.closest('[data-sandbox-source]');if(source)HSBATTLE.setSource(source.dataset.sandboxSource);

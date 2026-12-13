@@ -2448,11 +2448,11 @@
   function planetSitesHTML(P) {
     var html = '';
     if (P.ship) return shipMap();
-    html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR[P.id] ? '马亚尔星系 · ' : '') + P.name + '</b></div>';
+    html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR[P.id] ? '马亚尔星系 · ' : '') + P.name + '</b>' + mapReviewButton(planetSideIds(P.id)) + '</div>';
     if (P.wild) return html + (P.id === 'flora' ? floraPage() : wildPage(P));
     if (P.tower) return html + towerPage();
     if (P.station) return '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>';
-    html += '<div class="sites">' + P.sites.map(function (id) {
+    html += '<div class="sites">' + P.sites.filter(onMapStory).map(function (id) {
       var S = SITES[id], pr = prog(id), started = pr.at > 0 && !pr.done, open = unlocked(id);
       var rw = S.reward ? '<p class="hint">首次读完奖励：' + rwList(S.reward).filter(Boolean).join('、') + (UNLOCK[id] ? '，并开放' + UNLOCK[id] : '') + (pr.rewarded ? '（已领取）' : '') + '</p>' : '';
       return '<article class="site' + (open ? '' : ' locked') + '"><span class="tape r"></span><div class="site-img"><img src="' + BG[S.bg] + '" alt="' + S.name + '" style="object-position:' + (BG_POS[S.bg] || '50% 60%') + '"></div><div class="site-txt">' +
@@ -2615,7 +2615,7 @@
   function renderArea() {
     var n = ex.area, d = DEPTS[n], bg = AREA_BG[n], ids = deptSites(n);
     if (n === '孝感') { enterArena(); return; }
-    var mk = ids.map(function (id) {
+    var mk = ids.filter(onMapStory).map(function (id) {
       var S = SITES[id], pr = prog(id), open = unlocked(id), started = pr.at > 0 && !pr.done, pos = S.pos || [50, 60];
       var st = !open ? (S.need && prog(S.after).done ? S.needText : '读完「' + SITES[S.after].chapter.split(' · ')[1] + '」后开放') : pr.done ? '已读完 · 点击重温' : started ? '读到一半 · 点击继续' : '点击开始';
       return '<button type="button" class="mk' + (S.side ? ' side' : '') + (pr.done ? ' done' : '') + (open ? '' : ' locked') + '"' + (open ? ' data-go="' + id + '" data-from="' + (started ? 'cont' : '0') + '"' : ' disabled') + ' style="left:' + pos[0] + '%;top:' + pos[1] + '%">' +
@@ -2623,7 +2623,7 @@
     }).join('');
     $('pg-explore').innerHTML = '<section class="ship-interior ship-area-page" data-ship-deck="' + n + '" aria-label="' + d[0] + ' · ' + n + '"><div class="crumb"><button type="button" class="btn ghost" id="ex-ship">‹ 返回舰体图</button><b>荆楚号 · ' + d[0] + '</b></div>' +
       '<div class="area' + (ex.tp ? ' tp' : '') + '"><div class="area-scene">' +
-      '<img src="' + BG[bg] + '" alt="' + d[0] + '">' + shipWalkArrows(n) +
+      '<img src="' + BG[bg] + '" alt="' + d[0] + '">' + shipWalkArrows(n) + mapReviewButton(ids) +
       mk + (n === '天门' ? hallSpots() : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
       (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
@@ -2944,7 +2944,7 @@
         return '<img class="pile-' + item.slot + '" src="images/wardrobe/icon-' + item.icon + '.webp" alt="" draggable="false">';
       }).join('') + '</button>' : '';
     var photo = scene[0] === WARDROBE.PHOTO_SCENE ? '<button type="button" class="scene-go graduation-entry" data-graduation-open aria-haspopup="dialog">📷 拍照</button>' : '';
-    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo +
+    return starMapFrame('<div class="earth-place" data-earth-scene="' + scene[0] + '"><img class="earth-place-art" src="' + src + '" alt="' + scene[1] + '">' + teacher + hotpot + clothing + market + photo + mapReviewButton(place.stories || []) +
       '<header class="planet-map-heading"><button type="button" class="btn ghost" data-earth-back="1" aria-label="返回地球地图">‹</button><div><small>地球 · ' + place.name + '</small><h2>' + scene[1] + '</h2></div>' + mini + '</header>' +
       (pending ? '<button type="button" class="planet-story-pin" data-go="' + pending + '" data-from="cont">继续「' + qName(pending) + '」</button>' : '') + '</div>');
   }
@@ -3076,14 +3076,14 @@
       { delay:0, failed:'孝感大厅的图片还没加载好' });
   }
   function arenaStories() {
-    return deptSites('孝感').map(function (id) {
+    return deptSites('孝感').filter(onMapStory).map(function (id) {
       var s = SITES[id], p = prog(id);
-      return { id:id, name:s.chapter.split(' · ')[1], open:unlocked(id), done:!!p.done, started:p.at > 0 && !p.done,
+      return { id:id, name:s.chapter.split(' · ')[1], open:unlocked(id), started:p.at > 0,
         hint:!prog(s.after).done ? '读完「' + SITES[s.after].chapter.split(' · ')[1] + '」后开放' : s.needText };
     });
   }
   function playArenaStory(id) {
-    if (page !== 'arena' || !SITES[id] || SITES[id].dept !== '孝感' || !unlocked(id)) return;
+    if (page !== 'arena' || !SITES[id] || SITES[id].dept !== '孝感' || !onMapStory(id) || !unlocked(id)) return;
     loadDestination('正在载入剧情～', vnAssets(id), function () {
       ex.arc = false; page = 'explore';
       startVN0(id, 'replay', $('pg-explore'), !prog(id).at || prog(id).done);
@@ -3167,6 +3167,7 @@
   function storyTabs(sites, lockBtn, compact) {
     var stab = ex.flSt === 'side' ? 'side' : ex.flSt === 'cg' ? 'cg' : 'main';
     var stCard = function (id) {
+      if (!onMapStory(id)) return '';
       var S = SITES[id], pr = prog(id), started = pr.at > 0 && !pr.done, lock = !unlocked(id);
       if (lock && !prog(S.after).done) return '';   // 前一段还没读完的不显示
       if (compact) return '<button type="button" class="planet-story-entry' + (lock ? ' locked' : '') + '" data-map-story="' + id + '"><span class="sc-tag">' + esc(S.name) + '</span><b>' + esc(S.chapter) + '</b><span class="site-st ' + (lock ? 'red' : pr.done ? 'blue' : started ? 'red' : '') + '">' + (lock ? '任务待完成' : pr.done ? '已读完' : started ? '读到一半' : '未读') + '</span><span class="planet-story-chevron" aria-hidden="true">›</span></button>';
@@ -4881,7 +4882,8 @@
     var nav = '<button type="button" class="wf-arrow l" data-wfnav="-1" aria-label="上一个小场景"' + (n > 1 ? '' : ' disabled') + '>‹</button><button type="button" class="wf-arrow r" data-wfnav="1" aria-label="下一个小场景"' + (n > 1 ? '' : ' disabled') + '>›</button><span class="wf-dots" aria-label="小场景 ' + (F.scene + 1) + ' / ' + n + '">' + F.scenes.map(function (x, i) { return '<i class="' + (i === F.scene ? 'on' : '') + '"></i>'; }).join('') + '</span>';
     var objects = open ? fieldSceneObjects(R, F, F.scene) : '<button type="button" class="planet-story-pin" data-map-panel="story"><span aria-hidden="true">📖</span><b>降临芙罗拉</b></button>';
     var mapHint = P.id === 'flora' && floraMapHint() && !(acc.guide && acc.guide.coach) && !PM.panel;
-    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav></div></div>' + planetMapPanel(P));
+    var review = mapReviewButton(planetSideIds(P.id));
+    planetMapRender('<div class="planet-map-page"><div class="planet-map-stage"><div class="wf-scene' + (sc.corrupt ? ' miasma-bg' : '') + '" id="wf-scene" data-environment="' + SCENE_MOTION.kind('', 0, sc.bgKey) + '">' + bg + mons + objects + nav + '</div><header class="planet-map-heading"><button type="button" class="btn ghost" data-map-exit="1" aria-label="返回星图">‹</button><div><small>' + esc(P.name + ' · ' + R.name) + '</small><h2>' + esc(planetMapName(sc, R, F.scene)) + '</h2></div></header><nav class="planet-map-tools" aria-label="星球功能">' + [['story','📖','剧情'],['challenge','⚔','关卡'],['task','📜','星球任务'],['map','🗺','小地图']].map(function (t) { return '<button type="button" data-map-panel="' + t[0] + '" aria-haspopup="dialog"' + (mapHint && t[0] === 'map' ? ' aria-describedby="flora-map-guide"' : '') + '><span aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b></button>'; }).join('') + (mapHint ? '<p id="flora-map-guide" class="planet-map-guide">打开小地图，看看' + (open ? '附近有哪些地方可以去。' : '着陆舱落在了哪里。') + '</p>' : '') + '</nav>' + review + '</div></div>' + planetMapPanel(P));
     if (open) startFieldMove(); else stopField();
   }
   function startFieldMove() {
@@ -7671,13 +7673,45 @@
     C.sites.forEach(function (id) { var row = arcRow(id, 'main'); if (row.indexOf('arc-it locked') >= 0) { if (hidden) return; hidden = true; } rows.push(row); });
     return '<section class="arc-sec"><header class="arc-chapter-heading"><h2>' + esc(C.n) + '</h2><p>' + esc(C.d) + '</p><small>选择一段剧情重温，不会重复发放奖励。' + (C.wip ? ' 本章未完待续。' : '') + '</small></header><ol class="arc-list">' + rows.join('') + '</ol></section>';
   }
-  function arcSide(kind) {   // 2026-10-24：支线 / 世界任务 / 活动任务分成三个并列的分页
-    var ids = Object.keys(SITES).filter(function (id) {
-      if (id === 'helenaArrival') return kind === 'event';
-      var S = SITES[id]; if (!S.side) return false;
-      var k = S.event ? 'event' : S.chapter.indexOf('世界任务') === 0 ? 'world' : 'side';
-      return k === kind;
-    });
+  function storyKind(id) {
+    var s = SITES[id];
+    return !s.side ? 'main' : s.event ? 'event' : s.chapter.indexOf('世界任务') === 0 ? 'world' : 'side';
+  }
+  function onMapStory(id) { return storyKind(id) !== 'side' || !prog(id).done; }
+  function planetSideIds(pid) {
+    return Object.keys(SITES).filter(function (id) { return SITES[id].planet === pid && storyKind(id) === 'side'; });
+  }
+  function finishedMapStories(ids) { return ids.filter(function (id) { return !onMapStory(id); }); }
+  function mapReviewButton(ids) {
+    return finishedMapStories(ids).length ? '<button type="button" class="map-story-review" data-map-review="1">剧情回顾</button>' : '';
+  }
+  function openMapReview() {
+    var inArena = page === 'arena', deck = inArena ? '孝感' : ex.view === 'area' && ex.area;
+    var place = ex.view === 'earthPlace' && EARTH_PLACES[ex.earthPlace], planet = planetOf(ex.planet);
+    var ids = finishedMapStories(deck ? deptSites(deck) : place ? place.stories || [] : planetSideIds(ex.planet));
+    if (!ids.length || battlePending()) return;
+    ex.arcLocal = { ids:ids, name:deck ? DEPTS[deck][0] : place ? place.name : planet.name, inArena:inArena, view:ex.view };
+    ex.view = 'archive';
+    if (inArena) go('explore'); else renderExplore();
+    $('pg-explore').querySelector('[data-map-review-back]').focus({ preventScroll:true });
+  }
+  function closeMapReview() {
+    var local = ex.arcLocal;
+    ex.arcLocal = null;
+    ex.view = local.view;
+    if (local.inArena) {
+      enterArena(null, null, function () {
+        var button = $('pg-arena').querySelector('[data-map-review]');
+        if (button) button.focus({ preventScroll:true });
+      });
+      return;
+    }
+    renderExplore();
+    var button = $('pg-explore').querySelector('[data-map-review]');
+    if (button) button.focus({ preventScroll:true });
+  }
+  function arcSide(kind) {
+    var ids = Object.keys(SITES).filter(function (id) { return storyKind(id) === kind; });
     var vis = ids.filter(function (id) { return prog(id).done || unlocked(id); });
     var n = ids.filter(function (id) { return prog(id).done; }).length, nm = kind === 'event' ? '活动任务' : kind === 'world' ? '世界任务' : '支线';
     return '<p class="hint">已读完 ' + n + ' / ' + ids.length + ' 段' + nm + '。还没开放的不会显示。</p>' +
@@ -7715,15 +7749,18 @@
     ex.arcPlay = k; renderArchive();
   }
   function renderArchive() {
+    var local = ex.arcLocal;
+    if (local) {
+      $('pg-explore').innerHTML = '<section class="archive-page"><header class="crumb archive-head"><button type="button" class="btn ghost" data-map-review-back>‹ 返回地图</button><b>剧情回顾 · ' + esc(local.name) + '</b></header><div class="archive-scroll arc-body" tabindex="0" aria-label="已完成的支线"><ol class="arc-list">' + local.ids.map(function (id) { return arcRow(id, 'side'); }).join('') + '</ol></div></section>';
+      return;
+    }
     var tab = ex.arcTab || 'main', chapter = tab === 'main' && arcChapter(ex.arcChapter), inside = tab !== 'main' || !!chapter;
     var content = tab === 'side' ? arcSide('side') : tab === 'world' ? arcSide('world') : tab === 'event' ? arcSide('event') : tab === 'cg' ? cgGallery(Object.keys(SITES)) : tab === 'music' ? arcMusic() : tab === 'chars' ? arcChars() : chapter ? arcChapterBody(chapter) : arcMain();
     var name = chapter ? chapter.n : (ARC_TABS.filter(function (t) { return t[0] === tab; })[0] || ['', '剧情回顾'])[1];
     $('pg-explore').innerHTML = '<section class="archive-page"><header class="crumb archive-head">' + (inside ? '<button type="button" class="btn ghost" data-archive-home>‹ 返回回顾首页</button><b>' + esc(name) + '</b>' : '<button type="button" class="btn ghost" id="arc-back">‹ 返回星际探索</button><b>剧情回顾</b>') + '</header><div class="archive-scroll arc-body" tabindex="0" aria-label="' + esc(inside ? name : '剧情回顾') + '">' + content + '</div></section>';
   }
   function arcMapEntryHTML() {
-    var main = Object.keys(SITES).filter(function (id) { return !SITES[id].side; }), side = Object.keys(SITES).filter(function (id) { return SITES[id].side; });
-    var nm = main.filter(function (id) { return prog(id).done; }).length, ns = side.filter(function (id) { return prog(id).done; }).length;
-    return '<button type="button" class="mayar-tool" data-archive="1" title="已读主线 ' + nm + ' 段、支线 ' + ns + ' 段；剧情、画廊、音乐与角色回顾"><span aria-hidden="true">📖</span><b>剧情回顾</b></button>';
+    return '<button type="button" class="map-story-review" data-archive="1">剧情回顾</button>';
   }
   /* ---------- Wiki（2026-10-24）：顶栏入口，按图鉴编号列出所有精灵的全部技能，
    * 标出隐藏技能用什么道具解锁、等级上限用什么道具提升，以及精灵的获得方式；可以按属性筛选 ---------- */
@@ -10637,7 +10674,7 @@
     go('explore');
     if (S.dept) { teleport(S.dept); return; }
     if (S.planet === 'earth') {
-      if (prog(id).done) { ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
+      if (prog(id).done) { ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = 'prologue'; ex.view = 'archive'; renderExplore(); }
       else openEarthStoryPlace(id);
       return;
     }
@@ -10806,7 +10843,7 @@
     if (b.hasAttribute('data-map-vortex') && PM.panel === 'map' && ex.planet === 'flora' && prog('flora7').done) { PM.atlasMiasma = !PM.atlasMiasma; renderField(); return; }
     if (b.dataset.mapStory && PM.panel === 'story') {
       var PStory = planetOf(ex.planet), storyIds = PStory.storyIds || PStory.sites || [], storyBody = $('pg-explore').querySelector('.planet-panel-story .planet-panel-body');
-      if (storyIds.indexOf(b.dataset.mapStory) < 0) return;
+      if (storyIds.indexOf(b.dataset.mapStory) < 0 || !onMapStory(b.dataset.mapStory)) return;
       PM.storyScroll = storyBody ? storyBody.scrollTop : 0; PM.story = b.dataset.mapStory; renderField();
       storyBody = $('pg-explore').querySelector('.planet-panel-story .planet-panel-body'); if (storyBody) storyBody.scrollTop = 0;
       var storyBack = $('pg-explore').querySelector('[data-map-story-back]'); if (storyBack) storyBack.focus({ preventScroll: true });
@@ -10851,7 +10888,9 @@
     if (b.dataset.weekly) { ex.wk = (+b.dataset.weekly || 1) - 1; ex.view = 'weekly'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.wkd) { ex.wk = +b.dataset.wkd; renderExplore(); return; }   // 日常挑战里切换难度
     if (b.dataset.weeklygo) { startBoss(curWk().boss, curWk().d, true); return; }
-    if (b.dataset.archive) { ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (b.hasAttribute('data-map-review')) { openMapReview(); return; }
+    if (b.hasAttribute('data-map-review-back')) { closeMapReview(); return; }
+    if (b.dataset.archive) { ex.arcLocal = null; ex.arcTab = 'main'; ex.arcChapter = null; ex.view = 'archive'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.hasAttribute('data-archive-home')) { ex.arcTab = 'main'; ex.arcChapter = null; renderArchive(); return; }
     if (b.dataset.arcchapter) { var chapter = arcChapter(b.dataset.arcchapter); if (!arcChapterOpen(chapter)) return; ex.arcTab = 'main'; ex.arcChapter = chapter.id; renderArchive(); return; }
     if (b.dataset.arctab) { ex.arcTab = b.dataset.arctab; ex.arcChapter = null; renderArchive(); return; }
@@ -11021,7 +11060,7 @@
       return;
     }
     if (b.id === 'ex-back') { var P_ = ex.view === 'sites' && planetOf(ex.planet); if (P_ && P_.inStation) { ex.planet = 'station'; renderExplore(); return; } if (ex.view === 'bosshub' || (P_ && SHIP_SIDE[P_.id])) { ex.view = 'sites'; ex.planet = 'jingchu'; renderExplore(); return; } ex.view = 'planets'; renderExplore(); return; }
-    if (b.dataset.go && unlocked(b.dataset.go)) { PM.panel = null; ex.arc = false; startVN(b.dataset.go, 'replay', $('pg-explore'), b.dataset.from === '0'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); }
+    if (b.dataset.go && onMapStory(b.dataset.go) && unlocked(b.dataset.go)) { PM.panel = null; ex.arc = false; startVN(b.dataset.go, 'replay', $('pg-explore'), b.dataset.from === '0'); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); }
   });
 
   $('pg-explore').addEventListener('keydown', function (e) {
@@ -11527,6 +11566,7 @@
     socialTaskName: function (kind, id) { var t = kind === 'story' ? SITES[id] : kind === 'quest' ? WQ.find(function (q) { return q.id === id; }) : QST.DAILY[id]; return t ? t.chapter || t.t || t.name || t.n || id : '任务'; },
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaStories:arenaStories, playArenaStory:playArenaStory, arenaArrows:function () { return shipWalkArrows('孝感'); },
+    arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
     arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {
       if (document.hidden) return { kind:'away' };
