@@ -1,34 +1,74 @@
-/* 竞技大厅只展示阵容；精灵选择、技能、训练和赛事均使用弹出面板 */
+/* 孝感大厅的装置入口和竞技面板 */
 (function () {
   'use strict';
-  var builder = document.getElementById('builder'), bar = builder.querySelector('.modebar'), current = null, active = null;
+  var builder = document.getElementById('builder'), bar = builder.querySelector('.modebar'), current = null, active = null, device = null;
   var $ = function (id) { return document.getElementById(id); }, esc = HSUI.esc;
+  var portrait = '(max-width: 820px) and (orientation: portrait)';
+  function cover() { return matchMedia(portrait).matches ? BG.xiaoganPortrait : BG.xiaogan; }
   var home = document.createElement('section'); home.id = 'arena-home';
-  home.innerHTML = '<header class="arena-welcome"><span class="step">飞船终端</span><h2>竞技对战</h2><p class="hint">选择一种作战方式</p></header>';
-  builder.prepend(home); home.appendChild(bar); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '选择作战模式');
+  home.dataset.shipDeck = '孝感'; home.setAttribute('aria-label', '孝感大厅');
+  home.innerHTML = '<div class="arena-hall-stage"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
+    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture><div class="arena-hall-arrows"></div>' +
+    '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>Dr.黄</b><span>大厅支线</span></button></div>';
+  builder.prepend(home);
+  home.querySelector('.arena-hall-stage').appendChild(bar);
+  bar.className = 'arena-devices'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '竞技装置');
   var contest = document.createElement('button'); contest.type = 'button'; contest.id = 'mode-contest'; contest.className = 'mode';
-  contest.innerHTML = '<b>争霸赛</b><span>报名、抽签、赛程与积分榜</span>'; bar.appendChild(contest);
-  var entrances = [
-    { id:'sandbox',title:'沙盒调试',tag:'自由配置',desc:'自由配队与木桩训练，试试新的战术。',art:SPRITES.odo,accent:'#438196' },
-    { id:'rank',title:'竞技排位',tag:'S2赛季',desc:'选择五人阵容，向更高段位进发。',art:SPRITES.cooper,accent:'#b17b2c' },
-    { id:'brawl',title:'精灵大乱斗',tag:'在线匹配',desc:'双方各派三只，随机分队展开对战。',art:SPRITES.bali,accent:'#95669b' },
-    { id:'contest',title:'争霸赛',tag:'赛程与报名',desc:'查看赛事安排，与船员争夺荣誉。',art:SPRITES.clementi,accent:'#ae5140' }
-  ];
-  entrances.forEach(function(c){var b=$('mode-'+c.id);b.style.setProperty('--mode-accent',c.accent);b.innerHTML='<span class="arena-mode-art" aria-hidden="true"><img src="'+c.art+'" alt=""></span><span class="arena-mode-copy"><small class="arena-mode-tag">'+c.tag+'</small><b>'+c.title+'</b><span class="arena-mode-description"'+(c.id==='brawl'?' id="brawl-sub"':'')+'>'+c.desc+'</span><span class="arena-mode-enter">进入 <i aria-hidden="true">↗</i></span></span>';});
-  var work = document.createElement('section'); work.id = 'arena-work'; work.hidden = true;
-  work.innerHTML = '<header class="arena-mode-head"><button type="button" class="btn ghost" data-arena-home>‹ 竞技大厅</button><h2 id="arena-mode-title"></h2></header><div id="arena-scroll"></div>';
+  bar.appendChild(contest);
+  var titles = { sandbox:'沙盒调试', rank:'平衡排位', brawl:'精灵大乱斗', contest:'争霸赛' };
+  Object.keys(titles).forEach(function (id) {
+    var b = $('mode-' + id);
+    b.className = 'arena-device'; b.dataset.arenaDevice = id;
+    b.removeAttribute('role'); b.removeAttribute('aria-selected');
+    b.setAttribute('aria-haspopup','dialog');
+    b.innerHTML = '<b>' + titles[id] + '</b>' + (id === 'brawl' ? '<span hidden id="brawl-sub"></span>' : '');
+  });
+  var work = document.createElement('div'); work.id = 'arena-work'; work.hidden = true;
+  work.innerHTML = '<section class="soc-box arena-mode-box" role="dialog" aria-modal="true" aria-labelledby="arena-mode-title">' +
+    '<header class="arena-mode-head"><h2 id="arena-mode-title"></h2><button type="button" class="btn ghost" data-arena-home>‹ 返回孝感大厅</button></header>' +
+    '<div id="arena-scroll"></div></section>';
   var content = work.querySelector('#arena-scroll');
   Array.from(builder.children).forEach(function (n) { if (n !== home) content.appendChild(n); }); builder.appendChild(work);
   var panels = document.createElement('div'); panels.id = 'arena-panels'; panels.hidden = true; builder.appendChild(panels);
-  ['draft','trainset','brawl'].forEach(function (id) { panels.appendChild($(id)); });
+  ['draft','trainset'].forEach(function (id) { panels.appendChild($(id)); });
   var options = document.createElement('div'); options.id = 'arena-options'; content.insertBefore(options, content.querySelector('.bagbox')); options.appendChild($('subbar')); options.appendChild($('sandbox-source'));
   var prompt = document.createElement('div'); prompt.id = 'arena-draft-prompt'; prompt.hidden = true;
-  prompt.innerHTML = '<span class="arena-prompt-symbol">⚔</span><h3>选择本局阵容</h3><p class="hint">从两套阵容中选择一套出战</p><button type="button" class="btn primary" data-arena-draft>查看两套阵容</button>';
+  prompt.innerHTML = '<h3>选择本局阵容</h3><p class="hint">从两套阵容中选择一套出战</p><button type="button" class="btn primary" data-arena-draft>查看两套阵容</button>';
   $('bag').before(prompt);
   var tools = document.createElement('div'); tools.id = 'arena-team-tools';
   tools.innerHTML = '<button type="button" class="btn ghost" data-arena-training hidden>训练设置</button><button type="button" class="btn ghost" data-arena-training-mon hidden>切换精灵</button><button type="button" class="btn ghost" data-arena-backpack hidden>调整自己的背包</button>';
   $('bag').before(tools); $('btn-random').textContent = '随机阵容';
   var activity = document.createElement('section'); activity.id = 'arena-activity'; activity.hidden = true; content.appendChild(activity);
+  function locked(mode) {
+    if (!HSACC.arenaOpen()) return '与 Dr.黄 聊完「孝感大厅」后开放。';
+    if (mode === 'brawl' && !HSACC.brawlOpen()) {
+      var story = HSACC.arenaStories().find(function (s) { return s.id === 'brawl'; });
+      return story.open ? '完成 Dr.黄 的支线「精灵大乱斗」后开放。' : story.hint + '，再找 Dr.黄 聊聊。';
+    }
+    if (mode === 'contest' && !HSACC.contestOpen()) return '读完「降临芙罗拉」后开放争霸赛。';
+    return '';
+  }
+  function refresh() {
+    if (!HSACC.ready()) return;
+    var arrows = home.querySelector('.arena-hall-arrows'), html = HSACC.arenaArrows();
+    if (arrows.innerHTML !== html) arrows.innerHTML = html;
+    home.querySelector('[data-arena-story-menu]').toggleAttribute('data-has-story', HSACC.arenaStories().some(function (s) { return s.open && !s.done; }));
+    Object.keys(titles).forEach(function (mode) {
+      var b = $('mode-' + mode), reason = locked(mode);
+      b.classList.toggle('locked', !!reason); b.title = reason || titles[mode];
+    });
+  }
+  function storyMenu() {
+    var d = modal('Dr.黄 · 大厅支线','<div class="arena-story-list">' + HSACC.arenaStories().map(function (s) {
+      var hint = s.open ? s.done ? '已读完 · 重温' : s.started ? '继续剧情' : '开始剧情' : s.hint;
+      return '<button type="button" class="btn arena-story" data-arena-story="' + s.id + '"' + (s.open ? '' : ' disabled') + '><b>' +
+        esc(s.name) + '</b><span>' + esc(hint) + '</span></button>';
+    }).join('') + '</div>');
+    d.addEventListener('click',function (e) {
+      var b = e.target.closest('[data-arena-story]');
+      if (b && !b.disabled) { active.close(); HSACC.playArenaStory(b.dataset.arenaStory); }
+    });
+  }
   function sync() {
     if (!current || current === 'contest' || current === 'brawl') return;
     var s = HSBATTLE.arenaState();
@@ -40,17 +80,43 @@
     tools.hidden = !s.training && !s.own;
   }
   function show(mode) {
-    current = mode; home.hidden = true; work.hidden = false; builder.dataset.arenaMode = mode;
-    $('arena-mode-title').textContent = { sandbox:'沙盒调试', rank:'平衡排位 · S2', brawl:'精灵大乱斗', contest:'争霸赛' }[mode];
-    var event = mode === 'contest' || mode === 'brawl';
-    Array.from(content.children).forEach(function (n) { n.classList.toggle('arena-event-hide', event && n !== activity); }); activity.hidden = !event;
-    if (event) activity.innerHTML = '<div class="arena-event-symbol">' + (mode === 'contest' ? '🏆' : '⚔') + '</div><h3>' + (mode === 'contest' ? '精灵王争霸赛' : '精灵大乱斗') + '</h3><p class="hint">' + (mode === 'contest' ? '查看赛程、报名参赛与比赛积分' : '选择3只出战精灵，与在线船员匹配') + '</p><button type="button" class="btn primary" ' + (mode === 'contest' ? 'data-arena-contest' : 'data-arena-brawl') + '>' + (mode === 'contest' ? '赛程与报名' : '选择精灵与匹配') + '</button>';
+    device = $('mode-' + mode);
+    current = mode; home.inert = true; work.classList.add('soc-dlg'); work.hidden = false; builder.dataset.arenaMode = mode;
+    $('arena-mode-title').textContent = titles[mode];
+    var section = mode === 'contest' ? activity : mode === 'brawl' ? $('brawl') : null;
+    Array.from(content.children).forEach(function (n) { n.classList.toggle('arena-event-hide', !!section && n !== section); });
+    activity.hidden = mode !== 'contest';
+    activity.innerHTML = mode === 'contest' ? HSACC.contestHTML() : '';
+    content.scrollTop = 0;
+    work.querySelector('[data-arena-home]').focus({ preventScroll:true });
     sync();
   }
-  function back() { if (active) active.close(); current = null; home.hidden = false; work.hidden = true; activity.innerHTML = ''; delete builder.dataset.arenaMode; }
-  ['sandbox','rank','brawl'].forEach(function (mode) { $('mode-' + mode).addEventListener('click', function () { if (mode !== 'brawl' || HSACC.brawlOpen()) show(mode); }); });
-  contest.addEventListener('click', function () { show('contest'); });
-  function open(mode) { if (mode === 'contest') show(mode); else $('mode-' + mode).click(); }
+  function back() {
+    if (active) active.close();
+    current = null; home.inert = false; work.hidden = true; work.classList.remove('soc-dlg'); activity.innerHTML = ''; delete builder.dataset.arenaMode;
+    if (device) device.focus({ preventScroll:true });
+    device = null;
+  }
+  bar.addEventListener('click',function (e) {
+    var b = e.target.closest('[data-arena-device]');
+    if (!b) return;
+    var mode = b.dataset.arenaDevice, message = locked(mode);
+    if (!message) return;
+    e.stopPropagation();
+    modal(titles[mode],'<p>' + esc(message) + '</p>' +
+      (mode !== 'contest' || !HSACC.arenaOpen() ? '<button type="button" class="btn primary" data-arena-story-menu>查看大厅支线</button>' : ''));
+  },true);
+  Object.keys(titles).forEach(function (mode) { $('mode-' + mode).addEventListener('click',function () { show(mode); }); });
+  function open(mode) { if (titles[mode]) $('mode-' + mode).click(); }
+  work.addEventListener('click',function (e) { if (e.target === work) back(); });
+  work.addEventListener('keydown',function (e) {
+    if (!active && e.key === 'Escape') { e.preventDefault(); back(); }
+    if (active || e.key !== 'Tab') return;
+    var list = Array.from(work.querySelectorAll('button,input,select,a,summary')).filter(function (n) { return !n.disabled && n.getClientRects().length; });
+    var first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   function modal(title, html, onClose, kind) {
     if (active) active.close();
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'arena-details';
@@ -145,6 +211,7 @@
   }
   document.addEventListener('click',function(e){
     if(e.target.closest('[data-arena-home]'))back();
+    if(e.target.closest('[data-arena-story-menu]'))storyMenu();
     var source=e.target.closest('[data-sandbox-source]');if(source)HSBATTLE.setSource(source.dataset.sandboxSource);
     if(e.target.closest('[data-arena-add]'))choose(-1);
     if(e.target.closest('[data-arena-training-mon]'))choose(-1);
@@ -153,8 +220,6 @@
     if(e.target.closest('[data-pick]')&&active&&active.kind==='draft')active.close();
     if(e.target.closest('[data-arena-backpack]'))HSACC.go('bag');
     var own=e.target.closest('[data-arena-own]');if(own){var m=HSACC.acc().mons.find(function(m){return String(m.u)===own.dataset.arenaOwn;});if(m)skills(m.sid,m);}
-    if(e.target.closest('[data-arena-contest]'))modal('争霸赛 · 赛程与报名',HSACC.contestOpen()?HSACC.contestHTML():'<p class="hint">读完「降临芙罗拉」后开放争霸赛</p>');
-    if(e.target.closest('[data-arena-brawl]'))panel('brawl','精灵大乱斗');
     if(e.target.closest('[data-arena-rank-stats]'))weeklyStats();
     if(e.target.closest('[data-arena-rules]'))modal('S2 赛季规则与奖励',HSBATTLE.rankRules());
     if(e.target.closest('[data-arena-token]'))HSACC.openTokenShop();
@@ -172,5 +237,6 @@
   }
   setInterval(notice, 2500);
   new MutationObserver(function () { if (!$('battle').hidden && active) active.close(); }).observe($('battle'), { attributes:true, attributeFilter:['hidden'] });
-  window.HSARENA = { open:open, home:back, current:function(){return current;}, sync:sync, skills:skills };
+  window.HSARENA = { open:open, home:back, cover:cover, refresh:refresh, current:function(){return current;}, sync:sync, skills:skills };
+  refresh();
 })();

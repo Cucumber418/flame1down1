@@ -1149,12 +1149,13 @@
   }
   function renderBrawl() {
     var el = $('brawl'); if (!el || el.hidden || !A.ready() || !A.brawlOpen()) return;
-    var B = A.BRAWL, today = A.brawlToday();
-    var rules = '<ul class="bw-rules"><li>只有其他玩家在线时才能开始，匹配后他们会收到小弹窗，先接受的人成为你的对手。</li>' +
+    var B = A.BRAWL, today = A.brawlToday(), details = el.querySelector('.bw-details');
+    var rules = '<details class="bw-details"' + (details && details.open ? ' open' : '') + '><summary>玩法与奖励</summary>' +
+      '<ul class="bw-rules"><li>只有其他玩家在线时才能开始，匹配后他们会收到小弹窗，先接受的人成为你的对手。</li>' +
       '<li>每人从出战配队里选 <b>3 只</b>（出战配队至少要有 3 只）。</li>' +
       '<li>双方的 6 只精灵统一为 <b>LV' + B.lv + '</b>，学会所有隐藏技能，配招为技能表的最后 4 个，没有学习力，性格随机。</li>' +
       '<li>6 只打乱后随机分给两人各 3 只，你可能会用到对方的精灵。</li>' +
-      '<li>胜者 <b>' + A.fmt(B.win) + '</b>、败者 <b>' + A.fmt(B.lose) + '</b> 累积经验（平局各 ' + A.fmt(B.lose) + '，认输没有），每天最多 ' + A.fmt(B.cap) + '。</li></ul>' +
+      '<li>胜者 <b>' + A.fmt(B.win) + '</b>、败者 <b>' + A.fmt(B.lose) + '</b> 累积经验（平局各 ' + A.fmt(B.lose) + '，认输没有），每天最多 ' + A.fmt(B.cap) + '。</li></ul></details>' +
       '<div class="bw-prog"><span>今天的大乱斗经验</span><b>' + A.fmt(today) + ' / ' + A.fmt(B.cap) + '</b><span class="pbar"><i style="width:' + Math.min(100, today / B.cap * 100) + '%"></i></span></div>';
     if (!online) { el.innerHTML = '<div class="bw-card"><span class="tape l"></span><h2 class="sec">精灵大乱斗</h2>' + rules + '<p class="hint">大乱斗需要联网：用服务器网址打开游戏并登录后才能匹配。</p></div>'; return; }
     var team = myTeam(), picks = validPicks(team), n = matchable(), W = st.bw.wait;

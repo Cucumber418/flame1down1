@@ -300,7 +300,7 @@
     renderAvatar(); renderGender();
     renderPersonalFacts();
     checkTitles(); renderTitle();
-    if (page === 'arena' && !arenaOpen()) page = 'bag';
+    if (page === 'arena' && !deptOpen('孝感')) page = 'bag';
     if (page === 'dex' && !dexOpen()) page = 'bag';
     if (page === 'shop') page = 'explore';
     if (page === 'ship' && typeof ex !== 'undefined' && ex) { page = 'explore'; ex.view = 'sites'; ex.planet = 'jingchu'; if (ex.mode === 'replay') ex.mode = null; }   // 2026-10-28：飞船终端 = 荆楚号舰体图
@@ -314,7 +314,10 @@
     if (page !== 'store') ui.storePanel = null;
     if (page !== 'dex') ui.dexPanel = false;
     renderRename();
-    if (page === 'arena' && window.HSBATTLE && window.HSBATTLE.renderMode && $('battle').hidden) window.HSBATTLE.renderMode();
+    if (page === 'arena' && window.HSARENA && $('battle').hidden) {
+      HSARENA.refresh();
+      if (HSARENA.current()) HSBATTLE.renderMode();
+    }
     if (page === 'social') { if (window.HSSOCIAL) window.HSSOCIAL.render(); }
     else if (page === 'bag') renderBag();
     else if (page === 'log') renderLog();
@@ -348,10 +351,9 @@
     });
     setTimeout(navDots, 0);
   }
-  function go(p) {
+  function go(p, mode, after) {
     if (battlePending()) return;
     cancelDestinationLoad();
-    if (p === 'arena' && page !== 'arena' && window.HSARENA) HSARENA.home();
     if (p === 'christmas' && PVE.helenaOpen(acc) && !prog('helenaArrival').done && !(typeof SPA !== 'undefined' && SPA.on && ex.view === 'spa')) {
       loadDestination('正在载入圣诞序章～', vnAssets('helenaArrival'), function () {
         stopTimers(); page = 'explore'; ex.planet = 'helena'; ex.view = 'vn';
@@ -359,18 +361,16 @@
       });
       return;
     }
-    if (p !== 'explore' && $('en-modal')) $('en-modal').remove(); if (typeof SPA !== 'undefined' && SPA.on && page === 'explore' && ex.view === 'spa' && p !== 'explore') { spaLeaveAsk(function () { go(p); }); return; }
+    if (p !== 'explore' && $('en-modal')) $('en-modal').remove(); if (typeof SPA !== 'undefined' && SPA.on && page === 'explore' && ex.view === 'spa' && p !== 'explore') { spaLeaveAsk(function () { go(p, mode, after); }); return; }
     if (p === 'items' && page !== 'items') {
       loadDestination('正在打开储存箱～', storageImages(), function () { switchPage(p); }, { delay:0, failed:'储存箱的图片还没加载好' });
       return;
     }
-    if (p === 'arena' && page !== 'arena' && arenaOpen() && $('arena-home')) {
-      loadDestination('正在进入竞技对战～', htmlImages($('arena-home').innerHTML), function () { switchPage(p); }, { delay:0, failed:'竞技大厅的图片还没加载好' });
-      return;
-    }
+    if (p === 'arena') { enterArena(mode, null, after); return; }
     switchPage(p);
   }
   function switchPage(p) {
+    if (p !== 'arena' && page === 'arena' && window.HSARENA) HSARENA.home();
     if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
     PAGE_Y[page] = HSVIEW.y();
     if (p === 'log' && page !== 'log') ui.logSel = null;
@@ -384,7 +384,7 @@
     var b = e.target.closest('[data-page]'); if (!b || b.disabled || battlePending()) return;
     if (b.classList.contains('lockA')) {
       if (b.dataset.page === 'dex') toast('读完星际探索 · 荆楚号 · 学院部的剧情后，「黄冈秘鉴」才会开放。', prog('board').done ? '前往学院部' : '', '黄冈');
-      else toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感');
+      else toast('登上荆楚号后就可以前往孝感大厅。');
       return;
     }
     if (b.dataset.page === 'christmas') ui.xmasPanel = 'home';
@@ -403,11 +403,11 @@
     var inB = !$('battle').hidden, story = typeof ex !== 'undefined' && ex.fighting;
     if ($('arena-crumb')) $('arena-crumb').hidden = inB || story;
     [].forEach.call(document.querySelectorAll('#mainnav .nav'), function (b) {
-      var pg = b.dataset.page, lockA = (pg === 'arena' && !arenaOpen()) || (pg === 'dex' && !dexOpen());
+      var pg = b.dataset.page, lockA = (pg === 'arena' && !deptOpen('孝感')) || (pg === 'dex' && !dexOpen());
       b.disabled = inB && (story || pg !== 'arena');
       if (lockA) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
-      b.title = inB && b.disabled ? '对战进行中，结束后才能切换' : lockA ? (pg === 'dex' ? '读完星际探索 · 荆楚号 · 学院部的剧情后开放' : '读完星际探索 · 荆楚号的支线「孝感大厅」后开放') : '';
-      if (pg === 'arena') { b.classList.toggle('lockA', lockA); b.querySelector('small').textContent = lockA ? '完成孝感大厅支线后开放' : '沙盒调试 · 平衡排位'; }
+      b.title = inB && b.disabled ? '对战进行中，结束后才能切换' : lockA ? (pg === 'dex' ? '读完星际探索 · 荆楚号 · 学院部的剧情后开放' : '登上荆楚号后开放孝感大厅') : '';
+      if (pg === 'arena') b.classList.toggle('lockA', lockA);
       if (pg === 'dex') { b.classList.toggle('lockA', lockA); b.querySelector('small').textContent = lockA ? '在学院部解锁' : (acc ? '已点亮 ' + litCount() + ' / ' + DEX_ALL.length + ' 类' : '精灵图鉴'); }
     });
   }
@@ -2558,7 +2558,7 @@
     var st = planetOf('station'), bk = Object.keys(BOSSES).filter(bossVisible), nOpen = bk.filter(bossOpen).length, wk = weeklyOpen();
     return '<div class="sm-side">' +
       item('data-planet="station"', '<img src="images/planets/station.webp" alt="">', '空间站', planetOpen(st) ? '先驱之塔 · 无尽作战 · 全息作战场地' : '读完「降临芙罗拉」后开放', planetOpen(st)) +
-      item('data-goarena="1"', '⚔', '竞技对战', arenaOpen() ? '沙盒调试 · 平衡排位 · 精灵大乱斗 · 争霸赛' : '读完荆楚号 · 孝感大厅的支线后开放', arenaOpen()) +   // 2026-11-02：太空竞技场拆成两项
+      item('data-goarena="1"', '⚔', '竞技对战', '孝感大厅', deptOpen('孝感')) +
       item('data-summon="1"', '<img src="images/items/saint_quartz.webp" alt="">', '召唤', '圣晶石召唤 · 友情点召唤', true) +
       item('data-bosshub="1"', '<img src="' + SPRITES[BOSSES[bk[0]].sid] + '" alt="">', 'BOSS挑战', '已开放 ' + nOpen + ' / ' + bk.length, true) +
       item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '日常挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败首领后开放对应的日常挑战', wk) +
@@ -2614,6 +2614,7 @@
   // 区域：传送过来后，点击场景里的剧情点开始剧情
   function renderArea() {
     var n = ex.area, d = DEPTS[n], bg = AREA_BG[n], ids = deptSites(n);
+    if (n === '孝感') { enterArena(); return; }
     var mk = ids.map(function (id) {
       var S = SITES[id], pr = prog(id), open = unlocked(id), started = pr.at > 0 && !pr.done, pos = S.pos || [50, 60];
       var st = !open ? (S.need && prog(S.after).done ? S.needText : '读完「' + SITES[S.after].chapter.split(' · ')[1] + '」后开放') : pr.done ? '已读完 · 点击重温' : started ? '读到一半 · 点击继续' : '点击开始';
@@ -2768,7 +2769,7 @@
     if (b.dataset.ctwatch) { if (window.HSSOCIAL && window.HSSOCIAL.watch) window.HSSOCIAL.watch(b.dataset.ctwatch); return; }
     if (b.dataset.ctrep) { if (window.HSSOCIAL && window.HSSOCIAL.replay) window.HSSOCIAL.replay(b.dataset.ctrep); return; }
   });
-  function goContest() { go('arena'); if (window.HSARENA) HSARENA.open('contest'); }
+  function goContest() { go('arena', 'contest'); }
   function sarenaPage() {
     if (!CT.busy && (!CT.data || Date.now() - CT.at > 15000)) contestLoad();
     clearInterval(ex.ctTick);
@@ -3056,12 +3057,46 @@
       error.querySelector('[data-destination-retry]').focus();
     });
   }
+  function enterArena(mode, step, after) {
+    if (!deptOpen('孝感') || ex.fighting || battlePending() || !$('battle').hidden) return;
+    function enter() {
+      if (window.HSARENA) HSARENA.home();
+      if (ex.mode === 'replay') { stopTimers(); ex.mode = null; }
+      ex.planet = 'jingchu'; ex.view = 'area'; ex.area = '孝感';
+      if (page !== 'arena') switchPage('arena');
+      if (mode && window.HSARENA) HSARENA.open(mode);
+      else if (step) {
+        var arrow = $('pg-arena').querySelector('[data-ship-step="' + step + '"]');
+        if (arrow && !arrow.disabled) arrow.focus({ preventScroll:true });
+      }
+      if (after) after();
+    }
+    if (page === 'arena') enter();
+    else loadDestination('正在前往孝感大厅～', [window.HSARENA ? HSARENA.cover() : BG.xiaogan], enter,
+      { delay:0, failed:'孝感大厅的图片还没加载好' });
+  }
+  function arenaStories() {
+    return deptSites('孝感').map(function (id) {
+      var s = SITES[id], p = prog(id);
+      return { id:id, name:s.chapter.split(' · ')[1], open:unlocked(id), done:!!p.done, started:p.at > 0 && !p.done,
+        hint:!prog(s.after).done ? '读完「' + SITES[s.after].chapter.split(' · ')[1] + '」后开放' : s.needText };
+    });
+  }
+  function playArenaStory(id) {
+    if (page !== 'arena' || !SITES[id] || SITES[id].dept !== '孝感' || !unlocked(id)) return;
+    loadDestination('正在载入剧情～', vnAssets(id), function () {
+      ex.arc = false; page = 'explore';
+      startVN0(id, 'replay', $('pg-explore'), !prog(id).at || prog(id).done);
+      savePage(); renderTop(); HSVIEW.to(0, 0);
+    });
+  }
   function teleport(n, step) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
+    if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
     var title = DEPTS[n][0];
     loadDestination('正在前往' + title + '～', [BG[AREA_BG[n]]], function () {
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
-      renderExplore();
+      if (page === 'arena') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
       if (step) {
         var arrow = $('pg-explore').querySelector('[data-ship-step="' + step + '"]');
@@ -7823,7 +7858,7 @@
       return true;
     }
     if (kind === 'items') { ui.itSel = id; ui.itTab = 'all'; ui.itPage = 0; go('items'); return true; }
-    if (kind === 'arena' || kind === 'rank' || kind === 'tokens') { go('arena'); if (kind === 'rank') $('mode-rank').click(); if (kind === 'tokens') openTokenShop(); return true; }
+    if (kind === 'arena' || kind === 'rank' || kind === 'tokens') { go('arena', kind === 'rank' ? 'rank' : null, kind === 'tokens' ? openTokenShop : null); return true; }
     if (kind === 'mystery') { var region = WILD_REGIONS.filter(function (R) { return !R.record && regionOpen(R) && planetOpen(planetOf(R.planet)); })[0]; return wikiSourceGo('field|' + region.id); }
     if (kind === 'travel') { go('log'); ui.logSel = '获取精灵-旅行精灵叶子喵'; renderLog(); return true; }
     if (kind === 'purge') { go('log'); ui.logSel = '全服任务-坎伯兰星保卫战'; ui.logWar = 'pw'; renderLog(); return true; }
@@ -8202,7 +8237,14 @@
     var ml = e.target.closest('[data-mmlog]'); if (ml) { var mk = ml.dataset.mmlog; if (mk === 'task') { ex.planet = 'jingchu'; go('explore'); teleport('襄阳'); return; } ex.mmFrom = 'holo'; ex.view = mk === 'gacha' ? 'mmGacha' : 'mmArena'; go('explore'); renderExplore(); return; }
     if (e.target.closest('[data-gosarena]')) { goContest(); return; }
   });
-  $('arena-back').addEventListener('click', function () { ex.planet = 'jingchu'; ex.view = 'sites'; go('explore'); });   // 2026-11-02：竞技对战在飞船终端里
+  $('arena-back').addEventListener('click', function () { ex.planet = 'jingchu'; ex.view = 'sites'; go('explore'); });
+  $('pg-arena').addEventListener('click', function (e) {
+    var arrow = e.target.closest('#arena-home [data-ship-step]');
+    if (arrow && !arrow.disabled) {
+      var step = +arrow.dataset.shipStep;
+      if (step === -1 || step === 1) teleport(adjacentDeck('孝感', step), step);
+    }
+  });
   function mmLogHTML() {
     if (!acc || !prog('flora7').done || !mmLive()) return '';
     var open = prog('mmTrial').done;
@@ -10580,7 +10622,7 @@
     else if (['rank', 'arena', 'brawl', 'sandbox'].indexOf(q[0]) >= 0) {
       if (!arenaOpen()) guideGo('xiaogan', 'story');
       else if (q[0] === 'rank') HSACC.goRank();
-      else { go('arena'); if (q[0] !== 'arena') $('mode-' + q[0]).click(); }
+      else go('arena', q[0] === 'arena' ? null : q[0]);
     } else go(q[0]);
   }
   function questGo(id) {
@@ -10827,7 +10869,7 @@
     }
     if (b.dataset.mmarena) { ex.view = 'mmArena'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.mmgo) { mmStart(b.dataset.mmgo, +b.dataset.d || 0); return; }
-    if (b.dataset.goarena) { if (!arenaOpen()) { toast('读完星际探索 · 荆楚号 · 孝感大厅的剧情后，「竞技对战」才会开放。', prog('board').done ? '前往孝感大厅' : '', '孝感'); return; } go('arena'); return; }   // 太空竞技场 → 竞技对战
+    if (b.dataset.goarena) { go('arena'); return; }
     if (b.dataset.mmgacha) { if (ex.mmFrom !== 'holo') ex.mmFrom = 'arena'; ex.view = 'mmGacha'; renderExplore(); return; }
     if (b.dataset.mmdraw) { mmDraw(+b.dataset.mmdraw || 1); return; }
     if (b.id === 'mm-back') { if (ex.mmFrom === 'holo') { ex.mmFrom = null; ex.view = 'planets'; go('holo'); return; } ex.view = 'sites'; ex.planet = 'station'; renderExplore(); return; }
@@ -11484,7 +11526,8 @@
     publicMonProfile: publicMonProfile, talentsHTML: talentsHTML, lifeHTML:lifeHTML,
     socialTaskName: function (kind, id) { var t = kind === 'story' ? SITES[id] : kind === 'quest' ? WQ.find(function (q) { return q.id === id; }) : QST.DAILY[id]; return t ? t.chapter || t.t || t.name || t.n || id : '任务'; },
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
-    arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena'); if (window.HSARENA) HSARENA.open('rank'); else $('mode-rank').click(); return true; },
+    arenaStories:arenaStories, playArenaStory:playArenaStory, arenaArrows:function () { return shipWalkArrows('孝感'); },
+    arenaOpen: arenaOpen, goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {
       if (document.hidden) return { kind:'away' };
       if ($('helena-snow')) return { kind:'snow' };

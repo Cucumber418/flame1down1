@@ -82,15 +82,11 @@
   function renderMode() {
     try { app.rank = fixRank(RANK_SEASON.state(JSON.parse(localStorage.getItem('hs-rank-v1') || 'null'))); } catch (e) {}
     var src = $('sandbox-source'); if (src) { src.hidden = app.mode !== 'sandbox' || training(); src.querySelectorAll('[data-sandbox-source]').forEach(function (b) { b.classList.toggle('on', b.dataset.sandboxSource === app.source); }); }
-    $('mode-sandbox').classList.toggle('on', app.mode === 'sandbox'); $('mode-sandbox').setAttribute('aria-selected', app.mode === 'sandbox');
-    $('mode-rank').classList.toggle('on', app.mode === 'rank'); $('mode-rank').setAttribute('aria-selected', app.mode === 'rank');
     // 精灵大乱斗：读完支线「精灵大乱斗」（孝感大厅 · Dr.黄）后才开放；面板由 social.js 绘制，其他配置区先收起来
     var hs = !!(window.HSACC && window.HSACC.ready()), bwOpen = hs && window.HSACC.brawlOpen();
     if (hs && app.mode === 'brawl' && !bwOpen) app.mode = 'sandbox';   // 账号读进来之后再判断，避免刷新时丢掉上次选的模式
-    $('mode-brawl').classList.toggle('locked', !bwOpen); $('mode-brawl').setAttribute('aria-disabled', String(!bwOpen));
     if (!bwOpen) $('brawl-sub').textContent = '未开放 · 持有 3 只精灵后，去孝感大厅找 Dr.黄';
     var bw = app.mode === 'brawl' && bwOpen;
-    $('mode-brawl').classList.toggle('on', bw); $('mode-brawl').setAttribute('aria-selected', bw);
     $('brawl').hidden = !bw; document.querySelector('#builder .bagbox').hidden = bw;
     if (bw) { $('rankcard').hidden = true; $('subbar').hidden = true; if (window.HSBRAWL) window.HSBRAWL.render(); if (window.HSARENA) HSARENA.sync(); return; }
     var rc = $('rankcard'); rc.hidden = app.mode !== 'rank';
