@@ -17,17 +17,19 @@
   }
 
   function draw(stage) {
+    if (stage.classList.contains('editing')) return;
+    var host = stage.querySelector('[data-crew-slot]') || stage;
     var acc = A.acc(), id = window.CLOUD && CLOUD.user();
     var players = [{ user:id, name:acc.name, gender:A.gender(), outfit:WARDROBE.outfit(acc) }];
     if (crew && crew.scene === scene) players.push(...crew.players.filter(function (p) { return p.user !== id; }));
     var key = JSON.stringify(players);
-    if (renderedStage === stage && renderedKey === key && stage.querySelector(':scope > .scene-crew')) return;
+    var layer = host.querySelector(':scope > .scene-crew');
+    if (renderedStage === stage && renderedKey === key && layer) return;
     renderedStage = stage; renderedKey = key;
-    var layer = stage.querySelector(':scope > .scene-crew');
     if (!layer) {
       layer = document.createElement('div'); layer.className = 'scene-crew';
       layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', '同场景船员');
-      stage.appendChild(layer);
+      host.appendChild(layer);
     }
     var scroll = layer.scrollLeft;
     layer.innerHTML = players.map(function (p, i) {

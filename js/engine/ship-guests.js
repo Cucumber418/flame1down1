@@ -22,7 +22,15 @@ var SHIPGUESTS = (function () {
   Object.keys(places).forEach(function (key) {
     routes[key] = places[key].slice().sort(function (a, b) { return hash(key + '|' + a) - hash(key + '|' + b); });
   });
+  function yiniaoSchedule(now) {
+    var midnight = (Math.floor((now + 8 * HOUR) / (24 * HOUR)) + 1) * 24 * HOUR - 8 * HOUR;
+    return { key:'yn', scene:'潜江', start:midnight - 4 * HOUR, end:midnight };
+  }
   function visit(key, now) {
+    if (key === 'yn') {
+      var schedule = yiniaoSchedule(now);
+      return now >= schedule.start ? schedule : null;
+    }
     if (!Object.prototype.hasOwnProperty.call(routes, key)) return null;
     var route = routes[key], phase = (hash('phase|' + key) % 360) * 60000;
     var block = Math.floor((now + phase) / BLOCK), start = block * BLOCK - phase;
@@ -31,6 +39,10 @@ var SHIPGUESTS = (function () {
     var sequence = (block * hours.length + slot) % route.length;
     return { key:key, scene:route[(sequence + route.length) % route.length], start:start, end:end };
   }
-  function all(now) { return Object.keys(routes).map(function (key) { return visit(key, now); }); }
-  return { visit:visit, all:all };
+  function all(now) {
+    var visitors = Object.keys(routes).map(function (key) { return visit(key, now); }), yiniao = visit('yn', now);
+    if (yiniao) visitors.push(yiniao);
+    return visitors;
+  }
+  return { visit:visit, all:all, yiniaoSchedule:yiniaoSchedule };
 })();

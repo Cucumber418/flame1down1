@@ -7,7 +7,7 @@ const epoch = Date.UTC(2026, 11, 13);
 const stops = new Map();
 
 for (let time = epoch; time < epoch + 10 * 24 * hour; time += 17 * 60000) {
-  const visits = SHIPGUESTS.all(time);
+  const visits = SHIPGUESTS.all(time).filter(v => v.key !== 'yn');
   assert.equal(visits.length, 8);
   assert.equal(new Set(visits.map(v => v.key)).size, visits.length);
 
@@ -38,4 +38,27 @@ for (const key of ['t', 'h', 'b']) {
 }
 assert.equal(SHIPGUESTS.visit('missing', epoch), null);
 assert.equal(SHIPGUESTS.visit('constructor', epoch), null);
-console.log('PASS ship guests occupy one scene at a time for 1–3 hours, including server-side room challenges');
+
+const dinner = Date.UTC(2026, 11, 13, 12);
+const midnight = dinner + 4 * hour;
+assert.equal(SHIPGUESTS.visit('yn', dinner - 1), null);
+assert.equal(SHIPGUESTS.visit('yn', dinner).scene, '潜江');
+assert(SHIPGUESTS.all(midnight - 1).some(v => v.key === 'yn'));
+assert.equal(SHIPGUESTS.visit('yn', midnight), null);
+const meal = PVE.MODES.yiniao;
+const a = { name:'测试', story:{ board:{ done:true } }, energy:900, next:1, mons:[], teams:[[]], active:0 };
+assert(meal.start(a, {}, { now:dinner }).err);
+a.teams[0].push(ACC.newMon(a, 'barlow', 50, { now:dinner, rand:()=>.4 }).u);
+assert(meal.start(a, {}, { now:dinner - 1 }).err);
+const first = meal.start(a, {}, { now:dinner });
+assert.equal(first.a.length, 3);
+assert.equal(first.opt.foe, '一鸟');
+assert.equal(meal.end(a, first.ctx, { res:'lose', quit:true }).energy, undefined);
+assert(!meal.start(a, {}, { now:dinner }).err);
+assert.equal(meal.end(a, first.ctx, { res:'win' }, { now:midnight }).energy, 10000);
+assert.equal(a.energy, 10900);
+assert.equal(meal.end(a, first.ctx, { res:'win' }).energy, undefined);
+assert.equal(a.energy, 10900);
+assert(meal.start(a, {}, { now:dinner + hour }).err);
+assert(!meal.start(a, {}, { now:dinner + 24 * hour }).err);
+console.log('PASS rotating guests, nighttime canteen window, retries after loss, daily victory and single energy payout');

@@ -641,14 +641,15 @@ var PVE = (function () {
   };
 
   /* ---------- 朋友们的房间（天门）：轮换到房间时可以对战；每天第一次赢有奖励 ---------- */
-  var NPC_WIN_EXP = 3000, NPC_AI_RANK = 2;
+  var NPC_WIN_EXP = 3000, NPC_AI_RANK = 2, YINIAO_WIN_ENERGY = 10000;
   var NPC = {
     t: { name: 'Threego', pron: '她', img: 'threego', fixed: [{ slot: 0, sid: 'leafcat' }], away: '她现在不在房间里，可以去别的舰舱找找。',
       lines: [['', '哟，{name}！我的叶子喵最近可厉害了，要不要来试试？'], ['laugh', '嘿嘿，今天我状态超好，输了可别哭鼻子哦！'], ['smile', '点点的消息还没查到……先陪我打一场散散心吧。']] },
     h: { name: 'Dr.黄', pron: '他', img: 'drh', fixed: [{ slot: -1, sid: 'aegis' }], away: '他现在不在房间里，可以去别的舰舱找找。',
       lines: [['', '哦？你来得正好。至高之盾的防御，你破得了吗？'], ['grin', '我在孝感大厅打了很久很久……今天换你陪我练练。'], ['oh', '哦！是{name}啊。来都来了，切磋一下？']] },
     b: { name: 'Bttp', pron: '他', img: 'bttp', fixed: [{ slot: 2, sid: 'bone' }], away: '他现在不在房间里，可以去别的舰舱找找。',
-      lines: [['god', '神已经算到你会来了。'], ['', '我的精灵排序是有讲究的，尤其是第三只。'], ['smile', '要不要验证一下你最近的进步？来吧。']] }
+      lines: [['god', '神已经算到你会来了。'], ['', '我的精灵排序是有讲究的，尤其是第三只。'], ['smile', '要不要验证一下你最近的进步？来吧。']] },
+    yn: { name:'一鸟', fixed:[{ slot:0, sid:'kaleo' }, { slot:2, sid:'squid' }] }
   };
   // 随机池：竞技对战的 24 只，去掉剧情里还没揭晓的BOSS「荒芜」和神秘精灵「哈尔达蒙」（避免提前在黄冈秘鉴里解锁名字）
   var NPC_SECRET = ['barren', 'hauris'];
@@ -673,13 +674,21 @@ var PVE = (function () {
   }
   function npcHome(k, now) { var visit = SHIPGUESTS.visit(k, now); return !!visit && visit.scene === 'room:' + k; }
   function teamAvgLv(a) { var t = ACC.team(a); return t.length ? Math.round(t.reduce(function (s, m) { return s + m.lv; }, 0) / t.length) : 5; }
+  function npcBattle(a, k, env) {
+    var avg = teamAvgLv(a), T = myTeam(a);
+    var foes = npcPlan(k, bjDay(env.now)).team.map(function (x) {
+      var lv = Math.max(1, Math.min(100, avg + x.rel));
+      var mon = ACC.battleMon(a, { sid:x.sid, lv:lv, moves:[], nat:x.nat });
+      delete mon.u; delete mon.hl;
+      return mon;
+    });
+    return { p:T.p, a:foes, ctx:{ k:k }, noItems:true, S:{ ai:rankAI(NPC_AI_RANK) }, opt:{ foe:NPC[k].name } };
+  }
   MODES.npc = {
     start: function (a, args, env) {
       var k = String(args.k || ''), N = NPC[k];
       if (!N || !npcHome(k, env.now)) return { err: (N ? N.name : '对方') + ' 刚刚出门了。' };
-      var avg = teamAvgLv(a), T = myTeam(a);
-      var foes = npcPlan(k, bjDay(env.now)).team.map(function (x) { var lv = Math.max(1, Math.min(100, avg + x.rel)); var o = ACC.battleMon(a, { sid: x.sid, lv: lv, moves: [], nat: x.nat }); delete o.u; delete o.hl; return o; });
-      return { p: T.p, a: foes, ctx: { k: k }, noItems: true, S: { ai: rankAI(NPC_AI_RANK) }, opt: { foe: N.name } };
+      return npcBattle(a, k, env);
     },
     end: function (a, c, B, env) {
       var rep = { k: c.k, res: B.res }, d = bjDay(env.now);
@@ -690,6 +699,25 @@ var PVE = (function () {
           a.npcWin[c.k] = 1; a.exp = (a.exp || 0) + NPC_WIN_EXP; rep.exp = NPC_WIN_EXP;
         } else rep.again = true;
       }
+      return rep;
+    }
+  };
+  MODES.yiniao = {
+    start: function (a, args, env) {
+      if (!ACC.done(a, 'board') || !SHIPGUESTS.visit('yn', env.now)) return { err:'一鸟现在不在食堂。' };
+      var day = ACC.dayNum(env.now);
+      if (a.yiniaoWin >= day) return { err:'今晚已经战胜一鸟了。' };
+      if (!ACC.team(a).length) return { err:'请先在「精灵」里安排出战配队。' };
+      var battle = npcBattle(a, 'yn', env);
+      battle.ctx = { day:day };
+      return battle;
+    },
+    end: function (a, c, B) {
+      var rep = { res:B.res };
+      if (B.res !== 'win' || B.quit || a.yiniaoWin >= c.day) return rep;
+      a.yiniaoWin = c.day;
+      a.energy = (a.energy || 0) + YINIAO_WIN_ENERGY;
+      rep.energy = YINIAO_WIN_ENERGY;
       return rep;
     }
   };
@@ -1132,7 +1160,7 @@ var PVE = (function () {
 
   return { MODES: MODES, RANK_EXP: RANK_EXP, RANK_EXP_N: RANK_EXP_N, RANK_TOKEN: RANK_TOKEN, rankState: rankState, rankApply: rankApply, newDraft: newDraft, readKey: readKey, regionById: regionById, regionOpen: regionOpen, helenaOpen: helenaOpen, floraFallen: floraFallen, regionFallen: regionFallen, sceneCount: sceneCount, sceneWild: sceneWild, rollShiny: rollShiny, rollWild: rollWild,
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
-    wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
+    YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,
     TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,
     PVE_XP_CAP: PVE_XP_CAP, foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, xpSplit: xpSplit, towerStart: towerStart, towerEnd: towerEnd, towerApply: towerApply };

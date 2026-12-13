@@ -2250,7 +2250,7 @@
     ms: { name: function () { return '玛西'; }, color: '#8a5a9a', tall: 0.55, spr: 'mush', sprLv: 10 },
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
-    yn: { name: function () { return '一鸟'; }, color: '#5a2a3a' },   // 常春藤，辰爷的上级（只出声音，立绘待补）
+    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94 },
     jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', placeholder: true },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
@@ -2793,6 +2793,13 @@
     jg: { lines:['编钟刚完成校准。你要在外面遇到杂音，先报位置，我好帮你查是哪一段频率。','可以切磋一场。我今天带了两只精灵，正好试试你能不能看出它们的分工。'], team:['siren','squid'] },
     r: { lines:['反应堆没事。它真有事的时候，你先听到的是我的脚步声。','我给电路留了点余量。你们出门探索，也给自己多留一手。'] }
   };
+  var YINIAO_LINES = [
+    ['yiniao', '嘘，别往门口看。我要是刷卡进来的，还用坐这么偏吗？'],
+    ['yiniao_2', '你们船上的夜宵还挺像回事。我是怎么进来的？那你得问问那扇没关严的门。'],
+    ['yiniao_3', '别声张。我只坐一会儿。你要是非得问个明白，那就打完再说。'],
+    ['yiniao_4', '我找了个最不起眼的位子，你还真能找过来。要打一场吗？'],
+    ['yiniao_5', '放心，我没打算在食堂闹事。你想切磋的话，等我把筷子放下。']
+  ];
   var shipGuestClock = null, shipGuestSyncing = false, shipGuestTimer = 0;
   function shipGuestTime() {
     return shipGuestClock ? shipGuestClock.now + performance.now() - shipGuestClock.measured : srvMode() ? null : Date.now();
@@ -2806,18 +2813,21 @@
     var now = shipGuestTime();
     if (now === null) return;
     var end = Math.min.apply(null, SHIPGUESTS.all(now).map(function (visit) { return visit.end; }));
+    var schedule = SHIPGUESTS.yiniaoSchedule(now);
+    if (now < schedule.start) end = Math.min(end, schedule.start);
     shipGuestTimer = setTimeout(refreshShipGuests, Math.max(50, end - now + 50));
     if (!ready() || ex.fighting) return;
     if (page === 'arena' && window.HSARENA) HSARENA.refresh();
-    if (page !== 'explore') return;
-    if (ex.view === 'area') {
-      var crew = $('ship-area-guests'), rooms = $('ship-room-links'), visitors = shipGuestHTML(ex.area);
+    var area = dockMounted && dockWorld.page === 'explore' && dockWorld.view === 'area' ? dockWorld.area :
+      page === 'explore' && ex.view === 'area' ? ex.area : null;
+    if (area) {
+      var crew = $('ship-area-guests'), rooms = $('ship-room-links'), visitors = shipGuestHTML(area);
       if (crew && crew.innerHTML !== visitors) crew.innerHTML = visitors;
       if (rooms) {
         var spots = hallSpots();
         if (rooms.innerHTML !== spots) rooms.innerHTML = spots;
       }
-    } else if (ex.view === 'room' && !!$('pg-explore').querySelector('.npc-stand[data-npctalk]') !== npcHome(ex.room)) renderRoom();
+    } else if (page === 'explore' && ex.view === 'room' && !!$('pg-explore').querySelector('.npc-stand[data-npctalk]') !== npcHome(ex.room)) renderRoom();
   }
   function syncShipGuestClock() {
     if (!ready() || shipGuestSyncing) return;
@@ -2836,15 +2846,45 @@
   function shipGuestHTML(deck) {
     return shipGuestsNow(deck).map(function (key, i) {
       var c = CAST[key], name = esc(c.name());
-      return '<button type="button" class="ship-guest ship-guest-' + i + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><img src="' + CHARS[c.img] + '" alt=""><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
+      return '<button type="button" class="ship-guest ship-guest-' + i + (key === 'yn' ? ' ship-stowaway' : '') + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><img src="' + CHARS[c.img] + '" alt=""><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
     }).join('');
   }
   function shipGuestTalk(key, trigger) {
     var n = SHIP_GUESTS[key], c = CAST[key], deck = page === 'arena' ? '孝感' : ex.area;
-    if (!n || !deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || shipGuestsNow(deck).indexOf(key) < 0 || ex.fighting || battlePending()) return;
+    if (!deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || shipGuestsNow(deck).indexOf(key) < 0 || ex.fighting || battlePending()) return;
+    if (key === 'yn') { yiniaoTalk(trigger); return; }
+    if (!n) return;
     var lines = [esc(n.lines[Math.floor(Math.random() * n.lines.length)])], actions = [['聊到这里']];
     if (n.team) { lines.push('这是舰内切磋。可以用当前出战配队试试。'); actions.push(['切磋', function () { shipGuestFight(key, deck); }]); }
     npcDlg({ name:c.name(), sub:DEPTS[deck][0] + (c.placeholder ? ' · 占位立绘' : ''), img:CHARS[c.img], lines:lines, btns:actions, trigger:trigger });
+  }
+  function yiniaoTalk(trigger) {
+    var won = acc.yiniaoWin >= ACC.dayNum(shipGuestTime()), actions = [['先走了']];
+    var line = YINIAO_LINES[Math.floor(Math.random() * YINIAO_LINES.length)];
+    var lines = [won ? '今晚已经打过一场了。等明晚吧。' : line[1]];
+    if (!won) {
+      lines.push('每天可战胜一次，获胜可得 ' + fmt(PVE.YINIAO_WIN_ENERGY) + ' 能量。');
+      actions.push(['挑战一鸟', yiniaoFight]);
+    }
+    npcDlg({ name:'一鸟', sub:'食堂', img:CHARS[line[0]], lines:lines, btns:actions, trigger:trigger });
+  }
+  function yiniaoFight() {
+    if (ex.fighting || battlePending()) return;
+    var bg = BG[AREA_BG.潜江];
+    function finish() {
+      ex.fighting = false; document.body.classList.remove('story-fight'); renderTop();
+    }
+    if (srvMode()) { pveRemote('yiniao', {}, { bg:bg, back:'食堂' }, finish); return; }
+    var route = PVE.MODES.yiniao, battle = route.start(acc, {}, { now:Date.now() });
+    if (battle.err) { toast(battle.err); refreshShipGuests(); return; }
+    ex.fighting = true; document.body.classList.add('story-fight');
+    $('pg-explore').hidden = true; syncBattle();
+    HSBATTLE.start({ kind:'yiniao', p:battle.p, a:battle.a, foe:battle.opt.foe, ai:battle.S.ai, bg:bg, back:'食堂', rewardPanel:true,
+      onEnd:function (res, seen, downs, quit) {
+        var rep = route.end(acc, battle.ctx, { res:res, quit:quit });
+        if (rep.energy) { save(); if (REW.collect) REW.loot = { energy:rep.energy }; else toast('获得能量 ×' + fmt(rep.energy) + '。'); }
+        finish();
+      } });
   }
   function shipGuestFight(key, deck) {
     if (ex.fighting || battlePending()) return;
@@ -2886,6 +2926,11 @@
   }
   function sceneAttribute(key) { return ' data-crew-scene="' + esc(key) + '"'; }
   function estateScene(kind) { return kind + ':' + (window.CLOUD && CLOUD.user() || 'local'); }
+  function estateDeck(room, menus, exits) {
+    return '<div class="estate-deck">' + (menus ? '<div class="estate-menus">' + menus + '</div>' : '') +
+      '<div class="estate-playfield"' + (exits ? ' data-crew-slot' : '') + '>' + room + '</div>' +
+      (exits ? '<div class="estate-footer">' + exits + '</div>' : '') + '</div>';
+  }
   function shipSceneHeading(name, opt) {
     opt = opt || {};
     return '<header class="planet-map-heading ship-scene-heading">' + (opt.back ? '<button type="button" class="btn ghost" id="' + opt.back + '" aria-label="' + esc(opt.backLabel) + '" title="' + esc(opt.backLabel) + '">‹</button>' : '') +
@@ -9422,8 +9467,8 @@
       estateWorkerContent(art, energy, m ? GROW.staffEnergyMax(m) : art.maxEnergy || 100, m ? 'data-fhelper-energy="' + art.u + '"' : ''));
   }
   function farmRoomHTML(plots, helpers) {
-    return '<div class="estate-playfield"><div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
-      '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div></div>';
+    return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
+      '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div>';
   }
   function farmVisitorRoom(d) {
     var now = Date.now() + (d.offset || 0), helpers = d.helpers || { water:d.helper };
@@ -9485,9 +9530,10 @@
     farmSyncHelpers();
     var F = farm(), plots = FARM_POS.map(function (P, i) { return farmPlotHTML(i, F); }).join('');
     var room = farmRoomHTML(plots, function (job) { return farmHelperFigure(job, farmHelper(F, job), F); });
-    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage estate-stage"' + sceneAttribute(estateScene('farm')) + ' style="--home-backdrop:url(' + new URL(FARM_BG, document.baseURI).href + ')">' +
+    var friends = '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button>';
+    $('pg-explore').innerHTML = '<div class="home-page farm-page"><div class="base-stage estate-stage"' + sceneAttribute(estateScene('farm')) + '>' +
       shipSceneHeading('太空种植园', { back:'farm-back', backLabel:'返回生态舱' }) +
-      room + farmSideHTML() + farmRightHTML(F) + sceneGoHTML('nursery') + '<button type="button" class="scene-go home-friends-btn" data-fpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友种植园</button></div></div>' +
+      estateDeck(room, farmSideHTML() + farmRightHTML(F), sceneGoHTML('nursery') + friends) + '</div></div>' +
       (ex.fpanel ? farmPanelHTML(ex.fpanel) : '');
     farmHelperTick(F);
     clearInterval(ex.farmTick);
@@ -10146,10 +10192,13 @@
       : '';
     var dl0 = document.querySelector('.bp-dlg'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage estate-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + ' style="--home-backdrop:url(' + new URL((BASE_UI[LY.room] || BASE_UI.r1).img, document.baseURI).href + ')">' +
+    var room = baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">在「精灵展示」里放出精灵，或在「基地编辑」里摆放家具。</p>'), E0);
+    var right = '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>';
+    var friends = '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>';
+    var deck = E0 ? estateDeck(room) : estateDeck(room, baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', right), sceneGoHTML('farm') + friends);
+    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage estate-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + '>' +
         shipSceneHeading(E0 ? '编辑基地' : H.name || '我的基地', { back:E0 ? null : 'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:E0 || editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
-        baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">基地里空荡荡的。点「精灵展示」放几只精灵出来，或者点「基地编辑」摆上摆件吧。</p>'), E0) +
-        (E0 ? '' : baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', '<button type="button" class="bs-it" data-bpanel="mons" aria-label="精灵展示"><span class="bs-ic" aria-hidden="true">🐾</span><span class="bs-t"><b>精灵展示</b><small>' + H.mons.length + ' / ' + homeMax() + ' 只</small></span></button>') + sceneGoHTML('farm') + '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>') + '</div>' +
+        deck + '</div>' +
       (E0 ? baseEditBar() : '') + '</div>' + pan;
     var dl1 = document.querySelector('.bp-dlg'); if (dl1 && dl0) dl1.scrollTop = dlTop;
   }
@@ -10329,8 +10378,8 @@
   }
   function baseRoomHTML(L, inner, edit) {
     L = L || { room: 'r1', deco: [] }; var R = BASE_UI[L.room] || BASE_UI.r1;
-    return '<div class="estate-playfield"><div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
-      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div></div>';
+    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt="">' +
+      (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div>';
   }
   function baseEditBar() {
     var E0 = ex.baseEdit, used = {}; E0.deco.forEach(function (d) { used[d.k] = (used[d.k] | 0) + 1; });
@@ -11868,7 +11917,7 @@
     contestHTML: sarenaPage, contestOpen: function () { return planetOpen(planetOf('sarena')); }, seasonNoticeAck: function (ok, fail) { txRun('rankSeasonNotice', {}, ok, fail); },
     arenaStories:arenaStories, playArenaStory:playArenaStory, arenaArrows:function () { return shipWalkArrows('孝感'); },
     arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
-    shipSceneHeading:shipSceneHeading,
+    shipSceneHeading:shipSceneHeading, estateDeck:estateDeck,
     arenaGuests:function () { return shipGuestHTML('孝感'); },
     arenaOpen: arenaOpen, syncDock:dockSync, exitEstateScene:exitEstateScene,
     goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
@@ -11904,7 +11953,7 @@
     nurseryGiftTx: function (args, done, fail) {
       txRun('nurseryGift', args, function (r) { if (args.a === 'claim') igSeen(); renderRes(); nurseryRefresh(); done(r); }, fail);
     },
-    farmOpen: farmOpen, farmBackground: FARM_BG, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
+    farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
     goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },
     farmStolen: function (m) {
