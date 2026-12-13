@@ -36,6 +36,7 @@
 #mainnav .qtop-pop { inset: auto 0 calc(100% + 8px) auto; transform: none; }
 #mainnav .qtop-pop::before { top: 100%; }
 body:not(.no-acc):not(.cloud-auth):not(.battle-active):not(.story-active) .sheet { padding-bottom: var(--dock-space); }
+body.map-dock-active:not(.christmas-theme) { background: #fff; }
 body.map-dock-active .sheet { padding-block: 0; }
 .sheet { position: relative; }
 body .sheet > .topbar {
