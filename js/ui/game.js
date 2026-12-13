@@ -2250,7 +2250,7 @@
     ms: { name: function () { return '玛西'; }, color: '#8a5a9a', tall: 0.55, spr: 'mush', sprLv: 10 },
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
-    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94 },
+    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
     jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', placeholder: true },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
@@ -2488,12 +2488,17 @@
     return t.replace(/\{name\}/g, acc.name).replace(/\{starter\}/g, starterName()).replace(/\{rival\}/g, monName(acc.rival))
       .replace(/\{type\}/g, acc.starter ? SPMAP[acc.starter].types[0] : '').replace(/\{rtype\}/g, acc.rival ? SPMAP[acc.rival].types[0] : '');
   }
-  // 立绘差分：剧本某一句写 f: { t: 'smile' }，就换成 CHARS['threego_shy']；没有这张图时用默认立绘
+  // 单句剧情可以指定表情。只限剧情的差分在角色的 storyFaces 里单独声明。
   var FACE_KEY = { t: 'threego', y: 'dd', b: 'bttp', h: 'drh' };
   function standee(k, face) {
-    if (CAST[k].spr) return '<img class="vn-art vn-mon" src="' + (CAST[k].sprLv ? form({ sid: CAST[k].spr, lv: CAST[k].sprLv }).img : SPRITES[CAST[k].spr]) + '" alt="" style="height:' + (CAST[k].tall * 100) + '%">';   // 精灵出场：直接用精灵立绘
-    if (CAST[k].img) { var src = (face && CHARS[(FACE_KEY[k] || CAST[k].img) + '_' + face]) || CHARS[CAST[k].img]; return '<img class="vn-art" src="' + src + '" alt="" style="height:' + (CAST[k].tall * 100) + '%' + (CAST[k].sil ? ';filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))' : '') + '">'; }
-    var c = CAST[k], col = c.color, head = 'M100 18c34 0 52 26 52 58s-20 60-52 60-52-28-52-60 18-58 52-58z', body = 'M40 420c-6-80 -8-150 14-200 14-32 34-50 46-54 12 4 32 22 46 54 22 50 20 120 14 200z';
+    var c = CAST[k];
+    if (c.spr) return '<img class="vn-art vn-mon" src="' + (c.sprLv ? form({ sid:c.spr, lv:c.sprLv }).img : SPRITES[c.spr]) + '" alt="" style="height:' + (c.tall * 100) + '%">';
+    if (c.img) {
+      var faceKey = face && ((c.storyFaces && c.storyFaces[face]) || (FACE_KEY[k] || c.img) + '_' + face);
+      var src = CHARS[faceKey] || CHARS[c.img];
+      return '<img class="vn-art" src="' + src + '" alt="" style="height:' + (c.tall * 100) + '%' + (c.sil ? ';filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))' : '') + '">';
+    }
+    var col = c.color, head = 'M100 18c34 0 52 26 52 58s-20 60-52 60-52-28-52-60 18-58 52-58z', body = 'M40 420c-6-80 -8-150 14-200 14-32 34-50 46-54 12 4 32 22 46 54 22 50 20 120 14 200z';
     return '<svg viewBox="0 0 200 420" aria-hidden="true" style="height:' + (c.tall * 100) + '%"><g stroke="#23222b" stroke-width="4" stroke-linejoin="round">' +
       '<path d="' + body + '" fill="#fbfaf3" fill-opacity=".94"/><path d="' + body + '" fill="' + col + '" fill-opacity=".22" stroke-dasharray="11 7"/>' +
       '<path d="' + head + '" fill="#fbfaf3" fill-opacity=".94"/><path d="' + head + '" fill="' + col + '" fill-opacity=".22" stroke-dasharray="11 7"/></g>' +
@@ -2795,10 +2800,10 @@
   };
   var YINIAO_LINES = [
     ['yiniao', '嘘，别往门口看。我要是刷卡进来的，还用坐这么偏吗？'],
-    ['yiniao_2', '你们船上的夜宵还挺像回事。我是怎么进来的？那你得问问那扇没关严的门。'],
-    ['yiniao_3', '别声张。我只坐一会儿。你要是非得问个明白，那就打完再说。'],
-    ['yiniao_4', '我找了个最不起眼的位子，你还真能找过来。要打一场吗？'],
-    ['yiniao_5', '放心，我没打算在食堂闹事。你想切磋的话，等我把筷子放下。']
+    ['yiniao_talk', '你们船上的夜宵还挺像回事。我是怎么进来的？那你得问问那扇没关严的门。'],
+    ['yiniao', '别声张。我只坐一会儿。你要是非得问个明白，那就打完再说。'],
+    ['yiniao_smile', '我找了个最不起眼的位子，你还真能找过来。要打一场吗？'],
+    ['yiniao', '放心，我没打算在食堂闹事。你想切磋的话，等我把筷子放下。']
   ];
   var shipGuestClock = null, shipGuestSyncing = false, shipGuestTimer = 0;
   function shipGuestTime() {
@@ -2866,7 +2871,7 @@
       lines.push('每天可战胜一次，获胜可得 ' + fmt(PVE.YINIAO_WIN_ENERGY) + ' 能量。');
       actions.push(['挑战一鸟', yiniaoFight]);
     }
-    npcDlg({ name:'一鸟', sub:'食堂', img:CHARS[line[0]], lines:lines, btns:actions, trigger:trigger });
+    npcDlg({ name:'一鸟', sub:'食堂', img:CHARS[won ? 'yiniao' : line[0]], lines:lines, btns:actions, trigger:trigger });
   }
   function yiniaoFight() {
     if (ex.fighting || battlePending()) return;
