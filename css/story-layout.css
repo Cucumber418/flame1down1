@@ -4,6 +4,7 @@ body.story-active .sheet { height:var(--story-full-height,var(--game-view-height
 body.story-active #vn { width:100%; height:var(--story-view-height,calc(100dvh - 110px)); min-height:0; max-height:none; aspect-ratio:auto; }
 body.story-active .vn-pick { min-height:0; align-content:safe center; overscroll-behavior:contain; }
 body.story-active .vn-choices { max-height:calc(100% - 80px); overflow-y:auto; overscroll-behavior:contain; padding:4px; }
+.vn-fig.holo.holo-color { filter: brightness(1.12) drop-shadow(0 0 10px #50dcffb3); }
 body.story-active .vn-fight { max-width:100%; }
 body.story-active .vn-text { max-height:calc(var(--story-view-height) * .35); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 body.story-short .vn-top { padding:7px 10px; gap:4px 8px; flex-wrap:nowrap; }

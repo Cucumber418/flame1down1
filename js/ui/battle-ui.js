@@ -608,7 +608,7 @@
     'Bttp': { img: CHARS.bttp },
     'Vanber': { img: CHARS.vanber, facesLeft:true },
     '明明教官': { img: CHARS.mm, facesLeft:true, placeholder:true },
-    'Jager 上尉': { img: CHARS.jg, facesLeft:true, placeholder:true }
+    'Jager 上尉': { img: CHARS.jg }
   };
   function pveVersus(S, bg, opt) {
     var acc = window.HSACC && HSACC.acc(), lead = S.sides[1].team[S.sides[1].active];

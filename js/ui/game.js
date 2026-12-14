@@ -2260,7 +2260,7 @@
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
     yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
-    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', placeholder: true },
+    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
     wom: { name: function () { return '女人'; }, color: '#8a6a7a' }   // 戴着翻译器能听懂的玛西（第八段）   // 「常春藤怀克」，常春藤组织的特工（第八段登场）
@@ -2804,7 +2804,7 @@
     y: { lines:['你来得正好，刚闷着没人说话。要不要出去走一圈？','这里挺安静的。让我再待一会儿，我一会儿就回去。'] },
     h: { lines:['我的测试数据差一场。你要肯帮忙，咱俩就当切磋。','有时候配队差一招，整场的打法就不一样。要现场试试看吗？'], team:['glen','barlow'] },
     mm: { lines:['先看看你的队伍，别急着出招。练习时吃点亏，到了地面就少走些弯路。','训练还有空档，想练就来。打完咱们再说刚才哪一手值得换。'], team:['aegis','hephaestus'] },
-    jg: { lines:['编钟刚完成校准。你要在外面遇到杂音，先报位置，我好帮你查是哪一段频率。','可以切磋一场。我今天带了两只精灵，正好试试你能不能看出它们的分工。'], team:['siren','squid'] },
+    jg: { lines:['编钟刚完成校准。你要在外面遇到杂音，先报位置，我好帮你查是哪一段频率。','可以切磋一场。我今天带了两只精灵，正好试试你能不能看出它们的分工。','下次出舱记得先试试通讯器。走远了才发现没电，通讯站也喊不回来你。'], faces:['jg','jg_smile','jg_talk'], team:['siren','squid'] },
     r: { lines:['反应堆没事。它真有事的时候，你先听到的是我的脚步声。','我给电路留了点余量。你们出门探索，也给自己多留一手。'] }
   };
   var YINIAO_LINES = [
@@ -2868,9 +2868,10 @@
     if (!deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || shipGuestsNow(deck).indexOf(key) < 0 || ex.fighting || battlePending()) return;
     if (key === 'yn') { yiniaoTalk(trigger); return; }
     if (!n) return;
-    var lines = [esc(n.lines[Math.floor(Math.random() * n.lines.length)])], actions = [['聊到这里']];
+    var line = Math.floor(Math.random() * n.lines.length), portrait = n.faces && n.faces[line] || c.img;
+    var lines = [esc(n.lines[line])], actions = [['聊到这里']];
     if (n.team) { lines.push('这是舰内切磋。可以用当前出战配队试试。'); actions.push(['切磋', function () { shipGuestFight(key, deck); }]); }
-    npcDlg({ name:c.name(), sub:DEPTS[deck][0] + (c.placeholder ? ' · 占位立绘' : ''), img:CHARS[c.img], lines:lines, btns:actions, trigger:trigger });
+    npcDlg({ name:c.name(), sub:DEPTS[deck][0] + (c.placeholder ? ' · 占位立绘' : ''), img:CHARS[portrait], lines:lines, btns:actions, trigger:trigger });
   }
   function yiniaoTalk(trigger) {
     var won = acc.yiniaoWin >= ACC.dayNum(shipGuestTime()), actions = [['先走了']];
@@ -11454,6 +11455,7 @@
       if (st.bg && BG[st.bg]) preloadImg(BG[st.bg]);
     });
   }
+  function vnRadio(st, site) { return CAST[st.s] && (st.remote || st.s === 'b' && SITES[site].planet !== 'jingchu'); }
   // 这一段剧情要用到的全部图片（背景、CG、人物立绘和表情、出场的精灵和道具）：开始前先全部下载好（2026-10-27）
   function vnAssets(site) {
     var arr = SCRIPT[site] || [], out = [], on = [], rx = /src="([^"]+)"/g, m;
@@ -11470,7 +11472,7 @@
         if (st.on !== undefined) on = st.on || [];
         try { if (st.mons) grab(monsHTML(st.mons)); } catch (e1) {}
         on.forEach(function (o) { try { if (CAST[o[0]]) grab(standee(o[0], o[0] === 'p' ? pFace(arr, i) : st.f && st.f[o[0]])); } catch (e2) {} });
-        if (st.s === 'b' && CAST.b) try { grab(standee('b', st.f && st.f.b)); } catch (e3) {}
+        if (vnRadio(st, site) && !on.some(function (o) { return o[0] === st.s; })) try { grab(standee(st.s, st.f && st.f[st.s])); } catch (e3) {}
       });
     } catch (e) {}
     ex.site = siteBak;
@@ -11611,10 +11613,10 @@
       var k = o[0], pos = o[1], speak = st.s === k;
       return '<div class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span></div>';
     }).join('');
-    // Bttp 不在现场、通过无线电说话时：在画面右上方显示他的全息投影（荆楚号上的剧情是当面说话，不显示）
-    if ((st.s === 'b' && SITES[ex.site].planet !== 'jingchu' || st.remote && st.s === 't') && !on.some(function (o) { return o[0] === st.s; })) {
+    // 通讯器另一端的角色显示为全息投影。
+    if (vnRadio(st, ex.site) && !on.some(function (o) { return o[0] === st.s; })) {
       var hk = 'holo:' + ex.site + ':' + st.s, hold = $('vn-chars').dataset.holo === hk, hc = CAST[st.s];
-      $('vn-chars').insertAdjacentHTML('beforeend', '<div class="vn-fig holo art' + (hold ? ' still' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s]) + '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span><i class="holo-base" aria-hidden="true"></i></div>');
+      $('vn-chars').insertAdjacentHTML('beforeend', '<div class="vn-fig holo art' + (hold ? ' still' : '') + (hc.holoColor ? ' holo-color' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s]) + '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span><i class="holo-base" aria-hidden="true"></i></div>');
       $('vn-chars').dataset.holo = hk;
     } else $('vn-chars').dataset.holo = '';
     $('vn-choices').hidden = true; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait');
