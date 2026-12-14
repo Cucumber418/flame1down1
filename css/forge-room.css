@@ -57,3 +57,10 @@
 @container (max-height: 490px) {
   .forge-stage :is(.forge-console, .scene-player-figure) { --forge-crew-height: 36px; }
 }
+@container (max-width: 390px) {
+  .forge-stage > [data-forge-staff] {
+    grid-template-columns: auto; justify-items: center; gap: 2px;
+    padding: 4px 5px; font-size: 11px;
+  }
+  .forge-stage > [data-forge-staff] > span { grid-row: auto; font-size: 15px; }
+}
