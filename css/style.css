@@ -363,7 +363,6 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .field.scene { background-size: cover; background-position: 50% 62%; }
 .field.scene.rank-scene { background-position: center center; }
 .field.scene::before { display: none; }
-.field.scene .mon .ground { background: rgba(20, 24, 18, .35); border-color: rgba(20, 24, 18, .5); opacity: .8; filter: blur(1px); }
 .field.scene .mon img { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 6px 0 rgba(0,0,0,.25)); }
 .mon { position: absolute; bottom: 8%; width: 38%; height: 82%; display: flex; align-items: flex-end; justify-content: center; }
 .mon.p0 { left: 6%; } .mon.p1 { right: 6%; }
@@ -2898,10 +2897,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .fb-show { display: flex; gap: 2px; flex: none; }
 .fb-show .mth { width: 32px; height: 32px; }
 
-/* 基地精灵按进化阶段大小不同（--fw 由 game.js 的 baseFigW 算，单位 %） */
-.base-room .hm-fig, .base-room .hm-fig.many { width: calc(var(--fw, 5) * 1%); }
-@media (max-width: 640px) { .base-room .hm-fig, .base-room .hm-fig.many { width: calc(var(--fw, 5) * 1.5%); } }
-
 /* 剧情 · 全屏标题演出（2026-10-31，剧本行写 card） */
 .vn-card { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #000; cursor: pointer; animation: vcIn .9s ease-out both; }
 .vn-card .vc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: vcZoom 9s ease-out both; }
@@ -3603,8 +3598,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .farm-helper-current div { display: grid; gap: 1px; }
 .farm-helper-current .btn { margin-left: auto; }
 .farm-helpers { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
-.estate-walker.hm-fig { width: max(30px, calc(var(--fw, 7) * 1%)); }
-.estate-walker .hm-poke img { display: block; max-height: none; }
 .estate-walker > .hm-tip {
   max-width: min(34cqw, 140px); overflow: hidden; text-overflow: ellipsis;
 }

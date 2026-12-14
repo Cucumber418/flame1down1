@@ -13,6 +13,7 @@
     ['askFight', '切磋', 'm14.5 11.5 5.5-5.5V3h-3l-5.5 5.5m-3 3L6 14m-2-1 7 7m-4.5-2.5L3 21m12.5-9.5L18 14m2-1-7 7m4.5-2.5L21 21M3 3v3l10.5 10.5 3-3L6 3H3z']
   ];
   var ui = 'button, a, input, select, textarea, label, [role="button"], [role="dialog"], [contenteditable], .planet-map-heading, .ship-scene-heading, .scene-player';
+  var sceneImage = '[data-crew-scene] img, .mayar-map img, .earth-atlas img, .planet-atlas img';
 
   function clamp(n, low, high) { return Math.max(low, Math.min(high, n)); }
   function coordinate(n) { return Math.round(clamp(n, 0, 1) * 10000) / 10000; }
@@ -219,6 +220,14 @@
     wheel.querySelector('button').focus({ preventScroll:true });
   }
 
+  function showRipple(layer, point) {
+    var ripple = document.createElement('i');
+    ripple.className = 'scene-step-ripple'; ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.left = point.x + 'px'; ripple.style.top = point.y + 'px';
+    layer.appendChild(ripple);
+    setTimeout(function () { ripple.remove(); }, 680);
+  }
+
   function clickScene(e) {
     var action = e.target.closest('[data-crew-action]');
     var trigger = e.target.closest('.scene-player-actions');
@@ -248,6 +257,7 @@
     var x = coordinate(local.x / view.width), floor = view.floor(x);
     if (local.y < floor || local.y > view.height || view.height <= floor) return;
     ownPos = { x:x, y:coordinate((local.y - floor) / (view.height - floor)) };
+    showRipple(layer, local);
     pending = true;
     draw(stage);
     sendMove();
@@ -259,6 +269,9 @@
     observer.observe(root, { attributes:true, attributeFilter:['hidden'], childList:true, subtree:true });
   });
   document.addEventListener('click', clickScene);
+  document.addEventListener('dragstart', function (e) {
+    if (e.target.matches(sceneImage)) e.preventDefault();
+  });
   document.addEventListener('keydown', function (e) {
     if (!actions || e.key !== 'Escape' || e.defaultPrevented) return;
     closeActions(true); e.preventDefault();

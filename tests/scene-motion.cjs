@@ -15,6 +15,11 @@ for (const sid of Object.keys(E.SPMAP)) for (const bg of ['kb_lookup','kb_shoal'
 }
 assert.equal(S.kind('barlow', 2, 'lt_field'), 'space');
 assert.equal(S.kind('barlow', 2, 'kb_shore'), 'ground');
+assert(S.formSize('barlow', 0) < S.formSize('barlow', 1));
+assert(S.formSize('barlow', 1) < S.formSize('barlow', 2));
+assert.equal(S.formSize('barlow', 2), 1);
+assert(S.formSize('glen', 0) < 1 && S.formSize('glen', 1) > 1);
+assert(S.formSize('odo', E.SPMAP.odo.evo.length - 1) > S.formSize('glen', 1));
 // Known native floor heights, cover cropping, and mirrored asymmetric coastlines.
 assert.equal(S.floor('fl_meadow_mia', 50), 62);
 assert.equal(S.floor('fl_meadow', 50, { w: 1600, h: 400, iw: 1600, ih: 900 }), 14.5);

@@ -1,0 +1,91 @@
+/* 场景里的人物与精灵共享体型基准；椭圆留在脚下，立绘可以独立跳动。 */
+:is([data-crew-scene], .mayar-map, .earth-atlas, .planet-atlas) img {
+  -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+[data-crew-scene] { --scene-person-h: clamp(56px, 15dvh, 128px); }
+.home-page > .estate-stage { --scene-person-h: var(--estate-figure-h); }
+.forge-stage { --scene-person-h: var(--forge-crew-height); }
+@container (max-height: 490px) {
+  .forge-stage :is(.forge-worker-layer, .scene-crew) { --scene-person-h: 36px; }
+}
+.scene-player-figure { height: var(--scene-person-h); }
+.scene-player-figure .wardrobe-figure::before { content: none; }
+
+.scene-player-figure::before, .scene-npc-figure::before, .npc-stand::before,
+.hm-poke::before, .wf-mon .wf-sh, .xmas-scene-friends :is(.xmas-friends > span, .xmas-friends > button)::before,
+.spa-float::before, .spa-pool:has(> .spa-player)::after {
+  content: ''; position: absolute; left: 50%; bottom: 0; translate: -50% 45%;
+  width: var(--scene-shadow-width, 61%); height: var(--scene-shadow-height, 8%);
+  min-height: 3px; margin: 0; border-radius: 50%; pointer-events: none;
+  background: #1018246b; filter: blur(1px);
+}
+.scene-player-figure::before { width: calc(var(--scene-person-h) * .37); }
+.scene-npc-figure {
+  position: relative; display: block; flex: none;
+  height: calc(var(--scene-person-h) * var(--scene-npc-size, 1));
+  width: calc(var(--scene-person-h) * var(--scene-npc-size, 1) * var(--scene-npc-width, .72));
+}
+.scene-npc-figure > img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.ship-guest > .scene-npc-figure { --scene-shadow-width: 53%; --scene-shadow-height: 7%; }
+.ship-guest > .scene-npc-figure > img { filter: drop-shadow(0 2px 3px #06141b8e); }
+.ship-guest:is(:hover, :focus-visible) > .scene-npc-figure > img { filter: drop-shadow(0 0 5px #aee4e9); }
+.ship-room-page .npc-stand { right: 13%; bottom: 13%; height: var(--scene-person-h); }
+.earth-place .earth-teacher { height: calc(var(--scene-person-h) * 1.04); }
+.npc-stand > img { position: relative; }
+.npc-stand::before { --scene-shadow-width: 53%; }
+
+.wf-scene .wf-mon, .home-room .hm-fig, .spa-float {
+  --scene-actor-h: calc(var(--scene-person-h) * var(--scene-form-size, 1) * var(--scene-depth, 1));
+}
+.planet-map-stage .wf-mon {
+  width: clamp(34px, calc(var(--scene-actor-h) * 1.38), 55%);
+  height: var(--scene-actor-h); padding: 0;
+}
+.planet-map-stage .wf-mon img {
+  position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom;
+}
+.planet-map-stage :is(.wf-boss, .wf-odo) { --scene-form-size: 1.72; --scene-shadow-width: 69%; }
+.planet-map-stage .wf-odo { width: clamp(90px, calc(var(--scene-actor-h) * 1.62), 64%); }
+.wf-mon[data-locomotion="air"] .wf-sh {
+  bottom: calc(-1 * var(--scene-shadow-drop, 0px)); opacity: .69; scale: .79;
+}
+.wf-mon:is([data-locomotion="water"], [data-locomotion="space"]) .wf-sh { opacity: .42; }
+
+.home-room .hm-fig { width: clamp(27px, calc(var(--scene-actor-h) * 1.18), 35%); }
+.home-room .hm-poke { position: relative; height: var(--scene-actor-h); }
+.home-room .hm-poke > img { position: relative; display: block; max-height: none; height: 100%; object-fit: contain; object-position: bottom; }
+.home-room .hm-fig[data-locomotion="air"] .hm-poke::before { opacity: .61; scale: .82; bottom: -5px; }
+.home-room .hm-tag { position: absolute; top: calc(100% + 2px); pointer-events: none; }
+.xmas-scene-npc .scene-npc-figure { --scene-npc-width: .88; }
+.xmas-highland-npc .scene-npc-figure { --scene-npc-size: 1.85; --scene-npc-width: 1.15; }
+.xmas-scene-friends .xmas-friends { aspect-ratio: auto; }
+.xmas-scene-friends .xmas-friends > :is(button, span) {
+  position: relative; height: calc(var(--scene-person-h) * .55); --scene-shadow-width: 58%; --scene-shadow-height: 11%;
+}
+.xmas-scene-friends .xmas-friends > :is(button, span) > img { position: relative; }
+.xmas-scene-friends .xmas-friends-talk > button > span { position: absolute; top: 100%; }
+.spa-float img { position: relative; width: var(--scene-actor-h); height: var(--scene-actor-h); object-position: bottom; }
+.spa-float span { position: relative; margin-top: calc(var(--scene-actor-h) * -.22); }
+.spa-float::before { bottom: 16px; opacity: .76; }
+.spa-pool:has(> .spa-player)::after { bottom: 8%; width: 16%; height: 7%; opacity: .64; }
+
+/* 对战与观战沿用同一片场地的影子，尺寸跟随出战形态。 */
+.field .mon .ground {
+  left: 50%; right: auto; bottom: -2%; translate: -50% 0;
+  width: calc(64% * var(--battle-form-scale, 1)); height: calc(11% * var(--battle-form-scale, 1));
+  border: 0; background: #1018246b; opacity: 1; filter: blur(1px); pointer-events: none;
+  transition: opacity .24s ease;
+}
+.field .mon:is(.fainted, .withdrawing) .ground { opacity: 0; }
+
+.scene-step-ripple {
+  position: absolute; translate: -50% -50%; width: 48px; height: 19px;
+  border: 1px solid #e8ffffe6; border-radius: 50%; box-shadow: 0 0 6px #0728319e, inset 0 0 5px #86dcf366;
+  pointer-events: none; animation: scene-ripple .64s ease-out both;
+}
+.scene-step-ripple::before {
+  content: ''; position: absolute; inset: 3px 7px; border: 1px solid #a6e7f5a8; border-radius: 50%;
+}
+@keyframes scene-ripple { from { scale: .32; opacity: .78; } to { scale: 1.28; opacity: 0; } }
+@keyframes scene-ripple-fade { from { opacity: .55; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene-step-ripple { animation-name: scene-ripple-fade; } }

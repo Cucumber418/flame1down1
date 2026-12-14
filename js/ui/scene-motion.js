@@ -25,6 +25,15 @@ var SCENE_MOTION = (function () {
     var s = typeof SPMAP !== 'undefined' && SPMAP[sid], h = hover[sid];
     return !!((s && s.types && s.types.indexOf('飞行') >= 0) || h === true || (Array.isArray(h) && h.indexOf(stage | 0) >= 0));
   }
+  function formSize(sid, stage) {
+    var species = typeof SPMAP !== 'undefined' && SPMAP[sid];
+    var last = species && species.evo ? species.evo.length - 1 : 0;
+    stage = stage | 0;
+    if (last && stage < last) return .48 + Math.max(0, stage) / last * .52;
+    if (sid === 'odo') return 1.45;
+    if (sid === 'glen') return 1.12;
+    return 1;
+  }
   function kind(sid, stage, bg) {
     var k = key(bg);
     if (water.indexOf(k) >= 0) return 'water';
@@ -54,5 +63,5 @@ var SCENE_MOTION = (function () {
     // 保留各出生槽位的纵深和移动幅度，不把地面精灵挤在同一条线上
     return { x: x, y: top + clamp((y - 42) / 50, 0, 1) * (97 - top), kind: mode };
   }
-  return { flies: flies, kind: kind, floor: floor, position: position };
+  return { flies: flies, kind: kind, floor: floor, position: position, formSize: formSize };
 })();

@@ -195,9 +195,7 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 .map-dock-active :is(.planet-map-heading, .ship-scene-heading) ~ .planet-map-tools { top: 60px; }
 .map-dock-active .base-stage:not(.estate-stage) > .base-side { top: max(89px, 30%); }
 .ship-spa-page .spa-hud { top: 58px; }
-.ship-guest > img { display: block; height: clamp(34px, 14vh, 123px); width: auto; object-fit: contain; filter: drop-shadow(0 2px 3px #06141b8e); }
-.ship-guest:hover > img, .ship-guest:focus-visible > img { filter: drop-shadow(0 0 5px #aee4e9); }
-.ship-guest > span { padding: 2px 5px; line-height: 1.2; border: 1px solid #9ec4d25e; background: #122835df; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+.ship-guest > span:not(.scene-npc-figure) { padding: 2px 5px; line-height: 1.2; border: 1px solid #9ec4d25e; background: #122835df; border-radius: 5px; font-size: 11px; white-space: nowrap; }
 .ship-area-page .area-scene:not(.port-scene) .mk { z-index: 12; }
 .portrait-placeholder, .ship-guest small { display: block; font-size: 9px; color: #ffdba6; }
 .vn-tag .portrait-placeholder { margin-top: 2px; }
@@ -231,7 +229,6 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
   #mainnav .nav[data-page="ship"] > svg { width: 24px; height: 24px; }
   .dock-head { min-height: 33px; padding-block: 2px; }
   #dock-content { padding: 3px; }
-  .arena-hall-stage .ship-guest > img { height: 36px; }
   .ship-spa-page .spa-hud { top: 46px; padding-block: 4px; }
 }
 body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; gap: 0; padding: 0; }

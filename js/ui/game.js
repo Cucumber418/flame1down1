@@ -2878,7 +2878,7 @@
   function shipGuestHTML(deck) {
     return shipGuestsNow(deck).map(function (key, i) {
       var c = CAST[key], name = esc(c.name());
-      return '<button type="button" class="ship-guest ship-guest-' + i + (key === 'yn' ? ' ship-stowaway' : '') + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><img src="' + CHARS[c.img] + '" alt=""><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
+      return '<button type="button" class="ship-guest ship-guest-' + i + (key === 'yn' ? ' ship-stowaway' : '') + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><span class="scene-npc-figure" style="--scene-npc-size:' + ((c.heightUnits || 7) / 7) + '"><img src="' + CHARS[c.img] + '" alt=""></span><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
     }).join('');
   }
   function shipGuestTalk(key, trigger) {
@@ -4603,7 +4603,7 @@
   function travelHTML(R, si) {
     var t = travelAt(Date.now()); if (!travelOpen() || !t.active || t.rid !== R.id || t.si !== si) return '';   // 切磋过也不会消失，停留满 20 分钟才走
     var f = form({ sid: TRAVEL.sid, lv: TRAVEL.lv }), met = travelDone(t.h);
-    return '<button type="button" class="wf-mon wf-travel' + (met ? ' met' : '') + '" data-csid="' + TRAVEL.sid + '" data-cst="' + f.stage + '" data-travel="' + t.h + '" title="旅行精灵 · ' + esc(f.name) + ' LV' + TRAVEL.lv + '" aria-label="和旅行精灵' + esc(f.name) + '对战" style="left:' + t.spot.x + '%;top:' + t.spot.y + '%;z-index:' + t.spot.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">' + (met ? '旅行精灵 · 已切磋' : '旅行精灵') + '</span></button>';
+    return '<button type="button" class="wf-mon wf-travel' + (met ? ' met' : '') + '" data-csid="' + TRAVEL.sid + '" data-cst="' + f.stage + '" data-travel="' + t.h + '" title="旅行精灵 · ' + esc(f.name) + ' LV' + TRAVEL.lv + '" aria-label="和旅行精灵' + esc(f.name) + '对战" style="' + sceneMonSize(TRAVEL.sid, f.stage) + ';left:' + t.spot.x + '%;top:' + t.spot.y + '%;z-index:' + t.spot.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">' + (met ? '旅行精灵 · 已切磋' : '旅行精灵') + '</span></button>';
   }
   /* ---------- 坎伯兰星保卫战（2026-10-31）：每个整点在坎伯兰星随机几个场景出现奥多亚克（时间表在 js/engine/pve.js 的 kbwAt，全服一样） ---------- */
   var KBW = PVE.KBW;
@@ -4818,7 +4818,7 @@
   function fmNpcHTML(F, si) {
     var sc = F.scenes[si]; if (!sc || sc.bgKey !== FMNPC.bg || acc.fmNpc) return '';
     var f = form({ sid: 'firemouse', lv: FMNPC.lv });
-    return '<button type="button" class="wf-mon wf-travel fm-npc" data-csid="firemouse" data-cst="' + f.stage + '" data-fmnpc="1" title="瑟瑟发抖的火月鼠" style="left:' + FMNPC.x + '%;top:' + FMNPC.y + '%;z-index:' + FMNPC.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">💬 瑟瑟发抖的火月鼠</span></button>';
+    return '<button type="button" class="wf-mon wf-travel fm-npc" data-csid="firemouse" data-cst="' + f.stage + '" data-fmnpc="1" title="瑟瑟发抖的火月鼠" style="' + sceneMonSize('firemouse', f.stage) + ';left:' + FMNPC.x + '%;top:' + FMNPC.y + '%;z-index:' + FMNPC.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">💬 瑟瑟发抖的火月鼠</span></button>';
   }
   function fmSay(lines, btns) { npcDlg({ name: '火月鼠', sub: '炙热核心', img: form({ sid: 'firemouse', lv: FMNPC.lv }).img, face: 'mon', lines: lines, btns: btns }); }
   function fmNpcTalk() {
@@ -4849,12 +4849,21 @@
     var bg = scene && scene.querySelector('.wf-bg');
     return bg ? { w: scene.clientWidth, h: scene.clientHeight, iw: bg.naturalWidth, ih: bg.naturalHeight, flip: bg.classList.contains('flip') } : null;
   }
+  function placeFieldActor(el, x, y, kind, bg, view) {
+    el.style.left = x.toFixed(2) + '%'; el.style.top = y.toFixed(2) + '%';
+    el.style.zIndex = Math.round(y); el.dataset.locomotion = kind;
+    if (kind === 'air') {
+      var ground = SCENE_MOTION.floor(bg, x, view);
+      var height = view ? view.h : el.parentElement.clientHeight;
+      el.style.setProperty('--scene-shadow-drop', (Math.max(0, ground + 1 - y) * height / 100).toFixed(1) + 'px');
+    }
+  }
   function placeFieldGuests(scene, sc, view) {
     scene.querySelectorAll('.wf-mon:not([data-wfid])').forEach(function (el) {
       var d = el.dataset; if (!d.csid) return;
       if (!d.hx) { d.hx = parseFloat(el.style.left); d.hy = parseFloat(el.style.top); }
       var p = SCENE_MOTION.position(d.csid, +d.cst || 0, sc.bgKey, +d.hx, +d.hy, view);
-      el.style.left = p.x + '%'; el.style.top = p.y + '%'; el.style.zIndex = Math.round(p.y); d.locomotion = p.kind;
+      placeFieldActor(el, p.x, p.y, p.kind, sc.bgKey, view);
     });
   }
   function stepFieldMon(m, dt, view) {
@@ -4956,8 +4965,9 @@
     var R = regionById(rid); if (!R || !planetMapCan(R)) return;
     planetMapEnter(R.planet, rid, scene);
   }
+  function sceneMonSize(sid, stage) { return '--scene-form-size:' + SCENE_MOTION.formSize(sid, stage); }
   function fieldMonHTML(m, cls) {
-    return '<button type="button" class="wf-mon' + (m.face < 0 ? ' flip' : '') + (cls ? ' ' + cls : '') + '" data-wfid="' + m.id + '" data-locomotion="' + m.locomotion + '" data-csid="' + m.sid + '" data-cst="' + (m.corrupt ? 9 : form({ sid: m.sid, lv: m.lv }).stage || 0) + '" data-cctx="' + (m.corrupt ? 'mia' : 'wild') + '" title="' + esc(m.name) + ' LV' + m.lv + '" aria-label="和' + esc(m.name) + '对战" style="left:' + m.x.toFixed(2) + '%;top:' + m.y.toFixed(2) + '%;z-index:' + Math.round(m.y) + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + m.img + '" alt=""></button>';
+    return '<button type="button" class="wf-mon' + (m.face < 0 ? ' flip' : '') + (cls ? ' ' + cls : '') + '" data-wfid="' + m.id + '" data-locomotion="' + m.locomotion + '" data-csid="' + m.sid + '" data-cst="' + m.stage + '" data-cctx="' + (m.corrupt ? 'mia' : 'wild') + '" title="' + esc(m.name) + ' LV' + m.lv + '" aria-label="和' + esc(m.name) + '对战" style="' + sceneMonSize(m.sid, m.stage) + ';left:' + m.x.toFixed(2) + '%;top:' + m.y.toFixed(2) + '%;z-index:' + Math.round(m.y) + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + m.img + '" alt=""></button>';
   }
   function planetMapCan(R) {
     return !!R && (regionOpen(R) || (R.id === 'salt' && planetOpen(planetOf('flora')) && !prog('flora1').done));
@@ -5223,7 +5233,7 @@
     if (sc.bgKey === 'hl_castle') return '<button type="button" class="xmas-door planet-story-pin" data-xmas-door style="left:45%;top:67%"><span aria-hidden="true">🚪</span><b>城堡大门</b></button>';
     var who = sc.bgKey === 'hl_cabin' ? 'vanber' : sc.bgKey === 'hl_shop' ? 'threego' : '';
     if (!who) return HSCHRISTMAS.sceneObjects(sc.bgKey);
-    return HSCHRISTMAS.sceneObjects(sc.bgKey) + '<button type="button" class="xmas-scene-npc" data-xmas-open="' + (who === 'vanber' ? 'gifts' : 'shop') + '" style="left:' + (who === 'vanber' ? 65 : 70) + '%;top:90%" aria-label="' + (who === 'vanber' ? 'Vanber的圣诞礼物' : 'Threego的苏格兰杂货铺') + '"><img src="' + CHARS[who + '_christmas'] + '" alt="戴着圣诞帽的' + (who === 'vanber' ? 'Vanber' : 'Threego') + '"><span>' + (who === 'vanber' ? 'Vanber · 圣诞任务' : 'Threego · 兑换道具') + '</span>' + (who === 'vanber' && CHRISTMAS.claimable(acc,Date.now()) ? '<i class="red-dot" aria-label="圣诞任务奖励可领取"></i>' : '') + '</button>';
+    return HSCHRISTMAS.sceneObjects(sc.bgKey) + '<button type="button" class="xmas-scene-npc" data-xmas-open="' + (who === 'vanber' ? 'gifts' : 'shop') + '" style="left:' + (who === 'vanber' ? 65 : 70) + '%;top:90%" aria-label="' + (who === 'vanber' ? 'Vanber的圣诞礼物' : 'Threego的苏格兰杂货铺') + '"><span class="scene-npc-figure"><img src="' + CHARS[who + '_christmas'] + '" alt="戴着圣诞帽的' + (who === 'vanber' ? 'Vanber' : 'Threego') + '"></span><span>' + (who === 'vanber' ? 'Vanber · 圣诞任务' : 'Threego · 兑换道具') + '</span>' + (who === 'vanber' && CHRISTMAS.claimable(acc,Date.now()) ? '<i class="red-dot" aria-label="圣诞任务奖励可领取"></i>' : '') + '</button>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-xmas-open]'); if (b && !ex.fighting) goChristmas(b.dataset.xmasOpen); });
   function fieldSceneObjects(R, F, index) {
@@ -5269,10 +5279,7 @@
         if (m.out && now - m.out >= FIELD_FADE) { if (el) el.remove(); sl.mon = null; sl.next = now + between(FIELD_GAP); return; }
         stepFieldMon(m, dt, view);
         if (!el) return;
-        el.style.left = m.x.toFixed(2) + '%';
-        el.style.top = m.y.toFixed(2) + '%';
-        el.style.zIndex = String(Math.round(m.y));
-        el.dataset.locomotion = m.locomotion;
+        placeFieldActor(el, m.x, m.y, m.locomotion, sc.bgKey, view);
         el.classList.toggle('flip', m.face < 0);
       });
     }, 40);
@@ -8965,7 +8972,7 @@
       var m = mon(u); if (!m) return '';
       var f = form(m), x = 12 + (i * 76 / Math.max(1, S.u.length - 1 || 1)) % 80;
       var hx = spaHx(i, S.u.length);
-      return '<div class="spa-float" data-csid="' + m.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="spa" data-hx="' + hx + '" style="left:' + hx + '%;animation-delay:-' + (i * 1.7) + 's"><img src="' + f.img + '" alt="' + esc(f.name) + '"><span>' + esc(f.name) + '</span></div>';
+      return '<div class="spa-float" data-csid="' + m.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="spa" data-hx="' + hx + '" style="' + sceneMonSize(m.sid, f.stage) + ';left:' + hx + '%;animation-delay:-' + (i * 1.7) + 's"><img src="' + f.img + '" alt="' + esc(f.name) + '"><span>' + esc(f.name) + '</span></div>';
     }).join('');
     var hud = on ? '<div class="spa-hud"><div><small>已泡时长</small><b id="spa-time">' + hms(Date.now() - SPA.t0) + '</b></div><div class="spa-hud-g"><small>本次获得经验</small><b id="spa-gain">+' + fmt(SPA.total) + '</b></div><em id="spa-juice">' + (juiceOn() ? '经验翻倍中 · 还剩 ' + hms(acc.spa.juice - Date.now()) : '') + '</em></div>' : '';
     var cards = S.u.map(function (u, i) {
@@ -9464,9 +9471,8 @@
   }
   function farmHelperKey(art) { return art ? JSON.stringify([art.u, art.sid, art.stage, art.img, art.name]) : ''; }
   function estateWalkingFig(cls, attrs, sid, stage, pos, body) {
-    var w = baseFigW(sid, stage, 'r1', pos[1]);
     return '<div class="hm-fig estate-walker ' + cls + '"' + attrs + ' data-walk-x="' + pos[2] + '" data-walk-y="' + pos[3] +
-      '" data-csid="' + esc(sid || '') + '" data-cst="' + (stage || 0) + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;--fw:' + w + '">' + body + '</div>';
+      '" data-csid="' + esc(sid || '') + '" data-cst="' + (stage || 0) + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;' + sceneMonSize(sid, stage) + '">' + body + '</div>';
   }
   function estateWorkerContent(art, energy, max, attr) {
     return '<button type="button" class="hm-poke" data-estate-tip aria-expanded="false" aria-label="查看' + esc(art.name) + '的精力">' +
@@ -10111,7 +10117,7 @@
       if (path && estateReduceMotion.matches) return;
       var rx = path ? +D.walkX : 9, ry = path ? +D.walkY : 4, t = now * +D.sp + +D.ph;
       var x = Math.max(8, Math.min(92, +D.hx + Math.cos(t) * rx)), y = Math.max(45, Math.min(96, +D.hy + Math.sin(t * 0.85) * ry));
-      var fw = parseFloat(f.style.getPropertyValue('--fw')) || 6;
+      var fw = solids.length && room.clientWidth ? f.offsetWidth / room.clientWidth * 100 : 0;
       solids.forEach(function (c) {
         var rx = c.rx + fw * 0.3, ry = c.ry + fw * 0.15, dx = (x - c.x) / rx, dy = (y - c.y) / ry, dd = Math.sqrt(dx * dx + dy * dy);
         if (dd < 1) { if (dd < 0.001) { dx = 1; dy = 0; dd = 1; } x = c.x + dx / dd * rx; y = c.y + dy / dd * ry; }
@@ -10235,7 +10241,7 @@
     // 2026-10-31：基地里的精灵只显示精灵本身；鼠标悬停看基本信息；点击是摸摸（2026-11-01 改回，面板在「精灵展示」里看）
     var figs = H.mons.map(function (x, i) {
       var m = mon(x.u), f = form(m), p = baseMonPos(LY.room, GROW.homeSlots(acc).indexOf(x));
-      return '<div class="hm-fig' + (H.mons.length > 3 ? ' many' : '') + '" data-csid="' + m.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" data-hu="' + m.u + '" style="left:' + p[0] + '%;top:' + p[1] + '%;--fw:' + baseFigW(m.sid, f.stage, LY.room, p[1]) + '">' + (homeFull(x) && !E0 ? homeReadyBub(x) : '') + '<button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tip" data-htag="' + i + '">' + homeTag(x) + '</span></div>';
+      return '<div class="hm-fig' + (H.mons.length > 3 ? ' many' : '') + '" data-csid="' + m.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" data-hu="' + m.u + '" style="left:' + p[0] + '%;top:' + p[1] + '%;' + sceneMonSize(m.sid, f.stage) + ';--scene-depth:' + baseFigDepth(LY.room, p[1]) + '">' + (homeFull(x) && !E0 ? homeReadyBub(x) : '') + '<button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tip" data-htag="' + i + '">' + homeTag(x) + '</span></div>';
     }).join('');
     var editor = ex.homeEdit
       ? '<form class="home-edit" onsubmit="return false"><input id="home-name" maxlength="10" value="' + esc(H.name || '我的基地') + '" aria-label="基地名字"><button type="button" class="btn primary" id="home-ok">保存</button><button type="button" class="btn ghost" id="home-cancel">取消</button><span class="hint">最多 10 个字</span></form>'
@@ -10408,11 +10414,10 @@
     return best ? [best[0], best[1]] : [x, y];
   }
   function floorTop(room) { var R = BASE_UI[room] || BASE_UI.r1, t = 100; (R.floor[0] || []).forEach(function (q) { t = Math.min(t, q[1]); }); return t; }   // 只看主地板（海底穹顶右边的白色平台单独一块，比主地板高，不参与纵深计算）
-  // 基地里精灵的大小（2026-10-31）：按进化阶段来，一阶最小、最终形态最大（单形态的算最终形态）；越靠里（越往上）画得越小
-  function baseFigW(sid, stage, room, y) {
-    var S0 = SPMAP[sid], n = S0 && S0.evo ? S0.evo.length : 1, fr = n > 1 ? Math.min(1, (stage || 0) / (n - 1)) : 1;
-    var ft = floorTop(room), dep = 0.82 + 0.3 * Math.max(0, Math.min(1, (y - ft) / (100 - ft)));
-    return Math.round((5 + 6 * fr) * dep * 100) / 100;
+  // 基地精灵的大小随房间纵深轻微变化。
+  function baseFigDepth(room, y) {
+    var front = floorTop(room);
+    return (0.88 + 0.17 * Math.max(0, Math.min(1, (y - front) / (100 - front)))).toFixed(3);
   }
   function baseMonPos(room, i) { var R = BASE_UI[room] || BASE_UI.r1; return R.mons[i] || R.mons[0]; }
   function baseZonesSVG(room) {
@@ -10714,7 +10719,7 @@
     var R = ROOMS.filter(function (x) { return x.k === ex.room; })[0], list = roomShow(R.k);
     var figs = list.map(function (x, i) {
       var f = form(x), p = HOME_POS[i];
-      return '<div class="hm-fig" data-csid="' + x.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" style="left:' + p[0] + '%;top:' + p[1] + '%"><button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tag">' + esc(f.name) + ' · LV' + x.lv + '</span></div>';
+      return '<div class="hm-fig" data-csid="' + x.sid + '" data-cst="' + (f.stage || 0) + '" data-cctx="home" style="left:' + p[0] + '%;top:' + p[1] + '%;' + sceneMonSize(x.sid, f.stage) + '"><button type="button" class="hm-poke" data-hpoke="1" aria-label="摸摸' + esc(f.name) + '"><img src="' + f.img + '" alt=""></button><span class="hm-tag">' + esc(f.name) + ' · LV' + x.lv + '</span></div>';
     }).join('');
     var N = NPC[R.k], inside = N && npcHome(R.k), won = N && npcWon(R.k);
     $('pg-explore').innerHTML = '<section class="ship-interior ship-room-page"><div class="home-room"' + sceneAttribute('room:' + R.k) + '><img class="home-bg" src="' + BG.tea_p + '" alt="' + R.n + '">' +
@@ -12094,7 +12099,7 @@
       H.mons.forEach(function (y, i) { var t = document.querySelector('[data-htag="' + i + '"]'); if (t) t.innerHTML = homeTag(y); });
       var b = document.querySelector('.home-room .hm-fig[data-hu="' + u + '"] .hm-ready'); if (b) b.outerHTML = homeReadyBub(x);
     },
-    homeSteal: function (owner, u, ok, fail) { txRun('homeSteal', { owner: owner, u: u }, function (res) { renderRes(); if (ok) ok(res); }, fail); }, homePos: HOME_POS, baseRoom: baseRoomHTML, baseMonPos: baseMonPos, baseFigW: baseFigW,
+    homeSteal: function (owner, u, ok, fail) { txRun('homeSteal', { owner: owner, u: u }, function (res) { renderRes(); if (ok) ok(res); }, fail); }, homePos: HOME_POS, baseRoom: baseRoomHTML, baseMonPos: baseMonPos, baseFigDepth: baseFigDepth,
     view: function (m) { var f = form(m); return { name: f.name, img: f.img, stage: f.stage, shiny: f.shiny }; },
     // 把服务器发来的精灵资料变成对战用的精灵（逐项检查，不信任外来数据）
     spec: function (raw) {
