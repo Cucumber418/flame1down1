@@ -1837,6 +1837,7 @@
     reportScene: function (scene) { return st.wsOk && send({ type:'map-scene', scene:scene }); },
     moveScene: function (scene, pos) { return st.wsOk && send({ type:'map-move', scene:scene, x:pos.x, y:pos.y }); },
     openCard: openCard,
+    openDM: dmOpen, askFight: askFight,
     initialSceneCrew: function () { var initial = queuedSceneCrew; queuedSceneCrew = null; return initial; },
     inEstate:inEstate,
     suspendEstate:function () { suspendedEstate = st.view; st.view = null; },

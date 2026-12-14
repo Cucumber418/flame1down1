@@ -6,6 +6,12 @@
   var members = new WeakMap(), reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   var scene = 'ship:鄂州', sent = '', reportedAt = 0, crew = null, frame = 0;
   var account = null, ownPos = null, pending = false, lastMove = -Infinity, moveTimer;
+  var actions = null, actionFrame = 0;
+  var choices = [
+    ['openCard', '查看名片', 'M3 5h18v14H3zM13 10h5m-5 4h5M5.5 16v-1a3 3 0 0 1 5 0v1M8 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'],
+    ['openDM', '私信', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 6h10m-10 3h6'],
+    ['askFight', '切磋', 'm14.5 11.5 5.5-5.5V3h-3l-5.5 5.5m-3 3L6 14m-2-1 7 7m-4.5-2.5L3 21m12.5-9.5L18 14m2-1-7 7m4.5-2.5L21 21M3 3v3l10.5 10.5 3-3L6 3H3z']
+  ];
   var ui = 'button, a, input, select, textarea, label, [role="button"], [role="dialog"], [contenteditable], .planet-map-heading, .ship-scene-heading, .scene-player';
 
   function clamp(n, low, high) { return Math.max(low, Math.min(high, n)); }
@@ -114,8 +120,10 @@
       var appearance = JSON.stringify([p.name, p.gender, p.outfit]);
       if (member.appearance !== appearance) {
         member.appearance = appearance;
+        var action = i ? '<button type="button" class="scene-player-actions" aria-label="与' + esc(p.name) + '互动" aria-expanded="false"></button>'
+          : p.user !== 'local' ? '<button type="button" class="scene-player-card" aria-label="查看自己的个人名片"></button>' : '';
         member.el.innerHTML = '<div class="scene-player-figure">' + HSWARDROBE.figureHTML(p, p.outfit) + '</div><b>' + esc(p.name) + '</b>' +
-          (p.user !== 'local' ? '<button type="button" class="scene-player-card" aria-label="查看' + esc(p.name) + '的个人名片"></button>' : '');
+          action;
       }
       place(member, layer, valid(p.pos) ? p.pos : spawn(p.user), view);
     });
@@ -137,6 +145,7 @@
     if (!A.ready()) return;
     var id = window.CLOUD && CLOUD.user() || null, stage = activeStage();
     if (id !== account || stage && scene !== stage.dataset.crewScene) {
+      closeActions();
       if (id !== account) sent = '';
       account = id; if (stage) scene = stage.dataset.crewScene;
       ownPos = null; pending = false; crew = null;
@@ -145,14 +154,90 @@
     if (social && (scene !== sent || now - reportedAt >= 8000) && social.reportScene(scene)) {
       sent = scene; reportedAt = now;
     }
-    if (stage) draw(stage);
+    var layer = stage && draw(stage);
+    if (actions) {
+      var member = layer && members.get(layer).get(actions.user);
+      var trigger = member && member.el.querySelector('.scene-player-actions');
+      if (!trigger || !sceneInteractive(stage)) closeActions();
+      else {
+        if (actions.trigger !== trigger) anchorActions(trigger, member.el);
+        if (!actionFrame) positionActions();
+      }
+    }
     if (pending) sendMove();
   }
 
+  function sceneInteractive(stage) {
+    return stage && A.ready() && stage === activeStage() && !stage.classList.contains('editing') &&
+      !stage.closest('[inert], #dock-world') && !document.body.classList.contains('dock-panel-active');
+  }
+
+  function closeActions(restoreFocus) {
+    if (!actions) return;
+    var current = actions; actions = null;
+    cancelAnimationFrame(actionFrame); actionFrame = 0;
+    current.trigger.setAttribute('aria-expanded', 'false');
+    current.trigger.removeAttribute('aria-controls');
+    current.layer.remove();
+    if (restoreFocus) current.trigger.focus({ preventScroll:true });
+  }
+
+  function positionActions() {
+    actionFrame = 0;
+    var current = actions;
+    if (!current.trigger.isConnected) { schedule(); return; }
+    var r = current.player.getBoundingClientRect(), layer = current.layer, wheel = current.wheel;
+    var stage = current.player.closest('[data-crew-scene]').getBoundingClientRect();
+    var a = localPoint(layer, stage.left, stage.top), b = localPoint(layer, stage.right, stage.bottom);
+    var left = Math.max(0, Math.min(a.x, b.x)), right = Math.min(layer.clientWidth, Math.max(a.x, b.x));
+    var top = Math.max(0, Math.min(a.y, b.y)), bottom = Math.min(layer.clientHeight, Math.max(a.y, b.y));
+    var anchor = rotated() ? localPoint(layer, r.right, (r.top + r.bottom) / 2) : localPoint(layer, (r.left + r.right) / 2, r.top);
+    var x = clamp(anchor.x - wheel.offsetWidth / 2, left + 6, right - wheel.offsetWidth - 6);
+    var y = clamp(anchor.y - wheel.offsetHeight - 21, top + 6, bottom - wheel.offsetHeight - 6);
+    wheel.style.left = x + 'px'; wheel.style.top = y + 'px';
+    if (current.player.classList.contains('walking')) actionFrame = requestAnimationFrame(positionActions);
+  }
+
+  function anchorActions(trigger, player) {
+    actions.trigger = trigger; actions.player = player;
+    actions.wheel.setAttribute('aria-label', player.querySelector('b').textContent + '的互动选项');
+    trigger.setAttribute('aria-expanded', 'true'); trigger.setAttribute('aria-controls', actions.wheel.id);
+  }
+
+  function openActions(trigger) {
+    var player = trigger.closest('[data-scene-player]');
+    var layer = document.createElement('div'), wheel = document.createElement('div');
+    layer.className = 'scene-actions-layer'; wheel.id = 'scene-action-wheel'; wheel.className = 'scene-action-wheel';
+    wheel.setAttribute('role', 'group');
+    wheel.innerHTML = choices.map(function (choice) {
+      return '<button type="button" data-crew-action="' + choice[0] + '"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + choice[2] + '"/></svg><span>' + choice[1] + '</span></button>';
+    }).join('');
+    layer.appendChild(wheel); document.body.appendChild(layer);
+    actions = { user:player.dataset.scenePlayer, layer:layer, wheel:wheel };
+    anchorActions(trigger, player);
+    positionActions();
+    wheel.querySelector('button').focus({ preventScroll:true });
+  }
+
   function clickScene(e) {
+    var action = e.target.closest('[data-crew-action]');
+    var trigger = e.target.closest('.scene-player-actions');
+    if (actions) {
+      if (actions.wheel.contains(e.target)) {
+        if (action) {
+          var user = actions.user;
+          closeActions(true);
+          social[action.dataset.crewAction](user);
+        }
+        return;
+      }
+      var toggled = actions.trigger === trigger;
+      closeActions();
+      if (toggled) return;
+    }
     var stage = e.target.closest('[data-crew-scene]');
-    if (!stage || !A.ready() || stage !== activeStage() || stage.classList.contains('editing') ||
-        stage.closest('[inert], #dock-world') || document.body.classList.contains('dock-panel-active')) return;
+    if (!sceneInteractive(stage)) return;
+    if (trigger) { if (social) openActions(trigger); return; }
     var card = e.target.closest('.scene-player-card');
     if (card) { if (social) social.openCard(card.closest('[data-scene-player]').dataset.scenePlayer); return; }
     if (e.defaultPrevented || e.button !== 0 || e.detail === 0 || e.target.closest(ui)) return;
@@ -174,12 +259,20 @@
     observer.observe(root, { attributes:true, attributeFilter:['hidden'], childList:true, subtree:true });
   });
   document.addEventListener('click', clickScene);
+  document.addEventListener('keydown', function (e) {
+    if (!actions || e.key !== 'Escape' || e.defaultPrevented) return;
+    closeActions(true); e.preventDefault();
+  });
+  document.addEventListener('focusin', function (e) {
+    if (actions && e.target !== actions.trigger && !actions.wheel.contains(e.target)) closeActions();
+  });
+  window.addEventListener('scroll', function () { if (actions && !actionFrame) positionActions(); }, { passive:true, capture:true });
   window.addEventListener('resize', schedule);
   document.addEventListener('visibilitychange', schedule);
   setInterval(schedule, 1000);
   window.HSSCENE = {
     online:function () { sent = ''; pending = !!ownPos; schedule(); },
-    offline:function () { sent = ''; crew = null; schedule(); },
+    offline:function () { sent = ''; crew = null; closeActions(); schedule(); },
     receive:function (message) {
       if (message.scene !== scene || !Array.isArray(message.players)) return;
       crew = message;
