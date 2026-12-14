@@ -2260,9 +2260,9 @@
     ms: { name: function () { return '玛西'; }, color: '#8a5a9a', tall: 0.55, spr: 'mush', sprLv: 10 },
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
-    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
+    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94, bust: { sourceWidth: 3376, x: 1410, y: 55, width: 1500, height: 1510 }, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
     jj: { name: function () { return '家骏'; }, img: 'jiajun', color: '#374e70', tall: 1.0 },
-    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
+    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', bust: { sourceWidth: 867, x: 148, y: 0, width: 652, height: 670 }, holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
     wom: { name: function () { return '女人'; }, color: '#8a6a7a' }   // 戴着翻译器能听懂的玛西（第八段）   // 「常春藤怀克」，常春藤组织的特工（第八段登场）
@@ -2501,20 +2501,26 @@
   }
   // 单句剧情可以指定表情。只限剧情的差分在角色的 storyFaces 里单独声明。
   var FACE_KEY = { t: 'threego', y: 'dd', b: 'bttp', h: 'drh' };
-  function standee(k, face) {
+  function standee(k, face, tag) {
     var c = CAST[k];
-    if (c.spr) return '<img class="vn-art vn-mon" src="' + (c.sprLv ? form({ sid:c.spr, lv:c.sprLv }).img : SPRITES[c.spr]) + '" alt="" style="height:' + (c.tall * 100) + '%">';
+    tag = tag || '';
+    if (c.spr) return '<img class="vn-art vn-mon" src="' + (c.sprLv ? form({ sid:c.spr, lv:c.sprLv }).img : SPRITES[c.spr]) + '" alt="" style="height:' + (c.tall * 100) + '%">' + tag;
     if (c.img) {
       var faceKey = face && ((c.storyFaces && c.storyFaces[face]) || (FACE_KEY[k] || c.img) + '_' + face);
       var src = CHARS[faceKey] || CHARS[c.img];
-      return '<img class="vn-art" src="' + src + '" alt="" style="height:' + (c.tall * 100) + '%' + (c.sil ? ';filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))' : '') + '">';
+      if (c.bust) {
+        var b = c.bust;
+        return '<span class="vn-bust" style="--bust-ratio:' + b.width / b.height + '"><span class="vn-bust-crop"><img class="vn-art" src="' + src +
+          '" alt="" style="width:' + (100 * b.sourceWidth / b.width) + '%;left:' + (-100 * b.x / b.width) + '%;top:' + (-100 * b.y / b.height) + '%"></span>' + tag + '</span>';
+      }
+      return '<img class="vn-art" src="' + src + '" alt="" style="height:' + (c.tall * 100) + '%' + (c.sil ? ';filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))' : '') + '">' + tag;
     }
     var col = c.color, head = 'M100 18c34 0 52 26 52 58s-20 60-52 60-52-28-52-60 18-58 52-58z', body = 'M40 420c-6-80 -8-150 14-200 14-32 34-50 46-54 12 4 32 22 46 54 22 50 20 120 14 200z';
     return '<svg viewBox="0 0 200 420" aria-hidden="true" style="height:' + (c.tall * 100) + '%"><g stroke="#23222b" stroke-width="4" stroke-linejoin="round">' +
       '<path d="' + body + '" fill="#fbfaf3" fill-opacity=".94"/><path d="' + body + '" fill="' + col + '" fill-opacity=".22" stroke-dasharray="11 7"/>' +
       '<path d="' + head + '" fill="#fbfaf3" fill-opacity=".94"/><path d="' + head + '" fill="' + col + '" fill-opacity=".22" stroke-dasharray="11 7"/></g>' +
       '<text x="100" y="86" text-anchor="middle" font-size="40" fill="' + col + '" font-family="Long Cang, KaiTi, cursive">?</text>' +
-      '<text x="100" y="250" text-anchor="middle" font-size="22" fill="#75737e" font-family="-apple-system, PingFang SC, sans-serif">立绘占位</text></svg>';
+      '<text x="100" y="250" text-anchor="middle" font-size="22" fill="#75737e" font-family="-apple-system, PingFang SC, sans-serif">立绘占位</text></svg>' + tag;
   }
   // 主角的表情：这一句没写 f.p 时，沿用前面几句（最多往回 4 句）里最近的表情，免得别人说话时主角一直是默认的笑脸。
   // 遇到换背景、或者主角自己说了一句没写表情的话，就回到默认立绘。
@@ -11630,12 +11636,14 @@
     if (st.tableau) { $('vn').insertAdjacentHTML('beforeend', vnTableauHTML(st.tableau)); ex.tableauAt = Date.now(); }
     $('vn-chars').innerHTML = on.map(function (o) {
       var k = o[0], pos = o[1], speak = st.s === k;
-      return '<div data-actor="' + k + '" class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span></div>';
+      var tag = '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span>';
+      return '<div data-actor="' + k + '" class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].bust ? ' bust' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k], tag) + '</div>';
     }).join('');
     // 通讯器另一端的角色显示为全息投影。
     if (vnRadio(st, ex.site) && !on.some(function (o) { return o[0] === st.s; })) {
       var hk = 'holo:' + ex.site + ':' + st.s, hold = $('vn-chars').dataset.holo === hk, hc = CAST[st.s];
-      $('vn-chars').insertAdjacentHTML('beforeend', '<div class="vn-fig holo art' + (hold ? ' still' : '') + (hc.holoColor ? ' holo-color' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s]) + '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span><i class="holo-base" aria-hidden="true"></i></div>');
+      var radioTag = '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span>';
+      $('vn-chars').insertAdjacentHTML('beforeend', '<div data-actor="' + st.s + '" class="vn-fig holo art' + (hc.bust ? ' bust' : '') + (hold ? ' still' : '') + (hc.holoColor ? ' holo-color' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s], radioTag) + '<i class="holo-base" aria-hidden="true"></i></div>');
       $('vn-chars').dataset.holo = hk;
     } else $('vn-chars').dataset.holo = '';
     $('vn-choices').hidden = true; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait');
