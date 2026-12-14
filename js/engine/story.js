@@ -47,7 +47,7 @@ var STY = (function () {
     core: { after: 'board' }, spa: { after: 'flora1' }, plant: { after: 'flora1' }, travelcat: { after: 'flora2' }, xiaogan: { after: 'board' },
     kb1: { after: 'flora7' }, kb2: { after: 'kb1' }, kb3: { after: 'kb2' }, kb4: { after: 'kb3' }, kb5: { after: 'kb4' }, kb6: { after: 'kb5' },
     kb8: { after: 'kb7' },
-    pp1: { after: 'kb8' }, pp2: { after: 'pp1' }, pp3: { after: 'pp2' },
+    pp1: { after: 'kb8' }, pp2: { after: 'pp1' }, pp3: { after: 'pp2' }, pp4: { after: 'pp3', sequential: true },
     barrenMys: { after: 'kb8' },
     iceYado: { after: 'flora7' },   // 2026-11-01：世界任务「冰封深处的小精灵？」（读完第一章后开放）   // 2026-11-01：世界任务「荒芜的谜团？」   // 2026-11-01：第十九段 · 玫瑰之战（必须在码头击败玫瑰星云）
     kb7: { after: 'kb6', need: function (a) { return (a.kbwK | 0) >= PVE.KBW.need || !!(a.story && a.story.kb7 && a.story.kb7.at > 0); } }   // 坎伯兰星保卫战：本账号累计击破 5 只奥多亚克   // 2026-10-31：第二章 · 坎伯兰星
@@ -64,12 +64,17 @@ var STY = (function () {
   var CHECK_OF = {};
   if (typeof STORY_SCRIPT !== 'undefined') Object.keys(STORY_SCRIPT).forEach(function (site) { (STORY_SCRIPT[site] || []).forEach(function (st) { if (st && st.check && st.needAnyType) (CHECK_OF[site] || (CHECK_OF[site] = {}))[st.check] = st.needAnyType; }); });
   var SITE_OF = {}; Object.keys(FIGHT_OF).forEach(function (s) { FIGHT_OF[s].forEach(function (k) { if (!SITE_OF[k]) SITE_OF[k] = s; }); });
+  function fightAdvances(F, result, quit) {
+    if (result === 'void' || (F && F.mustWin && result !== 'win') || (F && F.noQuitAdvance && quit)) return false;
+    return result === 'win' || result === 'lose' || result === 'draw';
+  }
+  function fightCleared(pr, key) { return fightAdvances(PVE.FIGHTS[key], pr && pr.fights && pr.fights[key], false); }
 
   var CHAPTERS = [
     { id: 'prologue', n: '序章', d: '从省实验中学出发，一路到登上荆楚号。', sites: ['school', 'river', 'jiuquan', 'board'], background: { id: 'gate', name: '振奋的每天' } },
     { id: 'ch1', n: '第一章 · 芙罗拉星', d: '降落芙罗拉星，追查瘴气和猎杀者的真相。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7'], background: { id: 'fl_beech', name: '山毛榉的奇遇' } },
     { id: 'ch2', n: '第二章 · 坎伯兰星', d: '远航禁闭海洋。', sites: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], background: { id: 'kb_isle', name: '冥川的扫荡' } },
-    { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷来到饮火城外，火鸡比进城许可更管用。', sites: ['pp1', 'pp2', 'pp3'], wip: true }
+    { id: 'ch3', n: '第三章 · 庞贝星', d: '熔山焚尽恶巢。追着辰爷进了饮火城，荆楚号的通讯忽然断了。', sites: ['pp1', 'pp2', 'pp3', 'pp4'], wip: true }
   ];
   var MAIN = CHAPTERS.reduce(function (ids, C) { return ids.concat(C.sites); }, []);
   function chapterDone(a, C) { return !C.wip && C.sites.every(function (id) { return done(a, id); }); }
@@ -134,8 +139,12 @@ var STY = (function () {
       var pr = prog(a, site);
       if (pr.done) return { ok: true, again: true };
       if (!unlocked(a, site, env)) return no('这段剧情还没有开放');
-      if (FIGHT_OF[site] && !pr.bt && mustFight(site, pr)) return no('这段剧情里的对战还没有打');
-      if (FIGHT_OF[site] && FIGHT_OF[site].some(function (k) { return PVE.FIGHTS[k] && PVE.FIGHTS[k].mustWin; }) && pr.bt !== 'win') return no('还没有打赢这段剧情里的对战');   // mustWin：必须打赢（第十九段的玫瑰星云）
+      if (SITES[site].sequential) {
+        if (!FIGHT_OF[site].every(function (key) { return fightCleared(pr, key); })) return no('请先完成这段剧情里的对战');
+      } else {
+        if (FIGHT_OF[site] && !pr.bt && mustFight(site, pr)) return no('这段剧情里的对战还没有打');
+        if (FIGHT_OF[site] && FIGHT_OF[site].some(function (k) { return PVE.FIGHTS[k] && PVE.FIGHTS[k].mustWin; }) && pr.bt !== 'win') return no('还没有打赢这段剧情里的对战');
+      }
       if (site === 'school' && !a.starter) return no('还没有选初始精灵');
       if (PAY_OF[site] && Object.keys(PAY_OF[site]).some(function (id) { return !(pr.paid && pr.paid[id]); })) return no('这段剧情里要交的东西还没有交');
       if (CHECK_OF[site] && Object.keys(CHECK_OF[site]).some(function (id) { return !(pr.checked && pr.checked[id]); })) return no('还没有让水系或冰系精灵帮大家降温');
@@ -205,7 +214,7 @@ var STY = (function () {
     return no('不支持的操作');
   });
 
-  return { PAY_OF: PAY_OF, SITES: SITES, done: done, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS,
+  return { PAY_OF: PAY_OF, SITES: SITES, done: done, unlocked: unlocked, FIGHT_OF: FIGHT_OF, SITE_OF: SITE_OF, CHAPTERS: CHAPTERS, fightAdvances: fightAdvances, fightCleared: fightCleared,
     chapterDone: chapterDone, chapterBackgrounds: chapterBackgrounds, chapterBackground: chapterBackground,
     STARTERS: STARTERS, START_LV: START_LV, rivalOf: rivalOf, grant: grant, chapterPay: chapterPay, legacy: legacy };
 })();

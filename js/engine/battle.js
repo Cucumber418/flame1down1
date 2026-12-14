@@ -114,6 +114,7 @@ function mkFrom(t) {
   // breakable：剧情里可以被打破的木桩（如第八段的炸弹），体力不再无限，打到 0 就倒下；ability 可以换成剧情里的说明
   if (t.id === 'dummy' && t.breakable) { m.breakable = true; m.dummySpec = Object.assign({}, DUMMY, { name: t.nick || DUMMY.name, ability: t.ability || DUMMY.ability }); }
   if (t.ability && t.id !== 'dummy') m.abil = t.ability;
+  if (t.preferBomb) m.preferBomb = true;
   if (t.odoForm) m.perm.odoForm = t.odoForm;   // BOSS 奥多亚克：一开场就是某个形态
   if (t.lvq) m.lvq = 1;                         // 星球挑战：等级显示为「LV.??」
   if (t.onlyHit) m.onlyHit = t.onlyHit;           // BOSS：只有这些属性的技能能命中它
@@ -2328,7 +2329,8 @@ function coreRevive(S, evs, free) {   // free：剧情回顾 / 每天一次的�
   evs = evs || []; if (!S.needCore) return evs;
   S.needCore = 0; S.coreUsed = (S.coreUsed || 0) + 1;
   S.sides[0].team.forEach(function (m) { if (m.fainted) { m.fainted = false; clearVolatile(m); } m.hp = m.maxhp; });
-  log(S, evs, free ? '耀眼的光芒笼罩了码头——你的精灵全部复活了！' : '圣晶石碎裂开来，耀眼的光芒笼罩了码头——你的精灵全部复活了！', 'good');
+  var light = nebFight(S) ? '耀眼的光芒笼罩了码头——' : '';
+  log(S, evs, (free ? '' : '圣晶石碎裂开来，') + light + '你的精灵全部复活了！', 'good');
   E(S, evs, 'heal', { side: 0, amount: act(S, 0).hp }); E(S, evs, 'stage', { side: 0 });
   return evs;
 }

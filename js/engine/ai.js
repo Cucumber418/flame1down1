@@ -232,6 +232,10 @@ function aiChoose(S) {
     if (oi >= 0) return { kind: 'move', i: oi };
   }
   var usable = []; me.moves.forEach(function (slot, idx) { if (slot.pp > 0 && !moveBlocked(me, slot) && !banned(slot)) usable.push(idx); });
+  if (me.preferBomb) {
+    var bombs = usable.filter(function (idx) { return M[me.moves[idx].n].bomb; });
+    if (bombs.length && RNG() < 0.8) return { kind: 'move', i: bombs[Math.floor(RNG() * bombs.length)] };
+  }
   if (usable.length && RNG() < P.randomP) return { kind: 'move', i: usable[Math.floor(RNG() * usable.length)] };
   var intent = P.tactical ? aiIntent(S, me, foe) : null;
   var safeParry = P.tactical && usable.some(function (idx) { var mv = M[me.moves[idx].n]; return (mv.custom === 'parryAtk' || mv.custom === 'parryTm' || mv.custom === 'snowGuard') && tacticalScore(S, me, foe, mv, intent) >= 75; });

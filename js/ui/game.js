@@ -2143,7 +2143,7 @@
     { id: 'tower', name: '先驱之塔', d: '空间站里的一座高塔，共 60 层。每一层都守着一批强大的精灵，塔顶住着死神。', sites: [], tower: true, after: 'flora1', inStation: true },
     { id: 'flora', name: '芙罗拉星', d: '草系星球。丛林、草甸和盐碱地里栖息着许多野生精灵。', sites: ['flora1', 'flora2', 'flora3', 'flora4', 'flora5', 'flora6', 'flora7', 'travelcat', 'barrenMys'], wild: true, ptype: '草系星球', color: ['#9fd08a', '#3f7d4a'], get img() { return floraFallen() ? 'images/planets/flora_corrupt.webp?v=3' : 'images/planets/flora.webp?v=3'; }, after: 'board' },
     { id: 'kamble', name: '坎伯兰星', d: '水系星球。整颗星球都被海洋覆盖，从水面一直往下，是浅水区和深不见底的深海区。', sites: ['kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], storyIds: ['kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8'], storyEmpty: '第二章 · 坎伯兰星：读完第十一段「盐碱地之下」后，到荆楚号 · 随州 · 编钟通讯站开始。', wild: true, ptype: '水系星球', color: ['#8cc6ea', '#2a6fb0'], get img() { return 'images/planets/kamble_' + kbStage() + '.webp?v=2'; }, after: 'flora1' },
-    { id: 'pompeii', name: '庞贝星', d: '火系星球。火山终年喷发，地面被熔岩烤得发烫。', sites: ['pp1', 'pp2', 'pp3'], storyIds: ['pp1', 'pp2', 'pp3'], storyEmpty: '读完第十九段「玫瑰之战」后开放庞贝星主线，从荆楚号继续。', wild: true, ptype: '火系星球', color: ['#f2a46b', '#b3401f'], img: 'images/planets/pompeii.webp', after: 'flora1' },
+    { id: 'pompeii', name: '庞贝星', d: '火系星球。火山终年喷发，地面被熔岩烤得发烫。', sites: ['pp1', 'pp2', 'pp3', 'pp4'], storyIds: ['pp1', 'pp2', 'pp3', 'pp4'], storyEmpty: '读完第十九段「玫瑰之战」后开放庞贝星主线，从荆楚号继续。', wild: true, ptype: '火系星球', color: ['#f2a46b', '#b3401f'], img: 'images/planets/pompeii.webp', after: 'flora1' },
     { id: 'laiting', name: '莱汀陨石带', d: '电系区域。无数陨石在雷暴中漂浮。', sites: [], wild: true, ptype: '电系陨石带', color: ['#f1dd73', '#7a6a1a'], belt: true, img: 'images/planets/laiting.webp', after: 'flora1' },
     { id: 'white', name: '白之星', d: '冰系星球。离太阳最远，整颗星球都裹在冰雪里。', sites: ['iceYado'], storyIds: ['iceYado'], storyEmpty: '读完第一章 · 芙罗拉星后开放世界任务「冰封深处的小精灵？」。', wild: true, ptype: '冰系星球', color: ['#e4f2fa', '#6aa6c8'], img: 'images/planets/white.webp', after: 'flora1' },
     { id: 'kongyan', name: '空岩星', d: '地面系和飞行系的星球。', sites: [], wild: true, ptype: '地面 · 飞行星球', color: ['#e2cfa8', '#8a6a45'], soon: true },
@@ -2192,7 +2192,8 @@
     kb5: { name: '幽深地', planet: 'kamble', chapter: '第十六段 · 深海同行', bg: 'kb_floor', d: '被巨浪拍进深海之后，睁开眼睛，身边的人是……辰爷？', after: 'kb4', fpart: 'story' },
     pp1: { name: '编钟通讯站', planet: 'jingchu', dept: '随州', chapter: '第二十段 · 跑掉的人', bg: 'bridge_p', d: '回到荆楚号，大家才想起少了一个人。辰爷到底跑去了哪里？', after: 'kb8', pos: [64, 46] },
     pp2: { name: '熔岩原', planet: 'pompeii', chapter: '第二十一段 · 太烫了', bg: 'pp_lake', d: '刚下飞船就热得受不了。带一只水系或冰系精灵给大家降温，再去问问岩浆里的赫菲斯。', after: 'pp1', fpart: 'story' },
-    pp3: { name: '饮火城外', planet: 'pompeii', chapter: '第二十二段 · 火鸡冲锋', bg: 'pp_fort', d: '进城许可会让手机爆炸，城墙又坚不可摧。岸边那几只饿肚子的火鸡，倒是冲得挺猛……', after: 'pp2', fpart: 'story', endText: '饮火城的墙上撞出了一个洞。庞贝星（上）到此结束，后续剧情未完待续。' },
+    pp3: { name: '饮火城外', planet: 'pompeii', chapter: '第二十二段 · 火鸡冲锋', bg: 'pp_fort', d: '进城许可会让手机爆炸，城墙又坚不可摧。岸边那几只饿肚子的火鸡，倒是冲得挺猛……', after: 'pp2', fpart: 'story', endText: '饮火城的墙上撞出了一个洞。下一段剧情在饮火城内。' },
+    pp4: { name: '饮火城内', planet: 'pompeii', chapter: '第二十三段 · 断讯', bg: 'pp_court', spot: '西侧庭院', d: '越过那面墙，Threego 的声音忽然断了。', after: 'pp3', fpart: 'story', endText: '第二十三段 · 断讯　完' },
     kb8: { name: '水星码头', planet: 'kamble', chapter: '第十九段 · 玫瑰之战', bg: 'kb_dock', d: '想让坎伯兰星活下去，就只能打败那团星云。这一次，Cumber 也站在了码头上。', after: 'kb7', fpart: 'story' },   // 2026-11-01：第二章最后一段
     kb7: { name: '水星码头', planet: 'kamble', chapter: '第十八段 · 星云显现', bg: 'kb_dock', d: '奥多亚克被击退了。回到码头的时候，一行人以为一切都尘埃落定了……', after: 'kb6', fpart: 'story',
       need: function () { return (acc.kbwK | 0) >= KBW.need || prog('kb7').at > 0; }, get needText() { return '在「坎伯兰星保卫战」里累计击破 ' + KBW.need + ' 只奥多亚克（' + Math.min(KBW.need, acc.kbwK | 0) + ' / ' + KBW.need + '）'; } },
@@ -2260,6 +2261,7 @@
     cx: { name: function () { return '？？？'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
     cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', tall: 1.0, img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
     yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', tall:0.94, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
+    jj: { name: function () { return '家骏'; }, img: 'jiajun', color: '#374e70', tall: 1.0 },
     jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', tall: 1.0, img: 'jg', holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
@@ -2524,7 +2526,10 @@
     }
     return null;
   }
-  function skipStep(st, p) { return (st.only && st.only !== p.ch) || (st.pick && acc.starter) || (st.res && st.res !== (p.bt === 'win' ? 'win' : 'lose')); }
+  function skipStep(st, p) {
+    var result = st.resultOf ? p.fights && p.fights[st.resultOf] : p.bt;
+    return (st.only && st.only !== p.ch) || (st.pick && acc.starter) || (st.res && st.res !== (result === 'win' ? 'win' : 'lose'));
+  }
   // 剧情对战的对手配置
   // 剧情对战的对手配置在 js/engine/pve.js（服务器和浏览器共用，2026-10-25）
   var LEAF_ALLY = PVE.LEAF_ALLY, FIGHTS = PVE.FIGHTS;
@@ -2536,6 +2541,7 @@
   function fightTeam(F) { return PVE.fightTeam(F, acc); }
   function resolveFoeEntry(x) { return PVE.resolveFoeEntry(x, Math.random); }
   function startFight(key) {
+    if (battlePending() || ex.fighting) return;
     var F = FIGHTS[key], team, realN, allyFirst = false;
     if (srvMode()) {
       var host0 = ex.host, cuts0 = (F.cuts || []).map(function (c) { return { hp: c.hp, lines: c.lines.map(function (L) { return { n: L.s === 'n' ? '' : CAST[L.s].name(), t: fill(L.t) }; }) }; });
@@ -2549,7 +2555,7 @@
         $('pg-arena').hidden = page !== 'arena' || ex.mode === 'intro' || ex.mode === 'replay';
         host0.hidden = false; if (ex.mode === 'replay') $('pg-explore').hidden = false;
         if (bt === 'void') { toast('这场对战作废了，重新开始这一战吧。'); renderVN(); syncBattle(); return; }
-        if (F.mustWin && bt !== 'win') { toast('没能打倒' + (F.foe || '对手') + '……调整一下配队，再来一次吧。'); renderVN(); syncBattle(); return; }   // mustWin：必须打赢才能往下读（第十九段）
+        if (!STY.fightAdvances(F, bt, e && e.quit)) { toast('重新开始这一战吧。'); renderVN(); syncBattle(); return; }
         ex.i++; renderVN(); syncBattle(); HSVIEW.to(0, HSVIEW.top(host0) - 8);
       });
     }
@@ -2570,16 +2576,17 @@
     $('pg-arena').hidden = false;
     // F.bgm：这一战的专属战斗曲（不先放遇敌曲）；F.preStrike：对方偷袭，开场先出一招；F.cuts：对方体力降到某个数值以下时插播对话（见 battle-ui.js）
     var cuts = (F.cuts || []).map(function (c) { return { hp: c.hp, lines: c.lines.map(function (L) { return { n: L.s === 'n' ? '' : CAST[L.s].name(), t: fill(L.t) }; }) }; });
-    window.HSBATTLE.start({ p: team, a: a, foe: F.foe, items: invCopy(), env: F.env || null, bg: F.bg ? fightBg(F.bg) : null, corrupt: !!F.corrupt, bgm: F.bgm || null, bgmDirect: !!F.bgm, preStrike: !!F.preStrike, cuts: cuts, onItem: useInv, onEnd: function (res, seen, downs) {
+    var state = Object.assign(newBattle(team, a), PVE.storyBattleState(F, acc, ex.site, Date.now()));
+    window.HSBATTLE.start({ S: state, p: team, a: a, foe: F.foe, items: invCopy(), env: F.env || null, bg: F.bg ? fightBg(F.bg) : null, corrupt: !!F.corrupt, bgm: F.bgm || null, bgmDirect: !!F.bgm, preStrike: !!F.preStrike, cuts: cuts, onItem: useInv, onEnd: function (res, seen, downs, quit) {
       if (realN > 0) {
         var o0 = allyFirst ? 1 : 0, got = battleRewards(team.slice(o0, o0 + realN), (seen || []).slice(o0, o0 + realN), downs);   // 助战精灵不拿经验
         dailyHit('pve');
         if (got.length) toast(got.join(''));
       }
-      ex.fighting = false; document.body.classList.remove('story-fight'); prog(ex.site).bt = res; save();
+      ex.fighting = false; document.body.classList.remove('story-fight'); PVE.storyBattleResult(acc, ex.site, key, res, quit); save();
       $('pg-arena').hidden = page !== 'arena' || ex.mode === 'intro' || ex.mode === 'replay';
       host.hidden = false; if (ex.mode === 'replay') $('pg-explore').hidden = false;
-      if (F.mustWin && res !== 'win') { toast('没能打倒' + (F.foe || '对手') + '……调整一下配队，再来一次吧。'); renderVN(); syncBattle(); return; }
+      if (!STY.fightAdvances(F, res, quit)) { toast('重新开始这一战吧。'); renderVN(); syncBattle(); return; }
       ex.i++; renderVN(); syncBattle(); HSVIEW.to(0, HSVIEW.top(host) - 8);
     } });
   }
@@ -6764,6 +6771,7 @@
   setInterval(function () { if (document.visibilityState === 'visible') { storyNewsCheck(); newsCheck(); } }, 20000);
   /* 新剧情上线通知（2026-10-31）：每推出一批新剧情，在 STORY_NEWS 最前面加一条；每个存档只弹一次（记在 storyNews） */
   var STORY_NEWS = [
+    { id: 'pp-2', title: '第三章 · 庞贝星（续）', sub: '第二十三段 · 断讯', card: 'pompeii', site: 'pp4', d: '好不容易钻进饮火城，和荆楚号的通讯却断了。有人已经等在城里。' },
     { id: 'pp-1', title: '第三章 · 庞贝星（上）', sub: '第二十段 ～ 第二十二段', card: 'pompeii', site: 'pp1', d: '辰爷骑着邪恶水臂跑了。跟着Bttp留下的信号，去那颗全是岩浆的星球找人。记得带一只水系或冰系精灵。' },
     { id: 'kb-4', title: '第二章 · 完结', sub: '第十九段 · 玫瑰之战', card: 'nebula', site: 'kb8', d: '想让坎伯兰星活下去，就只能打败那团星云。这一次，Cumber 和她的老朋友们也会站在你身边。' },
     { id: 'kb-3', title: '坎伯兰星保卫战', sub: '第十八段 · 星云显现', card: 'nebula', site: 'kb7', d: '一鸟唤醒了海里所有休眠的奥多亚克。和全服船员一起守住深海基站吧——然后，迎接从深海升起的东西。' },
@@ -7523,6 +7531,11 @@
   window.HS_CORE = function () { return (acc && acc.items && acc.items.g_core) || 0; };   // 对战里花圣晶石复活用（battle-ui.js 的 coreAsk）
   window.HS_ADOPT = function (js) { adoptAcc(js); renderRes(); };
   window.HS_USECORE = function () { if (!acc || !(acc.items.g_core > 0)) return false; acc.items.g_core--; save(); renderRes(); return true; };
+  window.HS_USEFREECORE = function () {
+    var today = PVE.dayStr(Date.now());
+    if (!acc || acc.coreFree === today) return false;
+    acc.coreFree = today; save(); return true;
+  };
   function adoptAcc(js) {
     try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; acc = a; save(); return true; } catch (e) { return false; }
   }
@@ -7571,7 +7584,7 @@
             if (end && end.keys) Object.keys(end.keys).forEach(function (k) { localStorage.setItem(k, end.keys[k]); });
             if (saved.kind === 'story' && ex.site && SCRIPT[ex.site]) {
               var F = FIGHTS[(end && end.rep && end.rep.key) || ''];
-              if (res !== 'void' && (!F || !F.mustWin || res === 'win')) ex.i = (ex.i || 0) + 1;
+              if (STY.fightAdvances(F, res, end && end.quit)) ex.i = (ex.i || 0) + 1;
               ex.view = 'vn'; ex.host = $('pg-explore'); $('pg-arena').hidden = true; $('pg-explore').hidden = false; renderVN(); syncBattle();
             } else {
               ex.mode = null; if (!ex.view || ex.view === 'vn') ex.view = 'planets';
@@ -7988,6 +8001,7 @@
     { k: 'ms', facts: [['flora4', '丛林里被瘴气玛西围攻的小玛西，戴着翻译器能听懂它说话。']] },
     { k: 'lc', facts: [['travelcat', '芙罗拉星上很少见的叶子喵一族。族里要求隐居，她却向往远方，在星球之间旅行。'], ['flora4', '每回来一次，就发现家里的瘴气浓了一点。一族的村子叫「叶之村落」。'], ['flora6', '叶子喵一族生来带着一点净化的光；她在外面走了很远、打了很多场，光已经强到能把瘴气挡在外面。']] },
     { k: 'cy', facts: [['flora5', '代号「常春藤怀克」，常春藤组织的特工。戴眼镜，高雅而高傲，自称「一鸟大人派我来驱赶这颗星球上的一切生灵」。'], ['flora6', '用瘴气驯化了一大批卡莱。']] },
+    { k: 'jj', facts: [['pp4', '受荆楚号派遣，沿饮火城西墙找到失联的小队。他带来的幽冥水臂冲开了滚到队员脚边的炸弹。']] },
     { k: 'r', facts: [['core', '荆楚号 · 宜昌三峡能源核心的主人。']] }
   ];
   function arcSeen(k) {
@@ -11496,6 +11510,11 @@
     var pr; ex.site = site; pr = prog(site);
     if (mode !== 'intro') $('onboard').innerHTML = '';
     if (fromStart) { pr.at = 0; pr.ch = null; }
+    if (!pr.done && STY.SITES[site] && STY.SITES[site].sequential) {
+      var pending = SCRIPT[site].findIndex(function (step) { return step.battle && !STY.fightCleared(pr, step.battle); });
+      if (pending >= 0 && pr.at > pending) pr.at = pending;
+    }
+    ex.autoStoryFight = null; ex.allyOff = false;
     ex.finPending = null;
     ex.mode = mode; ex.host = host; ex.view = mode === 'replay' ? 'vn' : ex.view;
     dockSync();
@@ -11611,7 +11630,7 @@
     if (st.tableau) { $('vn').insertAdjacentHTML('beforeend', vnTableauHTML(st.tableau)); ex.tableauAt = Date.now(); }
     $('vn-chars').innerHTML = on.map(function (o) {
       var k = o[0], pos = o[1], speak = st.s === k;
-      return '<div class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span></div>';
+      return '<div data-actor="' + k + '" class="vn-fig ' + pos + (CAST[k].img || CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k]) + '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span></div>';
     }).join('');
     // 通讯器另一端的角色显示为全息投影。
     if (vnRadio(st, ex.site) && !on.some(function (o) { return o[0] === st.s; })) {
@@ -11642,7 +11661,13 @@
     $('vn-text').textContent = ex.full;
     var st = SCRIPT[ex.site][ex.i];
     if (st && st.pick) { openPick(); return; }
-    if (st && st.battle) { openFight(st.battle); return; }
+    if (st && st.battle) {
+      openFight(st.battle);
+      if (FIGHTS[st.battle].autoStart && ex.autoStoryFight !== st.battle && !battlePending()) {
+        ex.autoStoryFight = st.battle; startFight(st.battle);
+      }
+      return;
+    }
     if (st && st.needType && !teamHasType(st.needType)) { openNeedType(st.needType); return; }
     if (st && st.needAnyType && !typeCheckOk(st)) { openNeedAnyType(st); return; }
     if (st && st.pay && !paidOk(st.pay)) { openPay(st.pay); return; }
@@ -11651,11 +11676,17 @@
   }
   // 全屏标题演出（2026-10-31，剧本行写 card）：背景 + 标题图，标题图上扫过一道光；点击继续
   var CARDS = { flora: { bg: 'fl_salt', img: 'images/cg/fl_title.webp', label: 'NO.1 盐碱瘴气星球 · 芙罗拉（Flora） · 深度的腐朽' }, pompeii: { bg: 'pp_lake', img: 'images/cg/pp_title.webp', label: 'NO.3 熔山焚尽恶巢 · 庞贝 Pompeius · 火焰醒觉之刻' }, kb: { bg: 'kb_isle', img: 'images/cg/kb_title.webp' }, nebula: { bg: 'black', img: 'images/cg/nebula_reveal.webp' }, kbclear: { bg: 'black', img: 'images/cg/kb_clear.webp' } };   // kbclear：第二章通关「雾海突破」   // nebula：星云显现（第二章后面用）
+  CARDS.jiajun = { bg: 'pp_court', img: CHARS.jiajun, heading: '家骏', sub: '荆楚号 · 增援抵达' };
   function showCard(k) {
     var C = CARDS[k], v = $('vn'); if (!C || !v) return false;
     if ($('vn-card')) $('vn-card').remove();
     var el = document.createElement('div'); el.className = 'vn-card'; el.id = 'vn-card';
-    el.innerHTML = '<img class="vc-bg" src="' + BG[C.bg] + '" alt=""><img class="vc-art" src="' + C.img + '" alt="' + esc(C.label || '') + '"><i class="vc-shine" aria-hidden="true" style="-webkit-mask-image:url(' + C.img + ');mask-image:url(' + C.img + ')"></i><span class="vc-tip">点击继续</span>';
+    if (C.heading) {
+      el.classList.add('portrait-card');
+      el.innerHTML = '<img class="vc-bg" src="' + BG[C.bg] + '" alt=""><img class="vc-art" src="' + C.img + '" alt=""><div class="vc-identity"><span>' + esc(C.sub) + '</span><strong>' + esc(C.heading) + '</strong></div><span class="vc-tip">点击继续</span>';
+    } else {
+      el.innerHTML = '<img class="vc-bg" src="' + BG[C.bg] + '" alt=""><img class="vc-art" src="' + C.img + '" alt="' + esc(C.label || '') + '"><i class="vc-shine" aria-hidden="true" style="-webkit-mask-image:url(' + C.img + ');mask-image:url(' + C.img + ')"></i><span class="vc-tip">点击继续</span>';
+    }
     v.appendChild(el); ex.cardAt = Date.now();
     return true;
   }

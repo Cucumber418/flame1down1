@@ -749,7 +749,22 @@ var PVE = (function () {
    * F.team：精灵数组，或一个按存档算出精灵数组的函数（如等级跟玩家首发联动的BOSS）
    * 每一项：sid、lv，可选 moves、boss（battle.js 的 BOSS_FX）、maxhp、nick、img、miasma、breakable、ability */
   var LEAF_ALLY = { sid: 'leafcat', lv: 40, nick: '叶子喵', boss: { purify: 1 }, moves: ['闪光飞叶', '种子炸弹', '星星魔法', '光束'] };
+  function yiniaoFate(lv) {
+    return { sid: 'fate', lv: lv, nick: '查士丁尼', img: formImg(SPMAP.fate, 2), moves: ['念力冲击', '厄运眷顾', '幸运垂降', '无常命运'] };
+  }
+  function yiniaoBombTeam() {
+    var team = [yiniaoFate(80)];
+    for (var i = 0; i < 5; i++) team.push({ sid: 'firemouse', lv: 70, nick: '费尔茅斯', preferBomb: true, moves: ['爆燃炸弹', '火灵炸弹', '硬化利爪', '火焰车'] });
+    return team;
+  }
   var FIGHTS = {
+    yiniaoCity: { foe: '一鸟', bg: 'pp_court', bgm: 'boss2', autoStart: true, mustWin: true, coreRevive: true, dailyCoreOnly: true,
+      team: function (a) { return [yiniaoFate(ACC.team(a).reduce(function (lv, m) { return Math.max(lv, m.lv); }, 1) + 5)]; } },
+    yiniaoBombs: { foe: '一鸟', bg: 'pp_court', bgm: 'boss3', ordered: true, noQuitAdvance: true, team: yiniaoBombTeam,
+      desc: '查士丁尼（LV80）、费尔茅斯 ×5（LV70）' },
+    yiniaoCityFinal: { foe: '一鸟', bg: 'pp_court', bgm: 'boss3', ordered: true, mustWin: true, coreRevive: true, dailyCoreOnly: true, team: yiniaoBombTeam,
+      desc: '查士丁尼（LV80）、费尔茅斯 ×5（LV70）', allyOpt: true,
+      allyMon: { sid: 'inkarm', lv: 100, nick: '家骏的幽冥水臂', moves: ['黑雾潮汐', '混沌水域', '贯穿水线', '静谧水域'] } },
     // 第十一段 · 盐碱地之下（2026-10-24）
     brSalt: { foe: '荒芜', bgm: 'boss2', team: [{ sid: 'barren', lv: 45, nick: '荒芜', boss: { pp: 99 } }],
       allyMon: { sid: 'leafcat', lv: 40, nick: '叶子喵', boss: { purify: 1 }, moves: ['闪光飞叶', '种子炸弹', '星星魔法', '光束'], ability: { n: '脚伤', d: '脚底被瘴气浸透，陷入永久的流血状态，无法被解除' } },
@@ -840,14 +855,40 @@ var PVE = (function () {
     if (x.moves || x.boss || x.maxhp || x.nick || x.img) {
       var defImg = x.sid === 'dummy' ? null : formImg(SPMAP[x.sid], ACC.stageOf(SPMAP[x.sid], x.lv));
       var mv = x.moves || (x.boss && x.boss.mute && x.sid !== 'dummy' ? puppetMoves(x.sid) : ACC.defaultMoves(x.sid, x.lv));   // 「无法交流」：只会用攻击技能
-      return { id: x.sid, lv: x.lv, moves: mv, nick: x.nick, img: x.img || defImg, maxhp: x.maxhp, boss: x.boss, miasma: x.miasma, breakable: x.breakable, ability: x.ability };
+      return { id: x.sid, lv: x.lv, moves: mv, nick: x.nick, img: x.img || defImg, maxhp: x.maxhp, boss: x.boss, miasma: x.miasma, breakable: x.breakable, ability: x.ability, preferBomb: x.preferBomb };
     }
     var o = ACC.battleMon(null, { sid: x.sid, lv: x.lv, moves: ACC.foeMoves(x.sid, x.lv, undefined, rand || Math.random) }); if (x.miasma) o.miasma = x.miasma; return o;
+  }
+  function storyBattleState(F, a, site, now) {
+    return { env: F.env || null, ordered: !!F.ordered, coreRevive: F.coreRevive ? 1 : null,
+      coreDaily: F.dailyCoreOnly ? 1 : null,
+      coreReplay: F.coreRevive && !F.dailyCoreOnly && STY.done(a, site) ? 1 : null,
+      coreFree: F.coreRevive && a.coreFree !== dayStr(now) ? 1 : null };
+  }
+  function storyBattleResult(a, site, key, result, quit) {
+    if (!site) return;
+    if (!a.story) a.story = {};
+    var pr = a.story[site] || (a.story[site] = { at: 0, done: false, ch: null });
+    pr.bt = result;
+    if (STY.SITES[site] && STY.SITES[site].sequential && STY.fightAdvances(FIGHTS[key], result, quit)) {
+      if (!pr.fights) pr.fights = {};
+      pr.fights[key] = result;
+      if (!pr.done) {
+        var i = STORY_SCRIPT[site].findIndex(function (step) { return step.battle === key; });
+        if (i >= 0) pr.at = Math.max(pr.at || 0, i + 1);
+      }
+    }
   }
   MODES.story = {
     // args = { key, allyOff }
     start: function (a, args, env) {
-      var F = FIGHTS[String(args.key || '')]; if (!F) return { err: '没有这场剧情对战' };
+      var key = String(args.key || ''), F = FIGHTS[key]; if (!F) return { err: '没有这场剧情对战' };
+      var site = String(args.site || ''); if (!(STY.FIGHT_OF[site] && STY.FIGHT_OF[site].indexOf(key) >= 0)) site = STY.SITE_OF[key] || '';
+      if (STY.SITES[site] && STY.SITES[site].sequential) {
+        if (!STY.unlocked(a, site, env)) return { err: '这段剧情还没有开放' };
+        var order = STY.FIGHT_OF[site], pr = a.story && a.story[site];
+        if (!order.slice(0, order.indexOf(key)).every(function (prior) { return STY.fightCleared(pr, prior); })) return { err: '请先完成前面的剧情对战' };
+      }
       var p, slots;
       if (F.pteam) {
         p = F.pteam.map(function (x) { return { id: x.sid, lv: x.lv, moves: x.moves || ACC.defaultMoves(x.sid, x.lv), nick: x.nick, img: x.img || formImg(SPMAP[x.sid], x.st != null ? x.st : ACC.stageOf(SPMAP[x.sid], x.lv)), boss: x.boss ? JSON.parse(JSON.stringify(x.boss)) : undefined }; });   // st：指定立绘阶段；boss：剧情限定的隐藏效果
@@ -856,14 +897,13 @@ var PVE = (function () {
         var own = ACC.team(a); p = own.map(function (m) { return ACC.battleMon(a, m); }); slots = own.map(function (m) { return m.u; });
         if (F.allyMon && !(F.allyOpt && args.allyOff)) { p = [resolveFoeEntry(F.allyMon, env.rand)].concat(p.slice(0, ACC.TEAM_SIZE - 1)); slots = [null].concat(slots.slice(0, ACC.TEAM_SIZE - 1)); }
       }
-      var foes = fightTeam(F, a).map(function (x) { return resolveFoeEntry(x, env.rand); });
-      fightTeam(F, a).forEach(function (x) { if (SPMAP[x.sid] && !SPMAP[x.sid].nodex) ACC.seeMon(a, x.sid, x.lv); });
-      var site = String(args.site || ''); if (typeof STY !== 'undefined' && !(STY.FIGHT_OF[site] && STY.FIGHT_OF[site].indexOf(String(args.key)) >= 0)) site = STY.SITE_OF[String(args.key)] || '';   // 这场对战属于哪段剧情（打完记 bt）
-      return { p: p, a: foes, ctx: { key: args.key, slots: slots, site: site }, dirty: true, preStrike: !!F.preStrike, S: { env: F.env || null, coreRevive: F.coreRevive ? 1 : null, coreReplay: F.coreRevive && site && a.story && a.story[site] && a.story[site].done ? 1 : null, coreFree: F.coreRevive && a.coreFree !== dayStr(env.now) ? 1 : null }, opt: { foe: F.foe, bgm: F.bgm || null } };
+      var specs = fightTeam(F, a), foes = specs.map(function (x) { return resolveFoeEntry(x, env.rand); });
+      specs.forEach(function (x) { if (SPMAP[x.sid] && !SPMAP[x.sid].nodex) ACC.seeMon(a, x.sid, x.lv); });
+      return { p: p, a: foes, ctx: { key: key, slots: slots, site: site }, dirty: true, preStrike: !!F.preStrike, S: storyBattleState(F, a, site, env.now), opt: { foe: F.foe, bgm: F.bgm || null } };
     },
     end: function (a, c, B, env) {
       var rep = { key: c.key, res: B.res, own: c.slots.some(function (u) { return u != null; }) };
-      if (c.site) { if (!a.story) a.story = {}; if (!a.story[c.site]) a.story[c.site] = { at: 0, done: false, ch: null }; a.story[c.site].bt = B.res; }   // 剧情对战打过了（胜负决定后面的剧情分支）
+      storyBattleResult(a, c.site, c.key, B.res, B.quit);
       var us = c.slots.filter(function (u) { return u != null; }), seen = c.slots.map(function (u, k) { return u != null ? !!(B.seen && B.seen[k]) : null; }).filter(function (v) { return v !== null; });
       if (rep.own) rep.xp = ACC.battleXp(a, us, seen, B.downs, env);
       return rep;
@@ -1162,6 +1202,7 @@ var PVE = (function () {
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
     YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,
+    storyBattleState: storyBattleState, storyBattleResult: storyBattleResult,
     TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,
     PVE_XP_CAP: PVE_XP_CAP, foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, xpSplit: xpSplit, towerStart: towerStart, towerEnd: towerEnd, towerApply: towerApply };
 })();

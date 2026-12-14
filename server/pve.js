@@ -72,6 +72,9 @@ function wildBatch(E, name, acc, body) {
 }
 
 function accOf(u) { try { var a = JSON.parse(((u.save || {}).data || {})['hs-account-v1'] || 'null'); return a && Array.isArray(a.mons) ? a : null; } catch (e) { return null; } }
+function refreshCoreOffer(E, S, a) {
+  if (a && S.needCore && !S.coreReplay) S.coreFree = a.coreFree !== E.PVE.dayStr(Date.now()) ? 1 : 0;
+}
 
 // 检查玩家这一回合的操作（不合法的当作第一个能用的技能）
 function checkAct(E, S, sess, a) {
@@ -205,7 +208,7 @@ A.use(function (req, res, url) {
         var pending = sessions[name];
         if (!pveLive(pending)) return A.reply(res, 200, { ok: true, pending: false });
         if (op === 'status') return A.reply(res, 200, { ok: true, pending: true, kind: pending.kind, turn: pending.S.turn, opt: pending.opt || {}, bid: pending.bid });
-        pending.t = Date.now(); persistPve();
+        pending.t = Date.now(); if (pending.S.needCore) refreshCoreOffer(E, pending.S, accOf(A.loadUser(name) || {})); persistPve();
         return A.reply(res, 200, E.battlePublic(pending.S, { ok: true, pending: true, resume: true, S: pending.S, seq: pending.seq, bid: pending.bid, kind: pending.kind, ui: pending.ui, opt: pending.opt || {} }, 0));
       }
       if (op === 'start') {
@@ -215,7 +218,7 @@ A.use(function (req, res, url) {
         if (!acc) return A.reply(res, 409, { error: '存档还没同步到服务器，请稍后再试' });
         var old = sessions[name], sk = body.args && typeof body.args === 'object' ? String(body.args.key || '') : '';
         if (kind === 'story' && pveLive(old) && old.ctx && String(old.ctx.key) === sk && sk) {   // 剧情对战断点续打
-          old.t = Date.now();
+          old.t = Date.now(); refreshCoreOffer(E, old.S, acc);
           return A.reply(res, 200, E.battlePublic(old.S, { ok: true, S: old.S, opt: old.opt || {}, resume: true, seq: old.seq, bid: old.bid }, 0));
         }
         if (pveLive(old)) return A.reply(res, 409, { error: '还有一场未结束的对战，请先选择继续或放弃', pending: true });
@@ -265,6 +268,7 @@ A.use(function (req, res, url) {
         if (S2.wild) { S2.over = 'flee'; evs = []; }   // 野外：逃跑
         else { S2.over = 'lose'; S2.quit = true; evs = []; }
       } else return A.reply(res, 400, { error: '不支持的操作' });
+      if (S2.needCore && !S2.over) refreshCoreOffer(E, S2, accOf(A.loadUser(name) || {}));
       var out = { ok: true, evs: evs, S: S2, bid: sess.bid };
       if (S2.over) out.end = finish(name, sess);
       out = E.battlePublic(S2, out, 0);
