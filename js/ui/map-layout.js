@@ -59,10 +59,6 @@
     if (planet && !visitingEstate) {
       prop('--planet-scene-height', planet.querySelector('.wf-scene').clientHeight + 'px');
     }
-    if (star && !visitingEstate) {
-      var map = star.querySelector('.mayar-planets');
-      if (map) prop('--star-planet-max', Math.max(36, Math.min(112, map.clientHeight * .18)) + 'px');
-    }
     if (home) sizeHome(home);
     var panelHome = dock.querySelector('.home-page');
     if (panelHome && panelHome !== home) sizeHome(panelHome);

@@ -45,18 +45,49 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 :is(.star-map-page, .ship-map-page) { height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 0 4px 4px 0; }
 .star-map-page { padding:0; }
 .star-map-page .mayar { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border:0; border-radius:0; box-shadow:none; }
-.star-map-page .mp .mp-ic, .star-map-page .mp:is(:hover, :focus-visible):not(.locked) .mp-ic { filter: drop-shadow(0 3px 6px #050d19b0); }
-.star-map-page .mp.locked .mp-ic { filter: grayscale(1) brightness(.55); }
 .star-map-tabs { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 5px 8px; background: #15161f; border-bottom: 1px solid #2c2d3a; }
 .star-map-tabs [data-star-map] { border: 1px solid transparent; border-radius: 8px; padding: 5px 14px; cursor: pointer; color: #b7c2d6; background: transparent; font: 600 14px/1.3 var(--f-body, sans-serif); }
 .star-map-tabs button[aria-pressed="true"] { color: #fff3d4; background: #2a3244; border-color: #66758b; }
 .star-map-tabs button:hover { color: #fff; background: #34425b; }
 .star-map-content { display: flex; flex: 1 1 0; min-height: 0; min-width: 0; }
 .star-map-page .mayar-map { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
-.star-map-page .mayar-planets { position: absolute; inset: 0 82px 22px 14px; }
-.star-map-page .mp { left: var(--mp-portrait-x, var(--mp-x)); top: var(--mp-portrait-y, var(--mp-y)); max-width: var(--star-planet-max, 100px); }
-.star-map-page .mp.unk { max-width: 32px; }
-.star-map-page .mp-lb small { width: max-content; max-width: 100px; white-space: normal; text-align: center; line-height: 1.2; }
+.mayar-system {
+  display:grid; grid-template-columns:minmax(0, 28%) minmax(0, 1fr); overflow:hidden;
+  background:
+    radial-gradient(circle, #b8d6f972 0 1px, transparent 1.6px) 19px 23px / 157px 113px,
+    radial-gradient(circle, #ced8ef45 0 1px, transparent 1.4px) 8px 4px / 89px 77px,
+    radial-gradient(ellipse at 63% 35%, #233450, #101a2b 65%, #090e18);
+}
+.mayar-sun { position:relative; min-width:0; min-height:0; overflow:hidden; mask-image:linear-gradient(90deg,#000 58%, transparent); }
+.mayar-sun img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:52% 43%; }
+.mayar-route {
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));
+  align-self:center; height:min(100%, 510px); min-width:0; min-height:0; width:100%;
+  margin:0; padding:42px clamp(10px, 2vw, 26px) 10px 4px; list-style:none;
+}
+.mayar-route > li { grid-column:span 2; min-width:0; min-height:0; container-type:size; }
+.mayar-route > li:nth-child(5) { grid-column:2 / span 2; grid-row:2; }
+.mayar-destination {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+  width:100%; height:100%; padding:0 3px; border:0; border-radius:12px; background:none;
+  color:#fff5e3; font:inherit; text-align:center; cursor:pointer;
+}
+.mayar-icon {
+  display:block; flex:none; width:min(100%, 142px); width:min(100%, 142px, max(28px, calc(100cqh - 44px)));
+  aspect-ratio:1; filter:drop-shadow(0 3px 8px #02060e) drop-shadow(0 0 8px #80b9e44d); transition:transform .18s, filter .18s;
+}
+.mayar-icon :is(svg, img) { display:block; width:100%; height:100%; object-fit:contain; filter:none; }
+.mayar-destination:disabled { cursor:not-allowed; }
+.mayar-destination:disabled .mayar-icon { filter:saturate(.64) brightness(.81) drop-shadow(0 3px 8px #02060e); }
+.mayar-destination:is(:hover, :focus-visible):not(:disabled) .mayar-icon { transform:scale(1.06); filter:drop-shadow(0 0 13px #a3d8ff9e); }
+.mayar-destination:focus-visible { outline:2px solid #f4d073; outline-offset:-3px; }
+.mayar-name {
+  max-width:100%; padding:3px 7px; border:1px solid #759bbd60; border-radius:7px; background:#0a1528;
+  font-size:clamp(13px, 2.1vw, 19px); font-weight:800; line-height:1.2; white-space:nowrap;
+}
+.mayar-destination:is(:hover, :focus-visible):not(:disabled) .mayar-name { background:#243b57; border-color:#b7cfff; }
+.mayar-status { min-height:1em; color:#bfcee2; font-size:10px; line-height:1; white-space:nowrap; }
+.mayar-status:empty { visibility:hidden; }
 .mayar-tools { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .mayar-tool { width: 62px; min-height: 62px; display: grid; place-items: center; gap: 3px; padding: 6px 3px; border: 1px solid #8d94af; border-radius: 12px; background: #131a2be8; color: #f3efe2; cursor: pointer; font: inherit; box-shadow: 0 2px 8px #0006; }
 .mayar-tool > span { font-size: 26px; line-height: 1; }
@@ -138,28 +169,24 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 }
 @media (max-width: 640px) {
   .earth-place[data-earth-scene="tenerife_district"] .earth-place-art { object-position: 68% center; }
-  .star-map-page .mayar-planets { right: 68px; left: 16px; }
-  .star-map-page .mp { min-width: 36px; }
-  .star-map-page .mp-lb b { font-size: 14px; }
-  .star-map-page .mp-lb small { max-width: 88px; white-space: normal; text-align: center; line-height: 1.2; }
   .mayar-tools { right: 6px; top: 8px; gap: 8px; }
   .mayar-tool { width: 54px; min-height: 58px; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
-  .mayar-planets [data-planet="laiting"] { --mp-portrait-x: 20%; --mp-portrait-y: 16%; }
-  .mayar-planets [data-planet="kongyan"] { --mp-portrait-x: 62%; --mp-portrait-y: 12%; }
-  .mayar-planets [data-planet="ivy"] { --mp-portrait-x: 65%; --mp-portrait-y: 33%; }
-  .mayar-planets [data-planet="pompeii"] { --mp-portrait-x: 25%; --mp-portrait-y: 44%; }
-  .mayar-planets [data-planet="white"] { --mp-portrait-x: 16%; --mp-portrait-y: 72%; }
-  .mayar-planets [data-planet="kamble"] { --mp-portrait-x: 62%; --mp-portrait-y: 82%; }
-  .mayar-planets [data-planet="flora"] { --mp-portrait-x: 78%; --mp-portrait-y: 61%; }
-  .mayar-planets > .unk:nth-last-child(2) { --mp-portrait-x: 36%; --mp-portrait-y: 29%; }
-  .mayar-planets > .unk:last-child { --mp-portrait-x: 50%; --mp-portrait-y: 61%; }
+  .mayar-system { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(64px,23%) minmax(0,1fr); }
+  .mayar-sun { mask-image:linear-gradient(#000 52%, transparent); }
+  .mayar-route {
+    grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr));
+    height:100%; padding:0 8px 6px;
+  }
+  .mayar-route > li:nth-child(5) { grid-column:span 2; grid-row:auto; }
+  .mayar-route > li:last-child { grid-column:3 / span 2; }
+  .mayar-icon { width:min(100%, 108px, max(28px, calc(100cqh - 40px))); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  .star-map-page .mayar-planets { right: 70px; bottom: 30px; }
-  .star-map-page .mp-lb b { font-size: 14px; }
-  .star-map-page .mp-lb small { font-size: 9px; max-width: 84px; }
+  .mayar-route { padding-top:46px; }
+  .mayar-name { font-size:14px; padding:2px 6px; }
+  .mayar-icon { width:min(100%, 100px, max(26px, calc(100cqh - 46px))); }
   .mayar-tools { right: 6px; top: 6px; gap: 6px; }
   .mayar-tool { width: 54px; min-height: 54px; padding: 4px 3px; }
 }

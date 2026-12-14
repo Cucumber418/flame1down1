@@ -2152,9 +2152,8 @@
   // 坎伯兰星的样子随剧情变化：0 是平常的蓝色，越往后越红（4 最红）。KB_STAGE_SITES 里每读完一段剧情，往后变一档
   var KB_STAGE_SITES = [];
   function kbStage() { return prog('kb8').done ? 0 : prog('kb7').done ? 4 : prog('kb6').done ? 2 : 0; }   // 2026-11-01：打赢玫瑰星云（第十九段）后变回蓝色   // 2026-10-31：保卫战期间变红一些，星云显现之后最红
-  // 马亚尔星系：星系图上每颗星球的位置（% 坐标）和大小（占图宽的 %）；没有星球的位置显示「？」
-  var MAYAR = { helena: [71.3, 32, 8.5], flora: [84.1, 51.4, 12], kamble: [58.3, 63.4, 9], pompeii: [30.4, 42.3, 8.5], laiting: [16.2, 28.2, 11], white: [8.5, 58, 7.5], kongyan: [43.3, 21.1, 8.5], ivy: [59.8, 26.6, 8] };   // 白之星离太阳最远
-  var MAYAR_UNK = [[35.9, 28.9]];
+  var MAYAR_PLANETS = ['flora', 'kamble', 'pompeii', 'helena', 'ivy', 'laiting', 'white'];
+  var MAYAR_LABELS = { ivy: '常春藤前哨', laiting: '陨石带' };
   function regionsOf(pid) { return WILD_REGIONS.filter(function (R) { return R.planet === pid; }); }
   function planetOf(pid) { return PLANETS.filter(function (p) { return p.id === pid; })[0]; }
   // 荆楚号的 17 个部门，对应湖北省的 17 个市州（林区）
@@ -2654,7 +2653,7 @@
   function planetSitesHTML(P) {
     var html = '';
     if (P.ship) return shipMap();
-    html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR[P.id] ? '马亚尔星系 · ' : '') + P.name + '</b>' + mapReviewButton(planetSideIds(P.id)) + '</div>';
+    html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR_PLANETS.indexOf(P.id) >= 0 ? '马亚尔星系 · ' : '') + P.name + '</b>' + mapReviewButton(planetSideIds(P.id)) + '</div>';
     if (P.wild) return html + (P.id === 'flora' ? floraPage() : wildPage(P));
     if (P.tower) return html + towerPage();
     if (P.station) return '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>';
@@ -3210,12 +3209,15 @@
 
   // 马亚尔星系：星系图，点星球进入
   function mayarMap() {
-    var pts = Object.keys(MAYAR).map(function (id) {
-      var p = planetOf(id), m = MAYAR[id], open = planetOpen(p), lock = open ? '' : p.soon ? '敬请期待' : '读完「' + SITES[p.after].chapter.split(' · ')[1] + '」后解锁';
-      return '<button type="button" class="mp' + (open ? '' : ' locked') + '" data-planet="' + id + '"' + (open ? '' : ' disabled') + ' style="--mp-x:' + m[0] + '%;--mp-y:' + m[1] + '%;width:' + m[2] + '%" title="' + esc(p.name + '：' + (open ? p.d : lock)) + '">' +
-        '<span class="mp-ic">' + planetSvg(id) + '</span><span class="mp-lb"><b>' + p.name + '</b><small>' + (open ? p.ptype : p.soon ? p.ptype + ' · 敬请期待' : '未解锁') + '</small></span></button>';
-    }).join('') + MAYAR_UNK.map(function (m) { return '<span class="mp unk" style="--mp-x:' + m[0] + '%;--mp-y:' + m[1] + '%" title="未知星球：更多星球敬请期待">?</span>'; }).join('');
-    return '<div class="mayar-map"><img class="mayar-bg" src="' + BG.mayar + '" alt=""><div class="mayar-planets">' + pts + '</div>' + starMapTools() + '</div>';
+    var destinations = MAYAR_PLANETS.map(function (id) {
+      var p = planetOf(id), open = planetOpen(p), name = MAYAR_LABELS[id] || p.name;
+      var detail = open ? p.d : p.soon ? '敬请期待' : '读完「' + SITES[p.after].chapter.split(' · ')[1] + '」后解锁';
+      return '<li><button type="button" class="mayar-destination" data-planet="' + id + '"' + (open ? '' : ' disabled') + ' title="' + esc(p.name + '：' + detail) + '">' +
+        '<span class="mayar-icon" aria-hidden="true">' + planetSvg(id) + '</span><b class="mayar-name">' + esc(name) + '</b>' +
+        '<small class="mayar-status">' + (open ? '' : p.soon ? '敬请期待' : '未解锁') + '</small></button></li>';
+    }).join('');
+    return '<div class="mayar-map mayar-system"><div class="mayar-sun"><img src="' + BG.mayar + '" alt="马亚尔星系的太阳"></div>' +
+      '<ol class="mayar-route" aria-label="马亚尔星系航线">' + destinations + '</ol>' + starMapTools() + '</div>';
   }
   var STAR_MAPS = [['earth', '地球'], ['mayar', '马亚尔星系']];
   var EARTH_PLACES = {
