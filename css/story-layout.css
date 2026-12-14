@@ -5,24 +5,31 @@ body.story-active #vn { width:100%; height:var(--story-view-height,calc(100dvh -
 body.story-active .vn-pick { min-height:0; align-content:safe center; overscroll-behavior:contain; }
 body.story-active .vn-choices { max-height:calc(100% - 80px); overflow-y:auto; overscroll-behavior:contain; padding:4px; }
 .vn-chars { container-type:inline-size; --vn-portrait-height:54cqw; }
-.vn-fig.person { height:88%; height:min(88%,var(--vn-portrait-height)); }
+/* 腰线共用舞台基线，9 份是立绘高度上限，普通人物默认 7 份。 */
+.vn-fig.person {
+  --vn-height-ratio:calc(var(--vn-person-units, 7) / 9);
+  height:calc(88% * var(--vn-height-ratio));
+  height:calc(min(88%,var(--vn-portrait-height)) * var(--vn-height-ratio));
+}
 .vn-fig.person.speak { transform:none; }
 .vn-fig.person > .vn-art { flex:none; height:100%; max-width:none; }
 .vn-fig.person .vn-tag { top:auto; bottom:100%; margin-bottom:3px; }
 .vn-fig.holo.holo-color { filter: brightness(1.12) drop-shadow(0 0 10px #50dcffb3); }
 .vn-bust { position:relative; display:block; flex:none; height:100%; aspect-ratio:var(--bust-ratio); }
 .vn-bust-crop { position:absolute; inset:0; overflow:hidden; }
-.vn-bust .vn-art { position:absolute; max-width:none; height:auto; }
+.vn-bust-crop .vn-art { position:absolute; max-width:none; height:auto; }
+.vn-waist-crop { display:flex; height:100%; overflow:hidden; }
+.vn-waist-crop .vn-art { position:relative; top:calc(-100% * var(--vn-head-inset) / var(--vn-crop-height)); flex:none; height:calc(100% / var(--vn-crop-height)); max-width:none; }
 .vn-bust .vn-tag { left:50%; transform:translateX(-50%); }
-.vn-chars.four-portraits { --vn-portrait-height:43cqw; }
+.vn-chars.four-portraits { --vn-portrait-height:55cqw; }
 .vn-chars.four-portraits .vn-fig { width:25%; right:auto; }
 .vn-chars.four-portraits .vn-fig.l { left:0; }
 .vn-chars.four-portraits .vn-fig.c { left:25%; }
 .vn-chars.four-portraits .vn-fig.r { left:50%; }
 .vn-chars.four-portraits .vn-fig.holo { left:75%; }
 @media (max-width:640px) {
-  .vn-chars { --vn-portrait-height:75cqw; }
-  .vn-chars.four-portraits { --vn-portrait-height:58cqw; }
+  .vn-chars { --vn-portrait-height:84cqw; }
+  .vn-chars.four-portraits { --vn-portrait-height:74cqw; }
 }
 .vn-card.portrait-card .vc-bg { opacity:.66; }
 .vn-card.portrait-card::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#161019ee 5%,#25141a69 48%,transparent 76%); pointer-events:none; }

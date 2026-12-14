@@ -2238,15 +2238,15 @@
   // 角色（立绘为占位）
   // 玩家性格平和友善，习惯观察、询问和推理；对白避免责问、催促或嘲讽。
   var CAST = {
-    p: { name: function () { return acc.name; }, color: '#c42f3a', get img() { return playerArt(); } },   // 主角立绘按性别：pm 男主 / pf 女主（差分见 CHARS 的 pm_xxx）
-    v: { name: function () { return 'Vanber'; }, color: '#2a4ca0', img: 'vanber' },   // 差分：sweat 无语、shock 惊讶、smile 笑、shy 慌张
-    z: { name: function () { return '张卫国'; }, color: '#5b5866', img: 'zwg' },
-    t: { name: function () { return 'Threego'; }, color: '#6f8f2a', img: 'threego' },
-    y: { name: function () { return '点点'; }, color: '#b0603a', img: 'dd' },
-    b: { name: function () { return 'Bttp'; }, color: '#7a5a7e', img: 'bttp' },
-    h: { name: function () { return 'Dr.黄'; }, color: '#a8841f', img: 'drh' },
+    p: { name: function () { return acc.name; }, color: '#c42f3a', waist: 0.77, get img() { return playerArt(); } },   // 主角立绘按性别：pm 男主 / pf 女主（差分见 CHARS 的 pm_xxx）
+    v: { name: function () { return 'Vanber'; }, color: '#2a4ca0', img: 'vanber', waist: 0.90 },   // 差分：sweat 无语、shock 惊讶、smile 笑、shy 慌张
+    z: { name: function () { return '张卫国'; }, color: '#5b5866', img: 'zwg', waist: 0.89 },
+    t: { name: function () { return 'Threego'; }, color: '#6f8f2a', img: 'threego', waist: 0.74, headInset: 0.05 },
+    y: { name: function () { return '点点'; }, color: '#b0603a', img: 'dd', waist: 0.81 },
+    b: { name: function () { return 'Bttp'; }, color: '#7a5a7e', img: 'bttp', waist: 0.87 },
+    h: { name: function () { return 'Dr.黄'; }, color: '#a8841f', img: 'drh', waist: 0.89 },
     ai: { name: function () { return '舰载广播'; }, color: '#2a7bd8' },
-    mm: { name: function () { return '明明教官'; }, color: '#4a6a8a', img: 'mm', placeholder: true },
+    mm: { name: function () { return '明明教官'; }, color: '#4a6a8a', img: 'mm', waist: 0.70, placeholder: true },
     tg: { name: function () { return '泰戈尔'; }, color: '#b0702a', tall: 0.92, spr: 'tagore' },
     yd: { name: function () { return '亚哆'; }, color: '#5b8fb8', tall: 0.55, spr: 'wild', sprLv: 15 },   // 2026-11-01：冰层里救出来的亚哆
     kr: { name: function () { return '卡罗'; }, color: '#4f9159', tall: 0.55, spr: 'wind', sprLv: 3 },     // 戴上精灵翻译器之后能听懂的卡罗
@@ -2258,11 +2258,11 @@
     hw: { name: function () { return '荒芜'; }, color: '#5a3d6e', tall: 0.95, spr: 'barren', sprLv: 30 },
     r: { name: function () { return '日透骨消'; }, color: '#5a6a8a', img: 'rtg' },   // 三峡能源核心主人
     ms: { name: function () { return '玛西'; }, color: '#8a5a9a', tall: 0.55, spr: 'mush', sprLv: 10 },
-    cx: { name: function () { return '？？？'; }, color: '#4f7aa8', img: 'cumber', sil: true },   // Cumber 现身前的黑色剪影
-    cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', img: 'cumber' },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
-    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', bust: { sourceWidth: 3376, x: 1410, y: 110, width: 1500, height: 1455 }, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
+    cx: { name: function () { return '？？？'; }, color: '#4f7aa8', img: 'cumber', waist: 0.88, sil: true },   // Cumber 现身前的黑色剪影
+    cb: { name: function () { return 'Cumber'; }, color: '#4f7aa8', img: 'cumber', waist: 0.88 },   // 2026-10-31：深海基站的 Cumber（差分：oh 惊讶、smile 笑、close 闭眼、angry 生气）
+    yn: { name: function () { return '一鸟'; }, img:'yiniao', color:'#5a2a3a', heightUnits: 9, bust: { sourceWidth: 3376, x: 1410, y: 110, width: 1500, height: 1455 }, storyFaces:{ madLaugh:'yiniaoStoryLaugh' } },
     jj: { name: function () { return '家骏'; }, img: 'jiajun', color: '#374e70' },
-    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', img: 'jg', bust: { sourceWidth: 867, x: 148, y: 0, width: 652, height: 670 }, holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
+    jg: { name: function () { return 'Jager 上尉'; }, color: '#3f5f7a', img: 'jg', heightUnits: 8, bust: { sourceWidth: 867, x: 148, y: 0, width: 652, height: 600 }, holoColor: true, storyFaces: { tsundere:'jagerStoryTsundere' } },
     sm: { name: function () { return '塞米'; }, color: '#3f8fc4', tall: 0.5, spr: 'siren', sprLv: 12 },   // 冥岛上唱歌的塞米（戴着翻译器能听懂）
     man: { name: function () { return '男人'; }, color: '#6a6a6a' },
     wom: { name: function () { return '女人'; }, color: '#8a6a7a' }   // 戴着翻译器能听懂的玛西（第八段）   // 「常春藤怀克」，常春藤组织的特工（第八段登场）
@@ -2501,6 +2501,7 @@
   }
   // 单句剧情可以指定表情。只限剧情的差分在角色的 storyFaces 里单独声明。
   var FACE_KEY = { t: 'threego', y: 'dd', b: 'bttp', h: 'drh' };
+  function portraitStyle(c) { return '--cc:' + c.color + (c.heightUnits ? ';--vn-person-units:' + c.heightUnits : ''); }
   function standee(k, face, tag) {
     var c = CAST[k];
     tag = tag || '';
@@ -2513,7 +2514,12 @@
         return '<span class="vn-bust" style="--bust-ratio:' + b.width / b.height + '"><span class="vn-bust-crop"><img class="vn-art" src="' + src +
           '" alt="" style="width:' + (100 * b.sourceWidth / b.width) + '%;left:' + (-100 * b.x / b.width) + '%;top:' + (-100 * b.y / b.height) + '%"></span>' + tag + '</span>';
       }
-      return '<img class="vn-art" src="' + src + '" alt=""' + (c.sil ? ' style="filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))"' : '') + '>' + tag;
+      var art = '<img class="vn-art" src="' + src + '" alt=""' + (c.sil ? ' style="filter:brightness(0) drop-shadow(0 0 6px rgba(120,190,255,.6))"' : '') + '>';
+      if (c.waist) {
+        var headInset = c.headInset || 0;
+        return '<span class="vn-bust" style="--vn-head-inset:' + headInset + ';--vn-crop-height:' + (c.waist - headInset) + '"><span class="vn-waist-crop">' + art + '</span>' + tag + '</span>';
+      }
+      return art + tag;
     }
     var col = c.color, head = 'M100 18c34 0 52 26 52 58s-20 60-52 60-52-28-52-60 18-58 52-58z', body = 'M40 420c-6-80 -8-150 14-200 14-32 34-50 46-54 12 4 32 22 46 54 22 50 20 120 14 200z';
     return '<svg viewBox="0 0 200 420" aria-hidden="true" style="height:' + (c.tall * 100) + '%"><g stroke="#23222b" stroke-width="4" stroke-linejoin="round">' +
@@ -11639,14 +11645,14 @@
     portraitLayer.innerHTML = on.map(function (o) {
       var k = o[0], pos = o[1], speak = st.s === k;
       var tag = '<span class="vn-tag">' + esc(CAST[k].name()) + (CAST[k].placeholder ? '<small class="portrait-placeholder">占位立绘</small>' : '') + '</span>';
-      return '<div data-actor="' + k + '" class="vn-fig ' + pos + (CAST[k].img ? ' art person' : CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="--cc:' + CAST[k].color + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k], tag) + '</div>';
+      return '<div data-actor="' + k + '" class="vn-fig ' + pos + (CAST[k].img ? ' art person' : CAST[k].spr ? ' art' : '') + (CAST[k].full ? ' full' : '') + (speak ? ' speak' : st.s && st.s !== 'n' && !st.choice ? ' dim' : '') + '" style="' + portraitStyle(CAST[k]) + '">' + standee(k, k === 'p' ? pFace(arr, ex.i) : st.f && st.f[k], tag) + '</div>';
     }).join('');
     // 通讯器另一端的角色显示为全息投影。
     if (hasHolo) {
       var hk = 'holo:' + ex.site + ':' + st.s, hold = portraitLayer.dataset.holo === hk, hc = CAST[st.s];
       var radioPos = ['r', 'c', 'l'].find(function (pos) { return !on.some(function (o) { return o[1] === pos; }); }) || 'r';
       var radioTag = '<span class="vn-tag">' + esc(hc.name()) + ' · 全息通讯</span>';
-      portraitLayer.insertAdjacentHTML('beforeend', '<div data-actor="' + st.s + '" class="vn-fig holo art person speak ' + radioPos + (hold ? ' still' : '') + (hc.holoColor ? ' holo-color' : '') + '" style="--cc:' + hc.color + '">' + standee(st.s, st.f && st.f[st.s], radioTag) + '<i class="holo-base" aria-hidden="true"></i></div>');
+      portraitLayer.insertAdjacentHTML('beforeend', '<div data-actor="' + st.s + '" class="vn-fig holo art person speak ' + radioPos + (hold ? ' still' : '') + (hc.holoColor ? ' holo-color' : '') + '" style="' + portraitStyle(hc) + '">' + standee(st.s, st.f && st.f[st.s], radioTag) + '<i class="holo-base" aria-hidden="true"></i></div>');
       portraitLayer.dataset.holo = hk;
     } else portraitLayer.dataset.holo = '';
     $('vn-choices').hidden = true; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait');
