@@ -260,10 +260,20 @@ function scenePacket(key) {
 }
 function broadcastScene(key) {
   if (!key) return;
-  var packet = scenePacket(key);
+  sendScene(key, scenePacket(key));
+}
+function sendScene(key, packet) {
   allSockets.forEach(function (ws) { if (ws.user && ws.sceneKey === key) out(ws, packet); });
 }
-function updateScene(ws, value) {
+function sceneStart(key) {
+  var occupied = Array.from(scenePlayers.values()).filter(function (p) { return p.key === key && p.profile.pos; });
+  var lanes = [.50, .30, .70, .13, .87], rows = [.80, .47, .17];
+  for (var y of rows) for (var x of lanes) {
+    if (!occupied.some(function (p) { return Math.abs(p.profile.pos.x - x) < .12 && Math.abs(p.profile.pos.y - y) < .25; })) return { x:x, y:y };
+  }
+  return { x:lanes[occupied.length % lanes.length], y:rows[Math.floor(occupied.length / lanes.length) % rows.length] };
+}
+function updateScene(ws, value, previous) {
   var now = Date.now(), old = scenePlayers.get(ws.user);
   if (value === ws.sceneRequest && now - (ws.sceneAt || 0) < 1500) return;
   var E = require('./tx').engine(), key = sceneKey(value, E);
@@ -277,11 +287,22 @@ function updateScene(ws, value) {
   var u = A.loadUser(ws.user), acc = u && parseSave(u).acc;
   if (!acc || !acc.introDone) return;
   var profile = { user:ws.user, name:str(acc.name, 20) || ws.user, gender:acc.gender === 'f' ? 'f' : 'm', outfit:E.WARDROBE.outfit(acc) };
+  var last = old || previous;
+  profile.pos = last && last.key === key && last.profile.pos || sceneStart(key);
   scenePlayers.set(ws.user, { socket:ws, key:key, profile:profile });
   if (!old || old.key !== key || JSON.stringify(old.profile) !== JSON.stringify(profile)) {
     if (old && old.key !== key) broadcastScene(old.key);
     broadcastScene(key);
   } else out(ws, scenePacket(key));
+}
+function moveScene(ws, message) {
+  var player = scenePlayers.get(ws.user), now = Date.now(), x = message.x, y = message.y;
+  if (!player || player.socket !== ws || player.key !== message.scene || now - (ws.sceneMoveAt || 0) < 80) return;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return;
+  ws.sceneMoveAt = now;
+  var pos = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
+  player.profile.pos = pos;
+  sendScene(player.key, { type: 'scene-move', scene: player.key, user: ws.user, pos: pos });
 }
 function leaveScene(ws) {
   var current = scenePlayers.get(ws.user);
@@ -289,7 +310,7 @@ function leaveScene(ws) {
   scenePlayers.delete(ws.user);
   var next = (online[ws.user] || []).filter(function (w) { return w.sceneKey; })
     .sort(function (a, b) { return b.sceneEntered - a.sceneEntered; })[0];
-  if (next) { next.sceneAt = 0; updateScene(next, next.sceneKey); }
+  if (next) { next.sceneAt = 0; updateScene(next, next.sceneKey, current); }
   if (!next || next.sceneKey !== current.key) broadcastScene(current.key);
 }
 
@@ -678,6 +699,9 @@ function onMessage(ws, msg) {
   switch (msg.type) {
     case 'map-scene':
       if (ws.user) updateScene(ws, msg.scene);
+      return true;
+    case 'map-move':
+      if (ws.user) moveScene(ws, msg);
       return true;
     case 'activity': {
       if (!ws.user) return true;

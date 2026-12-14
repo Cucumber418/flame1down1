@@ -592,6 +592,9 @@
       case 'scene-crew':
         if (window.HSSCENE) HSSCENE.receive(m); else queuedSceneCrew = m;
         break;
+      case 'scene-move':
+        if (window.HSSCENE) HSSCENE.move(m);
+        break;
       case 'hotpot-invite': if (window.HSHOTPot) HSHOTPot.invited(m); break;
       case 'hotpot-change': if (window.HSHOTPot) HSHOTPot.changed(m.id); break;
       case 'graduation-invite': if (window.HSGRADUATION) HSGRADUATION.invited(m); break;
@@ -1832,6 +1835,8 @@
   window.HSBRAWL = { render: renderBrawl };
   window.HSSOCIAL = { render: function () { load(); render(); },
     reportScene: function (scene) { return st.wsOk && send({ type:'map-scene', scene:scene }); },
+    moveScene: function (scene, pos) { return st.wsOk && send({ type:'map-move', scene:scene, x:pos.x, y:pos.y }); },
+    openCard: openCard,
     initialSceneCrew: function () { var initial = queuedSceneCrew; queuedSceneCrew = null; return initial; },
     inEstate:inEstate,
     suspendEstate:function () { suspendedEstate = st.view; st.view = null; },
