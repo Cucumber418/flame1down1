@@ -10391,7 +10391,7 @@
     var sel = E0.deco[E0.sel];
     var myRooms = Object.keys(TX.D.BASE_ROOMS).filter(roomOwned), myDeco = Object.keys(TX.D.BASE_DECO).filter(function (k) { return !TX.D.BASE_DECO[k].retired && decoOwn(k) > 0; });
     return '<div class="base-edit be-sheet' + (ex.beMin ? ' min' : '') + '"><div class="be-head"><button type="button" class="btn ghost be-min" data-bemin="1" aria-label="' + (ex.beMin ? '展开' : '收起') + '">' + (ex.beMin ? '▲' : '▼') + '</button><b>编辑基地</b><span class="hint">拖动摆件调整位置，最多摆 ' + TX.D.BASE_DECO_MAX + ' 个。<span class="be-lg"><i class="zf"></i>地板（放地板摆件）<i class="zw"></i>墙壁（挂墙壁摆件）<i class="zb"></i>不能放</span></span>' +
-      '<span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
+      '<span class="be-portrait">横屏后继续编辑基地</span><span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
       (sel ? '<div class="be-sel"><b>已选中：' + esc(TX.D.BASE_DECO[sel.k].n) + '</b><button type="button" class="btn" data-beflip="1">↔ 左右转向</button><button type="button" class="btn ghost" data-bedel="1">收进摆件库</button></div>' : '') +
       '<div class="be-body"><h4>房型</h4><div class="be-rooms">' + myRooms.map(function (k) {
         var on = E0.room === k;
@@ -10441,15 +10441,20 @@
     }
     if (b.dataset.bemin) { ex.beMin = !ex.beMin; var bar0 = document.querySelector('.base-edit'); if (bar0) bar0.outerHTML = baseEditBar(); return; }
     if (b.dataset.bshop) { if (ex.baseEdit && !confirmLeaveEdit()) return; ex.baseEdit = null; ex.view = 'baseshop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.bedit) { ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return { k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }; }), sel: -1 }; renderHome(); return; }
+    if (b.dataset.bedit) {
+      if (!baseEditAllowed()) return;
+      ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return { k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }; }), sel: -1 }; renderHome(); return;
+    }
     var E0 = ex.baseEdit; if (!E0) return;
     if (b.dataset.becancel) { ex.baseEdit = null; renderHome(); return; }
+    if (!baseEditAllowed()) return;
     if (b.dataset.besave) { var H = home(); H.layout = { room: E0.room, deco: E0.deco.map(function (d) { return baseClamp({ k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }, E0.room); }) }; ex.baseEdit = null; save(); renderHome(); toast('基地布置已保存。'); return; }
     if (b.dataset.beroom) { var k = b.dataset.beroom; if (!roomOwned(k)) { toast(baseRoomSource(k)); return; } E0.room = k; E0.deco.forEach(function (d) { baseClamp(d, k); }); renderHome(); return; }
     if (b.dataset.beadd) { var dk = b.dataset.beadd, fl = floorTop(E0.room); E0.deco.push(baseClamp({ k: dk, x: 40 + Math.random() * 20, y: decoLayer(dk) === 'wall' ? fl * 0.5 : fl + (100 - fl) * 0.55, f: 0 }, E0.room)); E0.sel = E0.deco.length - 1; renderHome(); return; }
     if (b.dataset.beflip && E0.deco[E0.sel]) { E0.deco[E0.sel].f = E0.deco[E0.sel].f ? 0 : 1; renderHome(); return; }
     if (b.dataset.bedel && E0.deco[E0.sel]) { E0.deco.splice(E0.sel, 1); E0.sel = -1; renderHome(); return; }
   });
+  function baseEditAllowed() { return !window.HSESTATE || !HSESTATE.phonePortrait(); }
   function confirmLeaveEdit() { return true; }   // 编辑中离开：直接放弃没保存的改动
   // 点摆件（不在编辑模式时）打开对应的说明或面板
   document.addEventListener('click', function (e) {
@@ -10488,7 +10493,7 @@
   (function () {
     var drag = null;
     $('pg-explore').addEventListener('pointerdown', function (e) {
-      var E0 = ex.baseEdit; if (!E0) return;
+      var E0 = ex.baseEdit; if (!E0 || !baseEditAllowed()) return;
       var el = e.target.closest('#base-room .bdeco'); if (!el) { if (e.target.closest('#base-room') && E0.sel >= 0) { E0.sel = -1; renderHome(); } return; }
       e.preventDefault();
       var i = +el.dataset.bi, room = el.closest('.base-room-content').getBoundingClientRect();
@@ -10498,6 +10503,7 @@
     });
     $('pg-explore').addEventListener('pointermove', function (e) {
       if (!drag || !ex.baseEdit) return;
+      if (!baseEditAllowed()) { drag = null; return; }
       var E0 = ex.baseEdit, d = E0.deco[drag.i]; if (!d) return;
       if (!drag.el || !drag.el.isConnected) { drag.el = document.querySelector('#base-room .bdeco[data-bi="' + drag.i + '"]'); if (!drag.el) return; }   // 拖动途中基地被重画过：重新找一下这个摆件
       d.x = drag.dx + (drag.rotated ? (e.clientY - drag.y0) / drag.rect.height : (e.clientX - drag.x0) / drag.rect.width) * 100;

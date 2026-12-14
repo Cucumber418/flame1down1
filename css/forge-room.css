@@ -1,9 +1,16 @@
+.forge-stage {
+  --forge-actions-bottom: calc(var(--map-dock-clearance) + 8px);
+  --forge-actions-space: 44px;
+  --forge-crew-height: clamp(36px, 13cqh, 108px);
+  container-type: size;
+}
+.forge-stage > .estate-toggle { top: 52px; }
 .home-page .forge-room {
   z-index: 1; width: var(--home-room-width, 100%); height: var(--home-room-height, auto);
   aspect-ratio: 1672 / 941; border: 0; border-radius: 0; background: #172d45; container-type: inline-size;
 }
 .forge-room .home-bg { object-fit: fill; }
-.forge-worker-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.forge-worker-layer { position: absolute; inset: 0 0 var(--map-dock-clearance); pointer-events: none; z-index: 3; }
 .forge-console {
   position: absolute; left: 50%; top: 53%; transform: translateX(-50%); z-index: 2;
   display: grid; justify-items: center; gap: 3px; min-width: 26%; max-width: 44%;
@@ -34,9 +41,19 @@
 .forge-orders li small { display: block; font-size: 12px; }
 .forge-orders li .btn { padding: 3px 8px; }
 .forge-done { color: #22694d; }
-@media (max-width: 680px), (max-height: 490px) {
-  .forge-actions { top: auto; bottom: 10px; transform: none; grid-template-columns: repeat(3, auto); }
-  .forge-actions .scene-go { min-width: 0; padding-inline: 6px; }
+@container (max-width: 680px) or (max-height: 490px) {
+  .forge-actions {
+    inset: auto 8px var(--forge-actions-bottom); transform: none;
+    grid-template-columns: repeat(3, auto); justify-content: center; gap: 4px;
+  }
+  .forge-actions .scene-go { min-width: 0; padding-inline: 5px; gap: 3px; white-space: nowrap; }
+  .forge-worker-layer, .forge-stage .scene-crew { bottom: calc(var(--forge-actions-bottom) + var(--forge-actions-space)); }
+  .forge-stage .scene-player-figure { height: var(--forge-crew-height); }
+  .forge-stage .forge-console {
+    top: auto;
+    bottom: max(40%, calc(var(--forge-actions-bottom) + var(--forge-actions-space) + var(--forge-crew-height) + 24px));
+  }
 }
-body.estate-landscape .forge-actions { top: auto; bottom: 10px; transform: none; grid-template-columns: repeat(3, auto); }
-body.estate-landscape .forge-actions .scene-go { min-width: 0; }
+@container (max-height: 490px) {
+  .forge-stage :is(.forge-console, .scene-player-figure) { --forge-crew-height: 36px; }
+}

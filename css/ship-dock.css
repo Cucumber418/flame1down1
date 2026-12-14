@@ -283,7 +283,7 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
   container-type: size;
   border: 0;
 }
-body:has(.estate-stage:not([hidden] *, [inert] *)) > .global-broadcast {
+body:has(:is(.estate-stage, .forge-stage):not([hidden] *, [inert] *)) > .global-broadcast {
   top: 84px; width: min(540px, 56%);
   border: 0; background: transparent; box-shadow: none;
   text-shadow: 0 1px 3px #071421, 0 0 4px #071421;

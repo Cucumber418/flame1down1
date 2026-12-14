@@ -9,6 +9,10 @@
   function flag(k, on) { if (body.classList.contains(k) !== on) body.classList.toggle(k, on); }
   function prop(k, v) { if (body.style.getPropertyValue(k) !== v) body.style.setProperty(k, v); }
   function viewport() { return { width: window.visualViewport ? visualViewport.width : root.clientWidth, height: window.visualViewport ? visualViewport.height : root.clientHeight }; }
+  function phonePortrait() {
+    var touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+    return !active && touch && Math.min(screen.width, screen.height) < 700 && matchMedia('(orientation: portrait)').matches;
+  }
   function dimensions() { if (!active) return null; var v = viewport(); return { width: Math.max(v.width, v.height), height: Math.min(v.width, v.height) }; }
   function scene() {
     if (body.classList.contains('no-acc')) return null;
@@ -32,6 +36,7 @@
     var v = viewport(), rotated = active && v.width < v.height;
     flag('estate-landscape', active); flag('estate-rotated', rotated); flag('estate-visit-home', active && !!s && s.visitHome);
     flag('estate-earth', active && !!s && s.earth);
+    flag('estate-phone-portrait', phonePortrait());
     if (exit.hidden !== !active) exit.hidden = !active;
     if (active) {
       var d = dimensions(); prop('--estate-width', d.width + 'px'); prop('--estate-height', d.height + 'px'); prop('--estate-physical-width', v.width + 'px');
@@ -59,6 +64,6 @@
   observer.observe(social, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   observer.observe(body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', schedule); if (window.visualViewport) visualViewport.addEventListener('resize', schedule);
-  window.HSESTATE = { dimensions: dimensions, active: function () { return active; }, exit:function () { if (active) leave(false); } };
+  window.HSESTATE = { dimensions: dimensions, phonePortrait: phonePortrait, active: function () { return active; }, exit:function () { if (active) leave(false); } };
   sync();
 })();
