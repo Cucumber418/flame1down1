@@ -105,7 +105,7 @@ var HSHIGHLAND = (function () {
       if (e.key === 'Tab') { var first = d.querySelector('[data-highland-result-close]'), last = d.querySelector('[data-highland-result-open]'); if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
     document.body.appendChild(d); d.querySelector('[data-highland-result-open]').focus({ preventScroll: true });
-    if (counted) { HSACC.rewardShown(); HSREWARD.reveal(d, '.hl-result-reward'); }
+    if (counted) { HSACC.rewardShown(); HSREWARD.reveal(d, '.hl-result-reward', { combat:true }); }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-highland-friend]'); if (b) { friendTalk(b.dataset.highlandFriend); return; }

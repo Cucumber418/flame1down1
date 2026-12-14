@@ -154,6 +154,7 @@
   var txBusy = false;
   // 一次只结算一笔；上一笔还没结束时排队（最多 20 笔），结束后依次结算
   var txQ = [];
+  var txSounds = { mitem:'item', ev:'upgrade', evBatch:'upgrade', lvcap:'upgrade', ins:'upgrade', insX:'upgrade' };
   function txNext() { if (!txBusy && txQ.length) { var q = txQ.shift(); txRun(q[0], q[1], q[2], q[3]); } }
   function txRun(op, args, done, fail) {
     if (txBusy) { if (txQ.length < 20) txQ.push([op, args, done, fail]); else if (fail) fail(''); return; } txBusy = true;
@@ -191,7 +192,10 @@
         if (fail) fail('');
         return;
       }
-      save(); done(res);
+      save();
+      var sound = op === 'feed' ? res.g && 'experience' : txSounds[op];
+      if (sound && window.HSAUDIO) HSAUDIO.controlFx(sound);
+      done(res);
     }, function () { txBusy = false; setTimeout(txNext, 0); if (fail) fail('连不上服务器，请稍后再试。'); else toast('连不上服务器，这次没有兑换，请稍后再试。'); });
   }
 
@@ -1719,6 +1723,7 @@
     var m = mon(d.u);
     if (!commit || !profileAvailable() || !d.grid.isConnected || !m || ui.sel !== d.u || d.to < 0 || d.to === d.from || JSON.stringify(m.moves) !== d.order) return;
     var name = m.moves.splice(d.from, 1)[0]; m.moves.splice(d.to, 0, name);
+    if (window.HSAUDIO) HSAUDIO.controlFx('place');
     save(); renderProfile();
     var card = profileHost().querySelector('[data-bag-skill="' + d.to + '"]'); if (card && !d.touch) card.focus({ preventScroll: true });
   }
@@ -1759,6 +1764,7 @@
     e.preventDefault(); skillDragEnd(false);
     var from = +card.dataset.bagSkill, to = from + shift; if (to < 0 || to >= m.moves.length) return;
     var name = m.moves.splice(from, 1)[0]; m.moves.splice(to, 0, name); save(); renderProfile();
+    if (window.HSAUDIO) HSAUDIO.controlFx('place');
     profileHost().querySelector('[data-bag-skill="' + to + '"]').focus({ preventScroll: true });
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') skillDragEnd(false); });
@@ -1825,7 +1831,10 @@
   function dEnd(commit) {
     if (!drag) return; var d = drag; drag = null; clearTimeout(d.timer); if (!d.on) return;
     d.ghost.remove(); dragJust = true; setTimeout(function () { dragJust = false; }, 0);
-    if (commit && d.to >= 0 && d.to !== d.from) { var t = acc.teams[d.t], u = t.splice(d.from, 1)[0]; t.splice(d.to, 0, u); save(); }
+    if (commit && d.to >= 0 && d.to !== d.from) {
+      var t = acc.teams[d.t], u = t.splice(d.from, 1)[0]; t.splice(d.to, 0, u); save();
+      if (window.HSAUDIO) HSAUDIO.controlFx('place');
+    }
     renderBag();
   }
   $('pg-bag').addEventListener('pointerdown', function (e) {
@@ -6001,7 +6010,7 @@
       '</div><footer class="soc-foot"><button type="button" class="btn primary" data-rewok="1">确定</button></footer>' +
       '<aside id="rw-loot-detail" class="rw-loot-detail" aria-label="战利品详情" hidden><button type="button" class="btn ghost rw-loot-close" data-rwdetail-close aria-label="关闭战利品详情" hidden>×</button><div data-rwdetail-content></div></aside></section>';
     document.body.appendChild(d);
-    if (win || loots || pool || monsH) HSREWARD.reveal(d, '.rw-loot > li, .rw-pool, .rw-mon, .rw-quests li, .rw-body > .rw-rows li', rewAnimateXP);
+    if (win || loots || pool || monsH) HSREWARD.reveal(d, '.rw-loot > li, .rw-pool, .rw-mon, .rw-quests li, .rw-body > .rw-rows li', { onReveal:rewAnimateXP, combat:true });
     rewLootEvents(d);
     d.querySelector('[data-rewok]').focus({ preventScroll: true });
   }
@@ -9339,6 +9348,7 @@
       forgeBusy = false;
       renderRes(); forgeTick(true); navDots();
       if (r.gain) {
+        if (window.HSAUDIO) HSAUDIO.rewardFx(0);
         var items = Object.keys(r.gain).map(function (k) { return itemName(k) + ' ×' + fmt(r.gain[k]); });
         toast('已收获 ' + items.join('、') + (r.bonus ? '。幸运触发，' + r.bonus + ' 批产出翻倍！' : '。'));
       } else toast('已取消，材料已退回储存箱。');
@@ -9855,6 +9865,7 @@
         if (args.a === 'helper') ex.fhelperSeed = null;
         if (ex.fpanel === panel && panel) farmPanel(panel);
       }
+      if ((args.a === 'water' || args.a === 'fertilize') && window.HSAUDIO) HSAUDIO.controlFx('place');
       if (args.a === 'fertilize') toast('已施肥，预计收获 ×' + res.n + '。');
       if (args.a === 'water') toast('浇水完成，成熟时间缩短 ' + GROW.WATER.boost / 60000 + ' 分钟。');
       if (args.a === 'helper') toast(args.u == null ? '已收回代理精灵，开始恢复精力。' : '已安排 ' + form(mon(args.u)).name + ' 担任「' + FARM_JOB_NAME[args.job] + '」。');
@@ -9868,6 +9879,7 @@
     var F = farm();
     if (i < 0 || i >= farmN() || F.plots[i] || !SEEDS[seed] || !(acc.items[seed] > 0)) return;
     txRun('farm', { a: 'plant', i: i, seed: seed }, function (res) {   // 走交易（grow.js）：种下的时间由服务器记
+      if (window.HSAUDIO) HSAUDIO.controlFx('place');
       renderRes();
       toast('在田 ' + (i + 1) + ' 种下了「' + itemName(seed) + '」，' + growText(SEEDS[seed].min) + '后可以收获。');
       if (ex.view === 'farm') { farmRefresh(); farmWorked(res); }
@@ -9877,6 +9889,7 @@
     var F = farm(), p = F.plots[i];
     if (!p || !farmReady(p)) return;
     txRun('farm', { a: 'harvest', i: i, t:p.t }, function (res) {   // 走交易（grow.js）
+      if (window.HSAUDIO) HSAUDIO.rewardFx(0);
       renderRes();
       var S0 = SEEDS[res.seed] || {};
       toast('收获了「' + itemName(res.crop) + '」×' + res.n + (res.doubled ? '（🍀 幸运翻倍）' : '') + '，' + (S0.back >= 1 ? '种子已退回。' : res.back ? '还掉落了 1 颗「' + itemName(res.seed) + '」！' : '这次没有掉落种子。'));
@@ -9911,6 +9924,7 @@
       txRun('farm', seed ? { a:'plantAll', seed:seed } : { a:'harvestAll' }, function (res) {
         loader.done(function () {
           finish(); renderRes();
+          if (window.HSAUDIO) { if (seed) HSAUDIO.controlFx('place'); else HSAUDIO.rewardFx(0); }
           if (page === 'explore' && ex.view === 'farm') {
             if (seed && ex.fpanel === 'sowall') farmPanel(null);
             farmRefresh(); farmWorked(res);
@@ -9999,6 +10013,7 @@
   function homeReap(u, el) {
     if (el) el.disabled = true;
     txRun('home', { a: 'reap', u: u }, function (res) {
+      if (res.g && window.HSAUDIO) HSAUDIO.controlFx('experience');
       var m = mon(u), msg = res.g ? gainMsg(res.g) : null;
       dailyNote('home');   // 进度由交易加（grow.js）
       renderRes();
@@ -10033,6 +10048,7 @@
         total += x.g.amt;
         if (x.g.lv1 > x.g.lv0) { gainMsg(x.g); leveled.push(x.g.name1 + ' LV' + x.g.lv1); }
       });
+      if (total && window.HSAUDIO) HSAUDIO.controlFx('experience');
       dailyNote('home');
       renderRes();
       homeReapRefresh(res.list.map(function (x) { return x.u; }));

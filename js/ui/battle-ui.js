@@ -1470,7 +1470,7 @@
     var list = $('end-rewards');
     list.innerHTML = lines.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('');
     list.hidden = false;
-    HSREWARD.reveal(list, 'li');
+    HSREWARD.reveal(list, 'li', { combat:true });
     return true;
   }
   function showEnd0() {

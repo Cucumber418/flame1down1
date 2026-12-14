@@ -1,4 +1,4 @@
-/* 三类招式各有音效池。按表现选声，再用属性和技能名调音色。 */
+/* 招式、结算和界面提示音的合成。 */
 var HSBATTLE_SOUND = (function () {
   'use strict';
   var TIMBRE = Object.assign(Object.create(null), {
@@ -215,7 +215,20 @@ var HSBATTLE_SOUND = (function () {
   function supports(event) {
     return !!event && (isImpact(event) || event.a === 'guard' && !event.bomb || event.a === 'land' || event.a === 'bomb' || event.a === 'miss' || event.a === 'heal' || isSelfStatus(event, skill(event.m)));
   }
+  var interfaceTones = {
+    click: [['triangle', 990, 770, .046, .14]],
+    select: [['triangle', 770, 970, .07, .16]],
+    place: [['triangle', 460, 315, .07, .19]],
+    item: [['sine', 380, 570, .09, .27], ['triangle', 740, 920, .125, .22, .065]],
+    experience: [['triangle', 523, 523, .10, .24], ['triangle', 659, 659, .10, .22, .065], ['triangle', 880, 880, .155, .25, .13]],
+    upgrade: [['triangle', 660, 760, .08, .20], ['sine', 990, 990, .14, .25, .063]]
+  };
   return {
+    control: function (ctx, out, kind) {
+      var tones = interfaceTones[kind]; if (!Array.isArray(tones)) return;
+      var sound = kit(ctx, out, 0, ctx.currentTime + .004);
+      tones.forEach(function (tone) { sound.tone.apply(null, tone); });
+    },
     reward: function (ctx, out, index) {
       // 早期音程明显，长列表逐渐缩小音程，保持每一声都比上一声高。
       var hz = 523.25 * Math.pow(2, 2 * index / (index + 14));

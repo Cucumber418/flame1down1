@@ -24,7 +24,7 @@
  *   faceEnemy   剧情遇敌（FaceTheEnemy）：2026-10-17 起不再在战斗里放；只在剧情对话里遇敌前后用（剧本行 bgm: 'faceEnemyScene'）
  *   disCommunication 瘴气化之后芙罗拉星的野外对战曲（dis-communication）：取代 normal，由 game.js 的 startWildBattle 按 o.corrupt 传入
  * 切歌时先淡出再淡入；界面音乐切回来时从上次停下的地方接着放。切到别的标签页会暂停。
- * 战斗音乐、界面音乐、战斗音效和音量设置保存在当前设备。
+ * 音乐、战斗音效、操作音效和音量设置保存在当前设备。
  * 对外：window.HSAUDIO.play(战斗曲目[, 播完后接的曲目]) / stop(淡出毫秒) / scene(界面曲目)
  * ========================================================== */
 (function () {
@@ -75,18 +75,18 @@
   var FRESH = { disComScene: 1 };   // 每次开始放都从头放，不记上次停下的位置（剧情里的 dis-communication）   // 不循环；播完触发 chainNext 指定的下一首
   FRESH.hotpotBeijing = FRESH.hotpotKing = 1;
   var KEY = 'hs-sound-v1';
-  var cfg = { music: true, ui: true, sfx: true, vol: 60, uiOld: false, uiTrack: 'christmas' };
+  var cfg = { music: true, ui: true, sfx: true, controls: true, vol: 60, uiOld: false, uiTrack: 'christmas' };
   var UI_NEW = 'audio/bgm_ui_hms.mp3', UI_OLD = 'audio/bgm_ui.mp3';
   try {
     var sv = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (sv) { cfg.music = sv.music !== false; cfg.ui = sv.ui !== false; cfg.sfx = sv.sfx !== false; if (sv.vol >= 0 && sv.vol <= 100) cfg.vol = sv.vol; cfg.uiOld = !!sv.uiOld; cfg.uiTrack = ['christmas','new','old'].indexOf(sv.uiTrack) >= 0 ? sv.uiTrack : 'christmas'; }
+    if (sv) { cfg.music = sv.music !== false; cfg.ui = sv.ui !== false; cfg.sfx = sv.sfx !== false; cfg.controls = sv.controls !== false; if (sv.vol >= 0 && sv.vol <= 100) cfg.vol = sv.vol; cfg.uiOld = !!sv.uiOld; cfg.uiTrack = ['christmas','new','old'].indexOf(sv.uiTrack) >= 0 ? sv.uiTrack : 'christmas'; }
   } catch (e) {}
   TRACKS.ui = cfg.uiTrack === 'christmas' ? TRACKS.christmasDay : cfg.uiTrack === 'old' ? UI_OLD : UI_NEW;
   function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 
   var el = new Audio(); el.loop = true; el.preload = 'none';
   var ctx = null, gain = null, musicDuck = null, level = 0, fadeT = null, unlocked = false;
-  var sfxInput = null, sfxGain = null, lastSfx = -Infinity;
+  var sfxInput = null, sfxGain = null, controlGain = null, lastSfx = -Infinity, lastControl = -Infinity;
   function connectSfx() {
     // 抬高较轻的音效，并为暴击、连击和音乐同时发声留出峰值空间。
     var curve = new Float32Array(2049);
@@ -94,12 +94,12 @@
     sfxInput = ctx.createWaveShaper(); sfxInput.curve = curve; sfxInput.oversample = '2x';
     sfxGain = ctx.createGain();
     sfxInput.connect(sfxGain); sfxGain.connect(ctx.destination);
-    updateSfxGain();
   }
-  function updateSfxGain() {
-    var enabled = cfg.sfx && !document.hidden;
-    if (sfxGain) sfxGain.gain.value = enabled ? cfg.vol / 100 : 0;
-    if (!enabled && musicDuck) {
+  function updateEffectGains() {
+    var volume = document.hidden ? 0 : cfg.vol / 100;
+    if (sfxGain) sfxGain.gain.value = cfg.sfx ? volume : 0;
+    if (controlGain) controlGain.gain.value = cfg.controls ? volume : 0;
+    if ((!volume || (!cfg.sfx && !cfg.controls)) && musicDuck) {
       musicDuck.gain.cancelScheduledValues(ctx.currentTime);
       musicDuck.gain.setValueAtTime(1, ctx.currentTime);
     }
@@ -117,10 +117,18 @@
     musicDuck.gain.setTargetAtTime(level, at, .005);
     musicDuck.gain.setTargetAtTime(1, at + duration, .085);
   }
-  function rewardFx(index) {
-    if (!cfg.sfx || !cfg.vol || document.hidden || !sfxInput || ctx.state !== 'running' || !window.HSBATTLE_SOUND) return;
+  function controlFx(kind) {
+    if (!cfg.controls || !cfg.vol || document.hidden || !controlGain || ctx.state !== 'running' || !window.HSBATTLE_SOUND) return;
+    var now = ctx.currentTime;
+    if ((kind === 'click' || kind === 'select') && now - lastControl < .065) return;
+    lastControl = now;
+    HSBATTLE_SOUND.control(ctx, controlGain, kind);
+  }
+  function rewardFx(index, combat) {
+    var output = combat ? sfxInput : controlGain;
+    if (!(combat ? cfg.sfx : cfg.controls) || !cfg.vol || document.hidden || !output || ctx.state !== 'running' || !window.HSBATTLE_SOUND) return;
     duckMusic(ctx.currentTime, .43, .14);
-    HSBATTLE_SOUND.reward(ctx, sfxInput, index);
+    HSBATTLE_SOUND.reward(ctx, output, index);
   }
   var battle = null, scene = null, cur = null, pos = {}, switching;   // switching：正在淡出、准备换成的曲目（undefined 表示没有在换）
   var hotpotDeadline = 0, HOTPOT_FINAL = 30000, BEIJING_FADE = 2000;
@@ -207,6 +215,7 @@
         try { ctx = new AC(); } catch (e) {}
         if (ctx) {
           try { connectSfx(); } catch (e) { sfxInput = sfxGain = null; }
+          try { controlGain = ctx.createGain(); controlGain.connect(ctx.destination); } catch (e) { controlGain = null; }
           try {
             gain = ctx.createGain();
             musicDuck = ctx.createGain();
@@ -214,6 +223,7 @@
             gain.connect(musicDuck); musicDuck.connect(ctx.destination);
             setLevel(level);
           } catch (e) { gain = musicDuck = null; }
+          updateEffectGains();
         }
       }
     }
@@ -232,6 +242,21 @@
   document.addEventListener('pointerup', unlock, true);
   document.addEventListener('click', unlock, true);
   document.addEventListener('keydown', unlock, true);
+
+  var controlSelector = 'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], input:is([type="button"], [type="submit"], [type="checkbox"], [type="radio"])';
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted || e.button !== 0 || !cfg.controls) return;
+    var control = e.target.closest(controlSelector);
+    if (!control || control.closest(':disabled, [aria-disabled="true"], [inert], [data-no-control-sound]')) return;
+    var kind = control.matches('[role="tab"], summary, input:is([type="checkbox"], [type="radio"])') ? 'select' : 'click';
+    // 等控件自己的事件处理完，拖动后被取消的点击不播放。
+    setTimeout(function () {
+      if (!e.defaultPrevented || control.matches('a[href]')) controlFx(kind);
+    }, 0);
+  }, true);
+  document.addEventListener('change', function (e) {
+    if (e.isTrusted && e.target.matches('select, input[type="range"]:not(#snd-vol)')) controlFx('select');
+  }, true);
 
   function play(kind, then) {
     if (!TRACKS[kind] || SCENES[kind]) kind = 'normal';
@@ -255,7 +280,7 @@
     } else if (cur === 'hotpotBeijing') setLevel(level);
   }
   document.addEventListener('visibilitychange', function () {
-    updateSfxGain();
+    updateEffectGains();
     if (document.visibilityState === 'hidden') { if (!el.paused) { if (cur && SCENES[cur]) pos[cur] = el.currentTime; el.pause(); } }
     else if (hotpotDeadline && want() !== cur) sync(false, 0);
     else if (cur && unlocked && allowed(cur)) { seekHotpot(cur); var p = el.play(); if (p) p.catch(function () {}); fadeTo(target(), 600); }
@@ -263,16 +288,17 @@
 
   /* ---------- 顶栏的「设置」（2026-10-25：原来的「声音」按钮改为设置，里面有声音和技能特效开关） ---------- */
   var btn = document.getElementById('snd-btn'), menu = document.getElementById('snd-menu');
-  function drawBtn() { if (btn) { btn.setAttribute('aria-label', '设置。战斗音乐' + (cfg.music ? '开' : '关') + '，界面音乐' + (cfg.ui ? '开' : '关') + '，战斗音效' + (cfg.sfx ? '开' : '关') + '，音量 ' + cfg.vol); } }
+  function drawBtn() { if (btn) { btn.setAttribute('aria-label', '设置。战斗音乐' + (cfg.music ? '开' : '关') + '，界面音乐' + (cfg.ui ? '开' : '关') + '，战斗音效' + (cfg.sfx ? '开' : '关') + '，操作音效' + (cfg.controls ? '开' : '关') + '，音量 ' + cfg.vol); } }
   function drawMenu() {
     if (!menu) return;
-    var any = cfg.music || cfg.ui || cfg.sfx, fxOn = window.HSFX ? HSFX.on() : true;
+    var any = cfg.music || cfg.ui || cfg.sfx || cfg.controls, fxOn = window.HSFX ? HSFX.on() : true;
     var focused = menu.contains(document.activeElement) ? document.activeElement.id : '', oldBody = menu.querySelector('.settings-body'), top = oldBody ? oldBody.scrollTop : 0;
     menu.innerHTML = '<section class="soc-box settings-box" role="dialog" aria-modal="true" aria-labelledby="settings-heading"><header class="settings-header"><h2 id="settings-heading">设置</h2><button type="button" class="btn ghost" data-settings-close aria-label="关闭设置">×</button></header><div class="settings-body">' +
       '<section class="settings-section settings-audio"><h3>声音</h3>' +
       '<label class="snd-row"><input type="checkbox" id="snd-music"' + (cfg.music ? ' checked' : '') + '> 战斗音乐</label>' +
       '<label class="snd-row"><input type="checkbox" id="snd-ui"' + (cfg.ui ? ' checked' : '') + '> 界面音乐</label>' +
       '<label class="snd-row"><input type="checkbox" id="snd-sfx"' + (cfg.sfx ? ' checked' : '') + '> 战斗音效</label>' +
+      '<label class="snd-row"><input type="checkbox" id="snd-controls" data-no-control-sound' + (cfg.controls ? ' checked' : '') + '> 操作音效</label>' +
       '<label class="snd-row snd-vol' + (any ? '' : ' off') + '">音量 <input type="range" id="snd-vol" min="0" max="100" step="5" value="' + cfg.vol + '"' + (any ? '' : ' disabled') + '><output id="snd-out">' + cfg.vol + '</output></label>' +
       '<label class="snd-track">主界面音乐<select id="snd-uitrack"><option value="christmas"' + (cfg.uiTrack === 'christmas' ? ' selected' : '') + '>Christmas Day（圣诞活动）</option><option value="new"' + (cfg.uiTrack === 'new' ? ' selected' : '') + '>' + NAMES.ui + '</option><option value="old"' + (cfg.uiTrack === 'old' ? ' selected' : '') + '>' + NAMES.uiOld + '</option></select></label></section>' +
       '<section class="settings-section"><h3>界面</h3><label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label></section>' +
@@ -304,7 +330,7 @@
       if (about && window.HSBOARD) HSBOARD.about();
     });
     menu.addEventListener('input', function (e) {
-      if (e.target.id === 'snd-vol') { cfg.vol = +e.target.value; document.getElementById('snd-out').textContent = cfg.vol; saveCfg(); drawBtn(); updateSfxGain(); if (cur) fadeTo(target(), 150); }
+      if (e.target.id === 'snd-vol') { cfg.vol = +e.target.value; document.getElementById('snd-out').textContent = cfg.vol; saveCfg(); drawBtn(); updateEffectGains(); if (cur) fadeTo(target(), 150); }
     });
     menu.addEventListener('change', function (e) {
       if (e.target.id === 'snd-uitrack') {
@@ -315,10 +341,12 @@
       if (e.target.id === 'set-christmas-theme') { if(window.HSSEASON)HSSEASON.set(e.target.checked); return; }
       if (e.target.id === 'set-fx') { if (window.HSFX) HSFX.set(e.target.checked); return; }
       if (e.target.id === 'set-shake') { if (window.HSFX) HSFX.setShake(e.target.checked); return; }
-      var setting = { 'snd-music':'music', 'snd-ui':'ui', 'snd-sfx':'sfx' }[e.target.id];
+      var setting = { 'snd-music':'music', 'snd-ui':'ui', 'snd-sfx':'sfx', 'snd-controls':'controls' }[e.target.id];
       if (!setting) return;
       cfg[setting] = e.target.checked; saveCfg(); drawBtn(); drawMenu();
-      if (setting === 'sfx') { updateSfxGain(); setLevel(level); } else sync(false, 300);
+      if (setting === 'controls') { updateEffectGains(); if (cfg.controls) controlFx('select'); }
+      else if (setting === 'sfx') { updateEffectGains(); setLevel(level); }
+      else sync(false, 300);
     });
     menu.addEventListener('keydown', function (e) {
       e.stopPropagation();
@@ -332,5 +360,6 @@
 
   window.HSAUDIO = { closeSettings: closeSettings, play: play, stop: stop, scene: setScene, hotpot: setHotpot, hold: hold, battleFx: battleFx, tracks: TRACKS, src: function (k) { return k === 'uiOld' ? UI_OLD + V : k === 'uiNew' ? UI_NEW + V : TRACKS[k] ? trackSrc(k) : null; }, vol: function () { return cfg.vol / 100; }, now: function () { return { battle: battle, scene: scene, cur: cur, playing: !el.paused }; } };
   window.HSAUDIO.context = function () { unlock(); return ctx; };
+  window.HSAUDIO.controlFx = controlFx;
   window.HSAUDIO.rewardFx = rewardFx;
 })();
