@@ -1,12 +1,9 @@
 /* 通用导航固定在可交互的场景底部。 */
 :root { --dock-height: 84px; --dock-orb: 80px; --dock-tab-height: 25px; --dock-space: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px)); }
-body { --map-dock-clearance: 0px; --dock-visible-space: var(--dock-space); }
-body.dock-collapsed { --dock-visible-space: env(safe-area-inset-bottom, 0px); }
-body.dock-scene-ready:not(:has(:is(
-  .soc-dlg, .cloud-dlg, .ld-wrap, .lightbox, .en-modal, .xmas-story-layer, .ctd, .mys,
-  [aria-modal="true"], dialog[open], .estate-stage.editing, .earth-city-map
-):not([hidden], [hidden] *, [inert], [inert] *))) {
-  --map-dock-clearance: calc(var(--dock-visible-space) + var(--dock-tab-height) + 4px);
+body, #dock-content { --map-dock-clearance: 0px; }
+/* 场景始终按导航展开时的空间定位，面板下方保留原来的场景。 */
+body:is(.dock-scene-ready, .dock-panel-active) {
+  --map-dock-clearance: calc(var(--dock-space) + var(--dock-tab-height) + 4px);
 }
 body:has(:is(
   .soc-dlg, .cloud-dlg, .ld-wrap, .lightbox, .en-modal, .xmas-story-layer, .ctd, .mys,
