@@ -604,14 +604,14 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
 .vn { position: relative; aspect-ratio: 16 / 10; max-height: 82vh; width: 100%; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 16px; background: #e9e5da; cursor: pointer; -webkit-user-select: none; user-select: none; outline: none; }
 .vn:focus-visible { box-shadow: 0 0 0 3px var(--blue); }
 .vn-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; pointer-events: none; }
-.vn-chars { position: absolute; left: 0; right: 0; bottom: 0; height: 86%; pointer-events: none; }
-.vn-fig { position: absolute; bottom: 0; height: 100%; width: 30%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transition: filter .2s, transform .2s, opacity .2s; animation: vnIn .3s ease-out; }
+.vn-chars { position: absolute; left: 0; right: 0; bottom: 0; height: 86%; isolation: isolate; pointer-events: none; }
+.vn-fig { position: absolute; bottom: 0; height: 100%; width: 30%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transform-origin: center bottom; transition: filter .2s, transform .2s, opacity .2s; animation: vnIn .3s ease-out; }
 .vn-fig svg { width: auto; max-width: 100%; display: block; filter: drop-shadow(0 4px 0 rgba(35,34,43,.08)); }
 .vn-fig.l { left: 4%; } .vn-fig.c { left: 35%; } .vn-fig.r { right: 4%; }
 .vn-fig.dim { filter: saturate(.4) brightness(.82); opacity: .85; }
-.vn-fig.speak { transform: translateY(-6px) scale(1.02); }
+.vn-fig.speak { z-index: 1; transform: scale(1.02); }
 .vn-tag { position: absolute; top: 36%; font-size: 12px; font-weight: 700; color: #fff; background: var(--cc); border: 1.5px solid var(--ink); border-radius: 6px; padding: 1px 8px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-@keyframes vnIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vnIn { from { opacity: 0; } }
 .vn-top { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; background: linear-gradient(rgba(251,250,243,.92), rgba(251,250,243,0)); cursor: default; }
 .vn-loc { font-family: var(--f-hand); font-size: 22px; line-height: 1; }
 .vn-ch { font-size: 12px; color: var(--pencil); }
@@ -740,13 +740,13 @@ h2.sec { font-family: var(--f-hand); font-weight: 400; font-size: 28px; margin: 
   .exp-in { margin-left: 0; }
 }
 
-.vn-art { width: auto; max-width: 100%; object-fit: contain; display: block; filter: drop-shadow(0 4px 0 rgba(35,34,43,.12)); }
+.vn-art { width: auto; max-width: 100%; object-fit: contain; object-position: center bottom; display: block; filter: drop-shadow(0 4px 0 rgba(35,34,43,.12)); }
 .story-fight .arena-sub { display: none; }
 .vn.memory .vn-bg { filter: sepia(.75) saturate(.6) brightness(.95) blur(1.5px); }
 .vn.memory::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(60,40,20,.45) 100%); }
 .vn.memory .vn-top::after { content: '回忆'; font-family: var(--f-hand); font-size: 20px; color: #fff; background: #8a6a3a; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 10px; margin-left: 4px; }
 .vn.memory .vn-box { background: rgba(246,238,222,.95); }
-.vn-fig.full { bottom: 31%; height: 66%; }
+.vn-fig.full { height: 66%; }
 .vn-fig.full .vn-tag { top: -2%; }
 .vn-fig.art { width: 46%; }
 .vn-fig.art.c { left: 27%; } .vn-fig.art.cl { left: 16%; }
@@ -2127,16 +2127,15 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .sp-fail em, .sp-not em { background: #f6d6d6; color: #a12a2a; }
 .sp-panel .hint { margin: 2px 0 0; font-size: 12px; }
 /* Bttp 的全息投影（无线电通讯时，2026-10-17） */
-.vn-fig.holo { right: 3%; left: auto; bottom: 8%; height: 78%; width: 30%; opacity: .82; filter: sepia(1) hue-rotate(150deg) saturate(2.2) brightness(1.15) drop-shadow(0 0 10px rgba(80, 220, 255, .8)); animation: holoIn .45s ease-out, holoFlicker 3.2s infinite steps(1) .5s; }
+.vn-fig.holo { opacity: .82; filter: sepia(1) hue-rotate(150deg) saturate(2.2) brightness(1.15) drop-shadow(0 0 10px rgba(80, 220, 255, .8)); animation: holoIn .45s ease-out, holoFlicker 3.2s infinite steps(1) .5s; }
 .vn-fig.holo.still { animation: holoFlicker 3.2s infinite steps(1); }
 .vn-fig.holo::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(120, 230, 255, .22) 0 2px, transparent 2px 5px); pointer-events: none; animation: holoScan 2.4s linear infinite; }
 .vn-fig.holo .vn-tag { filter: none; }
 .vn-fig.holo .holo-base { position: absolute; bottom: -4%; left: 20%; right: 20%; height: 10%; border-radius: 50%; background: radial-gradient(ellipse, rgba(110, 230, 255, .75), rgba(110, 230, 255, 0) 70%); }
-@keyframes holoIn { from { opacity: 0; transform: scaleY(.04); } 60% { opacity: .9; transform: scaleY(1.04); } to { opacity: .82; transform: none; } }
+@keyframes holoIn { from { opacity: 0; } 60% { opacity: .9; } to { opacity: .82; } }
 @keyframes holoFlicker { 0%, 100% { opacity: .82; } 47% { opacity: .82; } 48% { opacity: .45; } 49% { opacity: .85; } 50% { opacity: .6; } 51% { opacity: .82; } }
 @keyframes holoScan { from { background-position: 0 0; } to { background-position: 0 40px; } }
 @media (prefers-reduced-motion: reduce) { .vn-fig.holo, .vn-fig.holo::after { animation: none; } }
-@media (max-width: 640px) { .vn-fig.holo { width: 36%; right: 0; } }
 /* CG 画廊（2026-10-17） */
 .cg-count { margin: 6px 4px; }
 .cg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 6px; }
