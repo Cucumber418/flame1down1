@@ -6,15 +6,46 @@ var SCENE_MOTION = (function () {
     fl_sun: [[0,66],[50,61],[100,68]], fl_maple: [[0,68],[50,61],[100,68]],
     fl_meadow: [[0,62],[100,62]], fl_lake: [[0,64],[100,63]], fl_horizon: [[0,70],[100,70]],
     fl_salt: [[0,50],[100,50]], fl_lab: [[0,73],[100,73]], fl_jungle: [[0,70],[100,70]],
+    fl_village: [[0,83],[30,74],[65,69],[100,81]],
     kb_dock: [[0,95],[25,91],[50,82],[75,72],[100,63]],
     kb_isle: [[0,76],[100,76]], kb_shore: [[0,75],[50,79],[100,92]],
     pp_lake: [[0,76],[100,76]], pp_slag: [[0,74],[100,74]],
-    pp_fort: [[0,83],[100,83]], pp_core: [[0,83],[100,83]],
+    pp_fort: [[0,83],[100,83]], pp_core: [[0,83],[100,83]], pp_court: [[0,79],[36,60],[100,61]],
     wh_snow: [[0,61],[100,61]], wh_ice: [[0,73],[100,73]], wh_deep: [[0,76],[100,76]],
     hl_castle: [[0,76],[35,69],[65,69],[100,78]],
     hl_cabin: [[0,76],[100,76]], hl_shop: [[0,77],[100,77]], hl_wonderland: [[0,72],[40,69],[75,67],[100,73]],
+    hl_highland: [[0,69],[32,63],[58,58],[78,64],[100,71]],
     tea_p: [[0,79],[100,79]]
   };
+  // 画面的地平线用原图坐标标注。飞船与地球受不同裁切时，按实际背景的显示位置投影。
+  var mapFloors = {
+    'ship:鄂州': [79, 64, 65, 64, 79], 'ship:鄂州:portrait': [80, 76, 62, 76, 80],
+    'ship:孝感': [73, 62, 60, 62, 73], 'ship:孝感:portrait': [80, 76, 64, 76, 80],
+    'ship:武汉': [75, 67, 77, 67, 75], 'ship:黄冈': [90, 67, 61, 67, 90],
+    'ship:黄石': [91, 82, 61, 79, 91], 'ship:咸宁': [80, 68, 58, 66, 82],
+    'ship:随州': [80, 67, 71, 67, 80], 'ship:襄阳': [76, 68, 78, 68, 76],
+    'ship:十堰': [91, 80, 62, 80, 91], 'ship:宜昌': [90, 78, 63, 78, 90],
+    'ship:恩施': [94, 78, 62, 78, 94], 'ship:神农架': [84, 67, 61, 66, 84],
+    'ship:荆州': [90, 75, 89, 75, 90], 'ship:荆门': [91, 74, 64, 74, 91],
+    'ship:天门': [87, 73, 87, 73, 87], 'ship:潜江': [93, 75, 65, 85, 93], 'ship:仙桃': [89, 77, 61, 79, 89],
+    'earth:gate': [86, 80, 80, 79, 83], 'earth:flag': [89, 90, 84, 93, 94],
+    'earth:qiyi': [94, 93, 91, 91, 94], 'earth:street': [83, 72, 66, 73, 88],
+    'earth:bridge': [100, 100, 100, 95, 82], 'earth:jslc': [92, 92, 88, 91, 92], 'earth:tower': 91,
+    'earth:rome_colosseum': [90, 85, 88, 89, 93], 'earth:rome_forum': [94, 91, 92, 90, 94],
+    'earth:rome_court': [95, 96, 96, 96, 95], 'earth:rome_vittorio_bridge': [100, 100, 59, 66, 78],
+    'earth:edinburgh_princes_street': 94, 'earth:edinburgh_waverley': [91, 82, 89, 78, 77],
+    'earth:edinburgh_docks': [100, 100, 99, 91, 78], 'earth:edinburgh_coastal_town': [87, 76, 74, 76, 83],
+    'earth:edinburgh_the_mont': [88, 83, 67, 77, 90], 'earth:edinburgh_meadows': [84, 83, 79, 78, 77],
+    'earth:edinburgh_hotpot': 89, 'earth:edinburgh_bs': [87, 78, 68, 75, 86],
+    'earth:tenerife_district': [93, 86, 70, 83, 89], 'earth:tenerife_island': [91, 82, 72, 88, 95],
+    'room:spa': [71, 61, 63, 69, 76], 'room:nursery': [68, 63, 62, 63, 68], 'room:forge': [74, 68, 67, 68, 74],
+    'home:r1': [78, 63, 51, 61, 80], 'home:r2': [66, 53, 52, 68, 74],
+    'home:r3': [94, 66, 55, 66, 94], 'home:r4': [82, 58, 43, 58, 85],
+    'home:r5': [68, 53, 50, 53, 68], 'home:r6': [86, 65, 48, 65, 86],
+    'home:r7': [74, 57, 55, 57, 74], 'home:r8': [93, 75, 46, 50, 72],
+    'home:r9': [68, 60, 60, 56, 52], farm: [61, 56, 48, 55, 61]
+  };
+  var mapLimits = { 'earth:rome_vittorio_bridge': [100, 100, 67, 75, 94] };
   var water = ['kb_lookup','kb_shoal','kb_floor','kb_abyss','kb_temple','kb_dusk','kb_wave'];
   // 悬浮能力按形态登记，不把整个超能系或水系都当成会飞
   var hover = { hauris: true, faraday: true, moon: true, pluto: true, leigong: true,
@@ -46,16 +77,41 @@ var SCENE_MOTION = (function () {
     }
     return points[points.length - 1][1];
   }
-  function floor(bg, x, view) {
-    var k = key(bg), points = floors[k] || [[0,74],[100,74]], nx = x, scaleY = 1;
+  function line(points, x, view) {
     if (view && view.w > 0 && view.h > 0 && view.iw > 0 && view.ih > 0) {
-      var scale = Math.max(view.w / view.iw, view.h / view.ih), sw = view.iw * scale;
-      nx = (x / 100 * view.w + (sw - view.w) / 2) / sw * 100;
-      scaleY = view.ih * scale / view.h;
+      var scale = (view.fit === 'contain' ? Math.min : Math.max)(view.w / view.iw, view.h / view.ih);
+      var sw = view.iw * scale, sh = view.ih * scale;
+      var dx = (view.w - sw) * (view.px == null ? .5 : view.px);
+      var dy = (view.h - sh) * (view.py == null ? 1 : view.py);
+      if (view.fit !== 'fill') {
+        var original = (view.w * x / 100 - dx) / sw * 100;
+        return lineY(points, view.flip ? 100 - original : original) * (sh / view.h) + dy / view.h * 100;
+      }
     }
-    if (view && view.flip) nx = 100 - nx;
-    // 地面背景靠底对齐，保证横屏裁切后依然能看到地板
-    return clamp(100 - (100 - lineY(points, nx)) * scaleY, 8, 95);
+    return lineY(points, view && view.flip ? 100 - x : x);
+  }
+  function profile(shape) {
+    return Array.isArray(shape) ? shape.map(function (y, i) { return [i * 100 / (shape.length - 1), y]; }) : [[0,shape],[100,shape]];
+  }
+  function walkBand(scene, bg, x, view) {
+    var area = scene.split(':')[0], shape = mapFloors[scene] || mapFloors[area];
+    if (area === 'field') return [kind('', 0, bg) === 'ground' ? floor(bg, x, view) : 31, 100];
+    if (!shape) shape = area === 'room' ? [94, 80, 78, 79, 94] : 63;
+    return [line(profile(shape), x, view), mapLimits[scene] ? line(profile(mapLimits[scene]), x, view) : 100];
+  }
+  function walkPath(from, to, view) {
+    var path = [from], steps = Math.ceil(Math.abs(to.x - from.x) / 15);
+    for (var i = 1; i < steps; i++) {
+      var t = i / steps, x = from.x + (to.x - from.x) * t;
+      var y = from.y + (to.y - from.y) * t;
+      var band = view.band(x / view.width);
+      path.push({ x:x, y:clamp(y, band[0], band[1]) });
+    }
+    path.push(to);
+    return path;
+  }
+  function floor(bg, x, view) {
+    return clamp(line(floors[key(bg)] || [[0,74],[100,74]], x, view), 8, 95);
   }
   function position(sid, stage, bg, x, y, view) {
     x = clamp(x, 8, 92);
@@ -63,5 +119,5 @@ var SCENE_MOTION = (function () {
     // 保留各出生槽位的纵深和移动幅度，不把地面精灵挤在同一条线上
     return { x: x, y: top + clamp((y - 42) / 50, 0, 1) * (97 - top), kind: mode };
   }
-  return { flies: flies, kind: kind, floor: floor, position: position, formSize: formSize };
+  return { flies: flies, kind: kind, floor: floor, position: position, formSize: formSize, walkBand: walkBand, walkPath: walkPath };
 })();

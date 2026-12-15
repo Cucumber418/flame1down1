@@ -7,6 +7,8 @@
   var scene = 'ship:鄂州', sent = '', reportedAt = 0, crew = null, frame = 0;
   var account = null, ownPos = null, pending = false, lastMove = -Infinity, moveTimer;
   var actions = null, actionFrame = 0;
+  var approach = null, approachTimer, replayActor = null, hoverStage = null;
+  var interactiveActors = '.ship-guest, .npc-stand, .wf-mon, .xmas-scene-npc, [data-highland-friend], .hm-poke';
   var choices = [
     ['openCard', '查看名片', 'M3 5h18v14H3zM13 10h5m-5 4h5M5.5 16v-1a3 3 0 0 1 5 0v1M8 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'],
     ['openDM', '私信', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 6h10m-10 3h6'],
@@ -37,20 +39,38 @@
     return { x: .24 + (hash % 53) / 100, y: .68 + (Math.floor(hash / 53) % 20) / 100 };
   }
 
+  function artworkView(stage, layer) {
+    var image = stage.querySelector('.wf-bg, .earth-place-art, .ship-scene-art img, .area-scene > img, .home-bg');
+    var map = image && image.naturalWidth ? image : layer.parentElement;
+    var r = map.getBoundingClientRect();
+    var a = localPoint(layer, r.left, r.top), b = localPoint(layer, r.right, r.bottom);
+    var view = { left:Math.min(a.x,b.x), top:Math.min(a.y,b.y), w:Math.abs(b.x-a.x), h:Math.abs(b.y-a.y) };
+    if (map === image) {
+      var css = getComputedStyle(image), position = css.objectPosition.split(' ');
+      view.iw = image.naturalWidth; view.ih = image.naturalHeight;
+      view.fit = css.objectFit; view.flip = image.classList.contains('flip');
+      view.px = Number.isFinite(parseFloat(position[0])) ? parseFloat(position[0]) / 100 : .5;
+      view.py = Number.isFinite(parseFloat(position[1])) ? parseFloat(position[1]) / 100 : .5;
+    }
+    return view;
+  }
+
   function plane(stage, layer) {
-    var width = layer.clientWidth, height = layer.clientHeight;
-    var field = stage.dataset.crewBg && stage.querySelector('.wf-scene'), bg = field && field.querySelector('.wf-bg');
-    var grounded = bg && SCENE_MOTION.kind('', 0, stage.dataset.crewBg) === 'ground';
-    var view = grounded && { w:field.clientWidth, h:field.clientHeight, iw:bg.naturalWidth, ih:bg.naturalHeight, flip:bg.classList.contains('flip') };
-    return {
-      width: width, height: height,
-      floor: function (x) {
-        if (!view || !view.w || !view.h || !view.iw || !view.ih) return 0;
-        var ix = (layer.offsetLeft + x * width - field.offsetLeft) / view.w * 100;
-        var top = field.offsetTop - layer.offsetTop + SCENE_MOTION.floor(stage.dataset.crewBg, ix, view) * view.h / 100;
-        return clamp(top, 0, Math.max(0, height - 24));
-      }
-    };
+    var width = layer.clientWidth, height = layer.clientHeight, art = artworkView(stage, layer);
+    var key = stage.dataset.crewScene, room = stage.querySelector('[data-terrain-room]');
+    if (key.indexOf('home:') === 0 && room) key = 'home:' + room.dataset.terrainRoom;
+    if ((key === 'ship:鄂州' || key === 'ship:孝感') && art.iw < art.ih) key += ':portrait';
+    function band(x) {
+      var ix = (x * width - art.left) / art.w * 100;
+      return SCENE_MOTION.walkBand(key, stage.dataset.crewBg, ix, art).map(function (y) {
+        return clamp(art.top + y * art.h / 100, 0, height);
+      });
+    }
+    // 很窄的取景可能把整段地面裁出画面，近景保留一条步道。
+    var hasGround = art.w && art.h && [0, .125, .25, .375, .5, .625, .75, .875, 1].some(function (x) {
+      var limits = band(x); return limits[1] - limits[0] >= 8;
+    });
+    return { width:width, height:height, band:hasGround ? band : function () { return [height * .86,height]; } };
   }
 
   function rotated() { return document.body.classList.contains('estate-rotated'); }
@@ -65,8 +85,9 @@
     return rotated() ? localPoint(layer, r.left, (r.top + r.bottom) / 2) : localPoint(layer, (r.left + r.right) / 2, r.bottom);
   }
   function pixels(point, view) {
-    var floor = view.floor(point.x);
-    return { x:point.x * view.width, y:floor + point.y * (view.height - floor) };
+    var x = walkableX(view, point.x);
+    var band = view.band(x);
+    return { x:x * view.width, y:band[0] + point.y * (band[1] - band[0]) };
   }
 
   function place(member, layer, point, view) {
@@ -80,9 +101,14 @@
     el.classList.remove('walking');
     el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.zIndex = Math.round(dest.y);
     if (!previous || !el.animate || Math.hypot(dest.x - previous.x, dest.y - previous.y) < 2) return;
-    var dx = previous.x - dest.x, dy = previous.y - dest.y;
-    var anim = el.animate([{ transform:'translate(' + dx + 'px,' + dy + 'px)' }, { transform:'translate(0,0)' }],
-      { duration: clamp(Math.hypot(dx, dy) * 3.6, 170, 1350), easing:'linear' });
+    var route = SCENE_MOTION.walkPath(previous, dest, view), length = 0;
+    route.forEach(function (p, i) {
+      if (i) length += distance(route[i - 1], p);
+      p.travelled = length;
+    });
+    var anim = el.animate(route.map(function (p) {
+      return { transform:'translate(' + (p.x - dest.x) + 'px,' + (p.y - dest.y) + 'px)', offset:p.travelled / length };
+    }), { duration:clamp(length * 3.6, 170, 1350) / .6, easing:'linear' });
     member.anim = anim;
     el.classList.add('walking');
     anim.onfinish = function () { el.classList.remove('walking'); member.anim = null; };
@@ -146,7 +172,7 @@
     if (!A.ready()) return;
     var id = window.CLOUD && CLOUD.user() || null, stage = activeStage();
     if (id !== account || stage && scene !== stage.dataset.crewScene) {
-      closeActions();
+      closeActions(); cancelApproach();
       if (id !== account) sent = '';
       account = id; if (stage) scene = stage.dataset.crewScene;
       ownPos = null; pending = false; crew = null;
@@ -228,6 +254,84 @@
     setTimeout(function () { ripple.remove(); }, 680);
   }
 
+  function distance(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+
+  function walkableX(view, x) {
+    var band = view.band(x);
+    if (band[1] - band[0] > 3) return x;
+    var gap = 12 / view.width;
+    for (var d = gap; d < 1 + gap; d += gap) {
+      var options = [Math.max(0, x - d), Math.min(1, x + d)];
+      var validX = options.find(function (candidate) {
+        var limits = view.band(candidate);
+        return limits[1] - limits[0] > 3;
+      });
+      if (validX !== undefined) return validX;
+    }
+    return x;
+  }
+
+  function positionOnFloor(point, view, nearest) {
+    if (!view.width || !view.height) return null;
+    if (!nearest && (point.x < 0 || point.x > view.width || point.y > view.height)) return null;
+    var x = coordinate(point.x / view.width);
+    if (nearest) x = coordinate(walkableX(view, x));
+    var band = view.band(x);
+    if (band[1] - band[0] <= 3 || !nearest && (point.y < band[0] || point.y > band[1])) return null;
+    return { x:x, y:coordinate((point.y - band[0]) / (band[1] - band[0])) };
+  }
+
+  function moveTo(stage, position) {
+    ownPos = position;
+    pending = true;
+    draw(stage);
+    sendMove();
+  }
+
+  function cancelApproach() {
+    clearTimeout(approachTimer);
+    approach = null;
+  }
+
+  function approachTick(showDestination) {
+    if (!approach) return;
+    var intent = approach, stage = activeStage(), actor = intent.actor;
+    if (!sceneInteractive(stage) || stage.dataset.crewScene !== intent.scene || !actor.isConnected ||
+        !stage.contains(actor) || actor.matches(':disabled, .wf-out') ||
+        document.querySelector('.soc-dlg:not([hidden], [hidden] *)')) { cancelApproach(); return; }
+    var layer = crewLayer(stage), view = plane(stage, layer);
+    var member = members.get(layer).get(account || 'local');
+    if (!member) { cancelApproach(); return; }
+    var foot = feet(actor.querySelector('.scene-npc-figure') || actor, layer);
+    foot.y += parseFloat(actor.style.getPropertyValue('--scene-shadow-drop')) || 0;
+    var target = positionOnFloor(foot, view, true);
+    if (!target) { cancelApproach(); return; }
+    var goal = pixels(target, view), here = feet(member.el, layer);
+    if (distance(here, goal) <= 7) {
+      cancelApproach();
+      replayActor = actor;
+      try { actor.click(); } finally { replayActor = null; }
+      return;
+    }
+    if (!intent.goal || distance(intent.goal, goal) > 11 || !member.anim && distance(here, goal) > 7) {
+      intent.goal = goal;
+      if (showDestination) showRipple(layer, goal);
+      moveTo(stage, target);
+    }
+    approachTimer = setTimeout(approachTick, 85);
+  }
+
+  function clickActor(e) {
+    if (e.target === replayActor || e.button !== 0) return;
+    var actor = e.target.closest(interactiveActors), stage = actor && actor.closest('[data-crew-scene]');
+    cancelApproach();
+    if (!actor || !sceneInteractive(stage) || actor.matches(':disabled, .wf-out')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    closeActions();
+    approach = { actor:actor, scene:stage.dataset.crewScene };
+    approachTick(true);
+  }
+
   function clickScene(e) {
     var action = e.target.closest('[data-crew-action]');
     var trigger = e.target.closest('.scene-player-actions');
@@ -254,13 +358,20 @@
     var layer = crewLayer(stage), view = plane(stage, layer);
     if (!view.width || !view.height) return;
     var local = localPoint(layer, e.clientX, e.clientY);
-    var x = coordinate(local.x / view.width), floor = view.floor(x);
-    if (local.y < floor || local.y > view.height || view.height <= floor) return;
-    ownPos = { x:x, y:coordinate((local.y - floor) / (view.height - floor)) };
+    var position = positionOnFloor(local, view, false);
+    if (!position) return;
     showRipple(layer, local);
-    pending = true;
-    draw(stage);
-    sendMove();
+    moveTo(stage, position);
+  }
+
+  function showWalkCursor(e) {
+    var stage = e.pointerType === 'mouse' && e.target.closest('[data-crew-scene]');
+    var layer = stage && stage.querySelector('.scene-crew');
+    var walkable = layer && !e.target.closest(ui) && sceneInteractive(stage) &&
+      positionOnFloor(localPoint(layer, e.clientX, e.clientY), plane(stage, layer), false);
+    if (hoverStage && (!walkable || hoverStage !== stage)) hoverStage.classList.remove('scene-walk-cursor');
+    hoverStage = walkable ? stage : null;
+    if (hoverStage) hoverStage.classList.add('scene-walk-cursor');
   }
 
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
@@ -268,13 +379,16 @@
   roots.concat(document.getElementById('battle')).forEach(function (root) {
     observer.observe(root, { attributes:true, attributeFilter:['hidden'], childList:true, subtree:true });
   });
+  document.addEventListener('click', clickActor, true);
   document.addEventListener('click', clickScene);
+  document.addEventListener('pointermove', showWalkCursor, { passive:true });
   document.addEventListener('dragstart', function (e) {
     if (e.target.matches(sceneImage)) e.preventDefault();
   });
   document.addEventListener('keydown', function (e) {
-    if (!actions || e.key !== 'Escape' || e.defaultPrevented) return;
-    closeActions(true); e.preventDefault();
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (approach) { cancelApproach(); e.preventDefault(); }
+    if (actions) { closeActions(true); e.preventDefault(); }
   });
   document.addEventListener('focusin', function (e) {
     if (actions && e.target !== actions.trigger && !actions.wheel.contains(e.target)) closeActions();
@@ -285,7 +399,7 @@
   setInterval(schedule, 1000);
   window.HSSCENE = {
     online:function () { sent = ''; pending = !!ownPos; schedule(); },
-    offline:function () { sent = ''; crew = null; closeActions(); schedule(); },
+    offline:function () { sent = ''; crew = null; closeActions(); cancelApproach(); schedule(); },
     receive:function (message) {
       if (message.scene !== scene || !Array.isArray(message.players)) return;
       crew = message;

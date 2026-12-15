@@ -117,7 +117,8 @@
       '<span class="pr-l2">@' + esc(p.user) + ' · ' + statusOf(p) + '</span></span>' +
       '<span class="pr-show">' + (p.show || []).map(monThumb).join('') + '</span></button>' +
       '<span class="pr-acts">' +
-      (p.me ? '<button type="button" class="btn" data-tab="mine">编辑名片</button>' :
+      (p.me ? '<button type="button" class="btn ghost" data-myhome="1"' + (A.homeOpen() ? '' : ' disabled title="读完「陆羽茶室」支线后开放"') + '>基地</button>' +
+        '<button type="button" class="btn" data-card="' + esc(p.user) + '">查看名片</button>' :
         '<button type="button" class="btn ghost" data-home="' + esc(p.user) + '"' + (p.homeOpen ? '' : ' disabled title="对方还没有开放基地"') + '>基地' + (p.homeN ? ' · ' + p.homeN : '') + '</button>' +
         (!p.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(p.user) + '">💬 私信' + (dmUnreadOf(p.user) ? '<i class="q-badge">' + dmUnreadOf(p.user) + '</i>' : '') + '</button>' : '') +
         (!p.noChar && st.fpOk ? '<button type="button" class="btn fp-gift" data-fpgift="' + esc(p.user) + '"' + ((st.fpSent || []).indexOf(p.user) >= 0 ? ' disabled title="今天已经送过 Ta 了"' : ' title="送 Ta 10000 经验和 200 友情点，你也得 200 友情点（每位好友每天一次；你每天从送礼最多拿 2000 友情点）"') + '>🎁 ' + ((st.fpSent || []).indexOf(p.user) >= 0 ? '已送' : '送经验') + '</button>' : '') +
@@ -421,7 +422,9 @@
   }
   function peopleHTML() {
     var P = st.players || [], on = P.filter(function (p) { return p.online; }).length, friends = P.filter(function (p) { return !p.me && !p.noChar; });
-    var list = friends.filter(function (p) { return !peopleQuery || (p.name + ' ' + p.user).toLowerCase().indexOf(peopleQuery.toLowerCase()) >= 0; });
+    var self = P.find(function (p) { return p.me && !p.noChar; });
+    var people = self ? [self].concat(friends) : friends;
+    var list = people.filter(function (p) { return !peopleQuery || (p.name + ' ' + p.user).toLowerCase().indexOf(peopleQuery.toLowerCase()) >= 0; });
     return '<section class="social-column social-people"><header><h3>好友<small>' + friends.length + '</small><span class="social-online"' + (st.wsOk ? '' : ' title="正在连接服务器……"') + '>在线<b>' + (st.wsOk && st.players ? on : '—') + '</b></span></h3><label class="social-search"><input id="social-search" type="search" aria-label="搜索好友" placeholder="搜索名字或账号" value="' + esc(peopleQuery) + '" autocomplete="off"></label></header><div class="social-pane-scroll" data-social-scroll="people" tabindex="0" aria-label="好友列表">' + (st.players ? list.length ? '<div class="plist">' + list.map(playerRow).join('') + '</div>' : '<p class="hint">' + (peopleQuery ? '没有找到这位船员' : '还没有其他船员') + '</p>' : '<p class="hint">' + esc(st.err || '正在读取好友……') + '</p>') + '</div></section>';
   }
 

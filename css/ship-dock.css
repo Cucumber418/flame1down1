@@ -245,10 +245,10 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
 .log-home-card .red-dot { position: absolute; top: 2px; right: 3px; }
 
 .scene-crew {
-  --crew-front: max(5%, calc(var(--map-dock-clearance, 0px) + 8px));
   position: absolute; z-index: 10; pointer-events: none;
-  inset: min(53%, calc(100% - var(--crew-front) - 28px)) clamp(23px, 4vw, 43px) var(--crew-front);
+  inset: 20% clamp(18px, 3vw, 38px) 2%;
 }
+.scene-walk-cursor { cursor: crosshair; }
 .scene-player { position: absolute; width: clamp(43px, 8vw, 75px); translate: -50% -100%; }
 .scene-player-figure { position: relative; width: 100%; height: clamp(56px, 15dvh, 128px); }
 .scene-player-figure > .wardrobe-avatar { inset: 0; }
@@ -299,9 +299,6 @@ body.estate-rotated > .dm-win {
 }
 .scene-player.walking .wardrobe-figure { animation: crew-step .23s ease-in-out infinite alternate; }
 @keyframes crew-step { to { transform: translateY(-3px); } }
-.port-scene .scene-crew { --crew-front: max(8%, calc(var(--map-dock-clearance, 0px) + 8px)); }
-#arena-home .scene-crew { --crew-front: max(12%, calc(var(--map-dock-clearance, 0px) + 35px)); }
-.spa-hall .scene-crew { --crew-front: max(22%, calc(var(--map-dock-clearance, 0px) + 70px)); }
 
 /* 基地、种植园和保育区共用地图顶栏、左右功能栏和场景出口。 */
 .home-page > .estate-stage {
@@ -351,7 +348,7 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-playfield .fp-bub { z-index: 9; }
 .estate-playfield .fp-lab { pointer-events: none; }
 .estate-playfield .fp-care { z-index: 10; }
-.estate-playfield > .scene-crew { z-index: 2; --crew-front: calc(var(--estate-crew-y) + 24px); }
+.estate-playfield > .scene-crew { z-index: 2; }
 .estate-playfield .scene-player { width: clamp(38px, 7cqw, 68px); }
 .estate-playfield .scene-player-figure { height: var(--estate-figure-h); }
 .estate-playfield .scene-player b { font-size: clamp(8px, 1.2cqw, 10px); }

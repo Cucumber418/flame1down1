@@ -25,6 +25,14 @@ assert.equal(S.floor('fl_meadow_mia', 50), 62);
 assert.equal(S.floor('fl_meadow', 50, { w: 1600, h: 400, iw: 1600, ih: 900 }), 14.5);
 assert(S.floor('kb_dock', 8) > 93); assert(S.floor('kb_dock', 92) < 67);
 assert.equal(S.floor('kb_dock', 8, { flip: true }), S.floor('kb_dock', 92));
+assert(S.walkBand('ship:鄂州:portrait', '', 12)[0] > S.walkBand('ship:鄂州:portrait', '', 50)[0]);
+const bridge = S.walkBand('earth:rome_vittorio_bridge', '', 65);
+assert(bridge[1] > bridge[0] && bridge[1] < 85);
+assert.equal(S.walkBand('earth:rome_vittorio_bridge', '', 6)[0], 100);
+assert.deepEqual(Array.from(S.walkBand('field:kamble:0', 'kb_floor', 50)), [31,100]);
+const route = S.walkPath({ x:0,y:70 }, { x:100,y:70 }, { width:100, band:x=>[65 + (1 - Math.abs(x - .5) * 2) * 20,98] });
+assert(route.some(p=>p.y > 80));
+assert(route.every(p=>p.y >= 65 + (1 - Math.abs(p.x / 100 - .5) * 2) * 20));
 // A long orbit must remain on-screen and below the floor after resize/crop changes.
 for (const R of E.WILD_REGIONS) for (const bg of R.bgs) for (const view of [null, { w: 390, h: 650, iw: 1672, ih: 941 }, { w: 1200, h: 300, iw: 1672, ih: 941, flip: true }]) {
   for (let t = 0; t < 100; t += .17) {
