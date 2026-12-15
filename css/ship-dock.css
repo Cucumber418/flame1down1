@@ -250,7 +250,6 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
   inset: min(20%, calc(100% - var(--crew-front) - 28px)) clamp(18px, 3vw, 38px) var(--crew-front);
 }
 .planet-map-stage > .scene-crew, .earth-place > .scene-crew { --crew-front: 2%; }
-.scene-walk-cursor { cursor: crosshair; }
 .scene-player { position: absolute; width: clamp(43px, 8vw, 75px); translate: -50% -100%; }
 .scene-player-figure { position: relative; width: 100%; height: clamp(56px, 15dvh, 128px); }
 .scene-player-figure > .wardrobe-avatar { inset: 0; }

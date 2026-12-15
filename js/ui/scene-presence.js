@@ -7,7 +7,7 @@
   var scene = 'ship:鄂州', sent = '', reportedAt = 0, crew = null, frame = 0;
   var account = null, ownPos = null, pending = false, lastMove = -Infinity, moveTimer;
   var actions = null, actionFrame = 0;
-  var approach = null, approachTimer, replayActor = null, hoverStage = null;
+  var approach = null, approachTimer, replayActor = null;
   var interactiveActors = '.ship-guest, .npc-stand, .wf-mon, .xmas-scene-npc, [data-highland-friend], .hm-poke';
   var choices = [
     ['openCard', '查看名片', 'M3 5h18v14H3zM13 10h5m-5 4h5M5.5 16v-1a3 3 0 0 1 5 0v1M8 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'],
@@ -364,16 +364,6 @@
     moveTo(stage, position);
   }
 
-  function showWalkCursor(e) {
-    var stage = e.pointerType === 'mouse' && e.target.closest('[data-crew-scene]');
-    var layer = stage && stage.querySelector('.scene-crew');
-    var walkable = layer && !e.target.closest(ui) && sceneInteractive(stage) &&
-      positionOnFloor(localPoint(layer, e.clientX, e.clientY), plane(stage, layer), false);
-    if (hoverStage && (!walkable || hoverStage !== stage)) hoverStage.classList.remove('scene-walk-cursor');
-    hoverStage = walkable ? stage : null;
-    if (hoverStage) hoverStage.classList.add('scene-walk-cursor');
-  }
-
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
   var observer = new MutationObserver(schedule);
   roots.concat(document.getElementById('battle')).forEach(function (root) {
@@ -381,7 +371,6 @@
   });
   document.addEventListener('click', clickActor, true);
   document.addEventListener('click', clickScene);
-  document.addEventListener('pointermove', showWalkCursor, { passive:true });
   document.addEventListener('dragstart', function (e) {
     if (e.target.matches(sceneImage)) e.preventDefault();
   });
