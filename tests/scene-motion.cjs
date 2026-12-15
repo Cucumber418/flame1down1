@@ -33,6 +33,20 @@ assert.deepEqual(Array.from(S.walkBand('field:kamble:0', 'kb_floor', 50)), [31,1
 const route = S.walkPath({ x:0,y:70 }, { x:100,y:70 }, { width:100, band:x=>[65 + (1 - Math.abs(x - .5) * 2) * 20,98] });
 assert(route.some(p=>p.y > 80));
 assert(route.every(p=>p.y >= 65 + (1 - Math.abs(p.x / 100 - .5) * 2) * 20));
+const footprint = { x:50,y:50,rx:13,ry:9 }, start = { x:10,y:50 }, finish = { x:90,y:50 };
+const around = S.walkAround(start, finish, { width:100,band:()=>[25,75] }, [footprint]);
+assert.deepEqual(around.at(-1), finish);
+assert(around.some(p=>Math.abs(p.y-50)>8));
+function clearAcross(path) {
+  for (let i=1; i<path.length; i++) for (let t=0; t<=1; t+=.02) {
+    const a=path[i-1], b=path[i];
+    assert(!S.insideBody({ x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t },footprint));
+  }
+}
+clearAcross(around);
+const stopped = S.walkAround(start, finish, { width:100,band:()=>[46,54] }, [footprint]);
+assert(stopped.at(-1).x < 37);
+clearAcross(stopped);
 // A long orbit must remain on-screen and below the floor after resize/crop changes.
 for (const R of E.WILD_REGIONS) for (const bg of R.bgs) for (const view of [null, { w: 390, h: 650, iw: 1672, ih: 941 }, { w: 1200, h: 300, iw: 1672, ih: 941, flip: true }]) {
   for (let t = 0; t < 100; t += .17) {

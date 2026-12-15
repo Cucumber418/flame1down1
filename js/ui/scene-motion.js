@@ -110,6 +110,67 @@ var SCENE_MOTION = (function () {
     path.push(to);
     return path;
   }
+  function insideBody(point, body) {
+    return ((point.x - body.x) / body.rx) ** 2 + ((point.y - body.y) / body.ry) ** 2 < 1;
+  }
+  function bodyRim(body, scale) {
+    return Array.from({ length:12 }, function (_, i) {
+      var angle = i * Math.PI / 6;
+      return { x:body.x + Math.cos(angle) * body.rx * scale, y:body.y + Math.sin(angle) * body.ry * scale };
+    });
+  }
+  function firstCollision(path, bodies) {
+    for (var i = 1; i < path.length; i++) {
+      var a = path[i - 1], b = path[i], first = 1;
+      bodies.forEach(function (body) {
+        var x = (a.x - body.x) / body.rx, y = (a.y - body.y) / body.ry;
+        var dx = (b.x - a.x) / body.rx, dy = (b.y - a.y) / body.ry;
+        var remaining = x * x + y * y - 1, along = x * dx + y * dy, length = dx * dx + dy * dy;
+        if (remaining < 0) { first = 0; return; }
+        var discriminant = along * along - length * remaining;
+        if (along >= 0 || discriminant <= 0) return;
+        first = Math.min(first, Math.max(0, (-along - Math.sqrt(discriminant)) / length));
+      });
+      if (first < 1) return { index:i, t:first };
+    }
+    return null;
+  }
+  function pathLength(path) {
+    var total = 0;
+    for (var i = 1; i < path.length; i++) total += Math.hypot(path[i].x - path[i-1].x, path[i].y - path[i-1].y);
+    return total;
+  }
+  function walkAround(from, to, view, bodies) {
+    var direct = walkPath(from, to, view), hit = firstCollision(direct, bodies);
+    if (!hit) return direct;
+    var nodes = [from, to];
+    bodies.forEach(function (body) {
+      bodyRim(body, 1.13).forEach(function (p) {
+        if (p.x < 0 || p.x > view.width) return;
+        var band = view.band(p.x / view.width);
+        p.y = clamp(p.y, band[0], band[1]);
+        if (band[1] - band[0] > 3 && !bodies.some(function (other) { return insideBody(p, other); })) nodes.push(p);
+      });
+    });
+    // 先尝试绕开障碍。窄到无法绕过时，在撞到之前停下。
+    var paths = [[from]], costs = [0], visited = new Set();
+    for (;;) {
+      var current = -1, best = Infinity;
+      costs.forEach(function (cost, i) { if (cost < best && !visited.has(i)) { current = i; best = cost; } });
+      if (current < 0) break;
+      if (current === 1) return paths[1];
+      visited.add(current);
+      nodes.forEach(function (node, i) {
+        if (visited.has(i)) return;
+        var part = walkPath(nodes[current], node, view), cost = best + pathLength(part);
+        if (cost >= (costs[i] == null ? Infinity : costs[i]) || firstCollision(part, bodies)) return;
+        costs[i] = cost; paths[i] = paths[current].concat(part.slice(1));
+      });
+    }
+    var a = direct[hit.index - 1], b = direct[hit.index];
+    var t = Math.max(0, hit.t - 2 / (Math.hypot(b.x - a.x, b.y - a.y) || 1));
+    return direct.slice(0, hit.index).concat({ x:a.x + (b.x - a.x) * t, y:a.y + (b.y - a.y) * t });
+  }
   function floor(bg, x, view) {
     return clamp(line(floors[key(bg)] || [[0,74],[100,74]], x, view), 8, 95);
   }
@@ -119,5 +180,6 @@ var SCENE_MOTION = (function () {
     // 保留各出生槽位的纵深和移动幅度，不把地面精灵挤在同一条线上
     return { x: x, y: top + clamp((y - 42) / 50, 0, 1) * (97 - top), kind: mode };
   }
-  return { flies: flies, kind: kind, floor: floor, position: position, formSize: formSize, walkBand: walkBand, walkPath: walkPath };
+  return { flies: flies, kind: kind, floor: floor, position: position, formSize: formSize, walkBand: walkBand, walkPath: walkPath,
+    insideBody: insideBody, bodyRim: bodyRim, walkAround: walkAround };
 })();
