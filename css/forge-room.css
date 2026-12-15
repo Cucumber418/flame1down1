@@ -48,6 +48,7 @@
   }
   .forge-actions .scene-go { min-width: 0; padding-inline: 5px; gap: 3px; white-space: nowrap; }
   .forge-worker-layer { bottom: calc(var(--forge-actions-bottom) + var(--forge-actions-space)); }
+  .forge-stage .scene-crew { --crew-front: calc(var(--forge-actions-bottom) + var(--forge-actions-space)); }
   .forge-stage .scene-player-figure { height: var(--forge-crew-height); }
   .forge-stage .forge-console {
     top: auto;
