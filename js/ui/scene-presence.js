@@ -146,10 +146,10 @@
         layer.appendChild(el);
         member = { el:el }; roster.set(p.user, member);
       }
-      var appearance = JSON.stringify([p.name, p.gender, p.outfit, p.visitor]);
+      var appearance = JSON.stringify([p.name, p.gender, p.outfit, p.visitor, p.managed]);
       if (member.appearance !== appearance) {
         member.appearance = appearance;
-        var action = i && !p.visitor ? '<button type="button" class="scene-player-actions" aria-label="与' + esc(p.name) + '互动" aria-expanded="false"></button>'
+        var action = i && (!p.visitor || p.managed) ? '<button type="button" class="scene-player-actions" aria-label="与' + esc(p.name) + '互动" aria-expanded="false"></button>'
           : p.user !== 'local' ? '<button type="button" class="scene-player-card" aria-label="查看' + (i ? esc(p.name) + '的' : '自己的') + '个人名片"></button>' : '';
         member.el.innerHTML = '<div class="scene-player-figure">' + HSWARDROBE.figureHTML(p, p.outfit) + '</div><b>' + esc(p.name) + '</b>' +
           action;

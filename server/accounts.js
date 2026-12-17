@@ -133,6 +133,7 @@ function touchOnline(name, force) {
 
 /* ---------- 登录凭证 ---------- */
 var sessions = readJSON(SESS_FILE, {});   // sha256(token) -> { user, exp }
+var crewRequests = new WeakMap();
 function sha(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
 function saveSessions() {
   var now = Date.now();
@@ -151,6 +152,7 @@ function newSession(name) {
   return token;
 }
 function whoIs(req) {
+  if (crewRequests.has(req)) return { user:crewRequests.get(req) };
   var m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization || '');
   return m ? whoToken(m[1]) : null;
 }
@@ -286,7 +288,7 @@ function handle(req, res) {
     if (url === '/api/login' && req.method === 'POST') {
       if (tooMany(ip)) return reply(res, 429, { error: '尝试次数太多，请 15 分钟后再试' });
       var u2 = loadUser(String(body.user || '').trim());
-      if (!u2) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
+      if (!u2 || u2.managedCrew) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
       return checkPass(u2, String(body.pass || ''), function (ok) {
         var current = ok && readJSON(userFile(u2.name), null);
         if (!current || current.hash !== u2.hash) { addFail(ip); return reply(res, 401, { error: '账号或密码不对' }); }
@@ -434,7 +436,35 @@ function restoreSaves(rows, source) {
 // 服内所有已注册船员互为好友；旧关注名单仅保留作存档兼容。
 function areFriends(a, b) { if (typeof a === 'string') a = loadUser(a); if (typeof b === 'string') b = loadUser(b); return !!(a && b && a.name && b.name && a.name !== b.name); }
 
-module.exports = { touchOnline: touchOnline, areFriends: areFriends, handle: handle, use: function (fn) { extra.push(fn); }, whoIs: whoIs, whoToken: whoToken, loadUser: loadUser, saveUser: saveUser, allUsers: allUsers,
+function isCrewName(name) { return typeof name === 'string' && /^sailor-(?:0(?:0[1-9]|[1-9][0-9])|100)$/.test(name); }
+function createCrewUser(name) {
+  if (!isCrewName(name)) throw new Error('Invalid crew account');
+  var existing = loadUser(name);
+  if (existing) {
+    if (!existing.managedCrew) throw new Error('Crew account name is already in use');
+    return existing;
+  }
+  if (fs.existsSync(userFile(name))) throw new Error('Unable to read existing crew account');
+  var u = { name:name, created:Date.now(), managedCrew:true, save:null };
+  saveUser(u);
+  return u;
+}
+
+// 只供服务端船员调用，复用正式接口的校验、结算与存档流程。
+function crewRequest(user, method, url, body) {
+  if (!user?.managedCrew || !isCrewName(user.name)) return Promise.reject(new Error('Invalid crew account'));
+  var req = require('stream').Readable.from(body == null ? [] : [Buffer.from(JSON.stringify(body))]);
+  Object.assign(req, { method:method, url:url, headers:{}, socket:{ remoteAddress:'127.0.0.1' } });
+  crewRequests.set(req, user.name);
+  return new Promise(function (resolve, reject) {
+    var status;
+    var res = { writeHead: function (code) { status = code; this.headersSent = true; },
+      end: function (value) { try { resolve({ status:status, data:JSON.parse(value) }); } catch (e) { reject(e); } } };
+    if (!handle(req, res)) reject(new Error('Unknown crew operation ' + url));
+  });
+}
+
+module.exports = { isCrewName: isCrewName, createCrewUser: createCrewUser, crewRequest: crewRequest, touchOnline: touchOnline, areFriends: areFriends, handle: handle, use: function (fn) { extra.push(fn); }, whoIs: whoIs, whoToken: whoToken, loadUser: loadUser, saveUser: saveUser, allUsers: allUsers,
   reply: reply, readBody: readBody, checkPass: checkPass, userCount: userCount, walletStatus: claims.status, resetPassword: resetPassword, listUsers: listUsers,
   previousSave: previousSave, restoreSaves: restoreSaves, SAVE_POINTS: SAVE_POINTS, DATA_DIR: DATA_DIR, progScore: progScore, cheatCheck: cheatCheck, cheatStats: stats };
 

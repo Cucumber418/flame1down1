@@ -85,6 +85,7 @@ A.use(function (req, res, url) {
       soc().toUser(to.name, { type: 'dm', from: me.name, fromName: soc().gameName(me.name), avatar: soc().avatarOf(me.name), text: text, t: now });
       soc().toUser(me.name, { type: 'dm-echo', to: to.name, text: text, t: now });   // 自己其他设备上的窗口也同步
       A.reply(res, 200, { ok: true, msg: msg });
+      if (to.managedCrew && !me.managedCrew) require('./crew-chat').enqueue(me, to, text);
     });
     return true;
   }

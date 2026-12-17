@@ -184,7 +184,12 @@ var ACC = (function () {
   function dayNum(t) { return Math.floor((t + 8 * 3600e3) / 86400000); }
   function thash(h) { var x = (h * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0x5bd1e995) >>> 0; x ^= x >>> 15; return x >>> 0; }
 
-  return { TEAM_SIZE: TEAM_SIZE, MAX_LV: MAX_LV, BASE_CAP: BASE_CAP, STAT_KEYS: STAT_KEYS, NAT_KEYS: NAT_KEYS, HL_GATED: HL_GATED, PVE_XP_CAP: PVE_XP_CAP,
+  function newProfile(name, gender, now) {
+    return { v:1, name:name, gender:gender === 'f' ? 'f' : 'm', created:now, starter:null, rival:null, next:1, mons:[], teams:[[], []], active:0, introDone:false,
+      story:{}, exp:0, energy:0, items:{}, expV:EXP_VERSION, matsV:1, milV:3, split8:1, titles:[], guide:{ taskUpdate:1 } };
+  }
+
+  return { newProfile: newProfile, TEAM_SIZE: TEAM_SIZE, MAX_LV: MAX_LV, BASE_CAP: BASE_CAP, STAT_KEYS: STAT_KEYS, NAT_KEYS: NAT_KEYS, HL_GATED: HL_GATED, PVE_XP_CAP: PVE_XP_CAP,
     envOf: envOf, mon: mon, team: team, stageOf: stageOf, shinyV: shinyV, shownStage: shownStage, form: form, learnLv: learnLv, hidOk: hidOk, avail: avail,
     defaultMoves: defaultMoves, foeMoves: foeMoves, ivOk: ivOk, ivOf: ivOf, randIv: randIv, randNat: randNat, battleMon: battleMon, newMon: newMon, giveMon: giveMon,
     markForm: markForm, seeMon: seeMon, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,

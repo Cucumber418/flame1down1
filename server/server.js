@@ -326,6 +326,7 @@ var beat = setInterval(function () {
 wss.on('close', function () { clearInterval(beat); });
 
 server.listen(PORT, function () {
+  social.startCrew();
   console.log('Flame1Down - 1 服务器已启动：端口 ' + PORT + '，网页目录 ' + ROOT + '，存档目录 ' + accounts.DATA_DIR);
 });
 server.on('error', function (e) {

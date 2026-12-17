@@ -28,14 +28,29 @@ var MAX_AGE = 3 * 3600e3;
 /* 所有PVE逐回合保存；兼容读取旧版的剧情战斗文件 */
 var fs = require('fs'), path = require('path');
 var PVE_FILE = path.join(A.DATA_DIR, 'pve-sessions.json'), DONE_AGE = 24 * 3600e3;
+var CREW_PVE = path.join(A.DATA_DIR, 'crew-pve');
+var crewBattle = A.isCrewName;
 function pveLive(s) { return s && !s.done && !(s.S && s.S.over); }
-function persistPve() {
-  var E = X(), out = {};
-  Object.keys(sessions).forEach(function (k) {
-    var s = sessions[k]; if (!s || (s.done && Date.now() - s.t > DONE_AGE)) return;
-    out[k] = { kind: s.kind, S: JSON.parse(E.battleJSON(s.S, s.S)), ctx: s.ctx, items0: s.items0, used: s.used, t: s.t, seq: s.seq, last: s.last, opt: s.opt || null, ui: s.ui || null, bid: s.bid, statsTeam: s.statsTeam, done: s.done, legacy: s.legacy, team: s.team, f: s.f, F: s.F };
-  });
-  try { fs.writeFileSync(PVE_FILE + '.tmp', JSON.stringify(out)); fs.renameSync(PVE_FILE + '.tmp', PVE_FILE); }
+function packedPve(s) {
+  return { kind:s.kind, S:JSON.parse(X().battleJSON(s.S, s.S)), ctx:s.ctx, items0:s.items0, used:s.used, t:s.t, seq:s.seq,
+    last:s.last, opt:s.opt || null, ui:s.ui || null, bid:s.bid, statsTeam:s.statsTeam, done:s.done, legacy:s.legacy, team:s.team, f:s.f, F:s.F };
+}
+function writePve(file, out) { fs.writeFileSync(file + '.tmp', JSON.stringify(out)); fs.renameSync(file + '.tmp', file); }
+function persistPve(name) {
+  try {
+    if (crewBattle(name)) {
+      var file = path.join(CREW_PVE, name + '.json'), game = sessions[name];
+      if (pveLive(game)) { fs.mkdirSync(CREW_PVE, { recursive:true }); writePve(file, packedPve(game)); }
+      else fs.rmSync(file, { force:true });
+      return;
+    }
+    var out = {};
+    Object.keys(sessions).forEach(function (k) {
+      var s = sessions[k]; if (crewBattle(k) || !s || s.done && Date.now() - s.t > DONE_AGE) return;
+      out[k] = packedPve(s);
+    });
+    writePve(PVE_FILE, out);
+  }
   catch (e) { console.error('保存PVE战斗失败', e.message); }
 }
 ['SIGTERM', 'SIGINT'].forEach(function (sg) { process.once(sg, function () { persistPve(); process.exit(0); }); });
@@ -44,6 +59,14 @@ function persistPve() {
     var L = JSON.parse(fs.readFileSync(fs.existsSync(PVE_FILE) ? PVE_FILE : path.join(A.DATA_DIR, 'pve-story.json'), 'utf8')), now = Date.now();
     Object.keys(L).forEach(function (k) { var s = L[k]; if (!s || !s.S || (s.done && now - s.t > DONE_AGE)) return; s.bid = s.bid || require('crypto').randomBytes(12).toString('hex'); s.last = s.last || null; s.used = s.used || {}; sessions[k] = s; });
   } catch (e) {}
+  if (fs.existsSync(CREW_PVE)) fs.readdirSync(CREW_PVE).forEach(function (file) {
+    var name = path.basename(file, '.json');
+    if (!file.endsWith('.json') || !crewBattle(name)) return;
+    try {
+      var s = JSON.parse(fs.readFileSync(path.join(CREW_PVE, file), 'utf8'));
+      if (pveLive(s)) sessions[name] = s;
+    } catch (e) { console.error('读取船员对战失败', name, e.message); }
+  });
 })();
 setInterval(function () {
   var now = Date.now(); Object.keys(sessions).forEach(function (k) { if (!pveLive(sessions[k]) && now - sessions[k].t > MAX_AGE) delete sessions[k]; });
@@ -182,7 +205,7 @@ function startMode(E, res, name, kind, u, acc, args, ui) {
   if (st.dirty || st.keys) { out.rev = saveAcc(u, acc); out.acc = u.save.data['hs-account-v1']; }
   if (st.keys) { out.keys = {}; st.keys.forEach(function (k) { out.keys[k] = u.save.data[k]; }); }   // 服务器改过的其他存档项（段位、本局阵容）
   sessions[name] = { kind: kind, statsTeam: st.p.map(function (m) { return m.id; }), S: S, ctx: st.ctx || {}, items0: items0, used: {}, t: now, seq: 0, last: null, done: false, opt: o, ui: ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
-  out.bid = sessions[name].bid; persistPve();
+  out.bid = sessions[name].bid; persistPve(name);
   return A.reply(res, 200, E.battlePublic(S, out, 0));
 }
 
@@ -208,7 +231,7 @@ A.use(function (req, res, url) {
         var pending = sessions[name];
         if (!pveLive(pending)) return A.reply(res, 200, { ok: true, pending: false });
         if (op === 'status') return A.reply(res, 200, { ok: true, pending: true, kind: pending.kind, turn: pending.S.turn, opt: pending.opt || {}, bid: pending.bid });
-        pending.t = Date.now(); if (pending.S.needCore) refreshCoreOffer(E, pending.S, accOf(A.loadUser(name) || {})); persistPve();
+        pending.t = Date.now(); if (pending.S.needCore) refreshCoreOffer(E, pending.S, accOf(A.loadUser(name) || {})); persistPve(name);
         return A.reply(res, 200, E.battlePublic(pending.S, { ok: true, pending: true, resume: true, S: pending.S, seq: pending.seq, bid: pending.bid, kind: pending.kind, ui: pending.ui, opt: pending.opt || {} }, 0));
       }
       if (op === 'start') {
@@ -230,7 +253,7 @@ A.use(function (req, res, url) {
         var items0 = {}; E.ITEM_ORDER.forEach(function (k) { items0[k] = (acc.items && acc.items[k]) || 0; });
         S.items = JSON.parse(JSON.stringify(items0));
         sessions[name] = { kind: 'tower', legacy: true, S: S, team: st.team, f: st.f, F: st.F, items0: items0, used: {}, t: Date.now(), seq: 0, last: null, done: false, opt: st.opt, ui: body.ui || null, bid: require('crypto').randomBytes(12).toString('hex') };
-        persistPve();
+        persistPve(name);
         return A.reply(res, 200, E.battlePublic(S, { ok: true, S: S, opt: st.opt, bid: sessions[name].bid }, 0));
       }
       var sess = sessions[name];
@@ -262,7 +285,7 @@ A.use(function (req, res, url) {
         evs = E.coreRevive(S2, [], freeC);
         var outC = { ok: true, evs: evs, S: S2, rev: saveAcc(uc, ac), acc: uc.save.data['hs-account-v1'] };
         outC.bid = sess.bid; outC = E.battlePublic(S2, outC, 0); sess.seq = seq || sess.seq + 1; sess.last = outC;
-        persistPve();
+        persistPve(name);
         return A.reply(res, 200, outC);
       } else if (op === 'quit') {
         if (S2.wild) { S2.over = 'flee'; evs = []; }   // 野外：逃跑
@@ -273,11 +296,12 @@ A.use(function (req, res, url) {
       if (S2.over) out.end = finish(name, sess);
       out = E.battlePublic(S2, out, 0);
       sess.seq = seq || sess.seq + 1; sess.last = out;
-      persistPve();
+      persistPve(name);
       return A.reply(res, 200, out);
     } catch (e) {
       console.error('单人对战出错', op, e && e.stack);
       delete sessions[name];
+      if (crewBattle(name)) persistPve(name);
       return A.reply(res, 500, { error: '服务器结算出错了，这场对战作废（不扣层数）' });
     }
   });
@@ -285,7 +309,7 @@ A.use(function (req, res, url) {
 });
 
 function clearUsers(names) {
-  names.forEach(function (name) { delete sessions[name]; delete wildSp[name]; });
+  names.forEach(function (name) { delete sessions[name]; delete wildSp[name]; if (crewBattle(name)) persistPve(name); });
   persistPve();
 }
 module.exports = { clearUsers: clearUsers, active: function () { return Object.keys(sessions).filter(function (k) { return !sessions[k].done; }).length; } };

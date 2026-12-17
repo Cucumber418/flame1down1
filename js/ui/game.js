@@ -758,7 +758,7 @@
   function createAccount(name) {
     var contentErr = CONTENT.error(name, '做题家名字');
     if (contentErr) { var msg = $('ob-msg'); if (msg) msg.textContent = contentErr; return; }
-    acc = { v: 1, name: name, gender: ui.ob.gender === 'f' ? 'f' : 'm', created: Date.now(), starter: null, rival: null, next: 1, mons: [], teams: [[], []], active: 0, introDone: false, story: {}, exp: 0, energy: 0, items: {}, expV: expV(), matsV: 1, milV: 3, split8: 1, titles: [], guide: { taskUpdate: 1 } };
+    acc = ACC.newProfile(name, ui.ob.gender, Date.now());
     save(); renderTop(); HSVIEW.to(0, 0);
   }
   // 序章里选定初始精灵；Vanber 选克制主角的那只

@@ -119,7 +119,7 @@
       '<span class="pr-show">' + (p.show || []).map(monThumb).join('') + '</span></button>' +
       '<span class="pr-acts">' +
       (p.me ? '<button type="button" class="btn ghost" data-myhome="1"' + (A.homeOpen() ? '' : ' disabled title="读完「陆羽茶室」支线后开放"') + '>基地</button>' +
-        profile : p.visitor ? profile :
+        profile : p.visitor && !p.managed ? profile :
         '<button type="button" class="btn ghost" data-home="' + esc(p.user) + '"' + (p.homeOpen ? '' : ' disabled title="对方还没有开放基地"') + '>基地' + (p.homeN ? ' · ' + p.homeN : '') + '</button>' +
         (!p.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(p.user) + '">💬 私信' + (dmUnreadOf(p.user) ? '<i class="q-badge">' + dmUnreadOf(p.user) + '</i>' : '') + '</button>' : '') +
         (!p.noChar && st.fpOk ? '<button type="button" class="btn fp-gift" data-fpgift="' + esc(p.user) + '"' + ((st.fpSent || []).indexOf(p.user) >= 0 ? ' disabled title="今天已经送过 Ta 了"' : ' title="送 Ta 10000 经验和 200 友情点，你也得 200 友情点（每位好友每天一次；你每天从送礼最多拿 2000 友情点）"') + '>🎁 ' + ((st.fpSent || []).indexOf(p.user) >= 0 ? '已送' : '送经验') + '</button>' : '') +
@@ -232,7 +232,7 @@
       if (c._code !== 200) { body.innerHTML = '<p class="hint">' + esc(c.error || '读取失败') + '</p>'; return; }
       var canFight = !c.me && !c.noChar && c.online && !c.busy;
       body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML = '<button type="button" class="btn ghost" data-x="1">关闭</button>' +
-        (c.me || c.visitor ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
+        (c.me || c.visitor && !c.managed ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
           (!c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
           (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>')); body.parentNode.appendChild(actions); watchCardSizes(); actions.querySelector('[data-x]').focus({ preventScroll: true });
     }).catch(function () { var body = d.el.querySelector('.pc-body'); if (body) body.innerHTML = '<p class="hint">连不上服务器</p>'; });
@@ -620,8 +620,9 @@
       case 'brawl-end': brawlEnd(m); break;
       case 'auth-fail': st.wsOk = false; break;
       case 'presence':
-        (st.players || []).forEach(function (p) { if (p.user === m.user) { p.online = m.online; p.busy = m.busy; p.battle = m.battle || null; p.activity = m.activity || null; p.watchOpen = !!m.watchOpen; if (!m.online) p.lastSeen = Date.now(); } });
-        if (st.players && m.online && !(st.players || []).some(function (p) { return p.user === m.user; })) load();   // 列表里没有的（新玩家；没建角色的不在列表里）
+        var roster = (st.players || []).concat(st.visitors || []);
+        roster.forEach(function (p) { if (p.user === m.user) { p.online = m.online; p.busy = m.busy; p.battle = m.battle || null; p.activity = m.activity || null; p.watchOpen = !!m.watchOpen; if (!m.online) p.lastSeen = Date.now(); } });
+        if (st.players && m.online && !roster.some(function (p) { return p.user === m.user; })) load();   // 列表里没有的（新玩家；没建角色的不在列表里）
         if (st.tab !== 'mine') render();
         renderBrawl();
         break;
@@ -664,7 +665,7 @@
   function askFight(user) {
     if (!st.wsOk) { A.toast('还没连上服务器，请稍后再试'); return; }
     if (st.pend) { A.toast('你已经在等待别人回应了'); return; }
-    var p = (st.players || []).filter(function (x) { return x.user === user; })[0] || { user: user, name: user, teamN: 0 };
+    var p = (st.players || []).concat(st.visitors || []).find(function (x) { return x.user === user; }) || { user: user, name: user, teamN: 0 };
     var acc = A.acc(), mine = (acc.teams[acc.active] || []).map(A.mon).filter(Boolean), nSp = A.speciesN();
     if (!mine.length) { A.toast('你的出战配队里还没有精灵，先去「精灵背包」配队'); return; }
     var mode = Math.min(3, Math.max(1, mine.length >= 3 ? 3 : 1));
@@ -1581,7 +1582,7 @@
   function dmOpen(user) {
     if (!online) { A.toast('私信需要联网'); return; }
     var old = document.querySelector('.dm-win'); if (old) old.remove();
-    var p = (st.players || []).filter(function (x) { return x.user === user; })[0];
+    var p = (st.players || []).concat(st.visitors || []).find(function (x) { return x.user === user; });
     st.dm = { user: user, msgs: [], name: p && p.name || user };
     var w = document.createElement('div'); w.className = 'dm-win'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', '私信');
     w.innerHTML = '<div class="dm-head"><span class="pav" id="dm-av">' + esc(Array.from(st.dm.name)[0] || '?') + '</span><div><b id="dm-name">' + esc(st.dm.name) + '</b><small id="dm-st">@' + esc(user) + '</small></div><button type="button" class="dm-x" data-dmx="1" aria-label="关闭">×</button></div>' +

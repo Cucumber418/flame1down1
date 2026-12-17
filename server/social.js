@@ -184,7 +184,7 @@ function summary(u, me) {
   var cw = on && castOf(u.name);
   var o = { user: u.name, online: on, busy: on && isBusy(u.name), activity: on ? activityOf(u.name) : null, battle: on ? battleOf(u.name) : null, watchOpen: !!(cw && cw.cast.open), friend: A.areFriends(me, u),
     fan: false, me: !!(me && me.name === u.name), lastSeen: lastOnlineAt(u, acc) };
-  if (!acc || !acc.introDone) { o.noChar = true; return o; }
+  if (!acc || !acc.introDone && !u.managedCrew) { o.noChar = true; return o; }
   o.name = str(acc.name, 20); o.title = str(acc.title, 20) || null; o.avatar = avatarOf(acc); o.gender = acc.gender === 'f' ? 'f' : 'm';   // 主角形象（名片上显示）
   o.monsN = acc.mons.length; o.teamN = activeTeam(acc).length;
   o.mil = milOf(acc);   // 军衔（名字和换算规则见 game.js 的 RANKS_MIL / milMigrate）
@@ -219,28 +219,36 @@ function teamSpec(name, n) { var u = A.loadUser(name), acc = u && parseSave(u).a
 /* ---------- 在线状态 ---------- */
 var online = {};      // 账号名 -> [ws, ...]
 var lastSeen = {};
-var allSockets = [];
-function isOnline(name) { return !!(online[name] && online[name].length); }
-function isBusy(name) { return (online[name] || []).some(function (w) { return !!w.match || !!w.cast; }); }
+var allSockets = [], crewPeers = new Map();
+function isOnline(name) { return !!(online[name] && online[name].length || crewPlay && visitors.card(name)?.managed); }
+function isBusy(name) { return !!crewPeers.get(name)?.match || (online[name] || []).some(function (w) { return !!w.match || !!w.cast; }); }
 function activityOf(name) {
+  if (crewPlay) {
+    var crewCard = visitors.card(name);
+    if (crewCard?.managed) return crewCard.activity;
+  }
   var list = (online[name] || []).filter(function (w) { return w.activity && Date.now()-w.activity.at < activityPresence.age; }).sort(function (a,b) { return (a.activity.label==='暂离')-(b.activity.label==='暂离') || b.activity.at-a.activity.at; });
   return list.length ? list[0].activity.label : null;
 }
 function castOf(name) { return (online[name] || []).filter(function (w) { return !!w.cast; })[0] || null; }
 function battleOf(name) { var c = castOf(name); return c ? c.cast.head.label : isBusy(name) ? '切磋' : null; }
 function out(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function toUser(name, obj) { (online[name] || []).forEach(function (w) { out(w, obj); }); }
+function toUser(name, obj) {
+  (online[name] || []).forEach(function (w) { out(w, obj); });
+  if (obj.type === 'challenged' && crewPlay && visitors.card(name)?.managed) out(crewPeer(name), obj);
+}
 function presence(name) {
   var c = castOf(name), msg = { type: 'presence', user: name, online: isOnline(name), busy: isBusy(name), activity: activityOf(name), battle: battleOf(name), watchOpen: !!(c && c.cast.open) };
   allSockets.forEach(function (w) { if (w.user) out(w, msg); });
 }
 
-var SCENE_PORT = 'ship:鄂州', scenePlayers = new Map(), visitors;
+var SCENE_PORT = 'ship:鄂州', scenePlayers = new Map(), visitors, crewPlay;
 function sceneVisitors() {
   if (!visitors) {
     visitors = require('./scene-visitors').create(require('./tx').engine());
     setInterval(function () {
-      var updates = visitors.tick(Date.now());
+      var now = Date.now(), updates = visitors.tick(now);
+      if (crewPlay) crewPlay.tick(now);
       updates.changed.forEach(function (key) { broadcastScene(key); });
       updates.moves.forEach(function (move) {
         if (!updates.changed.has(move.scene)) sendScene(move.scene, move);
@@ -248,6 +256,12 @@ function sceneVisitors() {
     }, 1000).unref();
   }
   return visitors;
+}
+function startCrew() {
+  var E = require('./tx').engine();
+  if (!E || crewPlay) return;
+  crewPlay = require('./crew-play').create(E, sceneVisitors());
+  crewPlay.start();
 }
 function sceneKey(value, E) {
   if (!E || typeof value !== 'string' || value.length > 64) return null;
@@ -257,7 +271,7 @@ function sceneKey(value, E) {
         kind === 'earth' && Object.hasOwn(E.BG, id) ||
         kind === 'room' && ['b','v','t','y','h','nursery','forge','spa'].indexOf(id) >= 0) return value;
     if (kind !== 'home' && kind !== 'farm') return null;
-    if (!/^[\p{Script=Han}a-z0-9_]{2,16}$/iu.test(id)) return null;
+    if (!/^[\p{Script=Han}a-z0-9_]{2,16}$/iu.test(id) && !A.isCrewName(id)) return null;
     var u = A.loadUser(id), owner = u && parseSave(u).acc;
     if (owner && owner.introDone && (kind === 'farm' ? E.GROW.farmOpen(owner) : E.STY.done(owner, 'tea'))) return kind + ':' + u.name;
   }
@@ -382,6 +396,51 @@ function dealBrawl(a, b) {
 var challenges = {};  // id -> { id, from(ws), fromUser, to, mode, timer }
 var matches = {};     // id -> { id, socks:[host, guest], users:[..] }
 function newId() { return crypto.randomBytes(8).toString('hex'); }
+function crewPeer(user) {
+  var ws = crewPeers.get(user);
+  if (ws) return ws;
+  var agent = crewPlay.agents.get(user);
+  ws = { user:user, pv:pvp.PV, readyState:1, send:function (raw) {
+    var msg = JSON.parse(raw);
+    if (msg.type === 'challenged') {
+      setTimeout(function () {
+        var pending = challenges[msg.id];
+        if (!pending) return;
+        var ready = !agent.battle && !ws.match && agent.next !== Infinity && pending.rule !== 'contest';
+        onMessage(ws, { type:'ch-reply', id:msg.id, ok:ready, reason:ready ? null : 'busy' });
+        agent.inMatch = !!ws.match;
+      }, 1800).unref();
+      return;
+    }
+    if (msg.type === 'prep' && !msg.done[0]) {
+      setTimeout(function () {
+        onMessage(ws, { type:'prep', id:msg.id, phase:msg.phase, picks:msg.allowed.slice(0, msg.need[0]) });
+      }, 1300).unref();
+      return;
+    }
+    if (msg.type !== 'mm' || ['init', 'turn'].indexOf(msg.data.k) < 0) return;
+    var state = msg.data.S, turnToken = ws.turnToken = Symbol();
+    if (state.over) {
+      setTimeout(function () { if (matches[msg.id]?.phase === 'over') endMatch(msg.id, null, ''); }, 45_000).unref();
+      return;
+    }
+    setTimeout(function () {
+      var m = matches[msg.id];
+      if (!m || ws.match !== msg.id || ws.turnToken !== turnToken) return;
+      var E = require('./tx').engine(), side = m.socks.indexOf(ws);
+      if (m.phase === 'repl') {
+        if (m.need[side]) pvp.onMsg(m, side, { k:'repl', i:E.aliveIdx(state, side).find(function (i) { return i !== state.sides[side].active; }) });
+      } else if (m.phase === 'act') {
+        var a;
+        try { a = require('./crew-play').chooseMove(E, state, side); }
+        catch (err) { console.error('船员切磋选招失败', user, err.message); }
+        pvp.onMsg(m, side, { k:'act', a:a });
+      }
+    }, 1600 + Math.random() * 1300).unref();
+  } };
+  crewPeers.set(user, ws);
+  return ws;
+}
 function sendMatch(m, details, teams) {
   var E = require('./tx').engine();
   var intro = m.users.map(function (user, side) {
@@ -416,6 +475,7 @@ function endMatch(id, leaver, reason) {
   if (m.ct) setTimeout(function () { ctAfter(m, leaver, reason); }, 0);
   m.socks.forEach(function (w) {
     if (w.match === id) w.match = null;
+    if (crewPeers.get(w.user) === w) crewPlay.agents.get(w.user).inMatch = false;
     if (w !== leaver && reason) out(w, { type: 'mm-end', id: id, reason: reason });
   });
   m.users.forEach(presence);
@@ -985,10 +1045,18 @@ A.use(function (req, res, url) {
   }
   if (url === '/api/players' && req.method === 'GET') {
     var now = Date.now(), inactiveLimit = 14 * 864e5;
-    var list = A.allUsers().map(function (u) { return summary(u, me); }).filter(function (p) { return p.me || !p.noChar && (p.online || now - p.lastSeen < inactiveLimit); });   // 2026-10-27：还没创建角色的不进玩家列表
+    var registered = A.allUsers(), managed = new Map(registered.filter(function (u) { return u.managedCrew; }).map(function (u) { return [u.name, u]; }));
+    var list = registered.filter(function (u) { return !u.managedCrew; }).map(function (u) { return summary(u, me); }).filter(function (p) { return p.me || !p.noChar && (p.online || now - p.lastSeen < inactiveLimit); });   // 2026-10-27：还没创建角色的不进玩家列表
     list.sort(function (a, b) { return (b.me - a.me) || (b.online - a.online) || (b.friend - a.friend) || ((b.lastSeen || 0) - (a.lastSeen || 0)); });
     list.forEach(function (p) { delete p.lastSeen; });   // 2026-10-26：不再对外显示上次在线时间（只用来排序）
-    A.reply(res, 200, { me: me.name, players: list, visitors: sceneVisitors().roster() });
+    var roster = sceneVisitors().roster().map(function (p) {
+      var u = managed.get(p.user);
+      if (!u?.save) return p;
+      var profile = Object.assign(summary(u, me), p);
+      delete profile.lastSeen;
+      return profile;
+    });
+    A.reply(res, 200, { me: me.name, players: list, visitors: roster });
     return true;
   }
   // 星球挑战：全服其他船员名片上设置的助战精灵
@@ -1003,7 +1071,8 @@ A.use(function (req, res, url) {
   }
   if (url === '/api/card' && req.method === 'GET') {
     var q = /[?&]user=([^&]*)/.exec(req.url), name = q ? decodeURIComponent(q[1]) : '', u = name && A.loadUser(name);
-    var profile = u ? card(u, me) : sceneVisitors().card(name);
+    var profile = u && (!u.managedCrew || u.save) ? card(u, me) : sceneVisitors().card(name);
+    if (u?.managedCrew && profile) Object.assign(profile, { visitor:true, managed:true });
     if (profile) A.reply(res, 200, profile);
     else A.reply(res, 404, { error: '没有这个玩家' });
     return true;
@@ -1059,4 +1128,4 @@ function disconnectUser(name, rollback) {
     ws.terminate();
   });
 }
-module.exports = { friendHelper: friendHelper, homeFoes: homeFoes, disconnectUser: disconnectUser, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };
+module.exports = { startCrew: startCrew, crewActivity: activityOf, friendHelper: friendHelper, homeFoes: homeFoes, disconnectUser: disconnectUser, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };
