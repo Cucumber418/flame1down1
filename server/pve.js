@@ -131,6 +131,10 @@ function finish(name, sess) {
   else {   // 其他模式：规则在 js/engine/pve.js 的 MODES；结算完把整份存档发回去，浏览器直接换上
     var env = { now: now, rand: Math.random, data: u.save.data, pw: function () { return require('./purgewar').hit(name); }, kbw: function () { return require('./kbwar').hit(name); } };
     var rep = E.PVE.MODES[sess.kind].end(acc, sess.ctx, { res: S.over, quit: !!S.quit, seen: seen, downs: downs, S: S }, env);
+    if (u.managedCrew && sess.kind === 'story' && E.STY.fightAdvances(E.PVE.FIGHTS[sess.ctx.key], S.over, S.quit)) {
+      var pr = acc.story && acc.story[sess.ctx.site], script = E.STORY_SCRIPT[sess.ctx.site];
+      if (pr && script && script[pr.at]?.battle === sess.ctx.key) pr.at++;
+    }
     end = { kind: sess.kind, res: S.over, quit: !!S.quit, rep: rep };
     if (E.QST) { var rr = {}; for (var kk in rep || {}) rr[kk] = rep[kk]; if (rr.res == null) rr.res = S.over; rr.quit = !!S.quit; var dh = E.QST.pveHits(acc, sess.kind, rr, now); if (rep && dh.length) rep.daily = dh; }   // 每日任务的进度（js/engine/quest.js）
   }

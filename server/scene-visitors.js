@@ -48,7 +48,9 @@ function create(E, start = Date.now(), random = Math.random) {
     return { x:lanes.length ? lanes[0] : range(.16, .84), y:range(.26, .78) };
   }
   function activity(crewman, resting) {
-    return '在' + places.get(crewman.scene) + (resting ? '歇脚' : '散步');
+    const [kind, id] = crewman.scene.split(':');
+    const name = places.get(crewman.scene) || (kind === 'field' ? E.PVE.regionById(id)?.name : { home:'基地', farm:'种植园', room:{ nursery:'精灵保育区', forge:'冶炼工坊', spa:'温泉生活区' }[id] }[kind]);
+    return '在' + (name || '附近') + (resting ? '歇脚' : '散步');
   }
   function enter(crewman, scene, now) {
     const group = occupants.get(scene);

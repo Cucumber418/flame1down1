@@ -29,14 +29,19 @@ const key = 'hs-account-v1';
   assert.deepEqual(JSON.parse(first.save.data[key]).mons, []);
   assert.match(W.position(sailor.user), /^earth:/);
   let acc;
-  for (let i = 0; i < 220; i++) {
-    await crew.step(sailor);
+  const journeyStart = Date.now();
+  for (let i = 0; i < 420; i++) {
+    await crew.step(sailor, journeyStart + i * 15_000);
     acc = JSON.parse(A.loadUser(sailor.user).save.data[key]);
-    if (acc.story.flora1?.done && acc.mons.length > 1) break;
+    if (acc.story.flora4?.done && acc.mons.length > 1) break;
   }
   assert(acc.introDone && acc.story.school.done && acc.story.river.done && acc.story.jiuquan.done && acc.story.board.done);
-  assert(acc.story.flora1.done);
-  assert(acc.items.cap1 < 10 || acc.mons.length > 1);
+  assert.equal(acc.story.flora2.spare, E.PVE.SPARE_N);
+  assert(acc.story.flora3.done && acc.story.travelcat.done && acc.story.flora4.done);
+  assert(acc.mons.some(m => m.sid !== acc.starter));
+  assert.equal(new Set([...crew.agents.values()].map(a => a.style)).size, 5);
+  const waterRoute = require('../server/crew-goals').newTarget(E, { ...acc, mons:acc.mons.filter(m => !E.SPMAP[m.sid].types.includes('水')) }, sailor, random, Date.now(), ['水']);
+  assert(waterRoute && ['kb_surf', 'kb_sea', 'kb_deep'].includes(waterRoute.source.rid));
   assert(E.STY.STARTERS.includes(acc.starter));
   assert(acc.story.jiuquan.bt);
   assert(A.loadUser(sailor.user).save.rev > first.save.rev);
