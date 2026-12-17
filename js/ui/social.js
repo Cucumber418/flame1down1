@@ -40,7 +40,7 @@
   function rankChip(r, stars, dv) { return r > 0 && typeof RANK_COLOR !== 'undefined' ? '<span class="chip rk" style="--rc:' + RANK_COLOR[r] + '">' + rankLabel(r, stars, dv) + '</span>' : ''; }
   function statusOf(p) {
     if (p.busy) return '<span class="dot busy"></span>对战中' + (p.battle ? ' · ' + esc(p.battle) : '');
-    if (p.online) return '<span class="dot on"></span>' + (p.activity ? (p.activity==='暂离'?'':'正在') + esc(p.activity) : '在线') + (p.me ? '（我）' : '');
+    if (p.online) return '<span class="dot on"></span>' + (p.activity ? (p.activity === '暂离' || p.visitor ? '' : '正在') + esc(p.activity) : '在线') + (p.me ? '（我）' : '');
     return '<span class="dot"></span>离线';   // 2026-10-26：不再显示上次在线时间
   }
   function monThumb(m) {
@@ -67,7 +67,7 @@
     api('GET', '/api/players').then(function (r) {
       loading = false;
       if (r._code !== 200) { st.err = r.error || '读取失败'; render(); fbDraw(); return; }
-      st.err = ''; st.players = r.players; st.me = r.me; st.loadedAt = Date.now(); render(); renderBrawl(); fbDraw();
+      st.err = ''; st.players = r.players; st.visitors = r.visitors || []; st.me = r.me; st.loadedAt = Date.now(); render(); renderBrawl(); fbDraw();
     }).catch(function () { loading = false; st.err = '连不上服务器'; render(); fbDraw(); });
   }
   function refreshVisibleRoster() { if (A.page() === 'social' && !A.inBattle() && document.visibilityState === 'visible') load(); }
@@ -110,6 +110,7 @@
   function watchBtn(p) { return canWatch(p) ? '<button type="button" class="btn watch" data-watch="' + esc(p.user) + '">👁 观战</button>' : ''; }
   function playerRow(p) {
     var name = p.noChar ? '（还没创建角色）' : p.name, canFight = !p.me && !p.noChar && p.online && !p.busy;
+    var profile = '<button type="button" class="btn" data-card="' + esc(p.user) + '">查看名片</button>';
     return '<article class="prow' + (p.me ? ' me' : '') + (p.online ? ' live' : '') + '" data-user="' + esc(p.user) + '">' +
       '<button type="button" class="pr-main" data-card="' + esc(p.user) + '" aria-label="查看' + esc(name) + '的名片">' +
       '<span class="pav' + (p.avatar ? ' img' : '') + '">' + A.avatarInner(p.avatar, p.name || p.user) + '</span>' +
@@ -118,7 +119,7 @@
       '<span class="pr-show">' + (p.show || []).map(monThumb).join('') + '</span></button>' +
       '<span class="pr-acts">' +
       (p.me ? '<button type="button" class="btn ghost" data-myhome="1"' + (A.homeOpen() ? '' : ' disabled title="读完「陆羽茶室」支线后开放"') + '>基地</button>' +
-        '<button type="button" class="btn" data-card="' + esc(p.user) + '">查看名片</button>' :
+        profile : p.visitor ? profile :
         '<button type="button" class="btn ghost" data-home="' + esc(p.user) + '"' + (p.homeOpen ? '' : ' disabled title="对方还没有开放基地"') + '>基地' + (p.homeN ? ' · ' + p.homeN : '') + '</button>' +
         (!p.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(p.user) + '">💬 私信' + (dmUnreadOf(p.user) ? '<i class="q-badge">' + dmUnreadOf(p.user) + '</i>' : '') + '</button>' : '') +
         (!p.noChar && st.fpOk ? '<button type="button" class="btn fp-gift" data-fpgift="' + esc(p.user) + '"' + ((st.fpSent || []).indexOf(p.user) >= 0 ? ' disabled title="今天已经送过 Ta 了"' : ' title="送 Ta 10000 经验和 200 友情点，你也得 200 友情点（每位好友每天一次；你每天从送礼最多拿 2000 友情点）"') + '>🎁 ' + ((st.fpSent || []).indexOf(p.user) >= 0 ? '已送' : '送经验') + '</button>' : '') +
@@ -231,7 +232,7 @@
       if (c._code !== 200) { body.innerHTML = '<p class="hint">' + esc(c.error || '读取失败') + '</p>'; return; }
       var canFight = !c.me && !c.noChar && c.online && !c.busy;
       body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML = '<button type="button" class="btn ghost" data-x="1">关闭</button>' +
-        (c.me ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
+        (c.me || c.visitor ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
           (!c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
           (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>')); body.parentNode.appendChild(actions); watchCardSizes(); actions.querySelector('[data-x]').focus({ preventScroll: true });
     }).catch(function () { var body = d.el.querySelector('.pc-body'); if (body) body.innerHTML = '<p class="hint">连不上服务器</p>'; });
@@ -421,7 +422,7 @@
     return '<article class="social-event"><span class="social-event-icon">' + icon + '</span><div><p><button type="button" data-card="' + esc(e.user) + '">' + esc(p && p.name || e.name) + '</button>' + esc(text) + '</p><small>' + ago(e.at) + '</small></div></article>';
   }
   function peopleHTML() {
-    var P = st.players || [], on = P.filter(function (p) { return p.online; }).length, friends = P.filter(function (p) { return !p.me && !p.noChar; });
+    var P = (st.players || []).concat(st.visitors || []), on = P.filter(function (p) { return p.online; }).length, friends = P.filter(function (p) { return !p.me && !p.noChar; });
     var self = P.find(function (p) { return p.me && !p.noChar; });
     var people = self ? [self].concat(friends) : friends;
     var list = people.filter(function (p) { return !peopleQuery || (p.name + ' ' + p.user).toLowerCase().indexOf(peopleQuery.toLowerCase()) >= 0; });

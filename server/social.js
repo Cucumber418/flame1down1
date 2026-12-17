@@ -235,7 +235,20 @@ function presence(name) {
   allSockets.forEach(function (w) { if (w.user) out(w, msg); });
 }
 
-var SCENE_PORT = 'ship:鄂州', scenePlayers = new Map();
+var SCENE_PORT = 'ship:鄂州', scenePlayers = new Map(), visitors;
+function sceneVisitors() {
+  if (!visitors) {
+    visitors = require('./scene-visitors').create(require('./tx').engine());
+    setInterval(function () {
+      var updates = visitors.tick(Date.now());
+      updates.changed.forEach(function (key) { broadcastScene(key); });
+      updates.moves.forEach(function (move) {
+        if (!updates.changed.has(move.scene)) sendScene(move.scene, move);
+      });
+    }, 1000).unref();
+  }
+  return visitors;
+}
 function sceneKey(value, E) {
   if (!E || typeof value !== 'string' || value.length > 64) return null;
   var parts = value.split(':'), kind = parts[0], id = parts[1];
@@ -256,20 +269,20 @@ function sceneKey(value, E) {
 }
 function scenePacket(key) {
   return { type:'scene-crew', scene:key, players:Array.from(scenePlayers.values())
-    .filter(function (p) { return p.key === key; }).map(function (p) { return p.profile; }) };
+    .filter(function (p) { return p.key === key; }).map(function (p) { return p.profile; }).concat(sceneVisitors().scene(key)) };
 }
 function broadcastScene(key) {
-  if (!key) return;
+  if (!key || !allSockets.some(function (ws) { return ws.user && ws.sceneKey === key; })) return;
   sendScene(key, scenePacket(key));
 }
 function sendScene(key, packet) {
   allSockets.forEach(function (ws) { if (ws.user && ws.sceneKey === key) out(ws, packet); });
 }
 function sceneStart(key) {
-  var occupied = Array.from(scenePlayers.values()).filter(function (p) { return p.key === key && p.profile.pos; });
+  var occupied = scenePacket(key).players.filter(function (p) { return p.pos; });
   var lanes = [.50, .30, .70, .13, .87], rows = [.80, .47, .17];
   for (var y of rows) for (var x of lanes) {
-    if (!occupied.some(function (p) { return Math.abs(p.profile.pos.x - x) < .12 && Math.abs(p.profile.pos.y - y) < .25; })) return { x:x, y:y };
+    if (!occupied.some(function (p) { return Math.abs(p.pos.x - x) < .12 && Math.abs(p.pos.y - y) < .25; })) return { x:x, y:y };
   }
   return { x:lanes[occupied.length % lanes.length], y:rows[Math.floor(occupied.length / lanes.length) % rows.length] };
 }
@@ -975,7 +988,7 @@ A.use(function (req, res, url) {
     var list = A.allUsers().map(function (u) { return summary(u, me); }).filter(function (p) { return p.me || !p.noChar && (p.online || now - p.lastSeen < inactiveLimit); });   // 2026-10-27：还没创建角色的不进玩家列表
     list.sort(function (a, b) { return (b.me - a.me) || (b.online - a.online) || (b.friend - a.friend) || ((b.lastSeen || 0) - (a.lastSeen || 0)); });
     list.forEach(function (p) { delete p.lastSeen; });   // 2026-10-26：不再对外显示上次在线时间（只用来排序）
-    A.reply(res, 200, { me: me.name, players: list });
+    A.reply(res, 200, { me: me.name, players: list, visitors: sceneVisitors().roster() });
     return true;
   }
   // 星球挑战：全服其他船员名片上设置的助战精灵
@@ -990,8 +1003,9 @@ A.use(function (req, res, url) {
   }
   if (url === '/api/card' && req.method === 'GET') {
     var q = /[?&]user=([^&]*)/.exec(req.url), name = q ? decodeURIComponent(q[1]) : '', u = name && A.loadUser(name);
-    if (!u) A.reply(res, 404, { error: '没有这个玩家' });
-    else A.reply(res, 200, card(u, me));
+    var profile = u ? card(u, me) : sceneVisitors().card(name);
+    if (profile) A.reply(res, 200, profile);
+    else A.reply(res, 404, { error: '没有这个玩家' });
     return true;
   }
   if (url === '/api/home' && req.method === 'GET') {
