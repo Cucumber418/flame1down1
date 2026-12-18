@@ -392,14 +392,6 @@ function create(E, world, random = Math.random, competitive = () => false) {
       if (!(await pve(u, 'draft')).data.ok) return false;
       return startBattle(agent, u, 'rank', { pick:random() < .5 ? 0 : 1 }, 'ship:孝感', '正在打竞技排位');
     });
-    const canLadder = acc.mons.length >= require('./ladder').POOL;
-    if (now >= (agent.matchAt || 0) && E.STY.done(acc, 'xiaogan') && (canLadder || E.STY.done(acc, 'brawl'))) add('battle', async () => {
-      const mode = canLadder && (!E.STY.done(acc, 'brawl') || random() < .64) ? 'ladder' : 'brawl';
-      agent.matchAt = now + wait(30, 110) * 60_000;
-      if (!competitive(agent.user, mode)) return false;
-      label(agent, 'ship:孝感', mode === 'ladder' ? '正在匹配天梯赛' : '正在参加精灵大乱斗', 60_000);
-      return true;
-    });
     if (E.STY.done(acc, 'flora1')) {
       add('hunt', () => hunt(agent, u, acc));
       add('training', () => wild(agent, u, acc, { region:E.PVE.regionFallen(acc, E.PVE.regionById('grass')) ? 'kb_surf' : 'grass', grind:true }));
@@ -449,6 +441,15 @@ function create(E, world, random = Math.random, competitive = () => false) {
       label(agent, null, '正在调整精灵队伍');
       return wait(9500, 23_000);
     }
+    if (now >= agent.matchAt && E.STY.done(acc, 'xiaogan')) {
+      const canLadder = acc.mons.length >= require('./ladder').POOL;
+      const canBrawl = E.STY.done(acc, 'brawl') && E.ACC.team(acc).length >= 3;
+      if (canLadder || canBrawl) {
+        const mode = canLadder && (!canBrawl || random() < .55) ? 'ladder' : 'brawl';
+        agent.matchAt = now + wait(18, 50) * 60_000;
+        if (competitive(agent.user, mode)) return wait(6000, 15_000);
+      }
+    }
     const env = condition(u), nextStory = mainStory.find(site => !E.STY.done(acc, site));
     if (E.STY.done(acc, 'flora1') && E.QST.litCount(acc) < (agent.style.hunt >= 7 ? 14 : 8) && now >= (agent.earlyHunt || 0)) {
       agent.earlyHunt = now + wait(45, 95) * 1000;
@@ -495,7 +496,7 @@ function create(E, world, random = Math.random, competitive = () => false) {
   function start(now = Date.now()) {
     for (const agent of agents.values()) {
       agent.next = now + wait(0, 60_000);
-      agent.matchAt = now + wait(1, 24) * 60_000;
+      agent.matchAt = now + wait(1, 12) * 60_000;
       try {
         const u = A.createCrewUser(agent.user);
         if (u.save?.data?.[KEY]) setAccess(agent, JSON.parse(u.save.data[KEY]));

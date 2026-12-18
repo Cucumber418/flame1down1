@@ -1255,7 +1255,7 @@
     var el = $('brawl'); if (!el || el.hidden || !A.ready() || !A.brawlOpen()) return;
     var B = A.BRAWL, today = A.brawlToday(), details = el.querySelector('.bw-details');
     var rules = '<details class="bw-details"' + (details && details.open ? ' open' : '') + '><summary>玩法与奖励</summary>' +
-      '<ul class="bw-rules"><li>只有其他玩家在线时才能开始，匹配后他们会收到小弹窗，先接受的人成为你的对手。</li>' +
+      '<ul class="bw-rules"><li>可以直接开始匹配，也可以接受其他船员的邀请。</li>' +
       '<li>每人从出战配队里选 <b>3 只</b>（出战配队至少要有 3 只）。</li>' +
       '<li>双方的 6 只精灵统一为 <b>LV' + B.lv + '</b>，学会所有隐藏技能，配招为技能表的最后 4 个，没有学习力，性格随机。</li>' +
       '<li>6 只打乱后随机分给两人各 3 只，你可能会用到对方的精灵。</li>' +
@@ -1265,9 +1265,9 @@
     var team = myTeam(), picks = validPicks(team), n = matchable(), W = st.bw.wait;
     var sub = $('brawl-sub'); if (sub && A.brawlOpen()) sub.textContent = st.wsOk ? (n ? '现在有 ' + n + ' 位玩家可以匹配' : '暂时没有可以匹配的船员') : '正在连接服务器……';
     var foot;
-    if (W) foot = '<div class="bw-wait"><span class="dot busy"></span><span>正在匹配……已邀请 ' + (W.n || '?') + ' 位在线玩家，<b id="bw-left">' + Math.max(0, Math.ceil((W.deadline - Date.now()) / 1000)) + '</b> 秒后没人接受就自动取消</span><button type="button" class="btn ghost" id="bw-cancel">取消匹配</button></div>';
+    if (W) foot = '<div class="bw-wait"><span class="dot busy"></span><span>正在寻找对手，剩余 <b id="bw-left">' + Math.max(0, Math.ceil((W.deadline - Date.now()) / 1000)) + '</b> 秒</span><button type="button" class="btn ghost" id="bw-cancel">取消匹配</button></div>';
     else {
-      var why = !st.wsOk ? '正在连接服务器……' : team.length < 3 ? '出战配队里至少要有 3 只精灵，先去「精灵背包」配队' : picks.length !== 3 ? '还要选 ' + (3 - picks.length) + ' 只' : !n ? '现在没有可以匹配的船员（对方要在线，并且也在孝感大厅开放了大乱斗）' : '';
+      var why = !st.wsOk ? '正在连接服务器……' : team.length < 3 ? '出战配队里至少要有 3 只精灵，先去「精灵背包」配队' : picks.length !== 3 ? '还要选 ' + (3 - picks.length) + ' 只' : '';
       foot = '<div class="soc-foot"><span class="hint' + (why ? ' red' : '') + '">' + (why || '准备就绪') + '</span><button type="button" class="btn primary" id="bw-go"' + (why ? ' disabled' : '') + '>开始匹配</button></div>';
     }
     el.innerHTML = '<div class="bw-card"><span class="tape l"></span><span class="tape r"></span><div class="bw-head"><h2 class="sec">精灵大乱斗</h2><span class="soc-on">' + (st.wsOk ? '<span class="dot' + (n ? ' on' : '') + '"></span>' + n + ' 人可匹配' : '<span class="dot"></span>连接中') + '</span></div>' + rules +
