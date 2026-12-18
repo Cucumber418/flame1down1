@@ -41,6 +41,12 @@ function start(m, teams, kind, opt) {
   if (!p.length || !a.length) return false;
   var S = E.newBattle(p, a);
   S.pvp = { mode: opt.mode, brawl: !!opt.brawl, bal: !!opt.bal, pick: opt.pick || null };
+  if (m.ladder) {
+    S.pvp.ladder = true;
+    S.sides.forEach(function (side, i) {
+      side.team.forEach(function (mon, j) { E.SUMMON.insApply(mon, teams[i][j]); });
+    });
+  }
   S.sides[0].name = m.names[0]; S.sides[1].name = m.names[1];
   m.S = S; m.srv = true; m.quitSide = null;
   send(m, { k: 'init', S: S });
@@ -119,6 +125,7 @@ function quit(m, i) {
 function finish(m) {
   var r = m.S.over;
   m.result = r === 'win' ? 0 : r === 'lose' ? 1 : -1;   // 赢的一方；-1 是平局
+  if (m.ladder) settleLadder(m, m.result, m.quitSide, true);
   require('./battle-announcements').pvp(m);
   if (m.ct) m.ct.res = m.result >= 0 ? m.result : null;   // 平局不计，重打这一局
   if (m.S.pvp && m.S.pvp.brawl) [0, 1].forEach(function (i) { brawlNote(m.users[i], m.id, m.result < 0 ? 'draw' : m.result === i ? 'win' : 'lose', m.quitSide === i); });
@@ -135,12 +142,19 @@ function brawlNote(user, id, r, none) {
 function leave(m, leaverName) {
   if (!m.S || !m.S.pvp || m.phase === 'over') return;
   var i = m.users.indexOf(leaverName); if (i < 0) return;
+  if (m.ladder) settleLadder(m, 1 - i, i, true);
   // 仅为播报提供退出结果；比赛系列的判负仍由 social.js 原有规则处理。
   var ended = Object.assign({}, m, { S: Object.assign({}, m.S, { over: i === 0 ? 'lose' : 'win' }), quitSide: i });
   require('./battle-announcements').pvp(ended); m.socialDone = ended.socialDone;
   if (!m.S.pvp.brawl) return;
   m.phase = 'over';
   [0, 1].forEach(function (side) { var me = side === i; brawlNote(m.users[side], m.id, me ? 'lose' : 'win', me); });
+}
+function settleLadder(m, winner, quitter, played) {
+  try {
+    var rows = require('./ladder').settle(m.id, m.users, winner, quitter, played);
+    m.socks.forEach(function (w, side) { out(w, Object.assign({ type:'ladder-result', id:m.id }, rows[side])); });
+  } catch (err) { console.error('保存天梯赛结果失败', m.id, err.message); }
 }
 require('./tx').hook('brawl', function (u, id) {
   var L = brawlRes[u.name] || [], i = -1;
@@ -150,4 +164,4 @@ require('./tx').hook('brawl', function (u, id) {
 });
 function over(m) { return !m.S || m.phase === 'over'; }
 
-module.exports = { leave: leave, mode: mode, start: start, onMsg: onMsg, stop: stop, over: over, PV: PV, TURN_SEC: TURN_SEC };
+module.exports = { leave: leave, settleLadder: settleLadder, mode: mode, start: start, onMsg: onMsg, stop: stop, over: over, PV: PV, TURN_SEC: TURN_SEC };

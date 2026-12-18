@@ -18,7 +18,7 @@ function pvp(m, now) {
   var players = (m.users || []).map(function (name) { return player(A.loadUser(name)); });
   if (players.length !== 2 || !players[0] || !players[1]) return;
   var loser = m.S.over === 'win' ? 1 : 0, other = 1 - loser, p = players[loser];
-  var mode = m.ct ? '争霸赛' : m.S.pvp && m.S.pvp.brawl ? '精灵大乱斗' : m.S.pvp && m.S.pvp.bal ? '平衡切磋' : '好友切磋';
+  var mode = m.ladder ? '天梯赛' : m.ct ? '争霸赛' : m.S.pvp && m.S.pvp.brawl ? '精灵大乱斗' : m.S.pvp && m.S.pvp.bal ? '平衡切磋' : '好友切磋';
   var e = Object.assign(event('pvp:' + m.id, p, 'battle', now), { result: m.S.over === 'draw' ? 'draw' : 'lose', opponent: players[other].name, opponentUser: players[other].user, mode: mode, quit: m.quitSide === loser });
   try { activity.publish(A.DATA_DIR, [e]); m.socialDone = true; }
   catch (err) { console.error('对战动态保存失败', err.message); }

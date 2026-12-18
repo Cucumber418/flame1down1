@@ -112,6 +112,14 @@ var TX = (function () {
 
   /* ---------- 各种交易 ---------- */
   var OPS = {
+    ladderTokens: function (acc, a, env) {
+      var total = env.fetch && env.fetch('ladderTokens'), paid = acc.ladderPaid || 0;
+      if (!Number.isSafeInteger(total) || total <= paid) return no('没有待领取的天梯代币。');
+      var n = total - paid;
+      acc.ladderPaid = total;
+      acc.tokens = (acc.tokens || 0) + n;
+      return { ok:true, tokens:n };
+    },
     hotpot: function (acc, a, env) { return HOTPOT.transaction(acc, a, env); },
     starflight: function (acc, a, env) { return STARFLIGHT.transaction(acc, a, env); },
     // 物资仓储商城：{ k, n }

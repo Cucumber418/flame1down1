@@ -10,22 +10,59 @@ const earth = {
   jiuquan:['earth:desert', 'earth:jslc', 'earth:tower']
 };
 const decks = { academy:'黄冈', storage:'荆门', tea:'天门', plant:'恩施', spa:'咸宁', xiaogan:'孝感', kb1:'随州', core:'宜昌', mingming:'襄阳' };
-const sideStory = ['academy', 'storage', 'tea', 'plant', 'xiaogan', 'fl_chal', 'fl_chal2', 'spa', 'core', 'travelcat', 'iceYado', 'mingming'];
+const sideStory = ['academy', 'storage', 'tea', 'plant', 'xiaogan', 'brawl', 'fl_chal', 'fl_chal2', 'spa', 'core', 'travelcat', 'iceYado', 'mingming'];
 const habits = { feed:'training', ev:'training', lvcap:'training', shop:'hunt', hatch:'hunt', wardrobe:'life', home:'life', farm:'life', seedShop:'life', forge:'life', gather:'explore', mine:'explore', summon:'hunt' };
 
 function chooseMove(E, S, side, random = Math.random) {
-  const me = E.act(S, side), foe = E.act(S, 1 - side);
-  if (S.hiddenEntry?.[1 - side]) return { kind:'move', i:me.moves.findIndex(slot => slot.pp > 0 && !E.moveBlocked(me, slot)) };
-  let best = -Infinity, index = -1;
-  me.moves.forEach((slot, i) => {
-    if (!slot.pp || !E.M[slot.n] || E.moveBlocked(me, slot)) return;
-    const score = E.scoreMove(S, me, foe, E.liveMove(me, E.M[slot.n])) + random() * 8;
-    if (score > best) { best = score; index = i; }
-  });
-  return { kind:'move', i:index };
+  const view = { ...S, ai:{ tactical:true, noise:.04 + random() * .04, randomP:.025, switchP:.85, threat:.84 } };
+  if (side === 0) {
+    view.sides = [S.sides[1], S.sides[0]];
+    if (S.hiddenEntry) view.hiddenEntry = [S.hiddenEntry[1], S.hiddenEntry[0]];
+  }
+  return E.aiChoose(view);
+}
+function chooseReplacement(E, S, side) {
+  const current = S.sides[side].active, foe = E.act(S, 1 - side);
+  const list = E.aliveIdx(S, side).filter(i => i !== current);
+  if (S.hiddenEntry?.[1 - side]) return list[0];
+  const merit = i => {
+    const next = S.sides[side].team[i];
+    return E.bestEst(next, foe) / Math.max(1, foe.hp) - E.bestEst(foe, next) / Math.max(1, next.hp) + .2 * next.hp / next.maxhp;
+  };
+  return list.sort((a,b) => merit(b) - merit(a))[0];
 }
 
-function create(E, world, random = Math.random) {
+function potential(m) {
+  const talents = Object.values(m.iv || {}).reduce((sum, value) => sum + value, 0);
+  const training = Object.values(m.ev || {}).reduce((sum, value) => sum + value, 0);
+  return m.lv * 4 + talents / 20 + training / 36 + (m.moves?.length || 0) * 2;
+}
+
+function diverse(E, mons, n) {
+  const candidates = mons.slice(), types = new Set(), species = new Set(), chosen = [];
+  while (candidates.length && chosen.length < n) {
+    const weight = m => potential(m) + (species.has(m.sid) ? -30 : 24) + E.SPMAP[m.sid].types.filter(t => !types.has(t)).length * 17;
+    candidates.sort((a, b) => weight(b) - weight(a));
+    const mon = candidates.shift();
+    chosen.push(mon); species.add(mon.sid); E.SPMAP[mon.sid].types.forEach(t => types.add(t));
+  }
+  return chosen;
+}
+
+function draftChoices(E, acc, request) {
+  if (request.phase === 'ban' || request.phase === 'ctban') {
+    if (!request.ct) return request.allowed.slice().sort((a, b) => E.SPMAP[b].moves.length - E.SPMAP[a].moves.length).slice(0, request.need[0]);
+    const enemy = request.ct.foe.filter(m => request.allowed.includes(m.u));
+    const mine = request.ct.cards.filter(m => request.pools[0].includes(m.u));
+    const threat = m => m.lv * 3 + mine.reduce((sum, x) => sum + Math.max(...E.SPMAP[m.sid].types.map(t => E.effT(t, E.SPMAP[x.sid].types))) * 6, 0);
+    return enemy.sort((a, b) => threat(b) - threat(a)).slice(0, request.need[0]).map(m => m.u);
+  }
+  if (!request.ct) return diverse(E, acc.mons.filter(m => request.allowed.includes(m.sid)), request.need[0]).map(m => m.sid)
+    .filter((sid, i, list) => list.indexOf(sid) === i).concat(request.allowed).filter((sid, i, list) => list.indexOf(sid) === i).slice(0, request.need[0]);
+  return diverse(E, acc.mons.filter(m => request.allowed.includes(String(m.u))), request.need[0]).map(m => String(m.u));
+}
+
+function create(E, world, random = Math.random, competitive = () => false) {
   const agents = new Map();
   const pick = list => list[Math.floor(random() * list.length)];
   const wait = (min, max) => Math.floor(min + random() * (max - min));
@@ -80,14 +117,15 @@ function create(E, world, random = Math.random) {
     const { S, bid, seq = 0 } = agent.battle;
     let op = 'act', fields = {};
     if (S.needSwitch) {
-      op = 'repl'; fields.k = E.aliveIdx(S, 0).find(k => k !== S.sides[0].active);
+      op = 'repl'; fields.k = chooseReplacement(E, S, 0);
     } else if (S.needCore) {
       op = S.coreFree || acc.items.g_core ? 'core' : 'quit';
     } else {
       const me = E.act(S, 0), foe = E.act(S, 1);
       const wanted = !agent.grind && acc.mons.length < 80 && !acc.mons.some(m => m.sid === foe.id && (!foe.shiny || m.shiny === foe.shiny));
-      const heal = me.hp < me.maxhp * .28 && ['pot200', 'pot100'].find(key => S.items?.[key]);
-      fields.a = heal ? { kind:'item', key:heal } : goals.captureAction(E, S, wanted) || chooseMove(E, S, 0, random);
+      const heal = me.hp < me.maxhp * .32 && ['pot200', 'pot100'].find(key => S.items?.[key]);
+      const ether = me.moves.every(slot => slot.pp <= 0) && ['pp20', 'pp10', 'pp15', 'pp5'].find(key => S.items?.[key]);
+      fields.a = heal || ether ? { kind:'item', key:heal || ether } : goals.captureAction(E, S, wanted) || chooseMove(E, S, 0, random);
     }
     const { data } = await pve(u, op, { ...fields, bid, seq:seq + 1 });
     if (op === 'core' && !data.ok) {
@@ -276,12 +314,19 @@ function create(E, world, random = Math.random) {
       return (await tx(u, 'summon', { pool:'friend', n:10, free:true })).data.ok;
     });
     if (acc.sum?.free > 0 || I.g_core >= E.SUMMON.SAINT_COST) action(port, '正在使用圣晶石召唤', 'summon', { pool:'saint', n:1, free:acc.sum?.free > 0 });
-    const makeup = E.WARDROBE.STANDARD.find(o => o.coin === 'energy' && acc.energy >= o.price + 1500 && !E.WARDROBE.shopOwned(acc, o));
-    if (makeup) action('ship:荆门', '正在选购装扮', 'wardrobe', { a:'buy', k:makeup.id, n:1 });
-    const wearable = E.WARDROBE.SHOP_PARTS.filter(part => E.WARDROBE.owns(acc, part.id) && acc.outfit?.[part.slot] !== part.id);
-    if (wearable.length) add('life', async () => {
-      const part = pick(wearable);
-      acc.outfit = { ...acc.outfit, [part.slot]:part.id };
+    const offer = pick(E.WARDROBE.STANDARD.concat(E.WARDROBE.limitedShop(now), [E.WARDROBE.LAOFUZI_SHIRT]).filter(o =>
+      !E.WARDROBE.shopOwned(acc, o) && (o.coin === 'energy' ? acc.energy >= o.price + 1500 : I[o.coin] >= o.price + 3)));
+    if (offer) action(offer.scene ? 'earth:' + offer.scene : 'ship:荆门', '正在试选' + offer.name, 'wardrobe', { a:'buy', k:offer.id, n:1, scene:offer.scene });
+    if (!E.WARDROBE.montComplete(acc)) action('earth:' + E.WARDROBE.MONT_SCENE, '正在牛尉之家找装扮', 'wardrobe', { a:'pickSet', scene:E.WARDROBE.MONT_SCENE });
+    const wearable = E.WARDROBE.ITEMS.filter(part => E.WARDROBE.owns(acc, part.id) && acc.outfit?.[part.slot] !== part.id);
+    if (wearable.length && now >= (agent.outfitAt || 0)) add('life', async () => {
+      const part = pick(wearable), outfit = { ...acc.outfit, [part.slot]:part.id };
+      const matching = E.WARDROBE.offerForPart(part.id)?.parts || (E.WARDROBE.MONT.includes(part) ? E.WARDROBE.MONT : []);
+      if (random() < .6) matching.forEach(piece => { if (E.WARDROBE.owns(acc, piece.id)) outfit[piece.slot] = piece.id; });
+      const backgrounds = E.STY.chapterBackgrounds(acc);
+      if (backgrounds.length) outfit.background = pick(backgrounds).id;
+      acc.outfit = outfit;
+      agent.outfitAt = now + wait(4, 18) * 60_000;
       label(agent, null, '正在搭配装扮');
       return (await save(u, acc)).status === 200;
     });
@@ -308,7 +353,13 @@ function create(E, world, random = Math.random) {
     if (hatch >= 0) action('room:nursery', '正在领取孵化的精灵', 'hatch', { a:'hatch', i:hatch });
     else if (essence && acc.mons.length < 80) {
       const slot = [0, 1, 2].find(i => !slots[i]);
-      if (slot != null) action('room:nursery', '正在孵化精元', 'hatch', { a:'put', i:slot, k:essence });
+      const keeper = acc.nursery?.keeper ?? null;
+      const enoughEnergy = keeper != null && E.GROW.staffEnergy(acc, keeper, now) >= E.GROW.HATCH_ENERGY;
+      if (slot != null && enoughEnergy) action('room:nursery', '正在孵化精元', 'hatch', { a:'put', i:slot, k:essence });
+      else if (slot != null && !E.GROW.nurseryLocked(acc, now)) {
+        const available = acc.mons.find(m => m.u !== keeper && !E.GROW.nurseryBlock(acc, m) && E.GROW.staffEnergy(acc, m.u, now) >= E.GROW.HATCH_ENERGY);
+        if (available) action('room:nursery', '正在派驻保育精灵', 'hatch', { a:'keeper', from:keeper, u:available.u });
+      }
     }
     const forge = acc.forge?.jobs || [], collected = forge.filter(j => j.until <= now).at(-1);
     if (collected) action('room:forge', '正在收取冶炼产出', 'forge', { a:'collect', through:collected.seq });
@@ -340,6 +391,14 @@ function create(E, world, random = Math.random) {
       agent.lastRank = now;
       if (!(await pve(u, 'draft')).data.ok) return false;
       return startBattle(agent, u, 'rank', { pick:random() < .5 ? 0 : 1 }, 'ship:孝感', '正在打竞技排位');
+    });
+    const canLadder = acc.mons.length >= require('./ladder').POOL;
+    if (now >= (agent.matchAt || 0) && E.STY.done(acc, 'xiaogan') && (canLadder || E.STY.done(acc, 'brawl'))) add('battle', async () => {
+      const mode = canLadder && (!E.STY.done(acc, 'brawl') || random() < .64) ? 'ladder' : 'brawl';
+      agent.matchAt = now + wait(30, 110) * 60_000;
+      if (!competitive(agent.user, mode)) return false;
+      label(agent, 'ship:孝感', mode === 'ladder' ? '正在匹配天梯赛' : '正在参加精灵大乱斗', 60_000);
+      return true;
     });
     if (E.STY.done(acc, 'flora1')) {
       add('hunt', () => hunt(agent, u, acc));
@@ -391,11 +450,22 @@ function create(E, world, random = Math.random) {
       return wait(9500, 23_000);
     }
     const env = condition(u), nextStory = mainStory.find(site => !E.STY.done(acc, site));
-    if (E.STY.done(acc, 'flora1') && E.QST.litCount(acc) < 3 && now >= (agent.earlyHunt || 0)) {
-      agent.earlyHunt = now + 75_000;
+    if (E.STY.done(acc, 'flora1') && E.QST.litCount(acc) < (agent.style.hunt >= 7 ? 14 : 8) && now >= (agent.earlyHunt || 0)) {
+      agent.earlyHunt = now + wait(45, 95) * 1000;
       if (await hunt(agent, u, acc)) {
         if (!agent.battle && !agent.huntGoal?.attempts) agent.earlyHunt = now + 15_000;
         return wait(3500, 8500);
+      }
+    }
+    if (now >= (agent.cardAt || 0)) {
+      const roster = diverse(E, acc.mons, 5), favorite = roster[0];
+      agent.cardAt = now + wait(6, 16) * 60_000;
+      const show = roster.map(m => m.u), helpers = roster.filter(m => m.lv >= 20).slice(0, 3).map(m => m.u);
+      if (String(show) !== String(acc.card?.show || []) || String(helpers) !== String(acc.card?.helpers || []) || !acc.card?.motto) {
+        acc.card = { ...acc.card, show, helpers, motto:acc.card?.motto || pick(['有空就去新的星球转转。', '今天也想碰见一只没见过的精灵。', '又攒了一点进步。', '下次切磋见。']) };
+        if (favorite) acc.avatarF = { sid:favorite.sid, st:E.ACC.shownStage(favorite), shiny:favorite.shiny || false };
+        label(agent, null, '正在更新个人名片');
+        if ((await save(u, acc)).status === 200) return wait(3000, 7000);
       }
     }
     if (nextStory && (agent.storyLoss?.[nextStory] || 0) <= now && (agent.storyRetry || 0) <= now &&
@@ -425,6 +495,7 @@ function create(E, world, random = Math.random) {
   function start(now = Date.now()) {
     for (const agent of agents.values()) {
       agent.next = now + wait(0, 60_000);
+      agent.matchAt = now + wait(1, 24) * 60_000;
       try {
         const u = A.createCrewUser(agent.user);
         if (u.save?.data?.[KEY]) setAccess(agent, JSON.parse(u.save.data[KEY]));
@@ -436,7 +507,7 @@ function create(E, world, random = Math.random) {
     for (let i = 0; i < queue.length && active < 8; i++) {
       const agent = queue[cursor];
       cursor = (cursor + 1) % queue.length;
-      if (agent.next > now || agent.inMatch) continue;
+      if (agent.next > now || agent.inMatch || agent.inQueue) continue;
       agent.next = Infinity;
       active++;
       step(agent, now).then(delay => { agent.next = Date.now() + delay; }).catch(err => {
@@ -449,4 +520,4 @@ function create(E, world, random = Math.random) {
   return { agents, start, step, tick };
 }
 
-module.exports = { create, chooseMove };
+module.exports = { create, chooseMove, chooseReplacement, draftChoices };

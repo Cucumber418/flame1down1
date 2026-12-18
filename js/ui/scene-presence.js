@@ -290,19 +290,19 @@
     sendMove();
   }
 
-  function collisionBody(actor, layer, playerHeight) {
+  function collisionBody(actor, layer) {
     var art = actor.querySelector('.scene-npc-figure') || actor;
     var point = feet(art, layer);
     point.y += parseFloat(actor.style.getPropertyValue('--scene-shadow-drop')) || 0;
     return { actor:actor, x:point.x, y:point.y,
-      rx:Math.max(6, art.offsetWidth * .24) + playerHeight * .16,
-      ry:Math.max(4, art.offsetHeight * .065) + playerHeight * .05 };
+      rx:Math.max(5, art.offsetWidth * .21),
+      ry:Math.max(3, art.offsetHeight * .06) };
   }
 
-  function bodiesIn(stage, layer, playerHeight) {
+  function bodiesIn(stage, layer) {
     return Array.from(stage.querySelectorAll(solidActors)).filter(function (actor) {
       return !actor.classList.contains('wf-out') && actor.getClientRects().length;
-    }).map(function (actor) { return collisionBody(actor, layer, playerHeight); });
+    }).map(function (actor) { return collisionBody(actor, layer); });
   }
 
   function clearOfBodies(point, bodies) {
@@ -340,19 +340,6 @@
     return member && { layer:layer, member:member, height:member.el.offsetHeight };
   }
 
-  function keepClear() {
-    var stage = activeStage();
-    if (!sceneInteractive(stage)) return;
-    var walker = localWalker(stage);
-    if (!walker) return;
-    var layer = walker.layer, member = walker.member, here = feet(member.el, layer);
-    var bodies = bodiesIn(stage, layer, walker.height);
-    if (clearOfBodies(here, bodies)) { member.lastClear = here; return; }
-    // 野怪走进玩家的站位时也保留脚下距离，并停在最近的空地。
-    var view = plane(stage, layer), safe = standingSpot(here, member.lastClear || here, view, bodies);
-    if (safe) moveTo(member, layer, view, positionOnFloor(safe, view, true), null);
-  }
-
   function cancelApproach() {
     clearTimeout(approachTimer);
     approach = null;
@@ -369,7 +356,7 @@
     if (walker.member.anim) { approachTimer = setTimeout(approachTick, 65); return; }
     cancelApproach();
     var layer = walker.layer, view = plane(stage, layer), here = feet(walker.member.el, layer);
-    var body = collisionBody(actor, layer, walker.height), contact = positionOnFloor(body, view, true);
+    var body = collisionBody(actor, layer), contact = positionOnFloor(body, view, true);
     if (!contact) return;
     var target = pixels(contact, view), goal = pixels(intent.goal, view);
     var slack = clamp(walker.height * .28, 19, 35);
@@ -389,9 +376,9 @@
     var walker = localWalker(stage);
     if (!walker) return;
     var layer = walker.layer, view = plane(stage, layer), here = feet(walker.member.el, layer);
-    var body = collisionBody(actor, layer, walker.height), contact = positionOnFloor(body, view, true);
+    var body = collisionBody(actor, layer), contact = positionOnFloor(body, view, true);
     if (!contact) return;
-    var bodies = bodiesIn(stage, layer, walker.height), goal = standingSpot(pixels(contact, view), here, view, bodies);
+    var bodies = bodiesIn(stage, layer), goal = standingSpot(pixels(contact, view), here, view, bodies);
     if (!goal) return;
     approach = { actor:actor, scene:stage.dataset.crewScene, layer:layer, goal:positionOnFloor(goal, view, true) };
     showRipple(layer, goal);
@@ -427,12 +414,11 @@
     var layer = walker.layer, view = plane(stage, layer);
     if (!view.width || !view.height) return;
     var local = localPoint(layer, e.clientX, e.clientY);
-    var position = positionOnFloor(local, view, false);
+    var position = positionOnFloor(local, view, true);
     if (!position) return;
-    showRipple(layer, local);
-    var here = feet(walker.member.el, layer), bodies = bodiesIn(stage, layer, walker.height);
+    var here = feet(walker.member.el, layer), bodies = bodiesIn(stage, layer);
     var goal = standingSpot(pixels(position, view), here, view, bodies);
-    if (goal) walkTo(walker.member, layer, view, here, goal, bodies);
+    if (goal) { showRipple(layer, goal); walkTo(walker.member, layer, view, here, goal, bodies); }
   }
 
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }
@@ -457,7 +443,6 @@
   window.addEventListener('resize', schedule);
   document.addEventListener('visibilitychange', schedule);
   setInterval(schedule, 1000);
-  setInterval(keepClear, 65);
   window.HSSCENE = {
     online:function () { sent = ''; pending = !!ownPos; schedule(); },
     offline:function () { sent = ''; crew = null; closeActions(); cancelApproach(); schedule(); },

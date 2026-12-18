@@ -239,6 +239,7 @@ A.use(function (req, res, url) {
         return A.reply(res, 200, E.battlePublic(pending.S, { ok: true, pending: true, resume: true, S: pending.S, seq: pending.seq, bid: pending.bid, kind: pending.kind, ui: pending.ui, opt: pending.opt || {} }, 0));
       }
       if (op === 'start') {
+        if (require('./social').ladderBusy(name)) return A.reply(res, 409, { error: '请先结束天梯赛匹配或对局。' });
         var kind = String(body.kind || '');
         if (!E.PVE.MODES[kind]) return A.reply(res, 400, { error: '不支持的对战' });
         var u = A.loadUser(name), acc = u && accOf(u);
@@ -316,4 +317,4 @@ function clearUsers(names) {
   names.forEach(function (name) { delete sessions[name]; delete wildSp[name]; if (crewBattle(name)) persistPve(name); });
   persistPve();
 }
-module.exports = { clearUsers: clearUsers, active: function () { return Object.keys(sessions).filter(function (k) { return !sessions[k].done; }).length; } };
+module.exports = { clearUsers: clearUsers, playing:function (user) { return !!pveLive(sessions[user]); }, active: function () { return Object.keys(sessions).filter(function (k) { return !sessions[k].done; }).length; } };

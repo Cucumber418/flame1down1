@@ -430,3 +430,20 @@ body.estate-rotated .estate-stage:not(.editing) { --estate-figure-h: 36px; }
   .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-block-start: 39px; }
   .estate-playfield .fp-bub { width: clamp(13px, calc(var(--plot-w) * .24), 21px); }
 }
+
+/* 同一套独立边栏用于基地和种植园，折叠按钮固定在场景边缘。 */
+body .home-page .estate-stage .estate-menus > .estate-rail {
+  position:absolute; top:50%; left:0; right:auto; transform:translateY(-50%);
+  display:flex; flex-direction:row; align-items:center; gap:3px; margin:0;
+}
+body .home-page .estate-stage .estate-menus > .estate-rail.estate-right { left:auto; right:0; flex-direction:row-reverse; }
+body .home-page .estate-stage .estate-menus .estate-rail .bs-tog {
+  flex:none; order:-1; width:28px; height:44px; margin:0; border:1px solid #88b8d1; background:#19344a; color:#fff;
+}
+.estate-menus .estate-rail.hid .bs-list, .estate-menus .estate-rail .bs-list[hidden] { display:none; }
+.estate-menus .estate-rail .bs-list { box-sizing:border-box; min-height:0; border-radius:8px; }
+.estate-menus .estate-rail .bs-it { width:100%; min-width:0; }
+.estate-menus .estate-rail .bs-t { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:900px), (max-height:620px) {
+  body .home-page .estate-stage .estate-menus .estate-rail .bs-tog { width:21px; }
+}

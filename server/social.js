@@ -63,6 +63,7 @@ var A = require('./accounts');
 var CONTENT = require('../js/engine/content');
 var activityPresence = require('./presence-activity');
 var pvp = require('./pvp');   // 联网对战的服务器裁判（2026-10-24）
+var ladder = require('./ladder');
 
 var CH_SECONDS = 30;          // 宣战弹窗等待回应的时间
 var BRAWL_SECONDS = 60;       // 大乱斗等待别人接受的时间
@@ -209,6 +210,7 @@ function card(u, me) {
   o.badges = require('../js/data/rank-season').shownBadges(u.save.data, acc.card && acc.card.badges);
   o.helpers = helpersOf(acc).map(function (m) { return monOut(m, acc); }); o.helper = o.helpers[0] || null;
   o.rankInfo = rankOut(parseSave(u).rank);
+  o.ladder = ladder.view(u.name);
   try { o.prog = require('./chalboard').progOf(acc); } catch (e) {}   // 挑战进度（名片里二级点开）
   o.titles = Array.isArray(acc.titles) ? acc.titles.filter(function (x) { return typeof x === 'string'; }).slice(0, 300) : [];
   return o;
@@ -235,7 +237,7 @@ function battleOf(name) { var c = castOf(name); return c ? c.cast.head.label : i
 function out(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function toUser(name, obj) {
   (online[name] || []).forEach(function (w) { out(w, obj); });
-  if (obj.type === 'challenged' && crewPlay && visitors.card(name)?.managed) out(crewPeer(name), obj);
+  if (['challenged', 'brawl-invite'].includes(obj.type) && crewPlay && visitors.card(name)?.managed) out(crewPeer(name), obj);
 }
 function presence(name) {
   var c = castOf(name), msg = { type: 'presence', user: name, online: isOnline(name), busy: isBusy(name), activity: activityOf(name), battle: battleOf(name), watchOpen: !!(c && c.cast.open) };
@@ -260,7 +262,7 @@ function sceneVisitors() {
 function startCrew() {
   var E = require('./tx').engine();
   if (!E || crewPlay) return;
-  crewPlay = require('./crew-play').create(E, sceneVisitors());
+  crewPlay = require('./crew-play').create(E, sceneVisitors(), Math.random, crewCompetitive);
   crewPlay.start();
 }
 function sceneKey(value, E) {
@@ -381,6 +383,7 @@ function eligible(name, exceptWs) { var u = A.loadUser(name); return isOnline(na
 function endBrawl(b, reason, msg, skipUser) {
   if (!brawls[b.id]) return;
   delete brawls[b.id]; clearTimeout(b.timer);
+  if (crewPeers.get(b.user) === b.ws) crewPlay.agents.get(b.user).inQueue = false;
   out(b.ws, { type: 'brawl-end', id: b.id, reason: reason, msg: msg || '', side: 'from' });
   b.invited.forEach(function (n) { if (n !== skipUser) toUser(n, { type: 'brawl-end', id: b.id, reason: reason, side: 'to' }); });
 }
@@ -396,12 +399,96 @@ function dealBrawl(a, b) {
 var challenges = {};  // id -> { id, from(ws), fromUser, to, mode, timer }
 var matches = {};     // id -> { id, socks:[host, guest], users:[..] }
 function newId() { return crypto.randomBytes(8).toString('hex'); }
+var ladderQueue = new Map();
+function ladderRoster(name) {
+  var C = ctMons(name), E = require('./tx').engine(), seen = new Set();
+  if (!C.acc?.introDone || !C.acc.story?.xiaogan?.done) return null;
+  C.list = C.list.filter(function (m) {
+    if (!E.SPMAP[m.sid] || !Number.isSafeInteger(m.u) || seen.has(m.u)) return false;
+    seen.add(m.u); return true;
+  });
+  return C.list.length >= ladder.POOL ? C : null;
+}
+function ladderBusy(user) {
+  return ladderQueue.has(user) || [crewPeers.get(user), ...(online[user] || [])].some(function (w) { return matches[w?.match]?.ladder; });
+}
+function cancelLadder(entry, reason) {
+  if (!entry || ladderQueue.get(entry.ws.user) !== entry) return;
+  ladderQueue.delete(entry.ws.user); clearTimeout(entry.timer);
+  if (crewPeers.get(entry.ws.user) === entry.ws) crewPlay.agents.get(entry.ws.user).inQueue = false;
+  if (reason) out(entry.ws, { type:'ladder-queue', waiting:false, reason:reason });
+}
+function canEnterLadder(ws) {
+  return ws?.readyState === 1 && ws.pv >= pvp.PV && !isBusy(ws.user) && !require('./pve').playing(ws.user) &&
+    !Object.values(brawls).some(function (b) { return b.user === ws.user; });
+}
+function queueLadder(ws) {
+  if (!ws.user) return;
+  var old = ladderQueue.get(ws.user);
+  if (old) { out(ws, { type:'ladder-queue', waiting:true, until:old.until }); return; }
+  if (!canEnterLadder(ws)) { out(ws, { type:'ladder-queue', waiting:false, reason:'请结束当前对战或匹配后再参加天梯赛。' }); return; }
+  var R = ladderRoster(ws.user);
+  if (!R) { out(ws, { type:'ladder-queue', waiting:false, reason:'请完成孝感大厅支线，并准备至少 ' + ladder.POOL + ' 只自己的精灵。' }); return; }
+  var table = ladder.load(), mine = ladder.view(ws.user, table).score;
+  var candidates = Array.from(ladderQueue.values()).filter(function (entry) {
+    return Math.abs(entry.score - mine) <= ladder.RANGE && canEnterLadder(entry.ws);
+  }).sort(function (a,b) { return Math.abs(a.score-mine)-Math.abs(b.score-mine) || a.until-b.until; });
+  for (var candidate of candidates) {
+    var other = ladderRoster(candidate.ws.user);
+    if (!other) { cancelLadder(candidate, '阵容已变化，请重新匹配。'); continue; }
+    cancelLadder(candidate);
+    var first = candidate.ws, users = [first.user, ws.user], mid = newId();
+    var m = matches[mid] = { id:mid, socks:[first, ws], users:users, names:users.map(gameName), srvOk:true, ladder:true };
+    first.match = ws.match = mid;
+    m.socks.forEach(function (w) {
+      if (crewPeers.get(w.user) === w) crewPlay.agents.get(w.user).inMatch = true;
+      out(w, { type:'ladder-queue', waiting:false, matched:true });
+    });
+    ctPrepStart(m, [other, R]);
+    users.forEach(presence);
+    return;
+  }
+  var now = Date.now(), entry = { ws:ws, score:mine, until:now + ladder.QUEUE_MS };
+  entry.timer = setTimeout(function () { cancelLadder(entry, '暂时没有匹配到分数相近的玩家。'); }, ladder.QUEUE_MS);
+  entry.timer.unref(); ladderQueue.set(ws.user, entry);
+  if (crewPeers.get(ws.user) === ws) crewPlay.agents.get(ws.user).inQueue = true;
+  out(ws, { type:'ladder-queue', waiting:true, until:entry.until });
+  for (var user of Object.keys(online)) {
+    if (user === ws.user || ladderQueue.has(user) || Math.abs(ladder.view(user, table).score - mine) > ladder.RANGE) continue;
+    var peer = online[user].find(canEnterLadder);
+    if (!peer || now - (peer.ladderNotice || 0) < 45_000 || !ladderRoster(user)) continue;
+    peer.ladderNotice = now;
+    out(peer, { type:'ladder-invite', name:R.acc.name, score:mine, until:entry.until });
+  }
+}
+function crewCompetitive(user, mode) {
+  if (!crewPlay?.agents.has(user) || !visitors.card(user)?.managed) return false;
+  var ws = crewPeer(user);
+  if (mode === 'ladder') queueLadder(ws);
+  else {
+    var acc = parseSave(A.loadUser(user)).acc, us = acc && activeTeam(acc).slice(0, 3).map(function (mon) { return mon.u; });
+    if (us?.length === 3) onMessage(ws, { type:'brawl-start', us:us });
+  }
+  return !!(ws.match || crewPlay.agents.get(user).inQueue);
+}
 function crewPeer(user) {
   var ws = crewPeers.get(user);
   if (ws) return ws;
   var agent = crewPlay.agents.get(user);
   ws = { user:user, pv:pvp.PV, readyState:1, send:function (raw) {
     var msg = JSON.parse(raw);
+    if (msg.type === 'ladder-result' && msg.tokens > 0) {
+      A.crewRequest(A.loadUser(user), 'POST', '/api/tx', { op:'ladderTokens' }).catch(function (err) { console.error('领取船员天梯代币失败', err.message); });
+      return;
+    }
+    if (msg.type === 'brawl-invite') {
+      setTimeout(function () {
+        var acc = parseSave(A.loadUser(user)).acc;
+        if (!acc || !brawlOk(acc) || ws.match || agent.battle || agent.inQueue || agent.next === Infinity) return;
+        onMessage(ws, { type:'brawl-accept', id:msg.id, us:activeTeam(acc).slice(0, 3).map(function (mon) { return mon.u; }) });
+      }, 2600 + Math.random() * 3300).unref();
+      return;
+    }
     if (msg.type === 'challenged') {
       setTimeout(function () {
         var pending = challenges[msg.id];
@@ -414,13 +501,17 @@ function crewPeer(user) {
     }
     if (msg.type === 'prep' && !msg.done[0]) {
       setTimeout(function () {
-        onMessage(ws, { type:'prep', id:msg.id, phase:msg.phase, picks:msg.allowed.slice(0, msg.need[0]) });
+        if (matches[msg.id]?.prep?.phase !== msg.phase || ws.match !== msg.id) return;
+        var E = require('./tx').engine(), acc = parseSave(A.loadUser(user)).acc;
+        var picks = acc ? require('./crew-play').draftChoices(E, acc, msg) : msg.allowed.slice(0, msg.need[0]);
+        onMessage(ws, { type:'prep', id:msg.id, phase:msg.phase, picks:picks });
       }, 1300).unref();
       return;
     }
     if (msg.type !== 'mm' || ['init', 'turn'].indexOf(msg.data.k) < 0) return;
     var state = msg.data.S, turnToken = ws.turnToken = Symbol();
     if (state.over) {
+      if (state.pvp?.brawl) A.crewRequest(A.loadUser(user), 'POST', '/api/tx', { op:'brawlRw', args:{ id:msg.id } }).catch(function (err) { console.error('领取船员乱斗奖励失败', err.message); });
       setTimeout(function () { if (matches[msg.id]?.phase === 'over') endMatch(msg.id, null, ''); }, 45_000).unref();
       return;
     }
@@ -429,7 +520,7 @@ function crewPeer(user) {
       if (!m || ws.match !== msg.id || ws.turnToken !== turnToken) return;
       var E = require('./tx').engine(), side = m.socks.indexOf(ws);
       if (m.phase === 'repl') {
-        if (m.need[side]) pvp.onMsg(m, side, { k:'repl', i:E.aliveIdx(state, side).find(function (i) { return i !== state.sides[side].active; }) });
+        if (m.need[side]) pvp.onMsg(m, side, { k:'repl', i:require('./crew-play').chooseReplacement(E, state, side) });
       } else if (m.phase === 'act') {
         var a;
         try { a = require('./crew-play').chooseMove(E, state, side); }
@@ -470,6 +561,10 @@ function endMatch(id, leaver, reason) {
   var m = matches[id]; if (!m) return;
   delete matches[id];
   if (m.prep) clearTimeout(m.prep.timer);
+  if (leaver && m.ladder && m.prep) {
+    var left = m.socks.indexOf(leaver);
+    if (left >= 0) pvp.settleLadder(m, 1 - left, left, false);
+  }
   if (leaver && m.srv) pvp.leave(m, leaver.user);   // 对战中途离开也记结果与播报；大乱斗未离开的一方可领奖励
   pvp.stop(m);
   if (m.ct) setTimeout(function () { ctAfter(m, leaver, reason); }, 0);
@@ -505,6 +600,7 @@ function prepAllowed(P, side) {
 // 要选几只：[最少, 最多]
 function prepNeed(P, side) {
   var n = prepAllowed(P, side).length;
+  if (P.kind === 'ladder') return P.phase === 'ct6' ? [ladder.POOL, ladder.POOL] : P.phase === 'ctban' ? [ladder.BAN, ladder.BAN] : [5, 5];
   if (P.phase === 'ct6') return [Math.min(CT_PICK, n), Math.min(CT_PICK, n)];
   if (P.phase === 'ctban') return [Math.min(CT_BAN, Math.max(0, n - 1)), Math.min(CT_BAN, Math.max(0, n - 1))];
   if (P.phase === 'ctset') { var cl = Math.min(5, ctLeft(P, side).length); return [cl, cl]; }
@@ -520,8 +616,12 @@ function prepSend(m) {
       mine: P.sub[side] ? P.sub[side].picks : null };
     if (P.pools) v.pools = [P.pools[side], P.pools[1 - side]];           // [我带的, 对方带的]
     if (P.bans) v.bans = [P.bans[side], P.bans[1 - side]];               // [我禁的（对方的）, 对方禁的（我的）]
-    if (P.kind === 'ct') {
-      v.ct = { label: ctLabel(Object.assign({ game: 1 }, m.ct)), cards: P.cm[side].list.map(ctCard) };
+    if (P.kind === 'draft') v.backpacks = [P.owned[side], P.owned[1 - side]];
+    if (P.kind === 'ct' || P.kind === 'ladder') {
+      v.ct = { label: P.kind === 'ladder' ? '天梯赛' : ctLabel(Object.assign({ game: 1 }, m.ct)), cards: P.cm[side].list.map(ctCard) };
+      v.ct.poolSize = P.kind === 'ladder' ? ladder.POOL : CT_PICK;
+      v.ct.banSize = P.kind === 'ladder' ? ladder.BAN : CT_BAN;
+      v.ct.backpack = P.cm[1 - side].list.map(ctCard);
       if (P.pools) v.ct.foe = P.pools[1 - side].map(function (u) { var x = P.cm[1 - side].list.filter(function (y) { return String(y.u) === u; })[0]; return x ? ctCard(x) : null; }).filter(Boolean);
       if (P.phase === 'ctset') {   // 调整阶段：自己剩下的每只能用哪些技能、现在带着哪些
         v.ct.avail = {}; v.ct.cur = {};
@@ -567,6 +667,13 @@ function prepNext(m) {
   if (P.phase === 'ctset') {
     clearTimeout(P.timer);
     P.order = [P.sub[0].picks, P.sub[1].picks]; P.ctMoves = [P.sub[0].moves || {}, P.sub[1].moves || {}];
+    if (m.ladder) {
+      var lineup = ctTeams(m);
+      delete m.prep;
+      sendMatch(m, { mode:5, rule:'ladder', ladder:true }, lineup);
+      pvp.start(m, lineup, 'spec', { mode:5 });
+      return;
+    }
     var nameOf = function (side, u) { var x = P.cm[side].list.filter(function (y) { return String(y.u) === u; })[0]; return x ? str(x.sid, 32) : ''; };
     m.ct.teams = ctTeams(m);
     m.ct.banInfo = [P.bans[0].map(function (u) { return nameOf(1, u); }), P.bans[1].map(function (u) { return nameOf(0, u); })];   // [发起方禁掉的（应战方的）种类, 应战方禁掉的（发起方的）种类]
@@ -598,9 +705,9 @@ function ctMons(name) {
 }
 function ctCard(m) { return { u: String(m.u), sid: str(m.sid, 32), lv: int(m.lv, 1, 100), shiny: m.shiny === 2 ? 2 : !!m.shiny, fs: m.fs != null && m.fs >= 0 && m.fs <= 2 ? m.fs | 0 : undefined, nick: str(m.nick, 20) || undefined }; }
 function ctLabel(ct) { return contest().NAME + ' · ' + (ct.final ? '决赛' : '第 ' + ct.round + ' 轮') + ' · 第 ' + ct.game + ' 局（bo3）'; }
-function ctPrepStart(m) {
-  var A0 = ctMons(m.users[0]), B0 = ctMons(m.users[1]);
-  m.prep = { kind: 'ct', mode: 5, cm: [A0, B0], owned: [A0.list.map(function (x) { return String(x.u); }), B0.list.map(function (x) { return String(x.u); })], pools: null, bans: null, sub: [null, null] };
+function ctPrepStart(m, rosters) {
+  var copies = rosters || m.users.map(ctMons);
+  m.prep = { kind: m.ladder ? 'ladder' : 'ct', mode: 5, cm: copies, owned: copies.map(function (c) { return c.list.map(function (x) { return String(x.u); }); }), pools: null, bans: null, sub: [null, null] };
   prepPhase(m, 'ct6');
 }
 // 禁用之后剩下的（按带的顺序）
@@ -625,7 +732,7 @@ function ctTeams(m) {
     var C0 = P.cm[side], list = P.order && P.order[side] && P.order[side].length ? P.order[side] : ctLeft(P, side).slice(0, 5), mv = (P.ctMoves && P.ctMoves[side]) || {};
     return list.map(function (u) {
       var mm = C0.list.filter(function (x) { return String(x.u) === u; })[0]; if (!mm) return null;
-      var o = monOut(mm, C0.acc); if (mv[u] && mv[u].length) o.moves = mv[u].slice(); return o;
+      var o = m.ladder ? profileMon(mm, C0.acc) : monOut(mm, C0.acc); if (mv[u] && mv[u].length) o.moves = mv[u].slice(); return o;
     }).filter(Boolean);
   });
 }
@@ -770,6 +877,10 @@ function canWatch(ws, name) {
 
 function onMessage(ws, msg) {
   switch (msg.type) {
+    case 'ladder-start': queueLadder(ws); return true;
+    case 'ladder-cancel':
+      if (ws.user) cancelLadder(ladderQueue.get(ws.user), '已取消匹配。');
+      return true;
     case 'map-scene':
       if (ws.user) updateScene(ws, msg.scene);
       return true;
@@ -801,6 +912,7 @@ function onMessage(ws, msg) {
     case 'challenge': {
       if (!ws.user) return true;
       var to = String(msg.to || ''), mode = MODES.indexOf(+msg.mode) >= 0 ? +msg.mode : 1;
+      if (ladderQueue.has(ws.user) || ladderQueue.has(to)) { out(ws, { type:'ch-end', id:null, reason:'error', msg:'有一方正在匹配天梯赛。', side:'from' }); return true; }
       if (msg.rule === 'contest') {
         var cp = contest().pairOf(ws.user, String(msg.to || ''));
         var cto = String(msg.to || ''), cerr = !cp ? '你们不是这一轮还没打完的对手' : !isOnline(cto) ? '对方不在线' : ws.match ? '你正在对战中' : isBusy(cto) ? '对方正在对战中' : '';
@@ -836,7 +948,7 @@ function onMessage(ws, msg) {
       var c2 = challenges[msg.id];
       if (!c2 || ws.user !== c2.to) return true;
       if (!msg.ok) { endChallenge(c2, msg.reason === 'busy' ? 'busy' : 'declined'); return true; }
-      if (c2.from.readyState !== 1 || c2.from.match || ws.match) { endChallenge(c2, 'gone'); return true; }
+      if (c2.from.readyState !== 1 || isBusy(c2.fromUser) || isBusy(ws.user) || ladderBusy(c2.fromUser) || ladderBusy(ws.user)) { endChallenge(c2, 'gone'); return true; }
       delete challenges[c2.id]; clearTimeout(c2.timer);
       (online[c2.to] || []).forEach(function (w) { if (w !== ws) out(w, { type: 'ch-end', id: c2.id, reason: 'taken', side: 'to' }); });
       var id = c2.id, host = c2.from, md0 = pvp.mode({ socks: [host, ws] });
@@ -871,14 +983,19 @@ function onMessage(ws, msg) {
     }
     case 'brawl-start': {
       if (!ws.user) return true;
-      if (ws.match) { out(ws, { type: 'brawl-end', reason: 'error', msg: '你正在对战中', side: 'from' }); return true; }
+      if (ws.match || ladderQueue.has(ws.user)) { out(ws, { type: 'brawl-end', reason: 'error', msg: '请结束当前对战或匹配后再参加大乱斗。', side: 'from' }); return true; }
       if (Object.keys(brawls).some(function (k) { return brawls[k].ws === ws; })) return true;
       var pk = brawlPick(ws.user, msg.us);
       if (pk.err) { out(ws, { type: 'brawl-end', reason: 'error', msg: pk.err, side: 'from' }); return true; }
       var who2 = Object.keys(online).filter(function (n) { return n !== ws.user && eligible(n); });
+      if (crewPlay) {
+        var crew = Array.from(crewPlay.agents.values()).filter(function (a) { return a.user !== ws.user && !a.battle && !a.inQueue && a.next !== Infinity && Math.random() < .06 && eligible(a.user); });
+        who2.push(...crew.slice(0, 2).map(function (a) { return a.user; }));
+      }
       if (!who2.length) { out(ws, { type: 'brawl-end', reason: 'error', msg: '现在没有其他可以匹配的在线玩家', side: 'from' }); return true; }
       var bw = { id: newId(), ws: ws, user: ws.user, sids: pk.sids, invited: who2 };
       brawls[bw.id] = bw;
+      if (crewPeers.get(ws.user) === ws) crewPlay.agents.get(ws.user).inQueue = true;
       bw.timer = setTimeout(function () { endBrawl(bw, 'timeout'); }, BRAWL_SECONDS * 1000);
       out(ws, { type: 'brawl-wait', id: bw.id, n: who2.length, seconds: BRAWL_SECONDS });
       var fromName = gameName(ws.user);
@@ -893,7 +1010,7 @@ function onMessage(ws, msg) {
     case 'brawl-accept': {
       var ba = brawls[msg.id];
       if (!ba || !ws.user || ba.invited.indexOf(ws.user) < 0) { out(ws, { type: 'brawl-end', id: msg.id, reason: 'gone', side: 'to' }); return true; }
-      if (ws.match || ba.ws.readyState !== 1 || ba.ws.match) { out(ws, { type: 'brawl-end', id: msg.id, reason: 'gone', side: 'to' }); return true; }
+      if (ws.match || ladderQueue.has(ws.user) || ba.ws.readyState !== 1 || ba.ws.match) { out(ws, { type: 'brawl-end', id: msg.id, reason: 'gone', side: 'to' }); return true; }
       var pk2 = brawlPick(ws.user, msg.us);
       if (pk2.err) { out(ws, { type: 'brawl-end', id: msg.id, reason: 'error', msg: pk2.err, side: 'to' }); return true; }
       var md2 = pvp.mode({ socks: [ba.ws, ws] });
@@ -902,6 +1019,7 @@ function onMessage(ws, msg) {
       var mid = ba.id, host2 = ba.ws, teams2 = dealBrawl(ba.sids, pk2.sids), names2 = [gameName(ba.user), gameName(ws.user)];
       matches[mid] = { id: mid, socks: [host2, ws], users: [ba.user, ws.user], names: names2, srvOk: md2.srv };
       host2.match = mid; ws.match = mid;
+      [host2, ws].forEach(function (w) { if (crewPeers.get(w.user) === w) crewPlay.agents.get(w.user).inMatch = true; });
       sendMatch(matches[mid], { mode: 3, brawl: true }, teams2);
       if (md2.srv) pvp.start(matches[mid], teams2, 'brawlSpec', { mode: 3, brawl: true });
       presence(ba.user); presence(ws.user);
@@ -1013,6 +1131,8 @@ function onMessage(ws, msg) {
 function onOpen(ws) { allSockets.push(ws); }
 function onClose(ws) {
   allSockets = allSockets.filter(function (w) { return w !== ws; });
+  var rating = ladderQueue.get(ws.user);
+  if (rating?.ws === ws) cancelLadder(rating);
   Object.keys(brawls).forEach(function (k) { if (brawls[k].ws === ws) endBrawl(brawls[k], 'cancel'); });
   Object.keys(challenges).forEach(function (k) {
     var c = challenges[k];
@@ -1128,4 +1248,4 @@ function disconnectUser(name, rollback) {
     ws.terminate();
   });
 }
-module.exports = { startCrew: startCrew, crewActivity: activityOf, friendHelper: friendHelper, homeFoes: homeFoes, disconnectUser: disconnectUser, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };
+module.exports = { startCrew: startCrew, crewActivity: activityOf, friendHelper: friendHelper, homeFoes: homeFoes, disconnectUser: disconnectUser, toAll: function (obj) { allSockets.forEach(function (w) { if (w.user) out(w, obj); }); }, castLabel: function (name) { var c = castOf(name); return c ? c.cast.head.label : null; }, isBusy: isBusy, ladderBusy:ladderBusy, toUser: toUser, gameName: gameName, isOnline: isOnline, avatarOf: function (name) { var u = A.loadUser(name), acc = u && parseSave(u).acc; return acc ? avatarOf(acc) : null; }, onMessage: onMessage, onOpen: onOpen, onClose: onClose, onlineCount: function () { return Object.keys(online).length; } };

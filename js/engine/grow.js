@@ -516,9 +516,13 @@ var GROW = (function () {
     return Math.min(total, (x.work || 0) + Math.max(0, now - (x.at || x.t)) * (10 + hatchRate(a, x)) / 10);
   }
   function hatchLeft(a, x, now) { return Math.ceil((HATCH[x.k].min * 60000 - hatchWork(a, x, now)) * 10 / (10 + hatchRate(a, x))); }
+  var HATCH_ENERGY = 20;
+  function nurseryLocked(a, now) {
+    return !!(a.nursery && Array.isArray(a.nursery.slots) && a.nursery.slots.some(function (x) { return x && HATCH[x.k] && hatchLeft(a, x, now) > 0; }));
+  }
   function nurseryAssist(a, now) {
     var rank = nurseryRank(a);
-    return rank && staffSpend(a, a.nursery.keeper, now) ? rank : 0;
+    return rank && staffSpend(a, a.nursery.keeper, now, HATCH_ENERGY) ? rank : 0;
   }
   function nurseryAssign(a, u, now) {
     var N = nurseryRec(a), previous = N.keeper;
@@ -540,6 +544,7 @@ var GROW = (function () {
     if (act === 'keeper') {
       var keeper = N.keeper == null ? null : N.keeper;
       if (args.from !== keeper) return no('保育精灵已变化，请重新选择。');
+      if (args.u !== keeper && nurseryLocked(a, env.now)) return no('孵化进行中，完成后才能更换保育精灵。');
       if (args.u !== null) {
         var why = nurseryBlock(a, ACC.mon(a, args.u));
         if (why) return no(why);
@@ -553,7 +558,11 @@ var GROW = (function () {
       var k = String(args.k || ''), I = items(a);
       if (N.slots[i]) return no('这个孵化槽里已经有精元了');
       if (!HATCH[k] || !(I[k] > 0)) return no('没有这种精元了');
-      I[k]--; N.slots[i] = { k: k, t: env.now, rate:nurseryAssist(a, env.now) };
+      if (!nurseryRank(a)) return no('请先派驻一只会保育的精灵。');
+      if (staffEnergy(a, N.keeper, env.now) < HATCH_ENERGY) return no('保育精灵需要 20 点精力才能开始孵化。');
+      var rate = nurseryAssist(a, env.now);
+      if (!rate) return no('保育精灵的精力不足。');
+      I[k]--; N.slots[i] = { k: k, t: env.now, rate:rate };
       return { ok: true };
     }
     if (act === 'hatch') {
@@ -650,6 +659,9 @@ var GROW = (function () {
     var F = a.forge;
     return F && Array.isArray(F.jobs) && Number.isSafeInteger(F.seq) ? F : { seq:0, staff:null, jobs:[] };
   }
+  function forgeStaffLocked(a, now) {
+    return forgeState(a).jobs.some(function (job) { return job.from <= now && now < job.until; });
+  }
   function inForge(a, u) { return u != null && !!(a.forge && a.forge.staff === u); }
   function forgeRanks(a) {
     var u = forgeState(a).staff, staff = u == null ? null : ACC.mon(a, u);
@@ -712,6 +724,7 @@ var GROW = (function () {
     var F = forgeState(a), now = env.now, act = args.a || 'queue';
     if (act === 'staff') {
       if (args.from !== F.staff) return no('派驻精灵已变化，请重新选择。');
+      if (args.u !== F.staff && forgeStaffLocked(a, now)) return no('这批冶炼还在进行，完成后才能更换冶炼精灵。');
       var why = args.u === null ? '' : forgeBlock(a, ACC.mon(a, args.u));
       if (why) return no(why);
       if (args.u !== null && args.u !== F.staff && !staffEnergy(a, args.u, now)) return no('这只精灵的精力已经用完了。');
@@ -838,12 +851,13 @@ var GROW = (function () {
     var F = a.farm, A = farmAssist(F, now);
     if (A.charge[u]) A.charge[u] = { ms:farmChargeMs(F, ACC.mon(a, u), now), restAt:placed ? null : now };
   }
-  function staffSpend(a, u, now) {
+  function staffSpend(a, u, now, amount) {
     var ms = farmChargeMs(a.farm || {}, ACC.mon(a, u), now);
-    if (ms < STAFF_POINT_MS) return false;
+    var cost = STAFF_POINT_MS * (amount || 1);
+    if (ms < cost) return false;
     var F = farmRec(a), A = farmAssist(F, now);
     if (!A) A = F.assist = { garden:true, u:null, at:now, charge:{} };
-    A.charge[u] = { ms:ms - STAFF_POINT_MS, restAt:null };
+    A.charge[u] = { ms:ms - cost, restAt:null };
     return true;
   }
   function staffEnergy(a, u, now) {
@@ -1148,10 +1162,10 @@ var GROW = (function () {
   });
 
   return { homeSlots: homeSlots, MON_NAME_MAX: MON_NAME_MAX, REL_TIER: REL_TIER, REL_SHINY: REL_SHINY, REL_MAX: REL_MAX, relTier: relTier, relExp: relExp, relPt: relPt, relBlock: relBlock, starterU: starterU, giftableEssence: giftableEssence,
-    FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, staffEnergyMax:staffEnergyMax, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
+    FORGE: FORGE, FORGE_Q: FORGE_Q, FORGE_QUEUE_MAX:FORGE_QUEUE_MAX, forgeState:forgeState, forgeStaffLocked:forgeStaffLocked, forgeRecipe:forgeRecipe, forgeRanks:forgeRanks, forgeNextRanks:forgeNextRanks, forgeBlock:forgeBlock, inForge:inForge, forgeDuration:forgeDuration, staffEnergy:staffEnergy, staffEnergyMax:staffEnergyMax, GX_KEYS: GX_KEYS, GX_IN: GX_IN, GX_OUT: GX_OUT, GX_SRC: GX_SRC, gxOut: gxOut,
     farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, farmHarvestTargets:farmHarvestTargets, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
     FARM_BUYBACK:FARM_BUYBACK, FARM_BUYBACK_PRICE:FARM_BUYBACK_PRICE,
-    FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, retireHomeDevice: retireHomeDevice, HATCH: HATCH, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
+    FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, retireHomeDevice: retireHomeDevice, HATCH: HATCH, HATCH_ENERGY:HATCH_ENERGY, nurseryLocked:nurseryLocked, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
     MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

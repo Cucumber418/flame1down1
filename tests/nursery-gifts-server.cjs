@@ -99,6 +99,12 @@ async function run() {
   }, 'PUT');
   assert.equal(update.code, 200);
   assert.equal((await items(exact.token)).e_cooper, 2);
+  const receiverRecord = A.loadUser('Receiver'), profile = JSON.parse(receiverRecord.save.data[saveKey]);
+  profile.next = 1;
+  const keeper = engine().ACC.newMon(profile, 'siren', 50, { now:Date.now(), rand:()=>.5 });
+  receiverRecord.save.data[saveKey] = JSON.stringify(profile); receiverRecord.save.rev++; A.saveUser(receiverRecord);
+  const assigned = await request('/api/tx', exact.token, { op:'hatch', args:{ a:'keeper', from:null, u:keeper.u } });
+  assert.equal(assigned.code, 200, assigned.error);
   const hatched = await request('/api/tx', exact.token, { op:'hatch', args:{ a:'put', i:0, k:'e_cooper' } });
   assert.equal(hatched.code, 200, hatched.error);
   assert.equal((await items(exact.token)).e_cooper, 1);

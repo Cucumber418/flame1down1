@@ -9077,16 +9077,17 @@
         '<div class="nursery-orb">' + (x ? H.itemIcon(x.k) : '<span aria-hidden="true">0' + (i + 1) + '</span>') + '</div>' +
         '<div class="nursery-slot-info"><h3 title="' + esc(name) + '">' + esc(name) + '</h3>' +
         (left ? '<progress max="' + H0.min * 60000 + '" value="' + GROW.hatchWork(acc, x, Date.now()) + '" data-hatchprogress="' + i + '" aria-label="孵化进度"></progress>' : '') +
-        '<div class="nursery-slot-action">' + (!x ? '<button type="button" class="btn" data-nursery-pick="' + i + '"' + (available ? '' : ' disabled') + '>放入精元</button>' :
+        '<div class="nursery-slot-action">' + (!x ? '<button type="button" class="btn" data-nursery-pick="' + i + '" title="消耗保育精灵 20 精力"' + (available ? '' : ' disabled') + '>放入精元</button>' :
           left ? '<time aria-label="孵化剩余时间" data-hatchleft="' + i + '">' + farmLeftText({ _ms:left }) + '</time>' :
             '<button type="button" class="btn primary" data-hatch="' + i + '">孵化</button>') + '</div></div></article>';
     }).join('');
   }
   function nurseryStaff(opener) {
+    if (GROW.nurseryLocked(acc, Date.now())) { toast('孵化完成后才能更换保育精灵。'); return; }
     var keeper = nursery().keeper;
     estateStaff(opener, {
       key:'nursery', title:'保育精灵', from:keeper == null ? null : keeper,
-      note:'每协助一个孵化槽消耗 1 精力。收回后每小时恢复 10。', empty:'保育槽位空着',
+      note:'每开始孵化 1 个精元消耗 20 精力。孵化期间保育精灵会留在岗位上。', empty:'保育槽位空着',
       detail:function (m) { var rank = LIFE.level(m, 'nurse'); return rank ? LIFE.name('nurse', rank) + ' · 孵化速度 +' + rank * 10 + '%' : ''; },
       block:GROW.nurseryBlock, op:'hatch', act:'keeper', refresh:nurseryRefresh
     });
@@ -9125,6 +9126,9 @@
     document.body.appendChild(d); (d.querySelector('.farm-helper:enabled') || d.querySelector('[data-staff-act="close"]')).focus({ preventScroll: true });
   }
   function nurseryChoose(i) {
+    var keeper = nursery().keeper;
+    if (!GROW.nurseryRank(acc)) { toast('请先派驻保育精灵。'); return; }
+    if (GROW.staffEnergy(acc, keeper, Date.now()) < GROW.HATCH_ENERGY) { toast('开始孵化需要保育精灵有 20 点精力。'); return; }
     if (nursery().slots[i]) return;
     var keys = MAT_ORDER.filter(function (k) { return MATS[k].hatch && acc.items[k] > 0; });
     var old = $('nursery-pick'); if (old) old.remove();
@@ -9208,9 +9212,10 @@
     return labels.join(' / ');
   }
   function forgeStaff(opener) {
+    if (GROW.forgeStaffLocked(acc, Date.now())) { toast('这批冶炼完成后才能更换冶炼精灵。'); return; }
     estateStaff(opener, {
       key:'forge', title:'冶炼精灵', from:GROW.forgeState(acc).staff,
-      note:'每协助一批消耗 1 精力，收回后每小时恢复 10。幸运按批次判定，触发时整批产出翻倍。',
+      note:'每协助一批消耗 1 精力，收回后每小时恢复 10。正在冶炼时，精灵会留在岗位上。幸运按批次判定，触发时整批产出翻倍。',
       empty:'暂无派驻精灵', detail:forgeSkillText, block:GROW.forgeBlock, op:'forge', act:'staff', refresh:forgeRefresh
     });
   }
@@ -9508,21 +9513,22 @@
   function farmSideHTML() {
     var F = farm(), nEmpty = F.plots.filter(function (p, i) { return !p && i < farmN(); }).length, nReady = F.plots.filter(farmReady).length, nSeed = SEED_ORDER.reduce(function (t, k) { return t + (acc.items[k] || 0); }, 0);
     var it = function (attr, ic, t, sub, badge) { return '<button type="button" class="bs-it" ' + attr + ' title="' + t + '"><span class="bs-ic" aria-hidden="true">' + ic + (badge ? '<i class="bs-badge">' + badge + '</i>' : '') + '</span><span class="bs-t"><b>' + t + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>'; };
-    var hid = false; try { hid = localStorage.getItem('hs-fside-hide') === '1'; } catch (e) {}
-    return '<div class="base-side farm-side' + (hid ? ' hid' : '') + '"><button type="button" class="bs-tog" data-bstog="hs-fside-hide" aria-label="' + (hid ? '展开' : '收起') + '种植园菜单" title="' + (hid ? '展开' : '收起') + '"><span aria-hidden="true">◀</span></button><div class="bs-list">' +
+    return estateRail('hs-fside-hide', '种植园菜单', false,
       it('data-fpanel="log"', '📰', '种植园动态', '谁来过、谁偷了菜', window.HSSOCIAL && HSSOCIAL.farmNew ? HSSOCIAL.farmNew() : 0) +
       it('data-fharvest="1"', '🧺', '一键收获', nReady ? nReady + ' 块成熟了' : '还没有成熟的', nReady) +
       it('data-fpanel="sowall"', '🌱', '一键种植', nEmpty ? '空田 ' + nEmpty + ' 块' : '没有空田') +
       it('data-fpanel="shop"', '🛍', '种植商店', '能量 ' + fmt(acc.energy)) +
-      it('data-fpanel="stock"', '📦', '种植仓库', '种子 ' + nSeed + ' 颗') + it('data-fpanel="rules"', 'ⓘ', '偷菜规则', '') + '</div></div>';
+      it('data-fpanel="stock"', '📦', '种植仓库', '种子 ' + nSeed + ' 颗') + it('data-fpanel="rules"', 'ⓘ', '偷菜规则', ''));
   }
-  function estateRight(key, title, buttons) {
+  function estateRail(key, title, right, buttons) {
     var hidden = false;
     try { hidden = localStorage.getItem(key) === '1'; } catch (e) {}
-    return '<div class="base-side estate-right' + (hidden ? ' hid' : '') + '"><button type="button" class="bs-tog" data-bstog="' + key +
-      '" data-bstog-name="' + title + '" aria-label="' + (hidden ? '展开' : '收起') + title +
-      '"><span aria-hidden="true">▶</span></button><div class="bs-list">' + buttons + '</div></div>';
+    return '<div class="base-side estate-rail' + (right ? ' estate-right' : ' estate-left') + (hidden ? ' hid' : '') +
+      '"><button type="button" class="bs-tog" data-bstog="' + key + '" data-bstog-name="' + esc(title) + '" aria-controls="rail-' + key +
+      '" aria-expanded="' + !hidden + '" aria-label="' + (hidden ? '展开' : '收起') + esc(title) + '"><span aria-hidden="true">' + (right ? '▶' : '◀') +
+      '</span></button><div class="bs-list" id="rail-' + key + '"' + (hidden ? ' hidden' : '') + '>' + buttons + '</div></div>';
   }
+  function estateRight(key, title, buttons) { return estateRail(key, title, true, buttons); }
   function farmRightHTML(F) {
     var now = Date.now();
     return estateRight('hs-farm-agents-hide', '种植园代理菜单', GROW.FARM_JOBS.map(function (job) {
@@ -10232,13 +10238,12 @@
     var H = home(), SO = window.HSSOCIAL, nNew = baseOnline() && SO.homeNew ? SO.homeNew() : 0;
     var nReady = H.mons.filter(homeFull).length;
     var it = function (attr, ic, t, sub, badge) { return '<button type="button" class="bs-it" ' + attr + ' title="' + t + '"><span class="bs-ic" aria-hidden="true">' + ic + (badge ? '<i class="bs-badge">' + badge + '</i>' : '') + '</span><span class="bs-t"><b>' + t + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>'; };
-    var hid = false; try { hid = localStorage.getItem('hs-bside-hide') === '1'; } catch (e) {}
-    return '<div class="base-side' + (hid ? ' hid' : '') + '"><button type="button" class="bs-tog" data-bstog="1" aria-label="' + (hid ? '展开' : '收起') + '基地菜单" title="' + (hid ? '展开' : '收起') + '"><span aria-hidden="true">◀</span></button><div class="bs-list">' +
+    return estateRail('hs-bside-hide', '基地菜单', false,
       (baseOnline() ? it('data-bpanel="log"', '📰', '基地动态', nNew ? nNew + ' 条新动态' : '谁来过', nNew) + it('data-bpanel="msg"', '💬', '留言板', '船员的留言') : '') +
       it('data-bgmopen="1"', '♪', '基地音乐', bgmName(homeBgm())) +
       it('data-hreapall="1"', '🧺', '一键收获经验', nReady ? nReady + ' 只可收获' : '还没有可收获的经验', nReady) +
       it('data-bedit="1"', '✎', '基地编辑', '房型和摆件') +
-      it('data-bpanel="shop"', '🛍', '基地商城', '能量 ' + fmt(acc.energy)) + '</div></div>';
+      it('data-bpanel="shop"', '🛍', '基地商城', '能量 ' + fmt(acc.energy)));
   }
   function basePanelHTML(k) {
     var body = '', cls = '', ttl = '';
@@ -10449,7 +10454,14 @@
       return;
     }
     if (b.dataset.bshop && ex.view === 'home') { ex.bpanel = 'shop'; renderHome(); return; }
-    if (b.dataset.bstog) { var sd = b.closest('.base-side'), h2 = sd.classList.toggle('hid'), skey = b.dataset.bstog === '1' ? 'hs-bside-hide' : b.dataset.bstog; try { localStorage.setItem(skey, h2 ? '1' : '0'); } catch (er) {} b.setAttribute('aria-label', (h2 ? '展开' : '收起') + (b.dataset.bstogName || (skey === 'hs-bside-hide' ? '基地菜单' : '种植园菜单'))); b.title = h2 ? '展开' : '收起'; return; }
+    if (b.dataset.bstog) {
+      var hidden = b.closest('.base-side').classList.toggle('hid');
+      try { localStorage.setItem(b.dataset.bstog, hidden ? '1' : '0'); } catch (err) {}
+      b.setAttribute('aria-expanded', String(!hidden));
+      b.setAttribute('aria-label', (hidden ? '展开' : '收起') + b.dataset.bstogName);
+      b.closest('.base-side').querySelector('.bs-list').hidden = hidden;
+      return;
+    }
     if (b.dataset.bpanel) { ex.bpanel = b.dataset.bpanel; renderHome(); return; }
     if (b.dataset.bpx) { ex.bpanel = null; ex.fpanel = null; var dlx = document.querySelector('.bp-dlg'); if (dlx) dlx.remove(); return; }
     if (b.dataset.hmon) { ex.bpanel = 'mon:' + b.dataset.hmon; renderHome(); return; }
@@ -11976,6 +11988,8 @@
     shipSceneHeading:shipSceneHeading, estateDeck:estateDeck,
     arenaGuests:function () { return shipGuestHTML('孝感'); },
     arenaOpen: arenaOpen, syncDock:dockSync, exitEstateScene:exitEstateScene,
+    goLadder:function () { enterArena('ladder'); },
+    ladderReward:function (done, fail) { txRun('ladderTokens', {}, function (r) { renderRes(); if (done) done(r); }, fail); },
     goRank: function () { if (!arenaOpen()) { toast('完成荆楚号 · 孝感大厅支线后开放平衡排位'); return false; } go('arena', 'rank'); return true; },
     activity: function () {
       if (document.hidden) return { kind:'away' };

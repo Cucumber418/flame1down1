@@ -15,7 +15,8 @@
   bar.className = 'arena-devices'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '竞技装置');
   var contest = document.createElement('button'); contest.type = 'button'; contest.id = 'mode-contest'; contest.className = 'mode';
   bar.appendChild(contest);
-  var titles = { sandbox:'沙盒调试', rank:'平衡排位', brawl:'精灵大乱斗', contest:'争霸赛' };
+  var ladder = document.createElement('button'); ladder.type = 'button'; ladder.id = 'mode-ladder'; bar.appendChild(ladder);
+  var titles = { sandbox:'沙盒调试', rank:'平衡排位', ladder:'天梯赛', brawl:'精灵大乱斗', contest:'争霸赛' };
   Object.keys(titles).forEach(function (id) {
     var b = $('mode-' + id);
     b.className = 'arena-device'; b.dataset.arenaDevice = id;
@@ -39,6 +40,30 @@
   tools.innerHTML = '<button type="button" class="btn ghost" data-arena-training hidden>训练设置</button><button type="button" class="btn ghost" data-arena-training-mon hidden>切换精灵</button><button type="button" class="btn ghost" data-arena-backpack hidden>调整自己的背包</button>';
   $('bag').before(tools); $('btn-random').textContent = '随机阵容';
   var activity = document.createElement('section'); activity.id = 'arena-activity'; activity.hidden = true; content.appendChild(activity);
+  var ladderData, ladderError = '', ladderRequest = 0;
+  function renderLadder() {
+    if (current !== 'ladder') return;
+    var info = ladderData, queue = window.HSSOCIAL && HSSOCIAL.ladderStatus(), logged = !!(window.CLOUD && CLOUD.user());
+    var n = HSACC.acc().mons.length, pool = info?.pool || 9, ban = info?.ban || 2;
+    activity.innerHTML = '<div class="ladder-panel"><div class="ladder-summary"><div><small>天梯段位</small><strong>' + (info ? esc(info.tier) : '—') + '</strong></div>' +
+      '<div><small>天梯积分</small><strong>' + (info ? info.score : '—') + '</strong></div><span>' + (info ? info.wins + ' 胜 · ' + info.losses + ' 负 · ' + info.draws + ' 平' : '') + '</span></div>' +
+      '<div class="ladder-controls"><p>带 ' + pool + ' 只自己的精灵，各禁对方 ' + ban + ' 只，从剩下的 ' + (pool - ban) + ' 只里选 5 只。按实际练度进行 5v5 对战。</p>' +
+      '<div class="row"><button type="button" class="btn primary" data-ladder-queue' + (!queue?.waiting && (!logged || n < pool) ? ' disabled' : '') + '>' + (queue?.waiting ? '取消匹配' : '开始匹配') + '</button>' +
+      '<button type="button" class="btn ghost" data-arena-token>竞技代币商店</button>' + (info?.pending ? '<button type="button" class="btn" data-ladder-claim>领取 ' + info.pending + ' 代币</button>' : '') + '</div>' +
+      '<p role="status" class="hint">' + esc(queue?.waiting ? '正在寻找分差不超过 ' + (info?.range || 150) + ' 分的玩家…' : queue?.reason || ladderError || (!logged ? '联网登录后可参加天梯赛。' : n < pool ? '还需收服 ' + (pool - n) + ' 只精灵才能参加。' : '胜利获 20 竞技代币，完成的平局或败局获 10 枚。')) + '</p></div>' +
+      '<div class="ladder-board"><h3>天梯榜</h3>' + (info?.top?.length ? '<ol>' + info.top.map(function (row, i) { return '<li><span>' + (i+1) + '</span><b>' + esc(row.name) + '</b><small>' + esc(row.tier) + '</small><strong>' + row.score + '</strong></li>'; }).join('') + '</ol>' : '<p class="hint">' + (info ? '等候首场结算' : '正在读取战绩…') + '</p>') + '</div></div>';
+  }
+  function loadLadder() {
+    if (current !== 'ladder') return;
+    renderLadder();
+    if (!window.CLOUD || !CLOUD.user()) return;
+    var ticket = ++ladderRequest;
+    CLOUD.api('GET', '/api/ladder').then(function (data) {
+      if (ticket !== ladderRequest) return;
+      if (!data.ok) throw new Error(data.error || '天梯战绩读取失败。');
+      ladderData = data; ladderError = ''; renderLadder();
+    }).catch(function () { if (ticket === ladderRequest) { ladderError = '天梯战绩暂时读不到。'; renderLadder(); } });
+  }
   function locked(mode) {
     if (!HSACC.arenaOpen()) return '与 Dr.黄 聊完「孝感大厅」后开放。';
     if (mode === 'brawl' && !HSACC.brawlOpen()) {
@@ -76,7 +101,7 @@
     });
   }
   function sync() {
-    if (!current || current === 'contest' || current === 'brawl') return;
+    if (!current || current === 'contest' || current === 'brawl' || current === 'ladder') return;
     var s = HSBATTLE.arenaState();
     builder.classList.toggle('arena-training', s.training); builder.classList.toggle('arena-own', s.own);
     prompt.hidden = !s.drafting; options.hidden = current !== 'sandbox';
@@ -89,13 +114,14 @@
     device = $('mode-' + mode);
     current = mode; home.inert = true; work.classList.add('soc-dlg'); work.hidden = false; builder.dataset.arenaMode = mode;
     $('arena-mode-title').textContent = titles[mode];
-    var section = mode === 'contest' ? activity : mode === 'brawl' ? $('brawl') : null;
+    var section = mode === 'contest' || mode === 'ladder' ? activity : mode === 'brawl' ? $('brawl') : null;
     Array.from(content.children).forEach(function (n) { n.classList.toggle('arena-event-hide', !!section && n !== section); });
-    activity.hidden = mode !== 'contest';
+    activity.hidden = section !== activity;
     activity.innerHTML = mode === 'contest' ? HSACC.contestHTML() : '';
     content.scrollTop = 0;
     work.querySelector('[data-arena-home]').focus({ preventScroll:true });
     sync();
+    if (mode === 'ladder') { ladderData = null; ladderError = ''; loadLadder(); }
   }
   function back() {
     if (active) active.close();
@@ -115,6 +141,14 @@
   Object.keys(titles).forEach(function (mode) { $('mode-' + mode).addEventListener('click',function () { show(mode); }); });
   function open(mode) { if (titles[mode]) $('mode-' + mode).click(); }
   work.addEventListener('click',function (e) { if (e.target === work) back(); });
+  work.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ladder-queue]');
+    if (b && !b.disabled && window.HSSOCIAL) {
+      if (HSSOCIAL.ladderStatus().waiting) HSSOCIAL.ladderCancel();
+      else { b.disabled = true; HSSOCIAL.ladderStart(); }
+    }
+    if (e.target.closest('[data-ladder-claim]')) HSACC.ladderReward(loadLadder, function (err) { ladderError = err; renderLadder(); });
+  });
   work.addEventListener('keydown',function (e) {
     if (!active && e.key === 'Escape') { e.preventDefault(); back(); }
     if (active || e.key !== 'Tab') return;
@@ -244,6 +278,6 @@
   }
   setInterval(notice, 2500);
   new MutationObserver(function () { if (!$('battle').hidden && active) active.close(); }).observe($('battle'), { attributes:true, attributeFilter:['hidden'] });
-  window.HSARENA = { open:open, home:back, cover:cover, refresh:refresh, current:function(){return current;}, sync:sync, skills:skills };
+  window.HSARENA = { open:open, home:back, cover:cover, refresh:refresh, current:function(){return current;}, sync:sync, skills:skills, renderLadder:renderLadder, loadLadder:loadLadder };
   refresh();
 })();
