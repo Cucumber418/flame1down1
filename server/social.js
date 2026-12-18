@@ -684,6 +684,12 @@ function prepNeed(P, side) {
   if (P.phase === 'ban') return [Math.min(DRAFT_BAN, n), Math.min(DRAFT_BAN, n)];
   var k = Math.min(P.mode, n); return [k, k];
 }
+function ctPrepCards(P, side) {
+  var list = P.cm[side].list;
+  if (!P.pools) return list.map(ctCard);
+  var cards = new Map(list.map(function (m) { return [String(m.u), m]; }));
+  return P.pools[side].map(function (u) { return cards.get(u); }).filter(Boolean).map(ctCard);
+}
 function prepSend(m) {
   var P = m.prep;
   [0, 1].forEach(function (side) {
@@ -692,13 +698,11 @@ function prepSend(m) {
       mine: P.sub[side] ? P.sub[side].picks : null };
     if (P.pools) v.pools = [P.pools[side], P.pools[1 - side]];           // [我带的, 对方带的]
     if (P.bans) v.bans = [P.bans[side], P.bans[1 - side]];               // [我禁的（对方的）, 对方禁的（我的）]
-    if (P.kind === 'draft') v.backpacks = [P.owned[side], P.owned[1 - side]];
     if (P.kind === 'ct' || P.kind === 'ladder') {
-      v.ct = { label: P.kind === 'ladder' ? '天梯赛' : ctLabel(Object.assign({ game: 1 }, m.ct)), cards: P.cm[side].list.map(ctCard) };
+      v.ct = { label: P.kind === 'ladder' ? '天梯赛' : ctLabel(Object.assign({ game: 1 }, m.ct)), cards:ctPrepCards(P, side) };
       v.ct.poolSize = P.kind === 'ladder' ? ladder.POOL : CT_PICK;
       v.ct.banSize = P.kind === 'ladder' ? ladder.BAN : CT_BAN;
-      v.ct.backpack = P.cm[1 - side].list.map(ctCard);
-      if (P.pools) v.ct.foe = P.pools[1 - side].map(function (u) { var x = P.cm[1 - side].list.filter(function (y) { return String(y.u) === u; })[0]; return x ? ctCard(x) : null; }).filter(Boolean);
+      if (P.pools) v.ct.foe = ctPrepCards(P, 1 - side);
       if (P.phase === 'ctset') {   // 调整阶段：自己剩下的每只能用哪些技能、现在带着哪些
         v.ct.avail = {}; v.ct.cur = {};
         ctLeft(P, side).forEach(function (u) { var x = P.cm[side].list.filter(function (y) { return String(y.u) === u; })[0]; if (!x) return; v.ct.avail[u] = ctAvail(x); v.ct.cur[u] = Array.isArray(x.moves) ? x.moves.slice(0, 4) : []; });

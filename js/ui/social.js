@@ -636,7 +636,9 @@
       case 'match': startMatch(m); break;
       case 'prep': onPrep(m); break;
       case 'content-error': A.toast(m.msg || '内容含有敏感词，请修改后再试。'); break;
-      case 'prep-err': A.toast(m.msg || '选择不符合要求'); break;
+      case 'prep-err':
+        if (st.prep?.id === m.id) { st.prep.sent = false; renderPrep(); }
+        A.toast(m.msg || '选择不符合要求'); break;
       case 'ct-series': ctSeries(m); break;
       case 'ct-rematch-ask': ctRematchAsk(m); break;
       case 'ct-rematch-res': if (m.msg) A.toast(m.msg); if (m.done && window.HSCT && HSCT.reload) HSCT.reload(); break;
@@ -1002,7 +1004,6 @@
     if (m.auto && m.auto[1 - m.side]) out.push('对方选人超时，由系统代选。');
     return out;
   }
-  var PHASE_T = { pool: '带精灵', ban: '禁用对方精灵', pick: '选出战精灵、配技能', ct6: '带 6 只精灵', ctban: '禁用对方 1 只', ctset: '调整出战顺序和技能' };
   function spName(sid) { return SPMAP[sid] ? SPMAP[sid].name : sid; }
   function spImg(sid) { return A.view({ sid: sid, lv: A.BAL_LV }).img; }
   function onPrep(v) {
@@ -1012,7 +1013,11 @@
       if (window.HSARENA && HSARENA.current()) HSARENA.home();
       [].forEach.call(document.querySelectorAll('.soc-dlg'), function (d) { if (d.id === 'who-menu') A.closePersonal(false); else if (d.id === 'snd-menu') HSAUDIO.closeSettings(false); else d.remove(); });
       P = st.prep = { id: v.id, v: null, phase: null, sel: [], moves: {}, focus: null };
-      P.dlg = dialog('prep', '<div class="pp-body"></div>', function (el) { el.dataset.sticky = '1'; el.addEventListener('click', prepClick); });
+      P.dlg = dialog('prep', '<div class="pp-body"></div>', function (el) {
+        el.dataset.sticky = '1';
+        el.querySelector('.prep').setAttribute('aria-labelledby', 'pp-title');
+        el.addEventListener('click', prepClick);
+      });
       P.iv = setInterval(prepTick, 500);
     }
     if (P.phase !== v.phase) { P.sel = v.phase === 'ctset' && v.kind !== 'ladder' ? (v.allowed || []).slice(0, v.need ? v.need[1] : 5) : []; P.focus = null; P.edit = false; P.pages = {}; P.phase = v.phase; P.sent = false; P.ctMv = {}; }
@@ -1041,6 +1046,45 @@
   function prepTiles(cards) {
     return '<div class="me-pick pp-grid">' + cards.join('') + '<span class="pp-empty" aria-hidden="true"></span>'.repeat(BP_PAGE_SIZE - cards.length) + '</div>';
   }
+  function carrying(v) { return v.phase === 'ct6' || v.phase === 'pool'; }
+  function prepCarryCards(v) {
+    if (v.ct) return v.ct.cards.slice().sort(function (a, b) { return b.lv - a.lv; });
+    var owned = new Map();
+    A.acc().mons.forEach(function (m) {
+      if (!owned.has(m.sid) || owned.get(m.sid).lv < m.lv) owned.set(m.sid, m);
+    });
+    return v.allowed.map(function (sid) {
+      var m = owned.get(sid);
+      return { u:sid, sid:sid, lv:m?.lv || 0, shiny:m?.shiny, fs:m?.fs };
+    }).sort(function (a, b) { return b.lv - a.lv; });
+  }
+  function renderPrepCarry() {
+    var P = st.prep, v = P.v, min = v.need[0], max = v.need[1];
+    var body = P.dlg.el.querySelector('.pp-body'), list = body.querySelector('.pp-carry-list');
+    var invalid = P.sel.length < min || P.sel.length > max;
+    if (list) {
+      var picked = new Map(P.sel.map(function (u, i) { return [u, i + 1]; }));
+      list.querySelectorAll('[data-pp]').forEach(function (tile) {
+        var order = picked.get(tile.dataset.pp), badge = tile.querySelector('.me-no');
+        tile.classList.toggle('on', !!order);
+        tile.setAttribute('aria-pressed', String(!!order));
+        tile.disabled = P.sent || !order && P.sel.length >= max;
+        badge.hidden = !order;
+        if (order && badge.textContent !== String(order)) badge.textContent = order;
+      });
+      var go = body.querySelector('#pp-go');
+      go.disabled = invalid || P.sent;
+      go.textContent = P.sent ? '等待对方确认' : '确认携带';
+      body.querySelector('.pp-count').textContent = P.sel.length + ' / ' + max;
+      prepTick();
+      return;
+    }
+    var quantity = min === max ? max + ' 只精灵' : min + '–' + max + ' 种精灵';
+    var content = '<div class="pp-carry-list" aria-label="可选精灵，按等级从高到低" role="region" tabindex="0">' +
+      prepCarryCards(v).map(function (c) { return ctTile(c, {}, true); }).join('') + '</div>';
+    prepFrame('选择携带精灵', '按等级排序 · 选择 ' + quantity + '，双方确认后进入 BP。', content, '',
+      invalid, '确认携带', [[v.phase, v.ct?.label || '竞技征召']]);
+  }
   function spGrid(list, opt) {
     var P = st.prep;
     return prepTiles(list.map(function (sid) {
@@ -1063,13 +1107,14 @@
       }).join('') + '</div>' + page.nav + '</div>';
   }
   function ctGrid(cards, opt) {
+    return prepTiles(cards.map(function (c) { return ctTile(c, opt, false); }));
+  }
+  function ctTile(c, opt, lazy) {
     var P = st.prep;
-    return prepTiles(cards.map(function (c) {
-      var k = P.sel.indexOf(c.u), full = k < 0 && P.sel.length >= P.v.need[1], vw = A.view({ sid: c.sid, lv: c.lv, shiny: c.shiny, fs: c.fs }), s = SPMAP[c.sid] || { types: [] };
-      var mark = opt.mark && opt.mark.indexOf(c.u) >= 0, ro = opt.ro || mark;
-      return '<button type="button" class="me-mon' + (k >= 0 && !ro ? ' on' : '') + (opt.ban && k >= 0 ? ' ban' : '') + (mark ? ' banned' : '') + '"' + (ro ? ' disabled' : ' data-pp="' + esc(c.u) + '"') + (!ro && (full || P.sent) ? ' disabled' : '') + '>' +
-        (mark ? '<span class="me-no">禁</span>' : k >= 0 && !ro ? '<span class="me-no">' + (opt.ban ? '禁' : k + 1) + '</span>' : '') + '<img src="' + vw.img + '" alt=""><b>' + esc(c.nick || vw.name) + '</b><small>LV' + c.lv + ' · ' + s.types.join(' / ') + '</small></button>';
-    }));
+    var k = P.sel.indexOf(c.u), full = k < 0 && P.sel.length >= P.v.need[1], vw = A.view({ sid:c.sid, lv:c.lv || A.BAL_LV, shiny:c.shiny, fs:c.fs }), s = SPMAP[c.sid] || { types:[] };
+    var mark = opt.mark && opt.mark.indexOf(c.u) >= 0, ro = opt.ro || mark;
+    return '<button type="button" class="me-mon' + (k >= 0 && !ro ? ' on' : '') + (opt.ban && k >= 0 ? ' ban' : '') + (mark ? ' banned' : '') + '"' + (ro ? ' disabled' : ' data-pp="' + esc(c.u) + '" aria-pressed="' + (k >= 0) + '"') + (!ro && (full || P.sent) ? ' disabled' : '') + '>' +
+      (mark ? '<span class="me-no">禁</span>' : k >= 0 && !ro ? '<span class="me-no">' + (opt.ban ? '禁' : k + 1) + '</span>' : lazy ? '<span class="me-no" hidden></span>' : '') + '<img src="' + esc(vw.img) + '" alt="" draggable="false"' + (lazy ? ' loading="lazy" decoding="async"' : '') + '><b>' + esc(c.nick || vw.name) + '</b><small>' + (c.lv ? 'LV' + c.lv + ' · ' : '') + s.types.join(' / ') + '</small></button>';
   }
   // 争霸赛 · 调整（2026-10-26）：禁用之后，剩下的精灵自己排出战顺序（第 1 只首发），也可以换技能（只能选这只精灵已经会的）
   function ctMoves(u) { var P = st.prep, c = P.v.ct; if (!P.ctMv[u]) P.ctMv[u] = ((c.sent && c.sent[u]) || (c.cur && c.cur[u]) || []).slice(); return P.ctMv[u]; }
@@ -1094,7 +1139,7 @@
     return '<section class="pp-team pp-team-' + side + '"><header><b title="' + esc(title) + '">' + (mine ? '己方' : '对方') + ' · ' + esc(title) + '</b><small>' + (ready ? '已确认' : '选择中') +
       '</small></header><div class="pp-roster">' + (cards.length ? grid(page.list, opts) : '<p class="hint">盲选进行中</p>') + '</div>' + page.nav + '</section>';
   }
-  function prepFrame(title, instruction, columns, detail, disabled, button, phases) {
+  function prepFrame(title, instruction, content, detail, disabled, button, phases) {
     var P = st.prep, v = P.v, body = P.dlg.el.querySelector('.pp-body');
     var keys = phases.map(function (p) { return p[0]; }), at = keys.indexOf(v.phase);
     var steps = '<ol class="pp-steps">' + phases.map(function (p, i) {
@@ -1102,12 +1147,16 @@
     }).join('') + '</ol>';
     var focus = document.activeElement, focusAttr = focus && ['data-pp', 'data-pf', 'data-mv', 'data-cmv'].find(function (key) { return focus.hasAttribute(key); });
     var focusKey = focusAttr && focus.getAttribute(focusAttr);
-    var header = '<header class="pp-head"><div><h2>' + esc(title) + '</h2>' + steps + '</div><b id="pp-left"></b></header>';
-    body.innerHTML = P.edit ? header + '<div class="pp-skill-view">' + (v.ct ? ctSkillEditor(P.focus) : moveEditor(P.focus)) +
-      '</div><footer class="soc-foot pp-foot"><button type="button" class="btn primary" data-bp-back>返回阵容</button></footer>' :
-      header + '<p class="pp-instruction">' + instruction + '</p><div class="pp-columns">' + columns + '</div>' + (detail ? '<div class="pp-detail">' + detail + '</div>' : '') +
-      '<footer class="soc-foot pp-foot"><button type="button" class="btn ghost" id="pp-quit">退出</button><span class="pp-count">' + P.sel.length + ' / ' + v.need[1] +
+    var carry = carrying(v);
+    var header = '<header class="pp-head"><div><h2 id="pp-title" title="' + esc(title) + '">' + esc(title) + '</h2>' + steps + '</div><b id="pp-left"></b></header>';
+    var actions = P.edit ? '<footer class="pp-foot"><button type="button" class="btn primary" data-bp-back>返回阵容</button></footer>' :
+      '<footer class="pp-foot"><button type="button" class="btn ghost" id="pp-quit">退出</button><span class="pp-count">' + P.sel.length + ' / ' + v.need[1] +
       '</span><button type="button" class="btn primary" id="pp-go"' + (disabled || P.sent ? ' disabled' : '') + '>' + (P.sent ? '等待对方确认' : button) + '</button></footer>';
+    body.classList.toggle('pp-carrying', carry);
+    body.classList.toggle('pp-editing', P.edit);
+    if (P.edit) content = '<div class="pp-skill-view">' + (v.ct ? ctSkillEditor(P.focus) : moveEditor(P.focus)) + '</div>';
+    body.innerHTML = header + '<p class="pp-instruction">' + (P.edit ? '调整出战技能' : instruction) + '</p>' + content +
+      (carry || P.edit ? '' : '<div class="pp-detail">' + detail + '</div>') + actions;
     if (focusKey) {
       var next = Array.from(body.querySelectorAll('[' + focusAttr + ']')).find(function (n) { return n.getAttribute(focusAttr) === focusKey; });
       if (next && !next.disabled) next.focus({ preventScroll:true });
@@ -1117,25 +1166,21 @@
   }
   function renderCtPrep() {
     var P = st.prep, v = P.v, c = v.ct, ladder = v.kind === 'ladder';
-    var mine = c.cards, foe = c.backpack || [], detail = '', instruction, button;
-    var left = {}, right = { ro:true }, phases = [['ct6', '携带 ' + c.poolSize + ' 只'], ['ctban', '禁用 ' + c.banSize + ' 只'], ['ctset', '选 5 只出战']];
-    if (v.phase === 'ct6') {
-      instruction = '从左边背包选 ' + v.need[1] + ' 只精灵。'; button = '确认携带';
-    } else if (v.phase === 'ctban') {
-      mine = c.cards.filter(function (x) { return v.pools[0].includes(x.u); });
-      foe = c.foe || []; left = { ro:true }; right = { ban:true };
+    var byId = new Map(c.cards.map(function (card) { return [card.u, card]; }));
+    var mine = v.pools[0].map(function (u) { return byId.get(u); }).filter(Boolean), foe = c.foe || [];
+    var detail = '', instruction, button, left, right, phases = [['ctban', '禁用精灵'], ['ctset', '确定出战']];
+    if (v.phase === 'ctban') {
+      left = { ro:true }; right = { ban:true };
       instruction = '从右边选 ' + v.need[1] + ' 只对方精灵禁用。'; button = '确认禁用';
     } else {
-      mine = c.cards.filter(function (x) { return v.pools[0].includes(x.u); });
-      foe = c.foe || [];
       left = { ro:!ladder, mark:v.bans[1] };
       right = { ro:true, mark:v.bans[0] };
       instruction = (ladder ? '从剩下的 ' + v.allowed.length + ' 只里选 5 只。' : '') + '拖动排序，点击下方精灵调整技能。';
       detail = ctSetHTML(); button = '确定出战';
     }
     var invalid = P.sel.length !== v.need[1] || v.phase === 'ctset' && P.sel.some(function (u) { return !ctMoves(u).length; });
-    prepFrame(c.label, instruction, prepSide('mine', A.acc().name, mine, ctGrid, left) +
-      prepSide('foe', v.peerName || '对手', foe, ctGrid, right), detail, invalid, button, phases);
+    prepFrame(c.label, instruction, '<div class="pp-columns">' + prepSide('mine', A.acc().name, mine, ctGrid, left) +
+      prepSide('foe', v.peerName || '对手', foe, ctGrid, right) + '</div>', detail, invalid, button, phases);
   }
   // 已选精灵的那一排：拖动调整顺序（没提交之前）
   function bindSort(body) {
@@ -1144,13 +1189,12 @@
   }
   function renderPrep() {
     var P = st.prep, v = P.v, draft = v.kind === 'draft';
+    if (carrying(v)) return renderPrepCarry();
     if (v.ct) return renderCtPrep();
-    var phases = draft ? [['pool', '携带精灵'], ['ban', '禁用精灵'], ['pick', '出战与配招']] : [['pick','出战与配招']];
-    var mine = v.allowed, foe = v.backpacks ? v.backpacks[1] : [], detail = '', instruction, button;
+    var phases = draft ? [['ban', '禁用精灵'], ['pick', '出战与配招']] : [['pick','出战与配招']];
+    var mine = v.allowed, foe = [], detail = '', instruction, button;
     var left = {}, right = { ro:true };
-    if (v.phase === 'pool') {
-      instruction = '从左边选择 ' + v.need[0] + '–' + v.need[1] + ' 种精灵。'; button = '确认携带';
-    } else if (v.phase === 'ban') {
+    if (v.phase === 'ban') {
       mine = v.pools[0]; foe = v.pools[1]; left = { ro:true }; right = { ban:true };
       instruction = '从右边选 ' + v.need[1] + ' 种精灵禁用。'; button = '确认禁用';
     } else {
@@ -1164,8 +1208,8 @@
       }
     }
     var n = P.sel.length, invalid = n < v.need[0] || n > v.need[1] || v.phase === 'pick' && P.sel.some(function (sid) { return !movesOf(sid).length; });
-    prepFrame(draft ? '竞技征召' : '平衡切磋', instruction, prepSide('mine', A.acc().name, mine, spGrid, left) +
-      prepSide('foe', v.peerName || '对手', foe, spGrid, right), detail, invalid, button, phases);
+    prepFrame(draft ? '竞技征召' : '平衡切磋', instruction, '<div class="pp-columns">' + prepSide('mine', A.acc().name, mine, spGrid, left) +
+      prepSide('foe', v.peerName || '对手', foe, spGrid, right) + '</div>', detail, invalid, button, phases);
   }
   function prepClick(e) {
     var P = st.prep; if (!P) return;

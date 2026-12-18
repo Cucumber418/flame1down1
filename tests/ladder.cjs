@@ -27,7 +27,7 @@ const key = 'hs-account-v1';
   }
   async function register(name, size) {
     const acc = E.ACC.newProfile(name, 'f', Date.now()); acc.introDone = true; acc.story.xiaogan = { done:true };
-    const ids = ['leaf','squid','shroom','wind','mush','kaleo','gorgon','barlow','inkarm'];
+    const ids = ['leaf','squid','shroom','wind','mush','kaleo','gorgon','barlow','inkarm','frost'];
     const mons = ids.slice(0, size).map((sid,i) => E.ACC.newMon(acc,sid,30+i,{now:Date.now(),rand:()=>.5}));
     acc.teams[0] = mons.slice(0,5).map(m => m.u);
     const auth = await api('/api/register', null, { user:name, pass:'ladder-local-test', data:{ [key]:JSON.stringify(acc) } });
@@ -36,7 +36,7 @@ const key = 'hs-account-v1';
     clients.push(ws); social.onOpen(ws); social.onMessage(ws,{type:'auth',token:auth.token,pv:2});
     return { ws, auth, send:m => social.onMessage(ws,m), event:(type, pick = () => true) => messages.filter(m => m.type === type && pick(m)).at(-1) };
   }
-  const alice = await register('ladderAlice',9), bob = await register('ladderBob',9), rookie = await register('ladderRookie',8);
+  const alice = await register('ladderAlice',10), bob = await register('ladderBob',10), rookie = await register('ladderRookie',8);
   assert.equal((await api('/api/ladder',alice.auth.token)).score,1000);
   rookie.send({type:'ladder-start'}); assert.match(rookie.event('ladder-queue').reason,/9 只/);
   alice.send({type:'ladder-start'});
@@ -47,14 +47,20 @@ const key = 'hs-account-v1';
   let p = alice.event('prep');
   assert.equal(p.kind,'ladder');
   assert.deepEqual(p.need,[9,9]);
-  assert.equal(p.ct.cards.length,9);
-  assert.equal(p.ct.backpack.length,9);
+  assert.equal(p.ct.cards.length,10);
+  assert.equal(p.ct.foe,undefined);
+  assert.equal(p.ct.backpack,undefined);
   const id = p.id;
   alice.send({type:'prep',id,phase:'ct6',picks:Array(9).fill('1')});
   assert(alice.event('prep-err'));
-  for (const c of [alice,bob]) {
-    p = c.event('prep'); c.send({type:'prep',id,phase:p.phase,picks:p.allowed});
-  }
+  alice.send({type:'prep',id,phase:'ct6',picks:p.allowed.slice(0,9)});
+  assert.deepEqual(alice.event('prep').done,[true,false]);
+  assert.equal(bob.event('prep').phase,'ct6');
+  assert.equal(bob.event('prep').ct.foe,undefined);
+  bob.send({type:'prep',id,phase:'ct6',picks:bob.event('prep').allowed.slice(0,9)});
+  assert.equal(alice.event('prep').phase,'ctban');
+  assert.equal(alice.event('prep').ct.cards.length,9);
+  assert.equal(alice.event('prep').ct.foe.length,9);
   assert.deepEqual(alice.event('prep').need,[2,2]);
   for (const c of [alice,bob]) {
     p = c.event('prep'); c.send({type:'prep',id,phase:p.phase,picks:['1','2']});
@@ -80,7 +86,7 @@ const key = 'hs-account-v1';
   const card = await api('/api/card?user='+alice.auth.user,bob.auth.token);
   assert.equal(card.ladder.score,1016); assert.equal(card.ladder.tier,'青铜');
   alice.send({type:'mm-over',id});
-  console.log('PASS score-near invites, both backpacks, 9/2/5 BP, real levels, Elo and one-time common token reward');
+  console.log('PASS score-near invites, private carrying before 9/2/5 BP, real levels, Elo and one-time common token reward');
 })().catch(err => { console.error(err); process.exitCode = 1; }).finally(() => {
   clients.forEach(ws => social.onClose(ws)); server.close(); server.closeAllConnections();
   fs.rmSync(dir,{recursive:true,force:true});
