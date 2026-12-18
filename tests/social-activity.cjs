@@ -13,13 +13,13 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  const grown=await api('/api/tx',one.token,{v:T.VERSION,op:'mitem',args:{u:m.u,k:'fruit1'}});assert.equal(grown.status,200);
  let out=await api('/api/activity',two.token);assert.equal(out.items.length,1);assert.equal(out.items[0].kind,'level');assert.equal(out.items[0].level,60);assert.equal(out.items[0].user,'publisher');assert(!A.loadUser('stranger').friends?.length);
  function edit(fn){const u=A.loadUser('publisher'),got=JSON.parse(u.save.data['hs-account-v1']);fn(got);u.save.data['hs-account-v1']=JSON.stringify(got);A.saveUser(u);}
- edit(got=>{E.ACC.newMon(got,'bali',5,{now:Date.now(),rand:()=>.5});got.story.flora1={done:true};got.quests.w_first=Date.now();got.daily={date:'2026-11-24',list:[{id:'ar_play3',c:1}]};});
+ edit(got=>{E.ACC.newMon(got,'bali',5,{now:Date.now(),rand:()=>.5});got.story.flora1={done:true};got.quests.w_dex=Date.now();got.daily={date:'2026-11-24',list:[{id:'ar_play3',c:1}]};});
  out=await api('/api/activity',two.token);assert.deepEqual(out.items.map(e=>e.kind).sort(),['level','mon','quest','story']);assert(out.items.some(e=>e.mon?.sid==='bali'&&e.kind==='mon'));
  assert(!out.items.some(e=>e.kind==='daily'));activity.publish(dir,[{id:'legacy-daily',kind:'daily',task:'ar_play3',user:'publisher',name:'旧每日动态',at:Date.now()}]);assert.equal(activity.page(dir,'',2).items.length,2);assert(activity.page(dir,'',50).items.every(e=>e.kind!=='daily'));assert.deepEqual(activity.page(dir,'legacy-daily',2).items.map(e=>e.id),out.items.slice(0,2).map(e=>e.id));
  const ids=out.items.map(e=>e.id);A.saveUser(A.loadUser('publisher'));assert.deepEqual((await api('/api/activity',two.token)).items.map(e=>e.id),ids);
  // Rollback, release/reacquisition of the same instance and renaming cannot republish old milestones/tasks.
  edit(got=>{got.mons[0].lv=59;got.story.flora1.done=false;got.quests={};got.daily.list[0].c=0;got.mons=got.mons.slice(0,1);});
- edit(got=>{got.name='新名字';got.mons[0].lv=60;got.mons.push({u:2,sid:'bali',lv:5});got.story.flora1.done=true;got.quests.w_first=Date.now();got.daily.list[0].c=1;});assert.deepEqual((await api('/api/activity',two.token)).items.map(e=>e.id),ids);
+ edit(got=>{got.name='新名字';got.mons[0].lv=60;got.mons.push({u:2,sid:'bali',lv:5});got.story.flora1.done=true;got.quests.w_dex=Date.now();got.daily.list[0].c=1;});assert.deepEqual((await api('/api/activity',two.token)).items.map(e=>e.id),ids);
  edit(got=>{got.mons[0].lv=83;});out=await api('/api/activity',two.token);assert.equal(out.items[0].level,80);assert.equal(out.items[0].name,'新名字');
  // Cursor pages stay stable while new saves create newer rows. No password, private messages or full saves are exposed.
  const first=await api('/api/activity?limit=2',two.token);assert.equal(first.items.length,2);assert(first.next);edit(got=>{E.ACC.newMon(got,'glen',1,{now:Date.now(),rand:()=>.5});});const next=await api('/api/activity?limit=2&before='+first.next,two.token);assert.equal(next.items.length,2);assert(next.items.every(e=>!first.items.some(x=>x.id===e.id)));

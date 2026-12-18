@@ -56,7 +56,10 @@ A.use((req, res, url) => {
   const table = load(), row = player(table, account.name);
   const acc = JSON.parse(account.save?.data?.['hs-account-v1'] || 'null');
   const board = Object.entries(table.players).sort((a, b) => b[1].score - a[1].score || b[1].wins - a[1].wins || a[0].localeCompare(b[0]));
-  const top = board.slice(0, 20).map(([user]) => ({ user, name:require('./social').gameName(user), ...view(user, table) }));
+  const hideCrew = new URL(req.url, 'http://localhost').searchParams.get('hideCrew') === '1';
+  const top = board.map(([user], i) => ({ user, position:i+1, crew:A.isCrewName(user) }))
+    .filter(entry => !hideCrew || !entry.crew).slice(0, 20)
+    .map(entry => ({ ...entry, name:require('./social').gameName(entry.user), ...view(entry.user, table) }));
   A.reply(res, 200, { ok:true, ...view(account.name, table), pool:POOL, ban:BAN, range:RANGE, position:board.findIndex(([user]) => user === account.name) + 1,
     pending:Math.max(0, row.tokens - (acc?.ladderPaid || 0)), top });
   return true;

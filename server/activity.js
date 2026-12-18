@@ -38,7 +38,13 @@ function prepare(previous,u,now){
 function read(dir){try{var x=JSON.parse(fs.readFileSync(path.join(dir,'activity.json'),'utf8'));return Array.isArray(x)?x:[];}catch(e){return [];}}
 function publish(dir,events){if(!events.length)return;var rows=events.slice().reverse().concat(read(dir)).slice(0,KEEP),f=path.join(dir,'activity.json');fs.writeFileSync(f+'.tmp',JSON.stringify(rows));fs.renameSync(f+'.tmp',f);notify(events);}
 function notify(events){listeners.forEach(function(fn){try{fn(events);}catch(e){console.error('全服播报失败',e.message);}});}
-function page(dir,before,limit){var rows=read(dir),start=before?rows.findIndex(function(e){return e.id===before;})+1:0;if(before&&!start)return{items:[],next:null};var visible=rows.slice(start).filter(function(e){return e.kind!=='daily';}),items=visible.slice(0,limit);return{items:items,next:visible.length>items.length&&items.length?items[items.length-1].id:null};}
+function page(dir, before, limit, filter) {
+  var rows = read(dir), start = before ? rows.findIndex(function (e) { return e.id === before; }) + 1 : 0;
+  if (before && !start) return { items:[], next:null };
+  var visible = rows.slice(start).filter(function (e) { return e.kind !== 'daily' && (!filter || filter(e)); });
+  var items = visible.slice(0, limit);
+  return { items:items, next:visible.length > items.length && items.length ? items[items.length - 1].id : null };
+}
 function monClass(E,m,gift){if(!E||!m||!E.SPMAP[m.sid])return null;var tier=E.GROW.relTier(m.sid);return m.shiny||gift&&m.sid==='firemouse'?'special':tier===1?'rare':tier===2||tier<0?'special':null;}
 function bossMeta(E,key){
   if(!E||typeof key!=='string')return null;var parts=key.split(':'),B=E.PVE.BOSSES[parts[0]],d=parts.length===1?0:+parts[1];

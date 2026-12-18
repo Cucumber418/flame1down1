@@ -32,5 +32,14 @@ const sockets=[],server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCod
  const legacy=A.loadUser('hero');delete legacy.activityState;fs.writeFileSync(path.join(dir,'users',Buffer.from('hero').toString('hex')+'.json'),JSON.stringify(legacy));A.saveUser(A.loadUser('hero'));assert.equal(announces(viewer).length,0);
  const late=socket('offline');assert(announces(late).every(e=>e.kind==='online'));assert(!announces(late).some(e=>e.kind==='mon'||e.kind==='boss'));
  const anonBefore=anon.messages.length;S.onMessage(anon,{type:'auth',token:'bad'});assert.equal(announces(anon).length,0);assert(anon.messages.length>anonBefore);
+ clear();
+ const story={at:Date.now(),kind:'story',task:'board'};
+ const againstCrew={id:'crew-match',at:Date.now(),kind:'battle',result:'lose',user:'hero',name:'hero',opponentUser:'sailor-001',opponent:'晚风绕舱',mode:'天梯赛'};
+ activity.publish(dir,[{...story,id:'before-crew',user:'hero',name:'hero'},againstCrew,{...story,id:'in-crew',user:'sailor-001',name:'晚风绕舱'},{...story,id:'after-crew',user:'watcher',name:'watcher'}]);
+ assert.equal(announces(viewer).find(e=>e.id==='crew-match').crew,true);
+ assert.deepEqual((await api('/api/activity?limit=2',tokens.watcher)).items.map(e=>e.id),['after-crew','in-crew']);
+ const filtered=await api('/api/activity?limit=1&hideCrew=1',tokens.watcher);
+ assert.deepEqual(filtered.items.map(e=>e.id),['after-crew']);
+ assert.deepEqual((await api('/api/activity?limit=1&hideCrew=1&before='+filtered.next,tokens.watcher)).items.map(e=>e.id),['before-crew']);
  console.log('PASS broadcast: authenticated online recipients, login/multi-tab/reconnect dedup, no forged packets, rare/special/shiny classification, real boss wins/loss/repeat/difficulties/weekly feed, rollback/import suppression');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{sockets.forEach(w=>S.onClose(w));server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

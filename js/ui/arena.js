@@ -45,25 +45,27 @@
     if (current !== 'ladder') return;
     var info = ladderData, queue = window.HSSOCIAL && HSSOCIAL.ladderStatus(), logged = !!(window.CLOUD && CLOUD.user());
     var n = HSACC.acc().mons.length, pool = info?.pool || 9, ban = info?.ban || 2;
+    var top = (info?.top || []).filter(function (entry) { return !(entry.crew && window.HSCREW?.hidden('players')); });
     activity.innerHTML = '<div class="ladder-panel"><div class="ladder-summary"><div><small>天梯段位</small><strong>' + (info ? esc(info.tier) : '—') + '</strong></div>' +
       '<div><small>天梯积分</small><strong>' + (info ? info.score : '—') + '</strong></div><span>' + (info ? info.wins + ' 胜 · ' + info.losses + ' 负 · ' + info.draws + ' 平' : '') + '</span></div>' +
       '<div class="ladder-controls"><p>带 ' + pool + ' 只自己的精灵，各禁对方 ' + ban + ' 只，从剩下的 ' + (pool - ban) + ' 只里选 5 只。按实际练度进行 5v5 对战。</p>' +
       '<div class="row"><button type="button" class="btn primary" data-ladder-queue' + (!queue?.waiting && (!logged || n < pool) ? ' disabled' : '') + '>' + (queue?.waiting ? '取消匹配' : '开始匹配') + '</button>' +
       '<button type="button" class="btn ghost" data-arena-token>竞技代币商店</button>' + (info?.pending ? '<button type="button" class="btn" data-ladder-claim>领取 ' + info.pending + ' 代币</button>' : '') + '</div>' +
       '<p role="status" class="hint">' + esc(queue?.waiting ? '正在寻找分差不超过 ' + (info?.range || 150) + ' 分的玩家…' : queue?.reason || ladderError || (!logged ? '联网登录后可参加天梯赛。' : n < pool ? '还需收服 ' + (pool - n) + ' 只精灵才能参加。' : '胜利获 20 竞技代币，完成的平局或败局获 10 枚。')) + '</p></div>' +
-      '<div class="ladder-board"><h3>天梯榜</h3>' + (info?.top?.length ? '<ol>' + info.top.map(function (row, i) { return '<li><span>' + (i+1) + '</span><b>' + esc(row.name) + '</b><small>' + esc(row.tier) + '</small><strong>' + row.score + '</strong></li>'; }).join('') + '</ol>' : '<p class="hint">' + (info ? '等候首场结算' : '正在读取战绩…') + '</p>') + '</div></div>';
+      '<div class="ladder-board"><h3>天梯榜</h3>' + (top.length ? '<ol>' + top.map(function (row, i) { return '<li><span>' + (row.position || i+1) + '</span><b>' + esc(row.name) + '</b><small>' + esc(row.tier) + '</small><strong>' + row.score + '</strong></li>'; }).join('') + '</ol>' : '<p class="hint">' + (info ? '暂无可显示的排名' : '正在读取战绩…') + '</p>') + '</div></div>';
   }
   function loadLadder() {
     if (current !== 'ladder') return;
     renderLadder();
     if (!window.CLOUD || !CLOUD.user()) return;
     var ticket = ++ladderRequest;
-    CLOUD.api('GET', '/api/ladder').then(function (data) {
+    CLOUD.api('GET', '/api/ladder' + (window.HSCREW?.hidden('players') ? '?hideCrew=1' : '')).then(function (data) {
       if (ticket !== ladderRequest) return;
       if (!data.ok) throw new Error(data.error || '天梯战绩读取失败。');
       ladderData = data; ladderError = ''; renderLadder();
     }).catch(function () { if (ticket === ladderRequest) { ladderError = '天梯战绩暂时读不到。'; renderLadder(); } });
   }
+  window.addEventListener('crew-settings-change', function (e) { if (e.detail === 'players') loadLadder(); });
   function locked(mode) {
     if (!HSACC.arenaOpen()) return '与 Dr.黄 聊完「孝感大厅」后开放。';
     if (mode === 'brawl' && !HSACC.brawlOpen()) {

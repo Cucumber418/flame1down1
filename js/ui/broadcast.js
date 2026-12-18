@@ -35,7 +35,7 @@
     el.innerHTML = '<span class="broadcast-label" aria-hidden="true">📣</span><div class="broadcast-clip"><span class="broadcast-message"></span></div><button type="button" class="broadcast-close" aria-label="关闭本条播报">×</button>';
     var text = el.querySelector('.broadcast-message'); text.textContent = item.text;
     document.body.appendChild(el);
-    var view = current = { el: el, animation: null, timer: null }, clip = el.querySelector('.broadcast-clip');
+    var view = current = { el: el, animation: null, timer: null, crew:item.crew }, clip = el.querySelector('.broadcast-clip');
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var duration = reduce ? 7000 : Math.max(5500, Math.min(12000, (clip.clientWidth + text.scrollWidth) / 110 * 1000));
     if (!reduce && text.animate) {
@@ -47,6 +47,7 @@
   }
   function push(e) {
     if (!e || typeof e.id !== 'string' || !e.id || e.id.length > 100 || seen[e.id] || document.hidden) return;
+    if (e.crew && window.HSCREW?.hidden('broadcast')) return;
     var text = label(e); if (!text) return;
     seen[e.id] = true; seenOrder.push(e.id); if (seenOrder.length > 200) delete seen[seenOrder.shift()];
     if (queue.length >= MAX_QUEUE) {
@@ -54,8 +55,13 @@
       if (login < 0 && e.kind === 'online') return;
       queue.splice(login >= 0 ? login : 0, 1);
     }
-    queue.push({ text: text, kind: e.kind, expires: Date.now() + MAX_AGE }); next();
+    queue.push({ text: text, kind: e.kind, crew:e.crew, expires: Date.now() + MAX_AGE }); next();
   }
+  window.addEventListener('crew-settings-change', function (e) {
+    if (e.detail !== 'broadcast' || !HSCREW.hidden('broadcast')) return;
+    queue = queue.filter(function (item) { return !item.crew; });
+    if (current?.crew) finish(current);
+  });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { queue = []; if (current) finish(current); } });
   window.HSBROADCAST = { push: push };
 })();

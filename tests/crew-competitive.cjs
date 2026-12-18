@@ -117,7 +117,6 @@ test('crew play both modes with players and with each other', async t => {
   second.send({ type:'mm', id:humanMatch.id, data:{ k:'quit' } });
   player.send({ type:'mm-over', id:humanMatch.id });
   social.onClose(sockets.pop());
-  social.onClose(sockets.pop());
 
   async function enterOnTheirOwn(a, b) {
     const two = [crew.agents.get(a), crew.agents.get(b)];
@@ -130,13 +129,20 @@ test('crew play both modes with players and with each other', async t => {
     return two;
   }
   const brawlers = await enterOnTheirOwn('sailor-001', 'sailor-002');
+  assert.equal(player.last('brawl-invite', m => A.isCrewName(m.from)).crew, true);
   const countBrawls = ({user}) => JSON.parse(A.loadUser(user).save.data[key]).stats?.brawls || 0;
   const before = brawlers.map(countBrawls);
   await until(() => brawlers.every(agent => !agent.inMatch), 300);
   assert.deepEqual(brawlers.map(countBrawls), before.map(n => n + 1));
   const ratedCrew = await enterOnTheirOwn('sailor-004', 'sailor-005');
+  assert.equal(player.last('ladder-invite', m => m.crew).crew, true);
   await until(() => ratedCrew.every(agent => !agent.inMatch), 300);
   const results = ratedCrew.map(({user}) => ladder.view(user));
   assert(results.every(row => row.wins + row.losses + row.draws === 1));
   assert.equal(results[0].wins, results[1].losses);
+  const scores = await A.crewRequest(A.loadUser('sailor-004'), 'GET', '/api/ladder');
+  const hidden = await A.crewRequest(A.loadUser('sailor-004'), 'GET', '/api/ladder?hideCrew=1');
+  assert(scores.data.top.some(entry => entry.crew));
+  assert(hidden.data.top.every(entry => !entry.crew));
+  assert.deepEqual(hidden.data.top, scores.data.top.filter(entry => !entry.crew));
 });

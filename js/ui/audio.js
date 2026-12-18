@@ -288,6 +288,7 @@
 
   /* ---------- 顶栏的「设置」（2026-10-25：原来的「声音」按钮改为设置，里面有声音和技能特效开关） ---------- */
   var btn = document.getElementById('snd-btn'), menu = document.getElementById('snd-menu');
+  var crewOptions = { players:'隐藏人机玩家', activity:'隐藏人机玩家动态', broadcast:'隐藏人机玩家播报', invites:'隐藏人机玩家竞技邀请' };
   function drawBtn() { if (btn) { btn.setAttribute('aria-label', '设置。战斗音乐' + (cfg.music ? '开' : '关') + '，界面音乐' + (cfg.ui ? '开' : '关') + '，战斗音效' + (cfg.sfx ? '开' : '关') + '，操作音效' + (cfg.controls ? '开' : '关') + '，音量 ' + cfg.vol); } }
   function drawMenu() {
     if (!menu) return;
@@ -303,6 +304,9 @@
       '<label class="snd-track">主界面音乐<select id="snd-uitrack"><option value="christmas"' + (cfg.uiTrack === 'christmas' ? ' selected' : '') + '>Christmas Day（圣诞活动）</option><option value="new"' + (cfg.uiTrack === 'new' ? ' selected' : '') + '>' + NAMES.ui + '</option><option value="old"' + (cfg.uiTrack === 'old' ? ' selected' : '') + '>' + NAMES.uiOld + '</option></select></label></section>' +
       '<section class="settings-section"><h3>界面</h3><label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label></section>' +
       '<section class="settings-section"><h3>对战</h3><label class="snd-row"><input type="checkbox" id="set-fx"' + (fxOn ? ' checked' : '') + '> 技能特效</label><label class="snd-row"><input type="checkbox" id="set-shake"' + (window.HSFX && !HSFX.shake() ? '' : ' checked') + '> 普通命中抖动</label></section>' +
+      '<section class="settings-section settings-crew"><h3>人机玩家设置</h3><div class="settings-crew-options">' + Object.keys(crewOptions).map(function (key) {
+        return '<label class="snd-row"><input type="checkbox" id="set-crew-' + key + '" data-crew-setting="' + key + '"' + (HSCREW.hidden(key) ? ' checked' : '') + '> ' + crewOptions[key] + '</label>';
+      }).join('') + '</div></section>' +
       '<section class="settings-section settings-game"><h3>游戏</h3>' + (window.CLOUD && CLOUD.user && CLOUD.user() ? '<p class="hint">当前账号：' + String(CLOUD.user()).replace(/[&<>"']/g,function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }) + '</p>' : '') + '<div class="settings-actions">' +
       (window.CLOUD && CLOUD.user && CLOUD.user() ? '<button type="button" class="btn" data-set-account="1">账号管理</button>' : '') + '<button type="button" class="btn" data-set-about="1">关于游戏</button></div></section></div></section>';
     menu.querySelector('.settings-body').scrollTop = top;
@@ -333,6 +337,7 @@
       if (e.target.id === 'snd-vol') { cfg.vol = +e.target.value; document.getElementById('snd-out').textContent = cfg.vol; saveCfg(); drawBtn(); updateEffectGains(); if (cur) fadeTo(target(), 150); }
     });
     menu.addEventListener('change', function (e) {
+      if (e.target.dataset.crewSetting) { HSCREW.set(e.target.dataset.crewSetting, e.target.checked); return; }
       if (e.target.id === 'snd-uitrack') {
         cfg.uiTrack = e.target.value; cfg.uiOld = cfg.uiTrack === 'old'; saveCfg(); TRACKS.ui = cfg.uiTrack === 'christmas' ? TRACKS.christmasDay : cfg.uiTrack === 'old' ? UI_OLD : UI_NEW; delete pos.ui;
         if (el.dataset.k === 'ui') { el.dataset.k = ''; if (cur === 'ui') sync(true, 300); }
@@ -347,6 +352,10 @@
       if (setting === 'controls') { updateEffectGains(); if (cfg.controls) controlFx('select'); }
       else if (setting === 'sfx') { updateEffectGains(); setLevel(level); }
       else sync(false, 300);
+    });
+    window.addEventListener('crew-settings-change', function (e) {
+      var input = document.getElementById('set-crew-' + e.detail);
+      if (input) input.checked = HSCREW.hidden(e.detail);
     });
     menu.addEventListener('keydown', function (e) {
       e.stopPropagation();

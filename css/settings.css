@@ -8,7 +8,8 @@
 .settings-section { display:flex; flex-direction:column; gap:12px; min-width:0; padding:13px; border:1px solid var(--rule); border-radius:10px; background:var(--paper); }
 .settings-section h3 { margin:0; font-size:15px; line-height:1.3; }
 .settings-audio { grid-row:span 2; }
-.settings-game { grid-column:1/-1; }
+.settings-game, .settings-crew { grid-column:1/-1; }
+.settings-crew-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 #snd-menu .snd-row { font-size:13px; min-width:0; }
 #snd-menu .snd-row input[type=checkbox] { accent-color:var(--red); flex:0 0 auto; }
 .snd-track { display:flex; flex-direction:column; gap:8px; min-width:0; font-size:13px; }
@@ -21,6 +22,7 @@
  .settings-body { grid-template-columns:minmax(0,1fr); gap:9px; }
  .settings-audio { grid-row:auto; }
  .settings-section { padding:11px; gap:10px; }
+ .settings-crew-options { grid-template-columns:minmax(0,1fr); gap:10px; }
 }
 @media (max-height:550px) and (orientation:landscape) {
  #snd-menu .settings-box { padding:11px 14px; gap:8px; }

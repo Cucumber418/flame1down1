@@ -237,6 +237,9 @@ function castOf(name) { return (online[name] || []).filter(function (w) { return
 function battleOf(name) { var c = castOf(name); return c ? c.cast.head.label : isBusy(name) ? '切磋' : null; }
 function out(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function toUser(name, obj) {
+  if (['challenged','brawl-invite','ct-rematch-ask','watch-invite'].includes(obj.type) && A.isCrewName(obj.from || obj.user)) {
+    obj = Object.assign({}, obj, { crew:true });
+  }
   (online[name] || []).forEach(function (w) { out(w, obj); });
   if (obj.type === 'challenged' && crewPlay && visitors.card(name)?.managed) out(crewPeer(name), obj);
 }
@@ -350,7 +353,11 @@ function leaveScene(ws) {
 
 /* ---------- 服务器生成的全服小喇叭 ---------- */
 var loginAnnounced = Object.create(null), LOGIN_ANNOUNCE_GAP = 60000;
-function announce(event) { allSockets.forEach(function (w) { if (w.user) out(w, { type: 'global-announcement', event: event }); }); }
+function fromCrewEvent(event) { return A.isCrewName(event.user) || A.isCrewName(event.opponentUser); }
+function announce(event) {
+  if (fromCrewEvent(event)) event = Object.assign({}, event, { crew:true });
+  allSockets.forEach(function (w) { if (w.user) out(w, { type:'global-announcement', event:event }); });
+}
 function announceOnline(name) {
   var u = A.loadUser(name), a = u && parseSave(u).acc, now = Date.now();
   if (!a || !a.introDone || loginAnnounced[name] && now - loginAnnounced[name] < LOGIN_ANNOUNCE_GAP) return;
@@ -483,7 +490,7 @@ function queueLadder(ws) {
     var peer = online[user].find(canEnterLadder);
     if (!peer || now - (peer.ladderNotice || 0) < 45_000 || !ladderRoster(user)) continue;
     peer.ladderNotice = now;
-    out(peer, { type:'ladder-invite', name:R.acc.name, score:mine, until:entry.until });
+    out(peer, { type:'ladder-invite', name:R.acc.name, score:mine, until:entry.until, crew:!!crewAgent(ws) });
   }
 }
 function crewAgent(ws) {
@@ -1235,7 +1242,8 @@ A.use(function (req, res, url) {
 
   if (url === '/api/activity' && req.method === 'GET') {
     var query = new URL(req.url, 'http://localhost').searchParams, limit = int(query.get('limit') || 30, 1, 50);
-    var result = require('./activity').page(A.DATA_DIR, query.get('before') || '', limit), E = require('./tx').engine();
+    var filter = query.get('hideCrew') === '1' ? function (event) { return !fromCrewEvent(event); } : null;
+    var result = require('./activity').page(A.DATA_DIR, query.get('before') || '', limit, filter), E = require('./tx').engine();
     result.items = result.items.filter(function (e) { return e.kind === 'battle' ? ['lose','draw'].indexOf(e.result) >= 0 && typeof e.opponent === 'string' && typeof e.opponentUser === 'string' && typeof e.mode === 'string' : e.kind === 'boss' ? !!require('./activity').bossMeta(E, e.boss) : e.kind === 'rank' ? Number.isInteger(e.rank) && e.rank > 0 && E && e.rank < E.RANKS.length && /^S[1-9]\d*$/.test(e.season) : e.mon ? E && E.SPMAP[e.mon.sid] : e.kind === 'story' ? E && E.STY.SITES[e.task] : e.kind === 'quest' ? E && E.QST.WQ.some(function (q) { return q.id === e.task; }) : false; });
     result.items = result.items.map(function (e) { if (e.kind === 'mon') return Object.assign({}, e, { rarity: require('./activity').monClass(E, e.mon, e.gift) }); if (e.kind === 'boss') return Object.assign({}, e, { bossInfo: require('./activity').bossMeta(E, e.boss) }); return e; });
     A.reply(res, 200, result); return true;

@@ -404,13 +404,15 @@
   }
 
   function loadActivity(more) {
-    if (!online || activity.busy || more && !activity.next) return;
-    activity.busy = true; activity.err = '';
-    api('GET', '/api/activity?limit=30' + (more ? '&before=' + encodeURIComponent(activity.next) : '')).then(function (r) {
+    var request = activity;
+    if (!online || request.busy || more && !request.next) return;
+    request.busy = true; request.err = '';
+    var filter = window.HSCREW?.hidden('activity') ? '&hideCrew=1' : '';
+    api('GET', '/api/activity?limit=30' + filter + (more ? '&before=' + encodeURIComponent(request.next) : '')).then(function (r) {
       if (r._code !== 200) throw new Error(r.error || '动态读取失败');
-      var items = more ? (activity.items || []).concat(r.items || []) : r.items || [], seen = {};
-      activity.items = items.filter(function (e) { if (seen[e.id]) return false; seen[e.id] = true; return true; }); activity.next = r.next;
-    }).catch(function (e) { activity.err = e.message || '连不上服务器'; }).then(function () { activity.busy = false; if (A.page() === 'social' && st.tab === 'feed') render(); });
+      var items = more ? (request.items || []).concat(r.items || []) : r.items || [], seen = new Set();
+      request.items = items.filter(function (e) { if (seen.has(e.id)) return false; seen.add(e.id); return true; }); request.next = r.next;
+    }).catch(function (e) { request.err = e.message || '连不上服务器'; }).then(function () { request.busy = false; if (activity === request && A.page() === 'social' && st.tab === 'feed') render(); });
   }
   function activityRow(e) {
     var p = (st.players || []).find(function (p) { return p.user === e.user; }), icon = '✓', text = '';
@@ -422,12 +424,13 @@
     return '<article class="social-event"><span class="social-event-icon">' + icon + '</span><div><p><button type="button" data-card="' + esc(e.user) + '">' + esc(p && p.name || e.name) + '</button>' + esc(text) + '</p><small>' + ago(e.at) + '</small></div></article>';
   }
   function peopleHTML() {
-    var P = (st.players || []).concat(st.visitors || []), on = P.filter(function (p) { return p.online; }).length, friends = P.filter(function (p) { return !p.me && !p.noChar; });
+    var P = visiblePlayers(), on = P.filter(function (p) { return p.online; }).length, friends = P.filter(function (p) { return !p.me && !p.noChar; });
     var self = P.find(function (p) { return p.me && !p.noChar; });
     var people = self ? [self].concat(friends) : friends;
     var list = people.filter(function (p) { return !peopleQuery || (p.name + ' ' + p.user).toLowerCase().indexOf(peopleQuery.toLowerCase()) >= 0; });
     return '<section class="social-column social-people"><header><h3>好友<small>' + friends.length + '</small><span class="social-online"' + (st.wsOk ? '' : ' title="正在连接服务器……"') + '>在线<b>' + (st.wsOk && st.players ? on : '—') + '</b></span></h3><label class="social-search"><input id="social-search" type="search" aria-label="搜索好友" placeholder="搜索名字或账号" value="' + esc(peopleQuery) + '" autocomplete="off"></label></header><div class="social-pane-scroll" data-social-scroll="people" tabindex="0" aria-label="好友列表">' + (st.players ? list.length ? '<div class="plist">' + list.map(playerRow).join('') + '</div>' : '<p class="hint">' + (peopleQuery ? '没有找到这位船员' : '还没有其他船员') + '</p>' : '<p class="hint">' + esc(st.err || '正在读取好友……') + '</p>') + '</div></section>';
   }
+  function visiblePlayers() { return (st.players || []).concat(window.HSCREW?.hidden('players') ? [] : st.visitors || []); }
 
   function activityHTML() {
     return '<section class="social-column social-activity"><header><div><h3>好友动态</h3><small>全服可见 · 船员们的新进展</small></div><button type="button" class="btn ghost" data-activity-refresh' + (activity.busy ? ' disabled' : '') + '>刷新</button></header><div class="social-pane-scroll" data-social-scroll="activity" tabindex="0" aria-label="全服动态">' + (activity.items || []).map(activityRow).join('') + (activity.err ? '<p class="hint red">' + esc(activity.err) + '</p>' : '') + (!activity.items || !activity.items.length ? '<p class="hint social-feed-empty">' + (activity.busy ? '正在读取动态……' : '新的精灵、任务、对战与成长故事会出现在这里') + '</p>' : '') + (activity.next ? '<button type="button" class="btn social-more" data-activity-more' + (activity.busy ? ' disabled' : '') + '>' + (activity.busy ? '正在读取……' : '更早的动态') + '</button>' : '') + '</div></section>';
@@ -591,6 +594,7 @@
     };
   }
   function retry() { st.retry = Math.min(st.retry + 1, 6); setTimeout(connect, [1, 2, 5, 10, 20, 30][st.retry - 1] * 1000); }
+  function hideInvitation(m) { return m.crew && window.HSCREW?.hidden('invites'); }
 
   function onMsg(m) {
     switch (m.type) {
@@ -610,17 +614,17 @@
       case 'cast-invited': if (HB.castInvited) HB.castInvited(m.ok, m.ok ? '已向 ' + m.n + ' 位在线船员发出观战邀请，现在所有人都可以观战这场对战' : m.msg); break;
       case 'cast-note': if (HB.castNote) HB.castNote(m.msg); break;
       case 'cast-emote': HB.spectatorEmote(m.user, m.e); break;
-      case 'watch-invite': watchInvite(m); break;
+      case 'watch-invite': if (!hideInvitation(m)) watchInvite(m); break;
       case 'watch': onWatch(m); break;
       case 'dm': dmGot(m); break;
       case 'home-ev': homeEv(m); break;
       case 'farm-ev': farmEv(m); break;
       case 'dm-echo': dmEcho(m); break;
       case 'brawl-wait': if (st.bw.wait) { st.bw.wait.id = m.id; st.bw.wait.n = m.n; st.bw.wait.deadline = Date.now() + m.seconds * 1000; } renderBrawl(); break;
-      case 'brawl-invite': brawlInvite(m); break;
+      case 'brawl-invite': if (!hideInvitation(m)) brawlInvite(m); break;
       case 'brawl-end': brawlEnd(m); break;
       case 'ladder-queue': updateLadder(m); break;
-      case 'ladder-invite': ladderInvite(m); break;
+      case 'ladder-invite': if (!hideInvitation(m)) ladderInvite(m); break;
       case 'ladder-result': ladderResult(m); break;
       case 'auth-fail': st.wsOk = false; break;
       case 'presence':
@@ -632,7 +636,10 @@
         break;
       case 'ch-sent': if (st.pend) { st.pend.id = m.id; st.pend.deadline = Date.now() + m.seconds * 1000; drawPend(); } break;
       case 'ch-end': chEnd(m); break;
-      case 'challenged': challenged(m); break;
+      case 'challenged':
+        if (hideInvitation(m)) send({ type:'ch-reply', id:m.id, ok:false, reason:'busy' });
+        else challenged(m);
+        break;
       case 'match': startMatch(m); break;
       case 'prep': onPrep(m); break;
       case 'content-error': A.toast(m.msg || '内容含有敏感词，请修改后再试。'); break;
@@ -640,7 +647,10 @@
         if (st.prep?.id === m.id) { st.prep.sent = false; renderPrep(); }
         A.toast(m.msg || '选择不符合要求'); break;
       case 'ct-series': ctSeries(m); break;
-      case 'ct-rematch-ask': ctRematchAsk(m); break;
+      case 'ct-rematch-ask':
+        if (hideInvitation(m)) send({ type:'ct-rematch-reply', id:m.id, ok:false });
+        else ctRematchAsk(m);
+        break;
       case 'ct-rematch-res': if (m.msg) A.toast(m.msg); if (m.done && window.HSCT && HSCT.reload) HSCT.reload(); break;
       case 'ct-notice': if (window.HSCT) window.HSCT.notice(m.notice); break;
       case 'ct-draw': if (window.HSCT) window.HSCT.draw(); break;
@@ -759,7 +769,7 @@
         });
       });
     var close0 = d.close;
-    st.inc = { id: m.id, fromName: m.fromName, dlg: d, close: function () { clearInterval(iv); close0(); } };
+    st.inc = { id: m.id, fromName: m.fromName, crew:m.crew, dlg: d, close: function () { clearInterval(iv); close0(); } };
     iv = setInterval(function () { var l = d.el.querySelector('#in-left'); if (l) l.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' 秒后自动拒绝'; }, 250);
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
   }
@@ -960,6 +970,7 @@
     dialog('incoming', '<span class="step">🏆 争霸赛 · 重赛申请</span><h2>' + esc(m.fromName) + ' 申请重赛</h2><p class="hint">同意后，你们' + (m.final ? '决赛' : '第 ' + m.round + ' 轮') + '已经打完的结果会作废，需要重新打一场 bo3。</p>' +
       '<div class="soc-foot"><button type="button" class="btn" id="rm-no">不同意</button><button type="button" class="btn primary" id="rm-yes">同意重赛</button></div>', function (el, close) {
         el.dataset.sticky = '1';
+        if (m.crew) el.dataset.crewInvite = 'rematch';
         el.querySelector('#rm-no').addEventListener('click', function () { send({ type: 'ct-rematch-reply', id: m.id, ok: false }); close(); });
         el.querySelector('#rm-yes').addEventListener('click', function () { send({ type: 'ct-rematch-reply', id: m.id, ok: true }); close(); });
       });
@@ -988,7 +999,7 @@
         });
       });
     var close0 = d.close;
-    st.inc = { id: m.id, fromName: m.fromName, dlg: d, close: function () { clearInterval(iv); close0(); } };
+    st.inc = { id: m.id, fromName: m.fromName, crew:m.crew, dlg: d, close: function () { clearInterval(iv); close0(); } };
     iv = setInterval(function () { var l = d.el.querySelector('#in-left'); if (l) l.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' 秒内有效'; }, 250);
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
   }
@@ -1262,6 +1273,7 @@
     if (!A.ready() || A.inBattle() || st.match || st.prep || ladderState.waiting || !A.arenaOpen()) return;
     closeLadderInvite();
     ladderPop = document.createElement('aside'); ladderPop.className = 'bw-pop ladder-pop'; ladderPop.setAttribute('role','status');
+    if (m.crew) ladderPop.dataset.crewInvite = 'ladder';
     ladderPop.innerHTML = '<b>天梯赛</b><span>' + esc(m.name) + '（' + m.score + ' 分）正在匹配</span><div class="bw-pop-btns"><button type="button" class="btn ghost" data-ladder-hide>忽略</button><button type="button" class="btn primary" data-ladder-go>前往天梯赛</button></div>';
     ladderPop.addEventListener('click', function (e) {
       if (e.target.closest('[data-ladder-go]')) { closeLadderInvite(); A.goLadder(); }
@@ -1281,7 +1293,7 @@
       if (!send({ type:'ladder-start' })) updateLadder({ waiting:false, reason:'连接断开了，请重试。' });
     }).catch(function () { updateLadder({ waiting:false, reason:'存档同步失败，请重试。' }); });
   }
-  function matchable() { return (st.players || []).filter(function (p) { return !p.me && !p.noChar && p.brawl && p.online && !p.busy; }).length; }
+  function matchable() { return visiblePlayers().filter(function (p) { return !p.me && !p.noChar && p.brawl && p.online && !p.busy; }).length; }
   function validPicks(team) {
     var us = team.map(function (m) { return m.u; });
     if (!st.bw.picks) st.bw.picks = us.slice(0, 3);
@@ -1342,7 +1354,7 @@
     el.innerHTML = '<b>⚔ 精灵大乱斗</b><span>' + esc(m.fromName) + ' 正在找人打大乱斗</span><span class="hint" id="bwp-left"></span>' +
       '<div class="bw-pop-btns"><button type="button" class="btn ghost" data-bwno="1">忽略</button><button type="button" class="btn primary" data-bwyes="1">接受</button></div>';
     document.body.appendChild(el);
-    var I = st.bw.inv = { id: m.id, from: m.from, fromName: m.fromName, el: el, deadline: Date.now() + m.seconds * 1000 };
+    var I = st.bw.inv = { id: m.id, from: m.from, fromName: m.fromName, crew:m.crew, el: el, deadline: Date.now() + m.seconds * 1000 };
     I.iv = setInterval(function () { var l = el.querySelector('#bwp-left'); if (l) l.textContent = Math.max(0, Math.ceil((I.deadline - Date.now()) / 1000)) + ' 秒内有效'; if (Date.now() > I.deadline) closeBwInvite(); }, 250);
     el.addEventListener('click', function (e) {
       if (e.target.closest('[data-bwno]')) { closeBwInvite(); return; }
@@ -1662,6 +1674,7 @@
     if (!A.ready() || A.inBattle() || st.match || st.watch) return;
     var old = document.querySelector('.bw-pop.wt-pop'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'bw-pop wt-pop'; el.setAttribute('role', 'status');
+    if (m.crew) el.dataset.crewInvite = 'watch';
     el.innerHTML = '<b>👁 观战邀请</b><span>' + esc(m.name) + ' 和 ' + esc(m.peerName) + ' 正在' + esc(m.label || '对战') + '，邀请大家来观战</span>' +
       '<div class="bw-pop-btns"><button type="button" class="btn ghost" data-wno="1">忽略</button><button type="button" class="btn primary" data-wyes="1">去观战</button></div>';
     document.body.appendChild(el);
@@ -1959,6 +1972,21 @@
     api('GET', '/api/farm-log?peek=1').then(function (r) { if (r._code !== 200) return; fl.newN = r.newLog || 0; if (A.farmRefresh) A.farmRefresh(); if (fl.newN) A.toast('种植园有 ' + fl.newN + ' 条新动态，点「种植园动态」查看。'); }).catch(function () {});
   }
   document.addEventListener('click', function (e) { if (e.target.closest('[data-farmlogrefresh]')) { fl.err = ''; farmLogLoad(true); } });
+  window.addEventListener('crew-settings-change', function (e) {
+    if (e.detail === 'players') { render(); renderBrawl(); }
+    if (e.detail === 'activity') {
+      activity = { items:null, next:null, busy:false, err:'' };
+      if (A.page() === 'social' && st.tab === 'feed') { loadActivity(false); render(); }
+    }
+    if (e.detail !== 'invites' || !HSCREW.hidden('invites')) return;
+    if (st.inc?.crew) {
+      send({ type:'ch-reply', id:st.inc.id, ok:false, reason:'busy' });
+      st.inc.close(); st.inc = null;
+    }
+    if (st.bw.inv?.crew) closeBwInvite();
+    if (ladderPop?.dataset.crewInvite) closeLadderInvite();
+    document.querySelectorAll('[data-crew-invite="watch"] [data-wno], [data-crew-invite="rematch"] #rm-no').forEach(function (button) { button.click(); });
+  });
 
   window.HSBRAWL = { render: renderBrawl };
   window.HSSOCIAL = { render: function () { load(); render(); },

@@ -174,3 +174,7 @@ body.social-page-active .social-main-dm { overflow-y: auto; }
  .pc-identity { gap: 5px; }.pc-badge-display { gap: 3px; }
  .pc-badge { font-size: 10px; padding: 2px 5px; }.pc-badge-icon { width: 24px; height: 28px; }
 }
+body.dock-scene-ready > .bw-pop:not(.ladder-pop) {
+  bottom:max(54px, calc(var(--map-dock-clearance, 0px) + 10px), calc(env(safe-area-inset-bottom, 0px) + 46px));
+}
+body:has(#snd-menu:not([hidden])) > .bw-pop { z-index:310; }

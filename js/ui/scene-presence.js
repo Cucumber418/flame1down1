@@ -134,7 +134,7 @@
     if (!view.width || !view.height) return;
     var acc = A.acc(), id = account || 'local';
     var players = [{ user:id, name:acc.name, gender:A.gender(), outfit:WARDROBE.outfit(acc), pos:ownPos }];
-    if (crew && crew.scene === scene) players.push(...crew.players.filter(function (p) { return p.user !== id; }));
+    if (crew && crew.scene === scene) players.push(...crew.players.filter(function (p) { return p.user !== id && !(p.visitor && window.HSCREW?.hidden('players')); }));
     var roster = members.get(layer), ids = new Set();
     players.forEach(function (p, i) {
       ids.add(p.user);
@@ -441,6 +441,7 @@
   });
   window.addEventListener('scroll', function () { if (actions && !actionFrame) positionActions(); }, { passive:true, capture:true });
   window.addEventListener('resize', schedule);
+  window.addEventListener('crew-settings-change', function (e) { if (e.detail === 'players') schedule(); });
   document.addEventListener('visibilitychange', schedule);
   setInterval(schedule, 1000);
   window.HSSCENE = {
