@@ -3352,7 +3352,7 @@
       var pickup = $('pg-explore').querySelector('[data-mont-outfit]');
       if (pickup) pickup.remove();
       if (result.again) return;
-      if (scene.isConnected) npcDlg({ name:'牛尉的衣服', sub:'牛尉之家', img:'images/wardrobe/icon-mont-top.webp', face:'mon',
+      if (scene.isConnected) npcDlg({ name:'牛尉的衣服', sub:'牛尉之家', img:'images/wardrobe/icon-mont-top.webp', portraitClass:'travel-face fm-face',
         trigger:scene.querySelector('[data-earth-mini-open]'),
         lines:['牛尉不知跑哪儿去了，地上还落着一摞衣服。先替他收好吧。', '上衣、裤子和鞋子都收进了「玩家装扮」。'],
         btns:[['收好'], ['查看装扮', function () { ui.itTab = 'wardrobe'; ui.itSel = null; ui.itMsg = ''; go('items'); }]] });
@@ -3745,14 +3745,6 @@
     return XQ;
   }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function lzDlg(lines, btns) {
-    var d = document.createElement('div'); d.className = 'soc-dlg npc-dlg';
-    d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true" aria-label="日透骨消"><span class="tape l"></span><span class="tape r"></span>' +
-      '<img class="npc-face lz-face" src="' + CHARS.rtg + '" alt="日透骨消"><div class="npc-say"><span class="step">日透骨消 · 三峡能源核心主人</span>' + lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + x + '</p>'; }).join('') + '</div>' +
-      '<div class="soc-foot">' + btns.map(function (b, i) { return '<button type="button" class="btn' + (i === btns.length - 1 ? ' primary' : ' ghost') + '" data-lzb="' + i + '"' + (b[2] ? ' disabled' : '') + '>' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-lzb]'); if (e.target === d || b) { d.remove(); var fn = b && btns[+b.dataset.lzb][1]; if (fn) fn(); } });
-  }
   /* ---------- 新支线提醒（2026-10-19）：有新开放的支线时，进游戏弹一次窗告诉玩家 ----------
    * acc.sideSeen 记着已经提醒过的支线；第一次运行时把现有的支线都记为看过（这次新加的 SIDE_NEW 除外） */
   var SIDE_NEW = ['core'];
@@ -4456,11 +4448,12 @@
   function openCore() {
     if (!coreOpen()) { toast('先读完宜昌的支线「三峡能源核心」吧。'); return; }
     var M0 = mineRec(), left = MINE.cap - M0.ex, cu = acc.items.m_cu || 0, fe = acc.items.m_fe || 0;
-    lzDlg(['欢迎来到三峡能源核心，我是这里的主人日透骨消。荆楚号上的每一度电，都要从这里过。',
+    npcDlg({ name:'日透骨消', sub:'三峡能源核心主人', img:CHARS.rtg, lines:[
+      '欢迎来到三峡能源核心，我是这里的主人日透骨消。荆楚号上的每一度电，都要从这里过。',
       '最近能源有点紧张：芙罗拉星、坎伯兰星的野外藏着「马亚尔煤炭」和「马亚尔铁矿」，挖回来交给我，我按煤炭 ' + MINE.price.m_cu + '、铁矿 ' + MINE.price.m_fe + ' 能量一块跟你换（每天最多换 ' + fmt(MINE.cap) + ' 能量，今天还能换 ' + fmt(Math.max(0, left)) + '）。',
       !drill() ? '不过钻头可不能随便给人。先过我这一关：' + MINE.quiz + ' 道题，答对 ' + MINE.pass + ' 道就算通过，钻头就一直归你。' : drill().dur >= DRILL_MAX ? '你的钻头状态很好（耐久度 ' + DRILL_MAX + ' / ' + DRILL_MAX + '），去星球上找矿点吧。' : '你的钻头耐久度还剩 ' + drill().dur + ' / ' + DRILL_MAX + '。要修的话，答我 ' + REPAIR.n + ' 道题，对 ' + REPAIR.pass + ' 道就给你修满。',
       '你现在有煤炭 ' + cu + ' 块、铁矿 ' + fe + ' 块。'],
-      [['离开', null], ['兑换能量', exchangeOre, !(cu || fe) || left <= 0], !drill() ? ['参加钻头考核', function () { startQuiz(false); }] : ['修复钻头', function () { startQuiz(true); }, drill().dur >= DRILL_MAX]]);
+      btns:[['离开', null], ['兑换能量', exchangeOre, !(cu || fe) || left <= 0], !drill() ? ['参加钻头考核', function () { startQuiz(false); }] : ['修复钻头', function () { startQuiz(true); }, drill().dur >= DRILL_MAX]] });
   }
   function exchangeOre() {
     var old=$('ore-shop');if(old)old.remove();var d=document.createElement('div');d.className='soc-dlg';d.id='ore-shop';d.innerHTML='<section class="soc-box" role="dialog" aria-modal="true" aria-label="矿石换能量"><h2>矿石换能量</h2><p class="hint">今日还能兑换 '+fmt(Math.max(0,TX.D.MINE_CAP-mineRec().ex))+' 能量</p><div class="shop-grid">'+['m_cu','m_fe'].map(function(k){return '<article class="shop-it">'+H.itemIcon(k)+'<b>能量 ×'+TX.D.MINE_PRICE[k]+'</b><button data-orebuy="'+k+'">兑换</button></article>';}).join('')+'</div><div class="soc-foot"><button class="btn" data-oreclose>关闭</button></div></section>';document.body.appendChild(d);d.addEventListener('click',function(e){if(e.target.closest('[data-oreclose]')||e.target===d)d.remove();});
@@ -4744,47 +4737,43 @@
   };
   function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
   function travelDlg(lines, btns) {
-    var f = form({ sid: TRAVEL.sid, lv: TRAVEL.lv }), d = document.createElement('div'); d.className = 'soc-dlg npc-dlg travel-dlg';
-    d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true" aria-label="叶子喵"><span class="tape l"></span><span class="tape r"></span>' +
-      '<img class="npc-face travel-face" src="' + f.img + '" alt="叶子喵"><div class="npc-say"><span class="step">叶子喵</span>' + lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + esc(fill(x)) + '</p>'; }).join('') +
-      '<div class="soc-foot">' + btns.map(function (b, i) { return '<button type="button" class="btn' + (i === btns.length - 1 ? ' primary' : ' ghost') + '" data-tbtn="' + i + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-tbtn]');
-      if (e.target === d || b) { d.remove(); var fn = b && btns[+b.dataset.tbtn][1]; if (fn) fn(); }
-    });
+    npcDlg({ name:'叶子喵', img:form({ sid:TRAVEL.sid, lv:TRAVEL.lv }).img, portraitClass:'travel-face',
+      lines:lines.map(function (x) { return esc(fill(x)); }), btns:btns });
   }
-  /* ---------- 通用 NPC 对话框：o = { name, sub, img, face: 'lz'(全身立绘) | 'mon'(精灵), lines, btns: [[文字, 回调]] } ---------- */
+  /* ---------- 通用 NPC 对话框：按钮依次填写文字、回调和禁用状态。 ---------- */
   function npcDlg(o) {
-    var d = document.createElement('div'); d.className = 'soc-dlg npc-dlg' + (o.centered ? ' npc-dlg-centered' : '');
-    d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true" aria-label="' + esc(o.name) + '"><span class="tape l"></span><span class="tape r"></span>' +
-      '<img class="npc-face ' + (o.face === 'mon' ? 'travel-face fm-face' : 'lz-face') + '" src="' + o.img + '" alt="' + esc(o.name) + '"><div class="npc-say">' +
-      (o.centered ? '' : '<span class="step">' + esc(o.name) + (o.sub ? ' · ' + esc(o.sub) : '') + '</span>') +
+    var d = document.createElement('div'), trigger = o.trigger || document.activeElement;
+    d.className = 'soc-dlg npc-dlg';
+    d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true" aria-label="' + esc(o.name) + '"><header><h2>' + esc(o.name) + '</h2>' +
+      (o.close === false ? '' : '<button type="button" data-npc-close aria-label="关闭面板">×</button>') + '</header>' +
+      '<img class="npc-face ' + (o.portraitClass || 'lz-face') + '" src="' + o.img + '" alt="' + esc(o.name) + '"><div class="npc-say">' +
+      '<span class="step">' + esc(o.name) + (o.sub ? ' · ' + esc(o.sub) : '') + '</span>' +
       o.lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + x + '</p>'; }).join('') + '</div>' +
-      '<div class="soc-foot">' + o.btns.map(function (b, i) { return '<button type="button" class="btn' + (i === o.btns.length - 1 ? ' primary' : ' ghost') + '" data-npb="' + i + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
+      '<div class="soc-foot">' + o.btns.map(function (b, i) { return '<button type="button" class="btn' + (i === o.btns.length - 1 ? ' primary' : ' ghost') + '" data-npb="' + i + '"' + (b[2] ? ' disabled' : '') + '>' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
     document.body.appendChild(d);
     function dismiss() {
       d.remove();
-      if (o.trigger && o.trigger.isConnected) o.trigger.focus({ preventScroll: true });
+      if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
     }
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-npb]'); if ((e.target === d && o.close !== false) || b) { dismiss(); var fn = b && o.btns[+b.dataset.npb][1]; if (fn) fn(); } });
-    if (o.trigger) {
-      d.querySelector('[data-npb]').focus({ preventScroll: true });
-      d.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && o.close !== false) { e.stopPropagation(); dismiss(); }
-        if (e.key === 'Tab' && o.centered) {
-          var controls = d.querySelectorAll('.system-panel-close, [data-npb]');
-          var first = controls[0], last = controls[controls.length - 1];
-          if (document.activeElement === (e.shiftKey ? first : last)) {
-            e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true });
-          }
-        }
-      });
-    }
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-npb]:enabled');
+      if (!b && (o.close === false || e.target !== d && !e.target.closest('[data-npc-close]'))) return;
+      dismiss(); var fn = b && o.btns[+b.dataset.npb][1]; if (fn) fn();
+    });
+    d.querySelector('[data-npb]:enabled').focus({ preventScroll: true });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && o.close !== false) { e.stopPropagation(); dismiss(); }
+      if (e.key !== 'Tab') return;
+      var controls = d.querySelectorAll('button:enabled');
+      var first = controls[0], last = controls[controls.length - 1];
+      if (document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true });
+      }
+    });
   }
   /* ---------- 深渊实验室的？？？（静默）：到达坎伯兰星 · 深海的「深渊潜底」时 5% 概率遇到，每天最多一次 ---------- */
   var CUMBER = PVE.CUMBER;
-  function cumberSay(face, line, btns) { npcDlg({ name: '？？？', img: CHARS[face] || CHARS.cumber, face: 'lz', lines: [line], btns: btns, close: false }); }
+  function cumberSay(face, line, btns) { npcDlg({ name: '？？？', img: CHARS[face] || CHARS.cumber, lines: [line], btns: btns, close: false }); }
   function cumberCheck() {
     if (!ready() || ex.fighting || ex.view !== 'field' || document.querySelector('.soc-dlg')) return;
     var F = fields[ex.region], sc = F && F.scenes[F.scene]; if (!sc || sc.bgKey !== CUMBER.bg) return;
@@ -4831,7 +4820,7 @@
     var f = form({ sid: 'firemouse', lv: FMNPC.lv });
     return '<button type="button" class="wf-mon wf-travel fm-npc" data-csid="firemouse" data-cst="' + f.stage + '" data-fmnpc="1" title="瑟瑟发抖的火月鼠" style="' + sceneMonSize('firemouse', f.stage) + ';left:' + FMNPC.x + '%;top:' + FMNPC.y + '%;z-index:' + FMNPC.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">💬 瑟瑟发抖的火月鼠</span></button>';
   }
-  function fmSay(lines, btns) { npcDlg({ name: '火月鼠', sub: '炙热核心', img: form({ sid: 'firemouse', lv: FMNPC.lv }).img, face: 'mon', lines: lines, btns: btns }); }
+  function fmSay(lines, btns) { npcDlg({ name: '火月鼠', sub: '炙热核心', img: form({ sid: 'firemouse', lv: FMNPC.lv }).img, portraitClass: 'travel-face fm-face', lines: lines, btns: btns }); }
   function fmNpcTalk() {
     if (acc.fmNpc || ex.fighting) return;
     var n = fmFireN();
@@ -5050,7 +5039,7 @@
   function underwaterRegion(rid) { return rid === 'kb_sea' || rid === 'kb_deep'; }
   function wearingDiveHelmet() { return WARDROBE.outfit(acc).head === WARDROBE.DIVE_HELMET.id; }
   function diveNotice(removed, trigger) {
-    npcDlg({ name: CAST.jg.name(), img: CHARS[CAST.jg.img], centered: true, close: !removed, trigger: trigger,
+    npcDlg({ name: CAST.jg.name(), sub:'坎伯兰星', img: CHARS[CAST.jg.img], close: !removed, trigger: trigger,
       lines: [removed ? '不可以摘下头盔，会溺水的，baka！～' : 'baka～，要戴上潜水头盔才能潜水哦！'],
       btns: [['知道了', removed ? function () { teleport('鄂州'); } : null]] });
   }
@@ -10730,19 +10719,13 @@
     return npcPlan(k).team.map(function (x) { var lv = Math.max(1, Math.min(100, avg + x.rel)); var o = storyMon({ sid: x.sid, lv: lv, moves: [], nat: x.nat }); delete o.u; delete o.hl; return o; });
   }
   function npcArt(k, face) { var N = NPC[k]; return CHARS[(face ? N.img + '_' + face : N.img)] || CHARS[N.img]; }
-  function npcTalk(k) {
+  function npcTalk(k, trigger) {
     if (!npcHome(k)) { toast(NPC[k].name + ' 刚刚出门了。'); renderRoom(); return; }
     var N = NPC[k], L = N.lines[Math.floor(Math.random() * N.lines.length)], won = npcWon(k);
-    var d = document.createElement('div'); d.className = 'soc-dlg npc-dlg';
-    d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true"><span class="tape l"></span><span class="tape r"></span>' +
-      '<img class="npc-face" src="' + npcArt(k, L[0]) + '" alt="' + esc(N.name) + '"><div class="npc-say"><span class="step">' + esc(N.name) + '</span><p class="npc-line">' + esc(fill(L[1])) + '</p>' +
-      '<p class="hint">' + esc(N.name) + ' 会带 3 只精灵，实力与你相当。' + (won ? '今天已经领过 ' + esc(N.name) + ' 的胜利奖励了，还可以继续切磋。' : '获胜可得 ' + fmt(NPC_WIN_EXP) + ' 累积经验（每天一次）。') + '</p>' +
-      '<div class="soc-foot"><button type="button" class="btn ghost" data-npcx="1">下次再说</button><button type="button" class="btn primary" data-npcgo="1">开始对战</button></div></div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click', function (e) {
-      if (e.target === d || e.target.closest('[data-npcx]')) { d.remove(); return; }
-      if (e.target.closest('[data-npcgo]')) { d.remove(); npcFight(k); }
-    });
+    var reward = won ? '今天已经领过 ' + N.name + ' 的胜利奖励了，还可以继续切磋。' : '获胜可得 ' + fmt(NPC_WIN_EXP) + ' 累积经验（每天一次）。';
+    npcDlg({ name:N.name, img:npcArt(k, L[0]), trigger:trigger,
+      lines:[esc(fill(L[1])), esc(N.name + ' 会带 3 只精灵，实力与你相当。' + reward)],
+      btns:[['下次再说'], ['开始对战', function () { npcFight(k); }]] });
   }
   function npcFight(k) {
     if (!npcHome(k)) { toast(NPC[k].name + ' 刚刚出门了。'); renderRoom(); return; }
@@ -11350,7 +11333,7 @@
     }
     if (b.dataset.area) { teleport(b.dataset.area); return; }
     if (b.dataset.shipPort) { useShipPort(b.dataset.shipPort); return; }
-    if (b.dataset.npctalk) { npcTalk(b.dataset.npctalk); return; }
+    if (b.dataset.npctalk) { npcTalk(b.dataset.npctalk, b); return; }
     if (b.dataset.room) { ex.view = 'room'; ex.room = b.dataset.room; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · 陆羽茶室'); return; }
     if (b.dataset.home) { ex.view = 'home'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); mysteryRoll('荆楚号 · 陆羽茶室'); return; }
     if (b.dataset.endless) { ex.view = 'endless'; ex.planet = 'station'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
