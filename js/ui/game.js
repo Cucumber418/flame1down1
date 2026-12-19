@@ -5648,7 +5648,7 @@
   function helperSpec(Hp) { var hm = storyMon({ sid: Hp.mon.sid, lv: Hp.mon.lv, moves: Hp.mon.moves || [], ev: Hp.mon.ev || null, nat: Hp.mon.nat || null, iv: Hp.mon.iv || null, shiny: shinyV(Hp.mon.shiny) }); hm.nick = hm.nick + '（' + Hp.owner + '）'; return hm; }
   // 首发选择面板：选好精灵、点「开始挑战」后弹出，拖动调整出战顺序
   function openLineup(P, i, fromHelpers) {
-    var x = CHAL[P][i]; if (!x) return;
+    if (!CHAL[P][i]) return;
     var L = chalLineup(); if (!L.some(function (e) { return e.m; })) return;
     var old = $('lu-dlg'); if (old) old.remove();
     var d = document.createElement('div'), trigger = document.activeElement;
@@ -5658,7 +5658,7 @@
       return '<li class="lu-card" data-k="' + e.k + '"><span class="lu-no"></span><img src="' + f.img + '" alt="" draggable="false"><b>' + esc(f.name) + '</b><small>LV' + lv + (e.h ? ' · 助战（' + esc(e.h.owner) + '）' : '') + '</small>' + tchips(SPMAP[e.m ? e.m.sid : e.h.mon.sid].types) + '</li>';
     };
     d.innerHTML = '<div class="soc-box lu-box" role="dialog" aria-modal="true" aria-label="出战顺序"><span class="tape l"></span><span class="tape r"></span>' +
-      '<span class="step">第 ' + (i + 1) + ' 关「' + esc(x.n) + '」</span><h2>' + (fromHelpers ? '第 2 步 · ' : '') + '出战顺序</h2><p class="hint">按住精灵拖动调整顺序，排在第一位的是首发。</p>' +
+      '<h2>' + (fromHelpers ? '第 2 步 · ' : '') + '出战顺序</h2><p class="hint">按住精灵拖动调整顺序，排在第一位的是首发。</p>' +
       '<ol class="lu-list" id="lu-list">' + L.map(card).join('') + '</ol>' +
       '<div class="soc-foot"><button type="button" class="btn ghost" data-lux="1">' + (fromHelpers ? '上一步' : '返回修改') + '</button><button type="button" class="btn primary" data-lugo="1">开始战斗</button></div></div>';
     document.body.appendChild(d);
@@ -6212,7 +6212,7 @@
     var T = twRec(), F = twFloor(T.f), team = (acc.teams[acc.active] || []).map(mon).filter(Boolean); if (!team.length) return;
     team = F.boss ? [mon(ex.twPick) || team[0]] : team.slice(0, TEAM_SIZE);
     var d = document.createElement('div'); d.className = 'soc-dlg';
-    d.innerHTML = '<div class="soc-box tw-confirm" role="dialog" aria-modal="true"><span class="tape l"></span><span class="tape r"></span><span class="step">先驱之塔 · ' + (F.boss ? '第 60 层 · 死神' : '第 ' + T.f + ' 层') + '</span><h2>确认出战阵容</h2>' +
+    d.innerHTML = '<div class="soc-box tw-confirm" role="dialog" aria-modal="true" aria-labelledby="tw-confirm-title"><span class="tape l"></span><span class="tape r"></span><h2 id="tw-confirm-title">确认出战阵容</h2>' +
       '<p class="hint">' + (F.boss ? '塔顶只能派 1 只精灵。' : '当前出战配队（' + tName(acc.active) + '），按顺序出场，第 1 只首发。') + '失败或中途退出会回到最近的存档点。</p>' +
       '<div class="twc-team">' + team.map(function (m, i) { var f = form(m); return '<div class="twc-mon"><span class="me-no">' + (i + 1) + '</span><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small></div>'; }).join('') + '</div>' +
       '<div class="soc-foot"><button type="button" class="btn ghost" data-twc="team">调整配队</button><button type="button" class="btn ghost" data-twc="x">取消</button><button type="button" class="btn primary" data-twc="go">开战</button></div></div>';
@@ -7274,7 +7274,7 @@
   }
   function dailyPermitHTML(pn) {
     return '<details class="challenge-permits"><summary class="challenge-permit-count"><span aria-hidden="true" class="challenge-permit-icon">🎫</span><span>挑战许可</span><strong>' +
-      pn + '<small>/' + PERMIT.max + '</small></strong></summary><div class="challenge-permit-note"><span>' + permitNext() +
+      pn + '/' + PERMIT.max + '</strong></summary><div class="challenge-permit-note"><span>' + permitNext() +
       '</span><small>获胜消耗1枚 · 每12小时恢复1枚</small></div></details>';
   }
   function ewkCardHTML() {
@@ -7737,9 +7737,9 @@
     }
     return out.length ? out : null;
   }
-  function openTeamPrep(title, go) {
+  function openTeamPrep(go) {
     var old = $('tp-dlg'); if (old) old.remove();
-    ex.tpGo = go; ex.tpTitle = title; loadHelpers(); renderTeamPrep();
+    ex.tpGo = go; loadHelpers(); renderTeamPrep();
   }
   function renderTeamPrep() {
     var d = $('tp-dlg'), active = document.activeElement, first = !d;
@@ -7792,7 +7792,7 @@
         '<span class="prep-grip" aria-hidden="true">⠿</span></li>';
     };
     d.innerHTML = '<section class="soc-box prep-box" role="dialog" aria-modal="true" aria-labelledby="prep-heading">' +
-      '<header class="prep-head"><div><h2 id="prep-heading">战前准备</h2><p class="hint">' + esc(ex.tpTitle) + '</p></div><button type="button" class="btn ghost" id="prep-close" data-tpx>取消</button></header>' +
+      '<header class="prep-head"><h2 id="prep-heading">战前准备</h2><button type="button" class="btn ghost" id="prep-close" data-tpx>取消</button></header>' +
       '<div class="prep-body"><section class="prep-pane" id="prep-helpers" aria-labelledby="prep-helpers-title" tabindex="-1" data-prep-scroll="helpers"><h3 id="prep-helpers-title"><span class="prep-phone-step">第 1 步 · </span>助战精灵</h3><p class="hint prep-help-rule">可借用 1 只助战精灵，占用 1 个出战位置。</p>' +
       prepHelpers(tpHelpers(), X.HP, 'data-tphelp') + '</section><section class="prep-pane" id="prep-lineup" aria-labelledby="prep-lineup-title" tabindex="-1" data-prep-scroll="lineup"><h3 id="prep-lineup-title"><span class="prep-phone-step">第 2 步 · </span>出战顺序</h3>' +
       (L.length ? '<p class="hint prep-help-rule">按住精灵拖动调整顺序，第一位是首发。</p>' : '<p class="hint">当前配队没有可出战的精灵。</p>') + '<ol class="prep-line" id="tp-list">' + L.map(card).join('') + '</ol>' +
@@ -7813,7 +7813,7 @@
     var B = BOSSES[k], WK = weekly ? WEEKLIES.filter(function (x) { return x.boss === k && x.d === d; })[0] : null; if (weekly && !WK) return;
     var L = B.lv[d]; if (!L || !(weekly ? wkOpen(WK) : levelOpen(k, d))) return;
     if (weekly && permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
-    if (weekly && !tp) { openTeamPrep('日常挑战 · ' + B.name, function (t) { startBossRemote(k, d, true, t); }); return; }   // 2026-10-27：先选助战和出战顺序
+    if (weekly && !tp) { openTeamPrep(function (t) { startBossRemote(k, d, true, t); }); return; }   // 2026-10-27：先选助战和出战顺序
     pveRemote(weekly ? 'weekly' : 'boss', tpArgs({ k: k, d: d }, tp), { bg: BG[floraBg(B.bg)], back: weekly ? '日常挑战' : bossWhere(B) }, function (e, res) {
       var msg = [], first = false;
       if (e) {
@@ -7932,7 +7932,7 @@
   function startEwkRemote(t, d, tp) {
     var T = ewkType(t), sid = T && ewkSid(t), L = EWK.lv[d]; if (!sid || !L || !weeklyOpen()) return;
     if (permits() < 1) { toast('挑战许可用完了。' + permitNext() + '。'); return; }
-    if (!tp) { openTeamPrep('日常挑战 · ' + (T.label ? T.label + ' · ' + SPMAP[sid].name : T.team ? '地球挑战' : t + '系 · ' + SPMAP[sid].name), function (x) { startEwkRemote(t, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
+    if (!tp) { openTeamPrep(function (x) { startEwkRemote(t, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
     pveRemote('ewk', tpArgs({ t: t, d: d }, tp), { bg: ewkBg(sid), back: '日常挑战' }, function (e, res) {
       var msg = [];
       if (e) {
@@ -8536,7 +8536,7 @@
   function mmTokRange(d) { return d === 'f' ? MM_FINAL.tok : MM_DIFF[d].tok; }
   function mmStartRemote(key, d, tp) {
     var fin = key === 'final';
-    if (!tp) { openTeamPrep('明明教官的试炼 · ' + (fin ? '明明的最终试炼' : key + '系关卡（' + MM_DIFF[d].n + '）'), function (x) { mmStartRemote(key, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
+    if (!tp) { openTeamPrep(function (x) { mmStartRemote(key, d, x); }); return; }   // 2026-10-27：先选助战和出战顺序
     pveRemote('mm', tpArgs({ key: key, d: d }, tp), { bg: BG.bridge_p, back: '全息作战场地' }, function (e, res) {
       var msg = [];
       if (e) {
