@@ -8276,13 +8276,16 @@
     var kind = MON_SOURCES.category(sid);
     return '<span class="wk-category" data-kind="' + kind + '">' + WK_CATEGORIES[kind] + '</span>';
   }
-  function wikiNoText(s) { var a = (s.evo || []).map(function (e) { return e.no; }).filter(Boolean); return a.length ? 'No.' + a[0] + (a.length > 1 ? '–' + a[a.length - 1] : '') : ''; }
+  function wikiTypeStyle(t) { return ' style="--wk-type:' + (TYPE_COLOR[t] || 'var(--pencil)') + '"'; }
+  function wikiTypeTags(types) {
+    return types.map(function (t) { return '<span class="wk-type-tag"' + wikiTypeStyle(t) + '>' + esc(t) + '</span>'; }).join('');
+  }
   function wikiGrid(list) {
     if (!list.length) return '<p class="hint">这个属性暂无精灵资料。</p>';
     return list.map(function (s) {
-      var no = wikiNoText(s);
-      return '<button type="button" class="wk-mon-card" data-wks="' + s.id + '">' + (no ? '<span class="wk-mon-no">' + no + '</span>' : '') +
-        '<img src="' + SPRITES[s.id] + '" alt="" loading="lazy" decoding="async"><span class="wk-mon-name">' + esc(s.name) + '</span>' + wikiCategory(s.id) + '</button>';
+      return '<button type="button" class="wk-mon-card" data-wks="' + s.id + '">' +
+        '<img src="' + SPRITES[s.id] + '" alt="" loading="lazy" decoding="async"><span class="wk-mon-name">' + esc(s.name) + '</span>' +
+        '<span class="wk-mon-types">' + wikiTypeTags(s.types) + '</span>' + wikiCategory(s.id) + '</button>';
     }).join('');
   }
   function wikiDetail(s, view) {
@@ -8291,11 +8294,11 @@
     var vName = fin ? s.name : String(ev.n || s.name).replace('?', ''), vImg = odoImgAs(s.evo ? formImg(s, v) : SPRITES[s.id], odoF), vLore = ev.d || (fin ? s.lore || '' : '');
     var evo = '';
     if (s.evo && s.evo.length > 1) {
-      evo = '<div class="evo"><div class="evo-head"><h4>进化链</h4><span class="hint">点击形态查看它的立绘和介绍</span></div><ol class="evo-row' + (s.evo.length === 2 ? ' n2' : '') + '">' + s.evo.map(function (e, i) {
+      evo = '<section class="wk-sheet evo"><h4>进化链</h4><ol class="evo-row' + (s.evo.length === 2 ? ' n2' : '') + '">' + s.evo.map(function (e, i) {
         var n = isFin(s, i) ? s.name : String(formRawName(s, i) || s.name).replace('?', '');
-        return (i ? '<li class="evo-arrow" aria-hidden="true"><span>LV' + e.lv + '</span></li>' : '') + '<li><button type="button" class="evo-card' + (isFin(s, i) ? ' final' : '') + (i === v ? ' cur' : '') + '" data-wkv="' + i + '"><span class="evo-img"><img src="' + formImg(s, i) + '" alt=""></span>' +
+        return (i ? '<li class="evo-arrow" aria-hidden="true"><span>LV' + e.lv + '</span></li>' : '') + '<li><button type="button" class="evo-card' + (isFin(s, i) ? ' final' : '') + (i === v ? ' cur' : '') + '" data-wkv="' + i + '" aria-pressed="' + (i === v) + '"><span class="evo-img"><img src="' + formImg(s, i) + '" alt=""></span>' +
           '<span class="evo-name">' + esc(n) + '</span><span class="evo-lv">' + (e.no ? 'No.' + e.no + ' · ' : '') + stageLabel(s, i) + ' · ' + (i === 0 ? 'LV1 起' : 'LV' + e.lv + ' 进化') + '</span></button></li>';
-      }).join('') + '</ol></div>';
+      }).join('') + '</ol></section>';
     }
     var stats = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map(function (k) { var b = s.base[k]; return '<span>' + BASE_NAME[k] + '</span><span>' + b + '</span><span class="bar"><i style="width:' + Math.min(100, b / 150 * 100) + '%"></i></span><span class="real">LV100：' + calcStat(b, k) + '</span>'; }).join('') + '<span class="sum">种族值总和 ' + total(s) + '</span>';
     var mv = function (n, i, hid) {
@@ -8305,36 +8308,41 @@
     };
     var jade = Object.keys(USE_ITEMS).filter(function (k) { return USE_ITEMS[k].kind === 'jade' && (USE_ITEMS[k].sids || []).indexOf(s.id) >= 0; });
     var cap = capGem({ sid: s.id });
-    return '<span class="tape r"></span>' +
-      '<div class="d-head"><button type="button" class="d-art wk-zoomable" data-wkzoom="1" aria-label="查看' + esc(vName) + '大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></button><div><h3>' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + esc(vName) + '</h3><div class="wk-detail-tags">' + wikiCategory(s.id) + tchips(s.types) + '</div>' +
+    return '<div class="wk-sheet d-head"><button type="button" class="d-art" data-wkzoom="1" aria-label="查看' + esc(vName) + '大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></button><div><h3>' + esc(vName) + '</h3><div class="wk-detail-tags">' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + wikiTypeTags(s.types) + wikiCategory(s.id) + '</div>' +
       (s.evo && !fin ? '<p class="formnote">' + stageLabel(s, v) + '形态 · 下方的能力、特性和技能按最终形态「' + esc(s.name) + '」显示</p>' : '') + (vLore ? '<p class="lore">' + esc(vLore) + '</p>' : '') + '</div></div>' +
-      '<div class="wk-get2"><b>获得方式</b>' + wikiSourceRows(wikiGet(s.id), 'mon|' + s.id) + '</div>' + evo +
-      '<div class="stats">' + stats + '</div>' +
-      (s.ability ? '<div class="trait"><p><b>特性 · ' + esc(s.ability.n) + '</b>　<span class="blue">' + esc(s.ability.d || '') + '</span></p></div>' : '') +
-      '<div><div class="moves-head"><h4>全部技能</h4><span class="hint">普通技能按等级习得；带「隐藏」的要另外领悟</span></div>' + (s.id === 'odo' && fin ? odoTabs(odoF, 'data-wkof') : '') + '<div class="mlist">' +
-      (s.moves || []).map(function (n, i) { return mv(n, i, false); }).join('') + (s.hidden || []).map(function (n) { return mv(n, 0, true); }).join('') + '</div></div>' +
-      '<div class="wk-items2"><h4>培养道具</h4><p class="wk-lab">隐藏技能解锁</p>' + (jade.length ? jade.map(function (k) { return wikiItem(k, USE_ITEMS[k].cost + ' 个领悟一个'); }).join('') : '<p class="hint">' + (HL_GATED[s.id] ? '暂无' : '不需要道具，LV50 习得') + '</p>') +
-      '<p class="wk-lab">等级上限提升</p>' + (cap ? wikiItem(cap, CAP_STEPS.map(function (c0) { return 'LV' + c0.lv + ' 需 ' + c0.jade + ' 个'; }).join('，')) : '<p class="hint">暂无（上限 LV' + BASE_CAP + '）</p>') + '</div>' +
-      '<section><h4>生活技能</h4>' + lifeHTML({ sid:s.id }, v) + '</section>';
+      '<div class="wk-detail-columns"><div class="wk-detail-stack">' +
+      '<section class="wk-sheet"><h4>获得方式</h4>' + wikiSourceRows(wikiGet(s.id), 'mon|' + s.id) + '</section>' + evo +
+      '<section class="wk-sheet"><h4>种族值</h4><div class="stats">' + stats + '</div></section>' +
+      (s.ability ? '<section class="wk-sheet"><h4>特性 · ' + esc(s.ability.n) + '</h4><p>' + esc(s.ability.d || '') + '</p></section>' : '') +
+      '</div><div class="wk-detail-stack">' +
+      '<section class="wk-sheet"><div class="moves-head"><h4>全部技能</h4><span class="hint">普通技能按等级习得；带「隐藏」的要另外领悟</span></div>' + (s.id === 'odo' && fin ? odoTabs(odoF, 'data-wkof') : '') + '<div class="mlist">' +
+      (s.moves || []).map(function (n, i) { return mv(n, i, false); }).join('') + (s.hidden || []).map(function (n) { return mv(n, 0, true); }).join('') + '</div></section>' +
+      '<section class="wk-sheet"><h4>培养道具</h4><p class="wk-lab">隐藏技能解锁</p>' + (jade.length ? jade.map(function (k) { return wikiItem(k, USE_ITEMS[k].cost + ' 个领悟一个'); }).join('') : '<p class="hint">' + (HL_GATED[s.id] ? '暂无' : '不需要道具，LV50 习得') + '</p>') +
+      '<p class="wk-lab">等级上限提升</p>' + (cap ? wikiItem(cap, CAP_STEPS.map(function (c0) { return 'LV' + c0.lv + ' 需 ' + c0.jade + ' 个'; }).join('，')) : '<p class="hint">暂无（上限 LV' + BASE_CAP + '）</p>') + '</section></div></div>' +
+      '<section class="wk-sheet"><h4>生活技能</h4>' + lifeHTML({ sid:s.id }, v) + '</section>';
   }
   // Wiki · 异常状态（2026-11-02）：说明取自对战引擎的 ST_DESC，相关技能只列精灵能学会的
   var WK_ST_GROUP = [['控制类', '中了之后不能行动', ['害怕', '麻痹', '冰冻', '睡眠', '石化', '疲惫']], ['持续伤害类', '每回合结束时损失体力', ['烧伤', '冻伤', '中毒', '寄生', '溺水', '流血']], ['干扰类', '能行动，但会出岔子', ['失明', '混乱']]];
+  function wikiReferenceGroup(title, cards, hint) {
+    return '<section class="wk-reference-group"><div class="wk-sth"><h3>' + title + '</h3>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div><div class="wk-stg">' + cards + '</div></section>';
+  }
   function wikiStatus() {
     var learn = {}; SP.concat(EXTRA_SP).forEach(function (s) { if (!s || !s.id || s.placeholder) return; (s.moves || []).concat(s.hidden || []).forEach(function (n) { (learn[n] = learn[n] || []).indexOf(s.name) < 0 && learn[n].push(s.name); }); });
     var rel = function (k) { return Object.keys(learn).filter(function (n) { var m = M[n]; return m && ((m.status && m.status.k === k) || (m.d && m.d.indexOf(k) >= 0)); }); };
-    var seen = {}, html = '<p class="hint">异常状态都有持续回合数，到期自动解除。同属性的精灵会免疫对应的状态（见各条说明）。点上方「精灵资料」可以查看会这些技能的精灵。</p>';
+    var seen = {}, html = '<p class="wk-intro">异常状态达到持续回合数后解除。部分属性会免疫对应的状态，详见各条说明。</p>';
     var card = function (k) { seen[k] = 1; var r = rel(k); return '<div class="wk-stc"><b>' + esc(k) + '</b><p>' + esc(ST_DESC[k]) + '</p>' + (r.length ? '<small>相关技能：' + r.map(function (n) { return '<span title="' + esc(learn[n].join('、')) + '">' + esc(n) + '</span>'; }).join('') + '</small>' : '') + '</div>'; };
-    WK_ST_GROUP.forEach(function (g) { var ks = g[2].filter(function (k) { return ST_DESC[k]; }); if (ks.length) html += '<h4 class="wk-sth">' + g[0] + '<span class="hint">' + g[1] + '</span></h4><div class="wk-stg">' + ks.map(card).join('') + '</div>'; });
+    WK_ST_GROUP.forEach(function (g) { var ks = g[2].filter(function (k) { return ST_DESC[k]; }); if (ks.length) html += wikiReferenceGroup(g[0], ks.map(card).join(''), g[1]); });
     var rest = Object.keys(ST_DESC).filter(function (k) { return !seen[k]; });
-    if (rest.length) html += '<h4 class="wk-sth">其他</h4><div class="wk-stg">' + rest.map(card).join('') + '</div>';
+    if (rest.length) html += wikiReferenceGroup('其他', rest.map(card).join(''));
     return html;
   }
   function wikiMarks() {
-    var html = '<p class="hint">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类</p>';
+    var html = '<p class="wk-intro">印记是附着在精灵身上、换下场后仍保留的战斗效果，分为正面与负面两类</p>';
     [true, false].forEach(function (negative) {
-      html += '<h4 class="wk-sth">' + (negative ? '负面印记' : '正面印记') + '</h4><div class="wk-stg">' + BATTLE_MARKS.filter(function (m) { return m.negative === negative; }).map(function (m) {
+      var cards = BATTLE_MARKS.filter(function (m) { return m.negative === negative; }).map(function (m) {
         return '<article class="wk-stc wk-mark" data-mark="' + m.key + '"><b>' + esc(m.n) + '</b><p>【印记】' + esc(m.d) + '</p><small>相关技能／来源：' + m.moves.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</small></article>';
-      }).join('') + '</div>';
+      }).join('');
+      html += wikiReferenceGroup(negative ? '负面印记' : '正面印记', cards);
     });
     return html;
   }
@@ -8345,18 +8353,18 @@
       var selected = (side === 'defend') === defending;
       return '<div class="wk-type-column" role="group" aria-label="' + (side === 'attack' ? '攻击方属性' : '受击方属性') + '"><h3>' + (side === 'attack' ? '攻击方' : '受击方') + '</h3>' + all.map(function (t) {
         var n = selected ? 1 : defending ? eff(t,type) : eff(type,t), on = selected && type === t;
-        return '<button type="button" class="wk-type-button' + (on ? ' on' : '') + (!selected && n !== 1 ? n > 1 ? ' strong' : ' resist' : '') + '" data-wktype="' + t + '" data-wktype-side="' + side + '" aria-pressed="' + on + '" aria-label="' + (side === 'attack' ? '攻击方' : '受击方') + '：' + t + '系' + (!selected && n !== 1 ? '，伤害' + n + '倍' : '') + '" style="--type-color:' + TYPE_COLOR[t] + '"><span><i aria-hidden="true"></i>' + t + '</span><small>' + (!selected && n !== 1 ? '×' + n : '') + '</small></button>';
+        return '<button type="button" class="wk-type-button' + (on ? ' on' : '') + (!selected && n !== 1 ? n > 1 ? ' strong' : ' resist' : '') + '" data-wktype="' + t + '" data-wktype-side="' + side + '" aria-pressed="' + on + '" aria-label="' + (side === 'attack' ? '攻击方' : '受击方') + '：' + t + '系' + (!selected && n !== 1 ? '，伤害' + n + '倍' : '') + '"' + wikiTypeStyle(t) + '><span><i aria-hidden="true"></i>' + t + '</span><small>' + (!selected && n !== 1 ? '×' + n : '') + '</small></button>';
       }).join('') + '</div>';
     }
     var relations = all.map(function (t) { var n = defending ? eff(t,type) : eff(type,t); return n === 1 ? '' : t + '系×' + n; }).filter(Boolean).join('、');
-    return '<div class="wk-type-heading"><p class="wk-type-intro">点选左侧查进攻，点选右侧查防守；箭头始终由攻击方指向受击方。</p><div class="wk-type-legend"><span class="strong">→ 克制 ×2</span><span class="resist">→ 抵抗 ×0.5</span><span class="immune">⇢ 免疫 ×0</span><span>无连线：正常 ×1</span></div></div>' +
+    return '<p class="wk-intro">点选左侧查进攻，点选右侧查防守。箭头由攻击方指向受击方。</p><div class="wk-type-layout"><section class="wk-sheet wk-type-chart" aria-label="属性克制图"><div class="wk-type-legend"><span class="strong">→ 克制 ×2</span><span class="resist">→ 抵抗 ×0.5</span><span class="immune">⇢ 免疫 ×0</span><span>无连线 · 正常 ×1</span></div>' +
       '<p class="wk-type-selection" role="status" aria-live="polite"><b>' + type + '系 · ' + (defending ? '受击方' : '攻击方') + '</b><span>' + (defending ? '查看指向它的攻击' : '查看它对各属性的攻击') + '</span><span class="sr-only">' + (relations || '对所有属性均为正常伤害') + '</span></p>' +
-      '<div class="wk-type-diagram">' + column('attack') + '<div class="wk-type-gap" aria-hidden="true"></div>' + column('defend') + '<svg class="wk-type-lines" aria-hidden="true" focusable="false"></svg></div>' +
-      '<section class="wk-type-rules"><h3>双属性倍率怎么算？</h3><p>先分别查询攻击属性对两项受击属性的倍率。只有一项不是×1时，取平均；两项都不是×1时，相乘。</p><div class="wk-type-rule-grid">' +
+      '<div class="wk-type-diagram">' + column('attack') + '<div aria-hidden="true"></div>' + column('defend') + '<svg class="wk-type-lines" aria-hidden="true" focusable="false"></svg></div></section>' +
+      '<section class="wk-sheet wk-type-rules"><h3>双属性倍率</h3><p>先分别查询攻击属性对两项受击属性的倍率。只有一项不是×1时，取平均；两项都不是×1时，相乘。</p><div class="wk-type-rule-grid">' +
       [['克制＋正常','(2＋1)÷2＝1.5'],['克制＋克制','2×2＝4'],['抵抗＋正常','(0.5＋1)÷2＝0.75'],['抵抗＋抵抗','0.5×0.5＝0.25'],['克制＋抵抗','2×0.5＝1'],['正常＋正常','1×1＝1']].map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '倍</b></div>'; }).join('') +
       '</div><h4>如果包含免疫</h4><p>只有一项免疫时，将该项视为×0.25，直接与另一项相乘，不再取平均。</p><div class="wk-type-rule-grid immunity">' +
       [['免疫＋克制','0.25×2＝0.5'],['免疫＋正常','0.25×1＝0.25'],['免疫＋抵抗','0.25×0.5＝0.125']].map(function (r) { return '<div><span>' + r[0] + '</span><b>' + r[1] + '倍</b></div>'; }).join('') +
-      '</div><p class="wk-type-note">单属性免疫、双属性两项都免疫，仍为0倍。例：火打草／超能为1.5倍；电打水／机械为4倍；电打水／地面为0.5倍。</p></section>';
+      '</div><p class="wk-type-note">单属性免疫、双属性两项都免疫，仍为0倍。例：火打草／超能为1.5倍；电打水／机械为4倍；电打水／地面为0.5倍。</p></section></div>';
   }
   function wikiTypeLines(d) {
     var graph = d.querySelector('.wk-type-diagram'), svg = d.querySelector('.wk-type-lines');
@@ -8381,9 +8389,9 @@
     var list = SP.concat(EXTRA_SP).filter(function (s) { return s && s.id && s.id !== 'dummy' && !s.placeholder && SPRITES[s.id]; }).sort(function (a, b) { var x = wikiNo(a), y = wikiNo(b); return (x === 9999) - (y === 9999) || y - x; });
     var types = []; list.forEach(function (s) { s.types.forEach(function (t) { if (types.indexOf(t) < 0) types.push(t); }); });
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'wiki-dlg';
-    d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><span class="tape l"></span><span class="tape r"></span><div class="wk-top"><div class="wk-title"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkback hidden>‹ 返回精灵列表</button></div><button type="button" class="btn ghost" data-wkx="1">关闭</button></div><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
+    d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><header class="wk-top"><div class="wk-title"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkback hidden>‹ 返回精灵列表</button></div><button type="button" class="btn ghost" data-wkx="1">关闭</button></header><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
       [['mon', '精灵资料'], ['st', '异常状态'], ['mark', '印记'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
-      '<div class="wk-st" hidden></div><div class="wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-mon-list"><div class="wk-filter" role="group" aria-label="按精灵属性筛选"></div><div class="wk-mon-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail" hidden></article></div></div>';
+      '<div class="wk-reference wk-st" hidden></div><div class="wk-reference wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-mon-list"><div class="wk-filter" role="group" aria-label="按精灵属性筛选"></div><div class="wk-mon-grid" id="wk-grid"></div></div><article class="wk-detail" id="wk-detail" hidden></article></div></div>';
     document.body.appendChild(d);
     var content = d.querySelector('.wk-content'), grid = d.querySelector('#wk-grid'), filter = d.querySelector('.wk-filter'), det = d.querySelector('#wk-detail');
     var back = d.querySelector('[data-wkback]'), view = null, scrolls = {}, typeFrame = 0;
@@ -8428,7 +8436,9 @@
       draw(); content.scrollTop = scrolls.mon || 0;
       grid.querySelector('[data-wks="' + sid + '"]').focus({ preventScroll:true });
     }
-    filter.innerHTML = '<button type="button" class="chip" data-wkt="">全部</button>' + types.map(function (t) { return '<button type="button" class="chip" data-wkt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+    filter.innerHTML = '<button type="button" data-wkt="">全部</button>' + types.map(function (t) {
+      return '<button type="button" data-wkt="' + esc(t) + '"' + wikiTypeStyle(t) + '>' + esc(t) + '</button>';
+    }).join('');
     drawList(); draw();
     d.querySelector('[data-wkpart].on').focus({ preventScroll:true });
     d.addEventListener('keydown', function (e) {
