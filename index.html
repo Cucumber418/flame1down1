@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="css/ship-dock.css?v=20261219-4">
 <link rel="stylesheet" href="css/helena-fate.css?v=20261203-4">
 <link rel="stylesheet" href="css/scene-actors.css?v=20261214-13">
-<link rel="stylesheet" href="css/panel-chrome.css?v=20261219-4">
+<link rel="stylesheet" href="css/panel-chrome.css?v=20261219-5">
 </head>
 <body>
 
@@ -183,7 +183,8 @@
         <p class="hint" id="cmd-hint"></p>
       </div>
       <div class="logbox" id="battle-logbox">
-        <header><h4>战斗记录 <span class="cast-wrap"><button type="button" class="cast-n" id="cast-n" hidden></button><span class="cast-pop" id="cast-pop" hidden></span></span></h4><button type="button" class="tab battle-panel-close" data-battle-close="log" aria-label="关闭战斗记录">×</button></header>
+        <button type="button" class="tab battle-panel-close" data-battle-close="log" aria-label="关闭战斗记录">关闭</button>
+        <h4>战斗记录 <span class="cast-wrap"><button type="button" class="cast-n" id="cast-n" hidden></button><span class="cast-pop" id="cast-pop" hidden></span></span></h4>
         <div class="battle-tools" id="battle-tools"></div>
         <div class="log" id="log" aria-live="polite"></div>
       </div>
@@ -261,7 +262,7 @@
 <script src="js/ui/skill-inspect.js?v=20261118-1"></script>
 <script src="js/ui/loader.js?v=20261210-1"></script>
 <script src="js/net/asset-cache.js?v=20261203-1"></script>
-<script src="js/ui/panel-chrome.js?v=20261219-1"></script>
+<script src="js/ui/panel-chrome.js?v=20261219-5"></script>
 <script src="js/net/cloud.js?v=20261212-5"></script>
 <script>
 CLOUD.boot([
@@ -273,7 +274,7 @@ CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261219-4',
+  'js/data/changelog.js?v=20261219-5',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
