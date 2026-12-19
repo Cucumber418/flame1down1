@@ -37,17 +37,14 @@
 /* 精灵列表和属性 */
 .wk-filter { display: flex; flex-wrap: wrap; gap: 5px; position: sticky; top: 0; z-index: 2; padding: 5px 0 9px; background: var(--paper-2); }
 .wk-filter button { border-radius: 6px; }
-.wk-type-tag, .wk-filter button[data-wkt]:not([data-wkt=""]), .wk-type-button {
-  border: 1px solid var(--wk-type);
-  border-color: color-mix(in srgb, var(--wk-type) 55%, var(--paper));
-  background: var(--paper);
-  background: color-mix(in srgb, var(--wk-type) 17%, var(--paper));
-  color: var(--ink);
+.wk-filter button[data-wkt]:not([data-wkt=""]), .wk-type-button {
+  border: 1px solid transparent;
+  background: var(--wk-type);
+  color: #fff;
 }
 .wk-filter button.on[data-wkt]:not([data-wkt=""]), .wk-type-button.on {
-  border-color: var(--wk-type);
-  background: color-mix(in srgb, var(--wk-type) 32%, var(--paper));
-  box-shadow: inset 0 0 0 1px var(--wk-type);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px var(--ink);
 }
 .wk-mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
 .wk-mon-grid > .hint { grid-column: 1 / -1; }
@@ -60,7 +57,8 @@
 .wk-mon-name { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .wk-mon-types, .wk-detail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .wk-mon-types { justify-content: center; }
-.wk-type-tag, .wk-category {
+.wk-mon-types .tchip { padding: 1px 4px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
+.wk-category {
   display: inline-block; padding: 1px 4px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.25; white-space: nowrap;
 }
 .wk-category { background: #e5eaf0; color: #3d5266; }
@@ -133,8 +131,8 @@
   min-width: 0; min-height: 30px; border-radius: 6px; padding: 4px 7px; font: inherit; font-size: 13px; cursor: pointer;
 }
 .wk-type-button > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.wk-type-button i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--wk-type); }
-.wk-type-button small { font-size: 11px; font-weight: 700; color: var(--pencil); white-space: nowrap; }
+.wk-type-button small { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.wk-type-button small:not(:empty) { padding: 0 3px; border-radius: 4px; background: var(--paper); }
 .wk-type-button.strong { border-color: var(--red); }
 .wk-type-button.resist { border-color: var(--blue); }
 .wk-type-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }

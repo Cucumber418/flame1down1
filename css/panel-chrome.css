@@ -1,0 +1,84 @@
+:root {
+  --system-panel-blue: #182b3c;
+  --system-panel-edge: #476579;
+  --system-panel-text: #e8f4fb;
+  --system-panel-action: #24485b;
+  --system-panel-action-border: #7ba7b6;
+  --system-panel-action-hover: #356674;
+  --system-panel-bar: 41px;
+  --system-panel-close: 30px;
+}
+.dock-head, .system-panel .system-panel-head {
+  background: var(--system-panel-blue);
+  color: var(--system-panel-text);
+  border-bottom: 1px solid var(--system-panel-edge);
+}
+.system-panel .system-panel-head {
+  box-sizing: border-box;
+  position: relative;
+  min-width: 0;
+  min-height: var(--system-panel-bar);
+  flex-shrink: 0;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  align-self: stretch;
+  padding: 5px 12px;
+  text-align: left;
+}
+.system-panel .system-panel-head:is(.system-panel-edge) {
+  border-radius: var(--system-panel-radius, 10px) var(--system-panel-radius, 10px) 0 0;
+  margin: calc(-1 * var(--panel-edge-top, 0px)) calc(-1 * var(--panel-edge-right, 0px)) 0 calc(-1 * var(--panel-edge-left, 0px));
+}
+.system-panel .system-panel-head:not(.system-panel-edge) { border-radius: 8px 8px 0 0; }
+.system-panel .system-panel-head.system-panel-sticky { position: sticky; top: 0; z-index: 2; }
+.system-panel > .tape { display: none; }
+.system-panel .system-panel-head:is(.system-panel-legacy, .system-panel-inline) { display: flex; align-items: center; gap: 8px; }
+.system-panel .system-panel-head.system-panel-has-close { padding-right: calc(var(--system-panel-close) + 18px); }
+.system-panel :is(.system-panel-head) :is(h1,h2,h3,h4) {
+  margin: 0;
+  color: inherit;
+  font: 650 clamp(14px, 2.8vw, 18px)/1.3 var(--f-body, sans-serif);
+  overflow-wrap: anywhere;
+}
+.system-panel .system-panel-head :is(.step, .hint, small) { color: #c7dce8; }
+.system-panel .system-panel-head > button.system-panel-close,
+.system-panel .system-panel-head .system-panel-close,
+#dock-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--system-panel-close);
+  min-width: var(--system-panel-close);
+  height: var(--system-panel-close);
+  min-height: var(--system-panel-close);
+  padding: 0;
+  border: 1px solid var(--system-panel-action-border);
+  border-radius: 6px;
+  background: var(--system-panel-action);
+  color: #f0fbff;
+  box-shadow: none;
+  font: 0/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.system-panel .system-panel-head .system-panel-close {
+  position: absolute;
+  z-index: 1;
+  top: calc((var(--system-panel-bar) - var(--system-panel-close)) / 2);
+  right: 7px;
+  margin: 0;
+  translate: none;
+  transform: none;
+  font-size: 0 !important;
+  padding: 0 !important;
+}
+.system-panel .system-panel-close > * { display: none; }
+.system-panel .system-panel-close::after, #dock-close::after { content: "×"; font: 22px/1 system-ui, sans-serif; }
+.system-panel .system-panel-head .system-panel-close:hover, #dock-close:hover { background: var(--system-panel-action-hover); }
+.system-panel .system-panel-close:focus-visible, #dock-close:focus-visible { outline: 2px solid #d5f5ff; outline-offset: -3px; }
+.system-panel .system-panel-close:disabled { opacity: .5; cursor: default; }
+/* 保留 BP 的计时、步骤和已有固定高度。 */
+.system-panel .pp-head { border-radius: 8px; }
+
+/* 蓝色上沿固定在滚动正文外，长面板沿用各自的正文尺寸。 */
+.system-panel.card:has(> .pc-body) { grid-template-rows: auto minmax(0, 1fr) auto; }
+body:not(.battle-log-open) #battle-logbox .system-panel-close { display: none; }

@@ -7128,7 +7128,7 @@
   function logOpen(el, quiet) {
     logClose(); LOG_OPEN = logKey(el);
     var ov = document.createElement('div'); ov.className = 'log-panel' + (quiet ? ' quiet' : ''); ov.id = 'log-panel'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-    ov.innerHTML = '<div class="log-panel-box"><button type="button" class="btn ghost lp-x" data-logx="1" aria-label="关闭">✕</button></div>';
+    ov.innerHTML = '<div class="log-panel-box"><header><h2>航行日志</h2><button type="button" class="btn ghost" data-logx="1" aria-label="关闭日志详情">×</button></header></div>';
     $('pg-log').appendChild(ov); ov.firstChild.appendChild(el);
   }
   function logClose() {
@@ -8277,15 +8277,12 @@
     return '<span class="wk-category" data-kind="' + kind + '">' + WK_CATEGORIES[kind] + '</span>';
   }
   function wikiTypeStyle(t) { return ' style="--wk-type:' + (TYPE_COLOR[t] || 'var(--pencil)') + '"'; }
-  function wikiTypeTags(types) {
-    return types.map(function (t) { return '<span class="wk-type-tag"' + wikiTypeStyle(t) + '>' + esc(t) + '</span>'; }).join('');
-  }
   function wikiGrid(list) {
     if (!list.length) return '<p class="hint">这个属性暂无精灵资料。</p>';
     return list.map(function (s) {
       return '<button type="button" class="wk-mon-card" data-wks="' + s.id + '">' +
         '<img src="' + SPRITES[s.id] + '" alt="" loading="lazy" decoding="async"><span class="wk-mon-name">' + esc(s.name) + '</span>' +
-        '<span class="wk-mon-types">' + wikiTypeTags(s.types) + '</span>' + wikiCategory(s.id) + '</button>';
+        '<span class="wk-mon-types">' + tchips(s.types) + '</span>' + wikiCategory(s.id) + '</button>';
     }).join('');
   }
   function wikiDetail(s, view) {
@@ -8308,7 +8305,7 @@
     };
     var jade = Object.keys(USE_ITEMS).filter(function (k) { return USE_ITEMS[k].kind === 'jade' && (USE_ITEMS[k].sids || []).indexOf(s.id) >= 0; });
     var cap = capGem({ sid: s.id });
-    return '<div class="wk-sheet d-head"><button type="button" class="d-art" data-wkzoom="1" aria-label="查看' + esc(vName) + '大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></button><div><h3>' + esc(vName) + '</h3><div class="wk-detail-tags">' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + wikiTypeTags(s.types) + wikiCategory(s.id) + '</div>' +
+    return '<div class="wk-sheet d-head"><button type="button" class="d-art" data-wkzoom="1" aria-label="查看' + esc(vName) + '大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></button><div><h3>' + esc(vName) + '</h3><div class="wk-detail-tags">' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + tchips(s.types) + wikiCategory(s.id) + '</div>' +
       (s.evo && !fin ? '<p class="formnote">' + stageLabel(s, v) + '形态 · 下方的能力、特性和技能按最终形态「' + esc(s.name) + '」显示</p>' : '') + (vLore ? '<p class="lore">' + esc(vLore) + '</p>' : '') + '</div></div>' +
       '<div class="wk-detail-columns"><div class="wk-detail-stack">' +
       '<section class="wk-sheet"><h4>获得方式</h4>' + wikiSourceRows(wikiGet(s.id), 'mon|' + s.id) + '</section>' + evo +
@@ -8353,7 +8350,7 @@
       var selected = (side === 'defend') === defending;
       return '<div class="wk-type-column" role="group" aria-label="' + (side === 'attack' ? '攻击方属性' : '受击方属性') + '"><h3>' + (side === 'attack' ? '攻击方' : '受击方') + '</h3>' + all.map(function (t) {
         var n = selected ? 1 : defending ? eff(t,type) : eff(type,t), on = selected && type === t;
-        return '<button type="button" class="wk-type-button' + (on ? ' on' : '') + (!selected && n !== 1 ? n > 1 ? ' strong' : ' resist' : '') + '" data-wktype="' + t + '" data-wktype-side="' + side + '" aria-pressed="' + on + '" aria-label="' + (side === 'attack' ? '攻击方' : '受击方') + '：' + t + '系' + (!selected && n !== 1 ? '，伤害' + n + '倍' : '') + '"' + wikiTypeStyle(t) + '><span><i aria-hidden="true"></i>' + t + '</span><small>' + (!selected && n !== 1 ? '×' + n : '') + '</small></button>';
+        return '<button type="button" class="wk-type-button' + (on ? ' on' : '') + (!selected && n !== 1 ? n > 1 ? ' strong' : ' resist' : '') + '" data-wktype="' + t + '" data-wktype-side="' + side + '" aria-pressed="' + on + '" aria-label="' + (side === 'attack' ? '攻击方' : '受击方') + '：' + t + '系' + (!selected && n !== 1 ? '，伤害' + n + '倍' : '') + '"' + wikiTypeStyle(t) + '><span>' + t + '</span><small>' + (!selected && n !== 1 ? '×' + n : '') + '</small></button>';
       }).join('') + '</div>';
     }
     var relations = all.map(function (t) { var n = defending ? eff(t,type) : eff(type,t); return n === 1 ? '' : t + '系×' + n; }).filter(Boolean).join('、');

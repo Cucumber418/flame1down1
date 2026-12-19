@@ -2911,8 +2911,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .log-panel.quiet { animation: none; }
 .log-panel-box { position: relative; width: min(820px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 16px; }
 .log-panel-box > .log-card { margin: 0; }
-.log-panel-box .lp-x { position: absolute; top: 10px; right: 10px; z-index: 3; background: var(--paper); }
-.log-panel-box > .log-card { padding-right: 52px; }
 @keyframes lpIn { from { opacity: 0; } to { opacity: 1; } }
 .cl-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 18px; padding: 10px 14px; border: 1.5px dashed var(--rule); border-radius: 12px; font-size: 13px; color: var(--pencil); }
 .cl-mini b { color: var(--ink); }

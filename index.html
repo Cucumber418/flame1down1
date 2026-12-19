@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 手写字体来自 Google Fonts，国内经常连不上；用 media=print 技巧异步加载，连不上也不会卡住页面，会自动用楷体代替 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Long+Cang&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261219-2">
+<link rel="stylesheet" href="css/style.css?v=20261219-3">
 <link rel="stylesheet" href="css/battle-layout.css?v=20261210-1">
 <link rel="stylesheet" href="css/bag-layout.css?v=20261123-1">
 <link rel="stylesheet" href="css/collection-layout.css?v=20261116-8">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="css/personal-info.css?v=20261205-1">
 <link rel="stylesheet" href="css/account-auth.css?v=20261205-3">
 <link rel="stylesheet" href="css/challenges.css?v=20261211-4">
-<link rel="stylesheet" href="css/type-matchups.css?v=20261219-2">
+<link rel="stylesheet" href="css/type-matchups.css?v=20261219-3">
 <link rel="stylesheet" href="css/christmas.css?v=20261214-13">
 <link rel="stylesheet" href="css/daily-login.css?v=20261123-1">
 <link rel="stylesheet" href="css/quest-layout.css">
@@ -44,9 +44,10 @@
 <link rel="stylesheet" href="css/life-skills.css?v=20261210-1">
 <link rel="stylesheet" href="css/summon-layout.css?v=20261209-1">
 <link rel="stylesheet" href="css/story-layout.css?v=20261214-9">
-<link rel="stylesheet" href="css/ship-dock.css?v=20261218-1">
+<link rel="stylesheet" href="css/ship-dock.css?v=20261219-3">
 <link rel="stylesheet" href="css/helena-fate.css?v=20261203-4">
 <link rel="stylesheet" href="css/scene-actors.css?v=20261214-13">
+<link rel="stylesheet" href="css/panel-chrome.css?v=20261219-1">
 </head>
 <body>
 
@@ -157,8 +158,7 @@
       </div>
     </div>
     <div class="statsbox" id="statsbox" hidden>
-      <button type="button" class="tab battle-panel-close" data-battle-close="stats" aria-label="关闭伤害统计">关闭</button>
-      <div class="sb-head"><h4>伤害统计</h4>
+      <div class="sb-head"><h4>伤害统计</h4><button type="button" class="tab battle-panel-close" data-battle-close="stats" aria-label="关闭伤害统计">×</button>
         <div class="sb-btns"><button type="button" class="btn ghost" id="btn-sreset">清空统计</button><button type="button" class="btn ghost" id="btn-dreset">重置木桩状态</button></div></div>
       <div class="sb-tiles" id="sb-tiles"></div>
       <div class="sb-table"><table><thead><tr><th>来源</th><th>命中次数</th><th>总伤害</th><th>平均</th><th>最高</th><th>占比</th></tr></thead><tbody id="sb-rows"></tbody></table></div>
@@ -183,15 +183,13 @@
         <p class="hint" id="cmd-hint"></p>
       </div>
       <div class="logbox" id="battle-logbox">
-        <button type="button" class="tab battle-panel-close" data-battle-close="log" aria-label="关闭战斗记录">关闭</button>
-        <h4>战斗记录 <span class="cast-wrap"><button type="button" class="cast-n" id="cast-n" hidden></button><span class="cast-pop" id="cast-pop" hidden></span></span></h4>
+        <header><h4>战斗记录 <span class="cast-wrap"><button type="button" class="cast-n" id="cast-n" hidden></button><span class="cast-pop" id="cast-pop" hidden></span></span></h4><button type="button" class="tab battle-panel-close" data-battle-close="log" aria-label="关闭战斗记录">×</button></header>
         <div class="battle-tools" id="battle-tools"></div>
         <div class="log" id="log" aria-live="polite"></div>
       </div>
     </div>
     <section class="battle-info-panel" id="battle-info-panel" role="dialog" aria-modal="true" aria-label="技能与状态说明" hidden>
-      <button type="button" class="tab battle-panel-close" data-battle-close="info" aria-label="关闭技能与状态说明">关闭</button>
-      <h3>技能与状态说明</h3>
+      <header><h3>技能与状态说明</h3><button type="button" class="tab battle-panel-close" data-battle-close="info" aria-label="关闭技能与状态说明">×</button></header>
       <div id="battle-info-list"></div>
     </section>
   </section>
@@ -263,6 +261,7 @@
 <script src="js/ui/skill-inspect.js?v=20261118-1"></script>
 <script src="js/ui/loader.js?v=20261210-1"></script>
 <script src="js/net/asset-cache.js?v=20261203-1"></script>
+<script src="js/ui/panel-chrome.js?v=20261219-1"></script>
 <script src="js/net/cloud.js?v=20261212-5"></script>
 <script>
 CLOUD.boot([
@@ -274,7 +273,7 @@ CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261219-2',
+  'js/data/changelog.js?v=20261219-3',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -324,17 +323,17 @@ CLOUD.boot([
   'js/ui/mon-growth.js',
   'js/ui/mon-acquire.js?v=20261212-3',
   'js/ui/wardrobe.js?v=20261213-8',
-  'js/ui/game.js?v=20261219-2',
+  'js/ui/game.js?v=20261219-3',
   'js/ui/nursery-gifts.js?v=20261212-5',
   'js/ui/vocabulary.js?v=20261212-7',
   'js/ui/graduation.js?v=20261211-8',
   'js/ui/hotpot.js?v=20261212-3',
   'js/ui/starflight.js?v=20261212-3',
   'js/ui/shop-ui.js?v=20261212-4',
-  'js/ui/daily-login.js?v=20261213-9',
+  'js/ui/daily-login.js?v=20261219-3',
   'js/ui/arena.js?v=20261218-4',
   'js/ui/broadcast.js?v=20261218-4',
-  'js/ui/social.js?v=20261218-4',
+  'js/ui/social.js?v=20261219-3',
   'js/ui/scene-presence.js?v=20261218-4',
   'js/ui/board.js?v=20261213-9',
   'js/ui/battle-layout.js?v=20261210-2',

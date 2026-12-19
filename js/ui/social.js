@@ -218,7 +218,7 @@
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-card-section]'); if (b) { openCardSection(b.dataset.cardUser, b.dataset.cardSection, b); return; } b = e.target.closest('[data-card-mon]'); if (b) { openShowMon(b.dataset.cardUser, +b.dataset.cardMon, b); return; } b = e.target.closest('[data-card-badge]'); if (b) openBadge(b.dataset.cardUser, b.dataset.cardBadge, b); });
   function openCard(user) {
-    var d = dialog('card', '<div class="pc-body pc-fit"><p class="hint">读取名片中……</p></div>', function (el, close) {
+    var d = dialog('card', '<header><h2>玩家名片</h2><button type="button" class="btn ghost" data-x="1" aria-label="关闭名片">×</button></header><div class="pc-body pc-fit"><p class="hint">读取名片中……</p></div>', function (el, close) {
       el.addEventListener('click', function (e) {
         if (e.target.closest('[data-x]')) return close();
         var g = e.target.closest('[data-fight]'); if (g && !g.disabled) { close(); askFight(g.dataset.fight); return; }
@@ -231,7 +231,7 @@
       var body = d.el.querySelector('.pc-body'); if (!body) return;
       if (c._code !== 200) { body.innerHTML = '<p class="hint">' + esc(c.error || '读取失败') + '</p>'; return; }
       var canFight = !c.me && !c.noChar && c.online && !c.busy;
-      body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML = '<button type="button" class="btn ghost" data-x="1">关闭</button>' +
+      body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML =
         (c.me || c.visitor && !c.managed ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
           (!c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
           (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>')); body.parentNode.appendChild(actions); watchCardSizes(); actions.querySelector('[data-x]').focus({ preventScroll: true });

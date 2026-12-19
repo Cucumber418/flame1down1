@@ -113,7 +113,6 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
 }
 .dock-head {
   min-height: 41px; padding: 4px 7px 4px 13px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
-  background: #182b3c; color: #e8f4fb; border-bottom: 1px solid #476579;
 }
 .dock-head h2 { margin: 0 auto 0 0; white-space: nowrap; font-size: clamp(14px, 2.8vw, 18px); font-weight: 650; }
 .dock-head button {
@@ -121,7 +120,6 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
   background: #24485b; color: #f0fbff; font-size: 12px; cursor: pointer;
 }
 .dock-head button:hover { background: #356674; }
-#dock-close { font-size: 22px; line-height: 1; min-width: 32px; }
 #dock-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px; }
 #dock-content > .page { width: 100%; height: 100%; min-height: 0; margin: 0; }
 body.dock-panel-active { overflow: hidden; }
@@ -130,7 +128,6 @@ body.dock-panel-active { overflow: hidden; }
   border-color: #6fcbd2; background: #102837;
   box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
 }
-.dock-shell[data-dock-panel="ship"] .dock-head { border-color: #4aa3b0; background: linear-gradient(90deg, #162e42, #163e4d 62%, #143244); }
 .dock-head [data-terminal-christmas] {
   padding-inline: 13px; color: #fff6d1; font-weight: 750; border-color: #ffd38f;
   background: linear-gradient(#b23545, #781b36); box-shadow: 0 0 10px #ffd0864d;
