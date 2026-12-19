@@ -5042,6 +5042,14 @@
     var last = PM.last[pid], R = rid ? regionById(rid) : last && regionById(last.rid);
     if (!R || R.planet !== pid || !planetMapCan(R)) R = regionsOf(pid).filter(planetMapCan)[0];
     if (!R) { ex.view = 'planets'; renderExplore(); return; }
+    if (pid === 'kamble' && R.id !== 'kb_surf' && WARDROBE.outfit(acc).head !== WARDROBE.DIVE_HELMET.id) {
+      if (rid) {
+        npcDlg({ name: CAST.jg.name(), img: CHARS[CAST.jg.img], lines: ['baka～，要戴上潜水头盔才能潜水哦！'], btns: [['知道了']], trigger: document.activeElement });
+        return;
+      }
+      // 再次进入星球时，没戴头盔就从水面登陆。
+      R = regionById('kb_surf');
+    }
     if (R.id === 'hl_castle' && index != null && !CHRISTMAS.sceneOpen(acc, +index)) { toast(+index === 1 ? '先带上巴洛，去城堡大门敲门' : '先完成Vanber的一项任务'); index = 0; }
     if (R.id === 'hl_wonderland' && index != null && +index > 0 && !HIGHLAND.open(acc)) { toast('击败一次bttp后，点击任意伙伴听完四人对话再前往高地'); index = 0; }
     var scenes = planetMapScenes(R);
