@@ -55,7 +55,7 @@ var MON_SOURCES = (function () {
     if (routes.includes('up') || ['moon', 'bone', 'tiago'].includes(sid)) return 'limited';
     if (routes.includes('snowman') || routes.includes('mmgacha')) return 'event';
     var fields = wild(sid);
-    if (GROW.relTier(sid) === 1 || fields.some(function (source) { return source.rare; })) return 'rare';
+    if (routes.includes('ice') || GROW.relTier(sid) === 1 || fields.some(function (source) { return source.rare; })) return 'rare';
     if (routes.includes('quest') || routes.includes('travel')) return 'quest';
     if (routes.includes('tower')) return 'challenge';
     return fields.length ? 'normal' : 'unavailable';
