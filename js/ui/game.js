@@ -8267,20 +8267,27 @@
     if (kind === 'forge' && id) { var r = forgeOf(id); if (r) ex.fgCat = forgeCatOf(r); }
     go('explore'); return true;
   }
-  /* 2026-10-24：Wiki 改成和竞技对战「精灵图鉴」一样的样式：左边卡片网格（按图鉴编号），右边资料面板 */
-  var WK = { sel: null, t: '', v: null };
+  var WK = { t: '' };
+  var WK_CATEGORIES = {
+    normal: '普通精灵', rare: '稀有精灵', boss: 'Boss精灵', event: '活动精灵',
+    limited: '限定精灵', quest: '任务精灵', challenge: '挑战精灵', unavailable: '暂未开放'
+  };
+  function wikiCategory(sid) {
+    var kind = MON_SOURCES.category(sid);
+    return '<span class="wk-category" data-kind="' + kind + '">' + WK_CATEGORIES[kind] + '</span>';
+  }
   function wikiNoText(s) { var a = (s.evo || []).map(function (e) { return e.no; }).filter(Boolean); return a.length ? 'No.' + a[0] + (a.length > 1 ? '–' + a[a.length - 1] : '') : ''; }
   function wikiGrid(list) {
+    if (!list.length) return '<p class="hint">这个属性暂无精灵资料。</p>';
     return list.map(function (s) {
       var no = wikiNoText(s);
-      return '<div class="cw"><button type="button" class="card' + (WK.sel === s.id ? ' sel' : '') + '" data-wks="' + s.id + '">' + (no ? '<span class="hgno">' + no + '</span>' : '') +
-        '<img src="' + SPRITES[s.id] + '" alt=""><span class="nm">' + esc(s.name) + '</span><span class="meta">' + tchips(s.types) + '<span>种族值 ' + total(s) + '</span></span></button></div>';
+      return '<button type="button" class="wk-mon-card" data-wks="' + s.id + '">' + (no ? '<span class="wk-mon-no">' + no + '</span>' : '') +
+        '<img src="' + SPRITES[s.id] + '" alt="" loading="lazy" decoding="async"><span class="wk-mon-name">' + esc(s.name) + '</span>' + wikiCategory(s.id) + '</button>';
     }).join('');
   }
-  function wikiDetail(s) {
-    if (!s) return '<p class="empty-note">点击左边的精灵，查看它的全部技能、特性、获得方式和培养道具。</p>';
-    var v = WK.v != null && s.evo && s.evo[WK.v] ? WK.v : (s.evo ? evoLast(s) : 0), fin = !s.evo || isFin(s, v), ev = s.evo ? s.evo[v] : {};
-    var odoF = s.id === 'odo' && fin ? (WK.of || '') : '';
+  function wikiDetail(s, view) {
+    var v = view.v != null && s.evo && s.evo[view.v] ? view.v : (s.evo ? evoLast(s) : 0), fin = !s.evo || isFin(s, v), ev = s.evo ? s.evo[v] : {};
+    var odoF = s.id === 'odo' && fin ? (view.of || '') : '';
     var vName = fin ? s.name : String(ev.n || s.name).replace('?', ''), vImg = odoImgAs(s.evo ? formImg(s, v) : SPRITES[s.id], odoF), vLore = ev.d || (fin ? s.lore || '' : '');
     var evo = '';
     if (s.evo && s.evo.length > 1) {
@@ -8299,7 +8306,7 @@
     var jade = Object.keys(USE_ITEMS).filter(function (k) { return USE_ITEMS[k].kind === 'jade' && (USE_ITEMS[k].sids || []).indexOf(s.id) >= 0; });
     var cap = capGem({ sid: s.id });
     return '<span class="tape r"></span>' +
-      '<div class="d-head"><div class="d-art wk-zoomable" data-wkzoom="1" title="点击查看大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></div><div><h3>' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + esc(vName) + '</h3>' + tchips(s.types) +
+      '<div class="d-head"><button type="button" class="d-art wk-zoomable" data-wkzoom="1" aria-label="查看' + esc(vName) + '大图"><img src="' + vImg + '" alt="' + esc(vName) + '"></button><div><h3>' + (ev.no ? '<span class="dexno">No.' + ev.no + '</span>' : '') + esc(vName) + '</h3><div class="wk-detail-tags">' + wikiCategory(s.id) + tchips(s.types) + '</div>' +
       (s.evo && !fin ? '<p class="formnote">' + stageLabel(s, v) + '形态 · 下方的能力、特性和技能按最终形态「' + esc(s.name) + '」显示</p>' : '') + (vLore ? '<p class="lore">' + esc(vLore) + '</p>' : '') + '</div></div>' +
       '<div class="wk-get2"><b>获得方式</b>' + wikiSourceRows(wikiGet(s.id), 'mon|' + s.id) + '</div>' + evo +
       '<div class="stats">' + stats + '</div>' +
@@ -8373,38 +8380,62 @@
     var old = $('wiki-dlg'); if (old) { if (old.wikiClose) old.wikiClose(); else old.remove(); }
     var list = SP.concat(EXTRA_SP).filter(function (s) { return s && s.id && s.id !== 'dummy' && !s.placeholder && SPRITES[s.id]; }).sort(function (a, b) { var x = wikiNo(a), y = wikiNo(b); return (x === 9999) - (y === 9999) || y - x; });
     var types = []; list.forEach(function (s) { s.types.forEach(function (t) { if (types.indexOf(t) < 0) types.push(t); }); });
-    if (!WK.sel || !SPMAP[WK.sel]) WK.sel = list[0] && list[0].id;
     var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'wiki-dlg';
-    d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><span class="tape l"></span><span class="tape r"></span><div class="wk-top"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkx="1">关闭</button></div><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
+    d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><span class="tape l"></span><span class="tape r"></span><div class="wk-top"><div class="wk-title"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkback hidden>‹ 返回精灵列表</button></div><button type="button" class="btn ghost" data-wkx="1">关闭</button></div><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
       [['mon', '精灵资料'], ['st', '异常状态'], ['mark', '印记'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
-      '<div class="wk-st" hidden></div><div class="wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-filter"></div><div class="build wk-build"><div><p class="hint" id="wk-cnt"></p><div class="dex-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail"></article></div></div></div>';
+      '<div class="wk-st" hidden></div><div class="wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-mon-list"><div class="wk-filter" role="group" aria-label="按精灵属性筛选"></div><div class="wk-mon-grid" id="wk-grid"></div></div><article class="detail" id="wk-detail" hidden></article></div></div>';
     document.body.appendChild(d);
-    var content = d.querySelector('.wk-content'), scrolls = {}, typeFrame = 0;
+    var content = d.querySelector('.wk-content'), grid = d.querySelector('#wk-grid'), filter = d.querySelector('.wk-filter'), det = d.querySelector('#wk-detail');
+    var back = d.querySelector('[data-wkback]'), view = null, scrolls = {}, typeFrame = 0;
     function scheduleTypeLines() { cancelAnimationFrame(typeFrame); typeFrame = requestAnimationFrame(function () { if (d.isConnected) wikiTypeLines(d); }); }
     var typeObserver = new ResizeObserver(scheduleTypeLines); typeObserver.observe(d.querySelector('.wk-types'));
-    function closeWiki() { typeObserver.disconnect(); cancelAnimationFrame(typeFrame); d.remove(); }
+    function closeWiki() { typeObserver.disconnect(); cancelAnimationFrame(typeFrame); d.remove(); $('wiki-btn').focus({ preventScroll:true }); }
     d.wikiClose = closeWiki;
-    var draw = function (scroll) {
-      var st = WK.part === 'st', typing = WK.part === 'type', marking = WK.part === 'mark';
-      d.querySelectorAll('[data-wkpart]').forEach(function (b) { var on = (WK.part || 'mon') === b.dataset.wkpart; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-      d.querySelector('.wk-st').hidden = !st; d.querySelector('.wk-marks').hidden = !marking; d.querySelector('.wk-types').hidden = !typing; d.querySelector('.wk-filter').hidden = st || typing || marking; d.querySelector('.wk-build').hidden = st || typing || marking;
+    function drawList() {
+      filter.querySelectorAll('[data-wkt]').forEach(function (b) {
+        var on = b.dataset.wkt === WK.t;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      });
+      grid.innerHTML = wikiGrid(WK.t ? list.filter(function (s) { return s.types.includes(WK.t); }) : list);
+    }
+    function drawDetail() {
+      try { det.innerHTML = wikiDetail(view.species, view); } catch (err) { det.innerHTML = '<p class="hint">这一条资料读取出错：' + esc(err && err.message || String(err)) + '</p>'; }
+    }
+    function activePart() { return WK.part || 'mon'; }
+    function scrollKey() { return activePart() === 'mon' && view ? 'detail' : activePart(); }
+    function draw() {
+      var part = activePart(), st = part === 'st', typing = part === 'type', marking = part === 'mark', open = part === 'mon' && !!view;
+      d.querySelectorAll('[data-wkpart]').forEach(function (b) { var on = part === b.dataset.wkpart; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+      d.querySelector('.wk-st').hidden = !st;
+      d.querySelector('.wk-marks').hidden = !marking;
+      d.querySelector('.wk-types').hidden = !typing;
+      d.querySelector('.wk-mon-list').hidden = part !== 'mon' || open;
+      back.hidden = det.hidden = !open;
       if (marking) { d.querySelector('.wk-marks').innerHTML = wikiMarks(); return; }
       if (typing) { d.querySelector('.wk-types').innerHTML = wikiTypes(); scheduleTypeLines(); return; }
       if (st) { d.querySelector('.wk-st').innerHTML = wikiStatus(); return; }
-      var L = WK.t ? list.filter(function (s) { return s.types.indexOf(WK.t) >= 0; }) : list;
-      d.querySelector('.wk-filter').innerHTML = '<button type="button" class="chip' + (WK.t ? '' : ' on') + '" data-wkt="">全部</button>' + types.map(function (t) { return '<button type="button" class="chip' + (WK.t === t ? ' on' : '') + '" data-wkt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
-      d.querySelector('#wk-cnt').textContent = '共 ' + L.length + ' 系精灵，按图鉴编号排列。';
-      d.querySelector('#wk-grid').innerHTML = wikiGrid(L);
-      var det = d.querySelector('#wk-detail'), sp = SPMAP[WK.sel];
-      try { det.innerHTML = wikiDetail(sp); } catch (err) { det.innerHTML = '<p class="hint">这一条资料读取出错：' + esc(err && err.message || String(err)) + '</p>'; }
-      if (scroll) { content.scrollTo({ top: content.scrollTop + det.getBoundingClientRect().top - content.getBoundingClientRect().top - 10, behavior: 'smooth' }); }
-    };
-    var selectPart = function (part) {
-      scrolls[WK.part || 'mon'] = content.scrollTop;
+      if (open) drawDetail();
+    }
+    function selectPart(part) {
+      scrolls[scrollKey()] = content.scrollTop;
       WK.part = part;
-      draw(false); content.scrollTop = scrolls[part] || 0;
-    };
-    draw(false);
+      draw(); content.scrollTop = scrolls[scrollKey()] || 0;
+    }
+    function backToList() {
+      var sid = view.species.id;
+      view = null;
+      det.replaceChildren();
+      draw(); content.scrollTop = scrolls.mon || 0;
+      grid.querySelector('[data-wks="' + sid + '"]').focus({ preventScroll:true });
+    }
+    filter.innerHTML = '<button type="button" class="chip" data-wkt="">全部</button>' + types.map(function (t) { return '<button type="button" class="chip" data-wkt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+    drawList(); draw();
+    d.querySelector('[data-wkpart].on').focus({ preventScroll:true });
+    d.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (activePart() === 'mon' && view) backToList(); else closeWiki();
+    });
     d.querySelector('.wk-parts').addEventListener('keydown', function (e) {
       var b = e.target.closest('[data-wkpart]'); if (!b) return;
       var tabs = Array.prototype.slice.call(this.querySelectorAll('[data-wkpart]')), i = tabs.indexOf(b);
@@ -8420,19 +8451,25 @@
       var source = e.target.closest('[data-wkgo]');
       if (source) {
         var path = source.dataset.wkgo.split('|'), rows = path[0] === 'mon' ? wikiGet(path[1]) : wikiItemGet(path[1]), row = rows[+path[2]];
-        if (!row || !wikiRouteOpen(row.go)) { draw(false); return; }
+        if (!row || !wikiRouteOpen(row.go)) { drawDetail(); return; }
         closeWiki(); wikiSourceGo(row.go); return;
       }
       var pt = e.target.closest('[data-wkpart]'); if (pt) { selectPart(pt.dataset.wkpart); return; }
       var type = e.target.closest('[data-wktype]'); if (type) {
         WK.type = type.dataset.wktype; WK.typeSide = type.dataset.wktypeSide;
-        var top = content.scrollTop; draw(false); content.scrollTop = top;
+        var top = content.scrollTop; draw(); content.scrollTop = top;
         d.querySelector('[data-wktype-side="' + WK.typeSide + '"][data-wktype="' + WK.type + '"]').focus({ preventScroll:true }); return;
       }
-      var b = e.target.closest('[data-wkt]'); if (b) { WK.t = b.dataset.wkt || ''; draw(false); return; }
-      var c = e.target.closest('[data-wks]'); if (c) { WK.sel = c.dataset.wks; WK.v = null; WK.of = ''; draw(true); return; }
-      var of = e.target.closest('[data-wkof]'); if (of) { WK.of = of.dataset.wkof || ''; draw(false); return; }
-      var v = e.target.closest('[data-wkv]'); if (v) { WK.v = +v.dataset.wkv; draw(false); return; }
+      if (e.target.closest('[data-wkback]')) { backToList(); return; }
+      var b = e.target.closest('[data-wkt]'); if (b) { WK.t = b.dataset.wkt; drawList(); content.scrollTop = 0; return; }
+      var c = e.target.closest('[data-wks]');
+      if (c) {
+        scrolls.mon = content.scrollTop;
+        view = { species:SPMAP[c.dataset.wks], v:null, of:'' };
+        draw(); content.scrollTop = 0; back.focus({ preventScroll:true }); return;
+      }
+      var of = e.target.closest('[data-wkof]'); if (of) { view.of = of.dataset.wkof || ''; drawDetail(); return; }
+      var v = e.target.closest('[data-wkv]'); if (v) { view.v = +v.dataset.wkv; drawDetail(); return; }
       var z = e.target.closest('[data-wkzoom]'); if (z) { var zi = z.querySelector('img'); if (zi) wikiZoom(zi.src, zi.alt); }
     });
   }

@@ -168,7 +168,7 @@
 
 ### Wiki 查询
 
-- 「精灵资料」按名称、序号或物种浏览，展开形态看种族值、技能、属性、获取途径和生活技能。一个物种的图鉴信息与背包里某个体的能力值分开计算。
+- 「精灵资料」按图鉴编号浏览，可按属性筛选。卡片直接标出普通、稀有、Boss、活动、限定等类别。点击卡片进入详情，点击「返回精灵列表」回到原筛选和位置。详情可以切形态，查看种族值、技能、获取途径和生活技能。
 - 「异常状态」「印记」分别查机制。印记附着在精灵身上，换下场后仍保留，有的按持续回合或剩余次数结清。普通状态、印记、能力等级和异常效果应按各自的图标说明识别。
 - 「属性克制」可点左列攻击属性、右列受击属性。红线是克制，蓝线是抵抗。双属性中只有一项起作用时折中，两项都起作用时相乘；仅一项免疫时，按界面说明用 0.25 计算那一项。典型示例是火攻击草／超能 1.5 倍，电攻击水／机械 4 倍。
 - 在资料、战斗和图鉴能打开技能详情。要核实概率、先制、逐击效果或回合顺序时，先读面板，仍有疑问再查技能和战斗规则。
@@ -1161,13 +1161,14 @@
 | ‹ 返回星际探索 | 按钮 `#arc-back` | [game.js:8150](../js/ui/game.js#L8150) |
 | 剧情回顾 | 按钮 `[data-archive]` | [game.js:8153](../js/ui/game.js#L8153) |
 | → | 按钮 `[data-wkgo]` | [game.js:8201](../js/ui/game.js#L8201) |
-| … / … … 种族值 … | 按钮 `[data-wks]` | [game.js:8276](../js/ui/game.js#L8276) |
-| … No.… · / … · LV1 起 / LV… 进化 | 按钮 `[data-wkv]` | [game.js:8289](../js/ui/game.js#L8289) |
-| … ×… / | 按钮 `[data-wktype] [data-wktype-side]` | [game.js:8341](../js/ui/game.js#L8341) |
-| 关闭 | 按钮 `[data-wkx]` | [game.js:8378](../js/ui/game.js#L8378) |
-| 图标或动态按钮 | 按钮 `[data-wkpart]` | [game.js:8379](../js/ui/game.js#L8379) |
-| 全部 | 按钮 `[data-wkt]` | [game.js:8395](../js/ui/game.js#L8395) |
-| 图标或动态按钮 | 按钮 `[data-wkt]` | [game.js:8395](../js/ui/game.js#L8395) |
+| 精灵卡片（编号、名称和类别） | 按钮 `[data-wks]` | [game.js:8284](../js/ui/game.js#L8284) |
+| 进化链形态 | 按钮 `[data-wkv]` | [game.js:8296](../js/ui/game.js#L8296) |
+| 查看精灵大图 | 按钮 `[data-wkzoom]` | [game.js:8309](../js/ui/game.js#L8309) |
+| 攻击方／受击方属性 | 按钮 `[data-wktype][data-wktype-side]` | [game.js:8348](../js/ui/game.js#L8348) |
+| 返回精灵列表 | 按钮 `[data-wkback]` | [game.js:8384](../js/ui/game.js#L8384) |
+| 关闭 | 按钮 `[data-wkx]` | [game.js:8384](../js/ui/game.js#L8384) |
+| 精灵资料／异常状态／印记／属性克制 | 按钮 `[data-wkpart]` | [game.js:8385](../js/ui/game.js#L8385) |
+| 全部／精灵属性 | 按钮 `[data-wkt]` | [game.js:8431](../js/ui/game.js#L8431) |
 | 不了 | 按钮 `[data-agx]` | [game.js:8518](../js/ui/game.js#L8518) |
 | 调整阵容 | 按钮 `[data-agedit]` | [game.js:8518](../js/ui/game.js#L8518) |
 | 再来一局 | 按钮 `[data-aggo]` | [game.js:8518](../js/ui/game.js#L8518) |
