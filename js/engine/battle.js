@@ -7,7 +7,7 @@ var STG = ['atk', 'def', 'spa', 'spd', 'spe', 'acc', 'eva'];
 var STG_NAME = { atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度', acc: '命中', eva: '闪避' };
 var BASE_NAME = { hp: '体力', atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度' };
 var RHYTHMS = { rhythmLight: { name: '耀音律', status: '失明' }, rhythmBurn: { name: '灼音律', status: '烧伤' }, rhythmConfuse: { name: '惑音律', status: '混乱' } };
-var TM_NAME = { highland: '高地之王', rhythmLight: '耀音律', rhythmBurn: '灼音律', rhythmConfuse: '惑音律', odoAtk: '全弹搭载', odoDef: '强效外壳', brandCd: '烙印冷却', etchCd: '蚀迹冷却', lmE: '雷明·电', lmL: '雷明·光', tcloud: '闪电云', cap: '逆鳞', genggu: '恒压', green: '绿色幻境', immune: '免疫异常', reflect: '风王结界', dodge: '光滑皮肤',
+var TM_NAME = { fataMirage: '幻影蜃楼', fataTrail: '幻像迷踪', highland: '高地之王', rhythmLight: '耀音律', rhythmBurn: '灼音律', rhythmConfuse: '惑音律', odoAtk: '全弹搭载', odoDef: '强效外壳', brandCd: '烙印冷却', etchCd: '蚀迹冷却', lmE: '雷明·电', lmL: '雷明·光', tcloud: '闪电云', cap: '逆鳞', genggu: '恒压', green: '绿色幻境', immune: '免疫异常', reflect: '风王结界', dodge: '光滑皮肤',
   noSwitch: '无法切换', prio: '先制+1', rain: '祈雨', tri: '三相归元', soul: '收魂',
   voidPhys: '虚空化', induct: '电磁感应', vortex: '闪电漩涡', fenglei: '风雷滚滚', counter: '反击风暴', parryBan: '被招架', noStat: '禁用变化', enCrit: '引爆', darkside: '月之暗面', hail: '冰雹', noBoost: '禁止强化',
   seal: '万灵封印', liuhuo: '流火', calm: '静谧水域', halfPhys: '物伤减半', halfSpec: '特伤减半', pureShield: '纯净护盾', pureField: '纯净领域', tide: '黑雾潮汐', vuln: '易伤', weak: '伤害-30%',
@@ -180,6 +180,7 @@ var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法�
   cap: '单次受到的伤害不超过250，超出部分等额反馈给对方', genggu: '每回合提升1级特攻，恢复1/6最大体力',
   green: '每回合恢复已损失体力的1/5', immune: '免疫异常状态', reflect: '免疫并反弹对方施加的异常状态',
   dodge: '每次受到攻击有40%概率闪避', noSwitch: '无法切换精灵', prio: '所有技能先制+1',
+  fataMirage: '每回合有55%概率闪避攻击', fataTrail: '本回合有50%概率闪避攻击',
   rain: '每回合结束对对方附加30点固定伤害', tri: '使用草、水、火系技能时额外恢复1/3体力',
   soul: '受到的伤害提升20%', voidPhys: '闪避物理攻击', induct: '主动攻击命中后提升1级特攻',
   enCrit: '攻击必定致命一击', counter: '受到主动攻击时，把25%的伤害反弹给对方', parryBan: '被招架的技能这回合不能使用', noStat: '不能使用变化类技能',
@@ -263,6 +264,7 @@ function abilityLive(m, foe) {
 }
 // 精灵自身下场后仍保留的附着效果。能力等级、场地、装备与特性不属于印记。
 var BATTLE_MARKS = [
+  { key: 'mindMark', bag: 'perm', n: '念控印记', negative: true, stack: false, d: '携带者被击败时，攻击方提升1级物攻和特攻', moves: ['幻法强念'] },
   { key: 'devilTouch', bag: 'fx', n: '恶魔触手', negative: true, stack: false, d: '受到的伤害提升20%，不可叠加', moves: ['恶魔触手'] },
   { key: 'coldMark', bag: 'perm', n: '寒流', negative: true, max: 5, d: '每层使回合初有8%概率冰冻1回合，最多5层', moves: ['寒流'] },
   { key: 'stoneMark', bag: 'perm', n: '破石印记', negative: true, stack: false, d: '受到破石之蹄时威力翻倍，不消耗印记', moves: ['破石之蹄'] },
@@ -372,7 +374,10 @@ function chipsOf(m, foe, S) {
   if (m.fx.moonNext) c.push({ t: '月蚀 · 下次攻击+15%', k: 'fx', h: '月蚀', d: '刚转换过属性，下一次攻击伤害提升15%，命中后恢复 1/6 最大体力' });
   if (m.perm && m.perm.moonFull) c.push({ t: '光影之月', k: 'fx', h: '光影之月', d: '属性：光 + 暗影\n技能属性：固定为' + (m.perm.moonMv ? '暗影系' : '原属性') + '\n伤害 +15%\n使用技能时，其余技能各恢复1点PP，并恢复 1/6 最大体力\n无法使用月之暗面 / 月之亮面' });
   if (m.fx.sureCrit) c.push({ t: m.fx.sureHit ? '必中必暴' : '下次暴击', k: 'fx', h: m.fx.sureHit ? '必中必暴' : '下次暴击', d: m.fx.sureHit ? '下一次攻击必定命中并造成致命一击' : '下一次攻击必定致命一击' });
-  for (var t in m.tm) if (m.tm[t] > 0 && !RHYTHMS[t]) c.push({ t: (TM_NAME[t] || t) + ' ' + m.tm[t], k: FOE_TM[t] ? 'st' : 'fx', h: (TM_NAME[t] || t) + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] || '' });
+  for (var t in m.tm) if (m.tm[t] > 0 && !RHYTHMS[t]) {
+    var left = m.tm[t] - (S && m.fx[t + 'From'] > S.turn ? 1 : 0);
+    c.push({ t: (TM_NAME[t] || t) + ' ' + left, k: FOE_TM[t] ? 'st' : 'fx', h: (TM_NAME[t] || t) + ' · 剩 ' + left + ' 回合', d: TM_DESC[t] || '' });
+  }
   return classifyMarks(c, m);
 }
 // 当前全部具体能力值（含能力等级、特性、场上效果）
@@ -519,7 +524,7 @@ function faint(S, evs, j) {
   if (t.boss && t.boss.past && !t.boss.revived && !S.pvp) { reviveTiger(S, evs, j, t); return; }
   if (t.boss && t.boss.bars && (t.boss.bar || 0) < t.boss.bars.length - 1 && !S.pvp) { t.hp = 0; if (!t.boss.broken) { t.boss.broken = 1; E(S, evs, 'hit', { side: j, amount: 0 }); log(S, evs, nm(t) + '的第 ' + ((t.boss.bar || 0) + 1) + ' 管体力被击破了！', 'good'); } return; }   // 玫瑰星云（第十九段）的多管体力：击破一管后溢出伤害无效，回合结束换下一管（nebPhase）
   t.fainted = true; t.hp = 0;
-  snowMelt(S, evs, j, t);
+  onFaintEffects(S, evs, j, t);
   E(S, evs, 'faint', { side: j }); log(S, evs, nm(t) + '倒下了！', 'bad');
   if (j === 1 && S.en && S.en.on && S.en.on.ab_soul && !act(S, 0).fainted) { var sh0 = Math.floor(t.maxhp * 0.3); log(S, evs, '超度形态：吸收了' + nm(t) + '的生命', 'fxl'); heal(S, evs, 0, sh0); }
 }
@@ -530,9 +535,18 @@ function snowGuardBlock(S, evs, target, source) {
   if (m.fx.snowGuardHit !== S.turn) { m.fx.snowGuardHit = S.turn; addStatus(S, evs, source, '冻伤', rint(1, 3), target); }
   return true;
 }
-function snowMelt(S, evs, side, m) {
-  if (ability(m) !== '化雪') return;
-  log(S, evs, nm(m) + '的「化雪」发动了', 'fxl'); clearUps(S, evs, 1 - side);
+function onFaintEffects(S, evs, side, m) {
+  if (ability(m) === '化雪') {
+    log(S, evs, nm(m) + '的「化雪」发动了', 'fxl'); clearUps(S, evs, 1 - side);
+  }
+  if (m.perm && m.perm.mindMark) {
+    delete m.perm.mindMark;
+    var attacker = act(S, 1 - side);
+    if (!attacker.fainted && attacker.hp > 0) {
+      log(S, evs, nm(m) + '的念控印记生效', 'fxl');
+      changeStages(S, evs, 1 - side, { atk: 1, spa: 1 });
+    }
+  }
 }
 function coldStart(S, evs) {
   [0, 1].forEach(function (i) { var m = act(S, i), n = Math.min(5, (m.perm && m.perm.coldMark) || 0); if (n && !m.fainted && RNG() < .08 * n) addStatus(S, evs, i, '冰冻', 1, 1 - i); });
@@ -774,7 +788,8 @@ function movePower(me, foe, mv) {
   if (foe.fx && foe.fx.earMark) power *= 2;
   return power;
 }
-function calcDamage(me, foe, mv, firstMover, est) {
+function calcDamage(me, foe, mv, firstMover, est, preview) {
+  var reveal = !est && !preview;
   var power = movePower(me, foe, mv), t = mvType(me, mv);
   var phys = mv.cat === '物攻';
   var A = me.stats[phys ? 'atk' : 'spa'] * stageMult(me.stages[phys ? 'atk' : 'spa']) * miaAtk(me);
@@ -813,7 +828,7 @@ function calcDamage(me, foe, mv, firstMover, est) {
   if (est && aegisGuardActive(foe)) mod *= 0.6; // 实际减伤统一在扣血入口结算，预估也计入盾甲。
   if (me.tm.odoAtk > 0) mod *= 1.25;   // 全弹搭载
   if (foe.tm.odoDef > 0) mod *= 0.8;
-  if (foe.boss && foe.boss.odoRate && foe.fx.lateNow) { mod *= 1.25; if (!est) RV(foe, 'odoRate'); }   // 强效外壳
+  if (foe.boss && foe.boss.odoRate && foe.fx.lateNow) { mod *= 1.25; if (reveal) RV(foe, 'odoRate'); }   // 强效外壳
   if (foe.perm && foe.perm.odoMark) mod *= 1 + 0.1 * foe.perm.odoMark;   // 解析导弹
   if (me.perm && me.perm.odoJam) mod *= Math.max(0, 1 - 0.08 * me.perm.odoJam);   // 侵扰投弹
   if (fab === '水形' && STG.some(function (k) { return foe.stages[k] > 0; })) mod *= 0.9;
@@ -830,8 +845,8 @@ function calcDamage(me, foe, mv, firstMover, est) {
   if (me.fx.x2Next) mod *= 2;   // 岩洞藏匿成功后的下一次直接攻击
   if (me.enDmg) mod *= 1 + me.enDmg;   // 无尽作战（2026-11-02）：能力 / 消耗品 / 装备的增伤
   if (me.enCombo) mod *= 1 + 0.2 * me.enCombo;   // 凡响连击
-  if (me.boss && me.boss.eAtk) { mod *= 1 + me.boss.eAtk; if (!est) RV(me, 'eAtk'); }
-  if (foe.boss && foe.boss.eDr) { mod *= 1 - foe.boss.eDr; if (!est) RV(foe, 'eDr'); }
+  if (me.boss && me.boss.eAtk) { mod *= 1 + me.boss.eAtk; if (reveal) RV(me, 'eAtk'); }
+  if (foe.boss && foe.boss.eDr) { mod *= 1 - foe.boss.eDr; if (reveal) RV(foe, 'eDr'); }
   if (me.tm.weak > 0) mod *= 0.7;
   if (me.st['溺水'] > 0) mod *= 0.3;
   if (foe.tm.soul > 0) mod *= 1.2;
@@ -843,26 +858,26 @@ function calcDamage(me, foe, mv, firstMover, est) {
   if (!phys && foe.tm.halfSpec > 0) mod *= 0.5;
   if (foe.tm.dr40 > 0) mod *= 0.6;
   if (est && foe.tm.highland > 0) mod *= .85;
-  if (foe.boss && foe.boss.dr) { mod *= 1 - foe.boss.dr; if (!est) RV(foe, 'dr'); }   // BOSS「星球聚能」
+  if (foe.boss && foe.boss.dr) { mod *= 1 - foe.boss.dr; if (reveal) RV(foe, 'dr'); }   // BOSS「星球聚能」
   // 玫瑰星云「疏散星团」（2026-11-01 改为BOSS特效，按体力管变化）：阿尔法 伤害 +50%；贝塔 受伤 -30%；欧米茄 先出手伤害 +50%、后出手受伤 -30%
-  if (me.boss && me.boss.cl) { var clA = me.boss.bar || 0; if (clA === 0 || (clA === 2 && firstMover)) { mod *= 1.5; if (!est) RV(me, 'cl'); } }
-  if (foe.boss && foe.boss.cl) { var clB = foe.boss.bar || 0; if (clB === 1 || (clB === 2 && firstMover)) { mod *= 0.7; if (!est) RV(foe, 'cl'); } }
+  if (me.boss && me.boss.cl) { var clA = me.boss.bar || 0; if (clA === 0 || (clA === 2 && firstMover)) { mod *= 1.5; if (reveal) RV(me, 'cl'); } }
+  if (foe.boss && foe.boss.cl) { var clB = foe.boss.bar || 0; if (clB === 1 || (clB === 2 && firstMover)) { mod *= 0.7; if (reveal) RV(foe, 'cl'); } }
   if (me.cbl) mod *= 1 + 0.5 * me.cbl;   // Cumberland：双攻 +50%（增幅后 +75%）
-  if (!est && me.boss) ['feud', 'mmGift', 'rainbow', 'erode', 'eternal'].forEach(function (k) { RV(me, k); });   // 物攻 / 特攻加成类：第一次出手造成伤害时揭晓
-  if (foe.boss && foe.boss.eternal) { mod *= 1.2; if (!est) RV(foe, 'eternal'); }   // 复活后的泰戈尔「永续的纷争」：受到的伤害 +20%
-  if (me.boss && me.boss.purify && miaN(foe) > 0) { mod *= 2; if (!est) RV(me, 'purify'); }
-  if (me.boss && me.boss.rage && me.hp < me.maxhp / 2) { mod *= 1.3; if (!est) RV(me, 'rage'); }
-  if (me.boss && me.boss.focus) { mod *= 1.2; if (!est) RV(me, 'focus'); }   // 先驱之塔「专注」
-  if (foe.boss && foe.boss.armor) { mod *= 0.8; if (!est) RV(foe, 'armor'); }   // 先驱之塔「厚甲」   // 先驱之塔「狂暴」
-  if (me.boss && me.boss.reaper && !est) RV(me, 'reaper');
+  if (reveal && me.boss) ['feud', 'mmGift', 'rainbow', 'erode', 'eternal'].forEach(function (k) { RV(me, k); });   // 物攻 / 特攻加成类：第一次出手造成伤害时揭晓
+  if (foe.boss && foe.boss.eternal) { mod *= 1.2; if (reveal) RV(foe, 'eternal'); }   // 复活后的泰戈尔「永续的纷争」：受到的伤害 +20%
+  if (me.boss && me.boss.purify && miaN(foe) > 0) { mod *= 2; if (reveal) RV(me, 'purify'); }
+  if (me.boss && me.boss.rage && me.hp < me.maxhp / 2) { mod *= 1.3; if (reveal) RV(me, 'rage'); }
+  if (me.boss && me.boss.focus) { mod *= 1.2; if (reveal) RV(me, 'focus'); }   // 先驱之塔「专注」
+  if (foe.boss && foe.boss.armor) { mod *= 0.8; if (reveal) RV(foe, 'armor'); }   // 先驱之塔「厚甲」   // 先驱之塔「狂暴」
+  if (me.boss && me.boss.reaper && reveal) RV(me, 'reaper');
   if (me.boss && me.boss.reaper) mod *= 1.25 + 0.02 * Math.max(0, Math.floor((1 - foe.hp / foe.maxhp) * 100));   // 「死神」   // 叶子喵剧情限定特性「净化光芒」：对沾染瘴气的目标伤害 +100%
   return { dmg: Math.max(1, Math.floor(base * mod)), crit: crit, eff: e, petri: crit && !est && foe.st['石化'] > 0 };
 }
-function hitChance(me, foe, mv) {
+function hitChance(me, foe, mv, ignoreEvasion) {
   if (mv.always) return 1;
   var acc = mv.acc || 100;
   if (mv.custom === 'drown' && foe.st['溺水'] > 0) acc = 90;
-  var p = acc / 100 * accMult(me.stages.acc - foe.stages.eva);
+  var p = acc / 100 * accMult(me.stages.acc - (ignoreEvasion ? 0 : foe.stages.eva));
   if (ability(foe) === '光滑') p *= 0.9;
   return Math.min(1, p);
 }
@@ -875,6 +890,47 @@ function fixedAmount(me, foe, mv, est) {
   }
   if (mv.fixedOnly === 'selfBlast') return Math.max(me.hp, Math.ceil(me.maxhp / 3));   // 等于当前体力，但不低于最大体力的 1/3
   return 0;
+}
+function attackHits(me, foe, mv) {
+  if (!mv.hits) return 1;
+  var hits;
+  if (mv.custom === 'fireHits' && foe.st['烧伤'] > 0) hits = 9;
+  else if (mv.custom === 'riceHits') hits = Math.min(15, rint(mv.hits[0], mv.hits[1]) + (me.perm.rice || 0));
+  else if (mv.hits[0] === 2 && mv.hits[1] === 5) {
+    var r = RNG(); hits = r < 0.35 ? 2 : r < 0.7 ? 3 : r < 0.85 ? 4 : 5;
+  } else hits = rint(mv.hits[0], mv.hits[1]);
+  return hits;
+}
+function fataDodgePP(S, evs, i, mv, slot, firstMover) {
+  var me = act(S, i), foe = act(S, 1 - i);
+  if (ability(foe) !== '幻蜃') return;
+  if (slot < 0 && mv.prismHalf) slot = me.moves.findIndex(function (move) { return move.n === mv.name; });
+  if (!me.moves[slot] || !me.moves[slot].pp) return;
+  // 以本次攻击在护盾、减伤结算及剩余体力截断之前的伤害计算；预演不会消耗必暴或揭晓特性。
+  var source = Object.assign({}, me, { fx: Object.assign({}, me.fx) });
+  var target = Object.assign({}, foe, { fx: Object.assign({}, foe.fx) });
+  var powerMult = 1;
+  if (mv.custom === 'swiftPierce' && firstMover && foe.stages.def > 0 && !foe.tm.highland && !pureFieldActive(S)) {
+    powerMult += .75 * foe.stages.def;
+    target.stages = Object.assign({}, foe.stages, { def: 0 });
+  }
+  var hits = attackHits(source, target, mv), damage = mv.fixedOnly ? fixedAmount(source, target, mv) : 0;
+  if (mv.hits && me.insFx && me.insFx.fire && RNG() < .15) hits++;
+  if (!mv.fixedOnly) for (var hit = 0; hit < hits; hit++) {
+    var raw = target.boss && target.boss.noNormal ? 0 : calcDamage(source, target, mv, firstMover, false, true).dmg;
+    damage += Math.floor(raw * powerMult) + (mv.fixedHit || 0);
+  }
+  damage += addFixed(source, mv);
+  if (S.concertoAction && S.concertoAction.side === i) damage *= 1 + S.concertoAction.boost;
+  var lost = spendPP(S, evs, i, slot, Math.floor(damage / 40));
+  if (lost) log(S, evs, nm(foe) + '的「幻蜃」使「' + mv.name + '」减少了' + lost + '点PP', 'fxl');
+}
+function fataEvades(S, m) {
+  var chance = m.tm.fataMirage && m.fx.fataMirageFrom <= S.turn ? .55 :
+    m.tm.fataTrail && m.fx.fataTrailFrom <= S.turn ? .5 : 0;
+  if (!chance) return false;
+  if (m.fx.fataRollTurn !== S.turn) { m.fx.fataRollTurn = S.turn; m.fx.fataRoll = RNG(); }
+  return m.fx.fataRoll < chance;
 }
 
 /* ---------- 回合流程 ---------- */
@@ -1479,12 +1535,32 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   var unstop = !!(me.boss && me.boss.sure);   // 剧情限定（2026-10-31）：技能必中，也不会被闪开
   if (unstop) sure = 1;
   if (!sure && me.st['失明'] > 0 && RNG() < 0.5) { E(S, evs, 'miss', { side: j }); log(S, evs, nm(me) + '看不清目标，攻击落空了！'); me.fx.boostNext = 0; return; }
-  if (!sure && RNG() >= hitChance(me, foe, mv)) { E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！'); me.fx.boostNext = 0; return; }
+  if (!sure) {
+    var aim = RNG();
+    if (aim >= hitChance(me, foe, mv)) {
+      E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！');
+      if (foe.stages.eva > 0 && aim < hitChance(me, foe, mv, true)) fataDodgePP(S, evs, i, mv, slotIdx, firstMover);
+      me.fx.boostNext = 0; return;
+    }
+  }
   if (snowGuardBlock(S, evs, j, i)) { me.fx.boostNext = 0; return; }
-  if (!unstop && foe.fx.cave === S.turn) { foe.fx.x2Next = 1; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '躲进岩洞，规避了这次攻击！下一次直接攻击伤害翻倍', 'fxl'); me.fx.boostNext = 0; return; }   // 岩洞藏匿：只管这一回合
-  if (!unstop && foe.fx.absDef) { foe.fx.absDef = 0; log(S, evs, nm(foe) + '闪开了这次攻击！', 'fxl'); me.fx.boostNext = 0; return; }
-  if (!unstop && foe.tm.dodge > 0 && RNG() < 0.4) { log(S, evs, nm(foe) + '用光滑皮肤闪开了攻击！', 'fxl'); me.fx.boostNext = 0; return; }
-  if (!unstop && mv.cat === '物攻' && foe.tm.voidPhys > 0) { log(S, evs, nm(foe) + '处于虚空化，物理攻击穿过了它的身体！', 'fxl'); me.fx.boostNext = 0; return; }
+  if (!unstop) {
+    var dodgeText = '';
+    if (foe.fx.cave === S.turn) {
+      foe.fx.x2Next = 1; E(S, evs, 'stage', { side: j });
+      dodgeText = nm(foe) + '躲进岩洞，规避了这次攻击！下一次直接攻击伤害翻倍';
+    } else if (foe.fx.absDef) {
+      foe.fx.absDef = 0; dodgeText = nm(foe) + '闪开了这次攻击！';
+    } else if (foe.tm.dodge > 0 && RNG() < 0.4) dodgeText = nm(foe) + '用光滑皮肤闪开了攻击！';
+    else if (mv.cat === '物攻' && foe.tm.voidPhys > 0) dodgeText = nm(foe) + '处于虚空化，物理攻击穿过了它的身体！';
+    else if (fataEvades(S, foe)) {
+      E(S, evs, 'miss', { side: j }); dodgeText = nm(foe) + '化作幻影，闪开了这次攻击！';
+    }
+    if (dodgeText) {
+      log(S, evs, dodgeText, 'fxl'); fataDodgePP(S, evs, i, mv, slotIdx, firstMover);
+      me.fx.boostNext = 0; return;
+    }
+  }
 
   if (mv.bomb) {   // 爆燃炸弹 / 火灵炸弹：先埋下，下回合结束时在 endOfTurn 里爆炸（按爆炸时的对手算伤害，扔炸弹的倒下了也照样炸）
     if (!S.bombs) S.bombs = [];
@@ -1497,7 +1573,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       if (k === S.sides[j].active || x.fainted) return;
       var od = Math.floor(calcDamage(me, x, mv, firstMover, true).dmg * (x.cbl ? 1 - 0.25 * x.cbl : 1)); od = Math.min(x.hp, Math.max(1, od)); x.hp -= od;
       log(S, evs, '超温辐射波及了背包里的' + nm(x) + '（-' + od + '）', 'fxl');
-      if (x.hp <= 0) { x.hp = 0; x.fainted = true; snowMelt(S, evs, j, x); log(S, evs, nm(x) + '倒下了！', 'bad'); }
+      if (x.hp <= 0) { x.hp = 0; x.fainted = true; onFaintEffects(S, evs, j, x); log(S, evs, nm(x) + '倒下了！', 'bad'); }
     });
     E(S, evs, 'stage', { side: j });
   }
@@ -1515,10 +1591,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fa, i, { noFaint: true, impact: impact })); boneBleed(S, evs, i, extra);
   } else {
     if (mv.hits) {
-      if (mv.custom === 'fireHits' && foe.st['烧伤'] > 0) hits = 9;
-      else if (mv.custom === 'riceHits') hits = Math.min(15, rint(mv.hits[0], mv.hits[1]) + (me.perm.rice || 0));   // 非凡连击：每吃过一口米饭 +1 次
-      else if (mv.hits[0] === 2 && mv.hits[1] === 5) { var r = RNG(); hits = r < 0.35 ? 2 : r < 0.7 ? 3 : r < 0.85 ? 4 : 5; }
-      else hits = rint(mv.hits[0], mv.hits[1]);
+      hits = attackHits(me, foe, mv);
       if (me.insFx && me.insFx.fire && RNG() < 0.15) { hits++; log(S, evs, nm(me) + '的刻印「不息之火」：连击数 +1', 'fxl'); }   // 2026-11-01
     }
     for (var h = 0; h < hits && foe.hp > 0; h++) {
@@ -1614,8 +1687,13 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   applyBaliMove(S, evs, i, mv);
   applyBarlowMove(S, evs, i, mv);
   applyGlenMove(S, evs, i, mv);
+  if (mv.custom === 'fataDance') changeStages(S, evs, i, me.stages.spe > 3 ? { atk: 1 } : { spe: 1 });
   me.fx.hqRaw = raw;   // 这一招算出来的伤害（不按对方剩余体力截断），隐藏技能「淬命之焰」的领悟条件用
   if (foe.fainted) {
+    if (mv.custom === 'fataTrail') {
+      if (!me.tm.fataTrail) me.fx.fataTrailFrom = S.turn + 1;
+      me.tm.fataTrail = 2; E(S, evs, 'stage', { side: i });
+    }
     if (i === 0) hqKO(S, evs, me, foe, mv);
     if (mv.koHeal) heal(S, evs, i, me.maxhp * mv.koHeal);
     moonStack(S, evs, i, '击败敌人');
@@ -1729,7 +1807,7 @@ function clearUps(S, evs, j) {
 var FOE_CUSTOM = { coldMark: 1, noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1 };
 function targetsFoe(mv) { return !!(mv.tgtStage || mv.status || mv.clearTgtUp || FOE_CUSTOM[mv.custom]); }
 
-var EVADE_CUSTOM = { dodge: 1, absDef: 1, dodgeOne: 1, voidPhys: 1, cave: 1 };
+var EVADE_CUSTOM = { dodge: 1, absDef: 1, dodgeOne: 1, voidPhys: 1, cave: 1, fataMirage: 1 };
 function doStatus(S, evs, i, mv) {
   var me = act(S, i), j = 1 - i, foe = act(S, j);
   var c = mv.custom;
@@ -1780,6 +1858,15 @@ function doStatus(S, evs, i, mv) {
   function foeTimer(key, n, text) { foe.tm[key] = n; E(S, evs, 'stage', { side: j }); log(S, evs, text, 'bad'); }
   function flag(text) { E(S, evs, 'stage', { side: i }); log(S, evs, text, 'fxl'); }
   switch (c) {
+    case 'fataMirage':
+      var start = S.turn + (S.turnActed[j] ? 1 : 0);
+      me.fx.fataMirageFrom = me.tm.fataMirage ? Math.min(me.fx.fataMirageFrom, start) : start;
+      timer('fataMirage', 2 + start - S.turn, nm(me) + '展开了幻影蜃楼'); break;
+    case 'fataMind':
+      if (!foe.fainted && !foe.perm.mindMark) {
+        foe.perm.mindMark = true; E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '被附加了念控印记', 'bad');
+      }
+      break;
     case 'coldMark':
       if (foe.fainted) break;
       foe.perm.coldMark = Math.min(5, (foe.perm.coldMark || 0) + 1); flag(nm(foe) + '的寒流印记叠至' + foe.perm.coldMark + '层'); break;

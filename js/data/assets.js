@@ -5,6 +5,7 @@
 
 // 精灵立绘（最终形态）  →  images/sprites/
 var SPRITES = {
+  "fata": "images/sprites/unreleased.png",
   "glen": "images/sprites/glen.png",
   "barlow": "images/sprites/barlow.png",
   "bali": "images/sprites/bali.png",

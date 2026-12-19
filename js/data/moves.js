@@ -29,6 +29,14 @@ var M = {
   孤王之傲: { type: '地面', cat: '变化', selfStage: { atk: 1 }, custom: 'glenPride', pp: 10, d: '提升自身1级物攻，获得相当于自身物防与特防值总和10%的护盾，持续1回合' },
   高地之王: { type: '地面', cat: '变化', custom: 'glenHighland', hidden: true, pp: 10, d: '5回合内自身受到的伤害减免15%，自身能力等级无法被降低（含暴击降防、消除强化）' },
   碎震裂踢: { type: '地面', cat: '物攻', power: 80, custom: 'glenFracture', hidden: true, pp: 10, d: '威力80，附加碎震印记，造成自身物防与特防值总和15%的固定伤害，分3个在场回合末结算，下场保留' },
+  // —— 法塔魔伽（超能 / 龙）
+  龙爪: { type: '龙', cat: '物攻', power: 50, d: '威力50' },
+  幻刃: { type: '超能', cat: '物攻', power: 60, d: '威力60' },
+  幻龙之舞: { type: '龙', cat: '物攻', power: 70, custom: 'fataDance', pp: 15, d: '威力70，提升自身1级速度；自身速度等级高于+3时，改为提升1级物攻' },
+  幻影蜃楼: { type: '超能', cat: '变化', custom: 'fataMirage', pp: 10, d: '2回合内，每回合有55%概率闪避攻击' },
+  幻像迷踪: { type: '龙', cat: '物攻', power: 80, custom: 'fataTrail', pp: 10, d: '威力80，若击败对方，下回合有50%概率闪避攻击' },
+  幻法强念: { type: '超能', cat: '变化', custom: 'fataMind', tgtStage: { atk: 1, spa: 1 }, pp: 10, d: '提升对方1级物攻和特攻，并附加念控印记；携带者被击败时，攻击方提升1级物攻和特攻' },
+
   // —— 堤丰（龙）
   龙息: { type: '龙', cat: '特攻', power: 55, d: '威力55' },
   龙之爪牙: { type: '龙', cat: '物攻', power: 40, fixed: 40, d: '威力40，附加40点固定伤害' },

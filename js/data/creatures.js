@@ -161,6 +161,12 @@ var SP = [
 var DUMMY = { id: 'dummy', name: '木桩', types: ['无'], type: '无', base: { hp: 100, atk: 0, def: 50, spa: 0, spd: 50, spe: 0 }, ability: { n: '无', d: '训练用木桩，不会攻击，体力无限' }, moves: [], hidden: [], def: [] };
 // 扩展精灵：当前排位是否可用由 S2_ROSTER 决定，沙盒开放全部
 var EXTRA_SP = [
+  { id: 'fata', name: '法塔魔伽', types: ['超能', '龙'],
+    base: { hp: 101, atk: 103, def: 80, spa: 74, spd: 80, spe: 106 },
+    evo: [{ n: '法塔', lv: 1, no: '092' }, { lv: 30, no: '093' }], evoLvSure: false,
+    ability: { n: '幻蜃', d: '每闪避40点结算前伤害，使对方本次使用的技能减少1点PP' },
+    moves: ['龙爪', '磨刀', '幻刃', '龙息', '幻术', '幻龙之舞', '幻影蜃楼', '幻像迷踪', '幻法强念'],
+    hidden: [], def: ['幻龙之舞', '幻影蜃楼', '幻像迷踪', '幻刃'] },
   { id: 'cooper', name: '库珀菲尔', types: ['冰'],
     base: { hp: 98, atk: 60, def: 68, spa: 118, spd: 82, spe: 104 },
     evo: [{ n: '雪精怪', lv: 1, no: '085', d: '雪的能量汇聚而成，本能地避开火焰。' }, { n: '库珀', lv: 25, no: '086', d: '经常在雪原缓慢地游荡，导致被误认为是静止的雪人。' }, { lv: 50, no: '087', d: '又名冰雪魔术师，能够唤出虚拟的雪人傀儡，干扰敌人的判断。' }], evoLvSure: false,

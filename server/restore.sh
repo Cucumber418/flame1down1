@@ -30,6 +30,14 @@ OLD="$DATA_DIR.before-restore-$(date +%Y%m%d-%H%M%S)"
 mv "$DATA_DIR" "$OLD"
 echo "==> 恢复 $F"
 tar -xzf "$BACKUP_DIR/$F" -C "$(dirname "$DATA_DIR")"
+# 好友动态是全服历史。恢复账号数据时保留当前独立日志及尚未迁移的旧记录。
+if [ -d "$OLD/activity-log" ]; then
+  mkdir -p "$DATA_DIR/activity-log"
+  cp -a "$OLD/activity-log/." "$DATA_DIR/activity-log/"
+fi
+if [ -f "$OLD/activity.json" ]; then
+  cp -a "$OLD/activity.json" "$DATA_DIR/activity.json"
+fi
 systemctl start flame1down; sleep 2
 if curl -fsS "http://127.0.0.1:$PORT/ping" >/dev/null 2>&1; then
   echo "✔ 已恢复到 $F，游戏服务已重新启动"

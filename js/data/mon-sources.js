@@ -3,6 +3,7 @@ var MON_SOURCES = (function () {
   'use strict';
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var SOURCES = {
+    fata: [{ text: '暂未开放获取' }],
     cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；圣诞堆雪人第三轮成功堆出库珀或库珀菲尔获得雪晶石，1个兑换雪精怪精元，孵化8小时获得LV1雪精怪', go: 'snowman' }],
     leaf: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     squid: [{ text: '初始精灵（三选一）' }, SUM_RARE],

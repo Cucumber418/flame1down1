@@ -27,6 +27,22 @@ const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end
  // Existing users' historic saves become a baseline on first post-deploy write.
  const legacy=A.loadUser('publisher');delete legacy.activityState;const file=path.join(dir,'users',Buffer.from('publisher').toString('hex')+'.json');fs.writeFileSync(file,JSON.stringify(legacy));const count=(await api('/api/activity',two.token)).items.length;A.saveUser(A.loadUser('publisher'));assert.equal((await api('/api/activity',two.token)).items.length,count);
  const reloaded=require('../server/activity');assert.equal(reloaded.page(dir,'',50).items.length,count);
- const junk=Array.from({length:activity.KEEP+5},(_,i)=>({id:'old'+i,kind:'story',task:'flora1'}));activity.publish(dir,junk);assert.equal(activity.page(dir,'',999).items.length,activity.KEEP);assert.equal(activity.page(dir,'missing',20).items.length,0);
- console.log('PASS social activity: authenticated global visibility, real item transaction milestones, obtained monsters/story/world tasks, excluded new/legacy daily tasks without pagination gaps, persistent dedup/rollback/import baseline, stable cursor pages, no private fields and bounded history');
+ const beforeRollback=(await api('/api/activity',two.token)).items.map(e=>e.id);
+ const publisher=A.loadUser('publisher');
+ A.restoreSaves([{name:publisher.name,created:publisher.created,save:{data:{'hs-account-v1':JSON.stringify(a)},rev:1}}],'activity-test');
+ assert.deepEqual((await api('/api/activity',two.token)).items.map(e=>e.id),beforeRollback);
+ const legacyDir=path.join(dir,'legacy-save');fs.mkdirSync(legacyDir);
+ const old=[{id:'existing-2',kind:'story',task:'flora1'},{id:'existing-1',kind:'story',task:'flora1'}];
+ fs.writeFileSync(path.join(legacyDir,'activity.json'),JSON.stringify(old));
+ const junk=Array.from({length:525},(_,i)=>({id:'new'+i,kind:'story',task:'flora1'}));
+ activity.publish(legacyDir,junk);
+ fs.writeFileSync(path.join(legacyDir,'activity.json'),'[]');
+ assert.deepEqual(activity.page(legacyDir,'new0',2).items,old);
+ assert.equal(activity.page(legacyDir,'',999).items.length,527);
+ const partition=fs.readdirSync(path.join(legacyDir,'activity-log')).find(f=>f.endsWith('.jsonl'));
+ fs.appendFileSync(path.join(legacyDir,'activity-log',partition),'[{"id":');
+ activity.publish(legacyDir,[junk[524]]);
+ assert.equal(activity.page(legacyDir,'',999).items.length,527);
+ assert.equal(activity.page(dir,'missing',20).items.length,0);
+ console.log('PASS social activity: authenticated visibility, milestones, rollback dedup, stable cursor pages, and migration to independent history beyond 500 events');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{server.close();server.closeAllConnections();fs.rmSync(dir,{recursive:true,force:true});});

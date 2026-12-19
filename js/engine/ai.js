@@ -50,6 +50,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
     if (mv.custom === 'icePierce' && foe.stages.spd > 0 && !locked) s += 14;
+    if (mv.custom === 'fataDance' && !locked && !me.tm.noBoost && !me.tm.seal) s += me.stages.spe <= 3 ? 10 : me.stages.atk < 6 ? 14 : 0;
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
     if (mv.custom === 'shieldBlast' && !locked && !me.tm.highland && !me.tm.mist && !foe.tm.highland && !foe.tm.mist) s += 7 * (Math.max(0, me.stages.def) + Math.max(0, me.stages.spd));
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
@@ -58,6 +59,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
     return s;
   }
+  if (mv.custom === 'fataMind') return foe.perm.mindMark || locked || bestEst(foe, me) * 3 >= me.hp ? -40 : 12;
   if (mv.custom === 'coldMark') s += typesOf(foe).indexOf('冰') >= 0 || foe.boss && (foe.boss.noStatus || foe.boss.immortal) ? -50 : ((foe.perm.coldMark || 0) < 5 ? 24 : -50);
   if (mv.custom === 'snowDummy') s += S.sides.some(function (side) { return side.team.indexOf(me) >= 0 && side.team.some(function (m) { return m.snowDummy && !m.fainted; }); }) ? -80 : 25;
   if (mv.custom === 'snowGuard') s += aiFirst(me, foe, mv) ? 22 : -70;
@@ -74,6 +76,7 @@ function scoreMove(S, me, foe, mv) {
   var faster = speedOf(me) > speedOf(foe);
   var c = mv.custom;
   switch (c) {
+    case 'fataMirage': s += me.tm.fataMirage > 1 ? -30 : bestEst(foe, me) / me.maxhp * (faster ? 70 : 48); break;
     case 'glenHighland': s += me.tm.highland > 0 ? -25 : 25; break;
     case 'glenPride': s += me.fx.prideShield ? -8 : Math.min(20, glenDefense(me) * .1 / me.maxhp * 100); break;
     case 'barlowShield': s += me.tm.pureShield ? -20 : 24; break;

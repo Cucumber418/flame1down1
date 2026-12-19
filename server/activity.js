@@ -1,7 +1,7 @@
 /* 全服进度动态：只从成功落盘的存档生成，不接受客户端提交动态。 */
 'use strict';
 var fs=require('fs'),path=require('path'),crypto=require('crypto');
-var KEEP=500,listeners=[];
+var listeners=[];
 function acc(u){try{var a=JSON.parse(u&&u.save&&u.save.data&&u.save.data['hs-account-v1']||'null');return a&&a.introDone&&Array.isArray(a.mons)?a:null;}catch(e){return null;}}
 function rank(u){try{var r=JSON.parse(u&&u.save&&u.save.data&&u.save.data['hs-rank-v1']||'null');if(!r||!Number.isInteger(r.r)||r.r<0||r.r>10)return null;var season=r.season||'S1';return /^S[1-9]\d*$/.test(season)?{season:season,r:r.r,best:Math.max(r.r,Math.min(10,r.best|0))}:null;}catch(e){return null;}}
 function key(m){return m&&typeof m.sid==='string'&&Number.isSafeInteger(m.u)&&m.u>0?m.u+':'+m.sid:null;}
@@ -35,15 +35,55 @@ function prepare(previous,u,now){
   });});
   u.activityState=state;return out;
 }
-function read(dir){try{var x=JSON.parse(fs.readFileSync(path.join(dir,'activity.json'),'utf8'));return Array.isArray(x)?x:[];}catch(e){return [];}}
-function publish(dir,events){if(!events.length)return;var rows=events.slice().reverse().concat(read(dir)).slice(0,KEEP),f=path.join(dir,'activity.json');fs.writeFileSync(f+'.tmp',JSON.stringify(rows));fs.renameSync(f+'.tmp',f);notify(events);}
+function archive(dir) {
+  var root = path.join(dir, 'activity-log'), legacy = path.join(root, 'legacy.json');
+  if (!fs.existsSync(legacy)) {
+    fs.mkdirSync(root, { recursive: true });
+    // 旧文件从新到旧排列，保留原始动态 ID 和游标。
+    try { fs.copyFileSync(path.join(dir, 'activity.json'), legacy + '.tmp'); }
+    catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+      fs.writeFileSync(legacy + '.tmp', '[]');
+    }
+    fs.renameSync(legacy + '.tmp', legacy);
+  }
+  return root;
+}
+function publish(dir, events) {
+  if (!events.length) return;
+  var root = archive(dir), day = new Date().toISOString().slice(0, 10);
+  // 每次发布追加一整批。前置换行让断电留下的半行与下一批隔开。
+  fs.appendFileSync(path.join(root, day + '.jsonl'), '\n' + JSON.stringify(events) + '\n');
+  notify(events);
+}
+function* history(root) {
+  var files = fs.readdirSync(root).filter(function (file) { return /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(file); }).sort().reverse();
+  for (var file of files) {
+    var lines = fs.readFileSync(path.join(root, file), 'utf8').trim().split('\n');
+    for (var i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i]) continue;
+      var batch;
+      try { batch = JSON.parse(lines[i]); } catch (err) { continue; }
+      if (!Array.isArray(batch)) continue;
+      for (var j = batch.length - 1; j >= 0; j--) yield batch[j];
+    }
+  }
+  var legacy = fs.readFileSync(path.join(root, 'legacy.json'), 'utf8'), rows;
+  try { rows = JSON.parse(legacy); } catch (err) { return; } // 损坏旧档保留原件，仍可读取新动态。
+  if (Array.isArray(rows)) yield* rows;
+}
 function notify(events){listeners.forEach(function(fn){try{fn(events);}catch(e){console.error('全服播报失败',e.message);}});}
 function page(dir, before, limit, filter) {
-  var rows = read(dir), start = before ? rows.findIndex(function (e) { return e.id === before; }) + 1 : 0;
-  if (before && !start) return { items:[], next:null };
-  var visible = rows.slice(start).filter(function (e) { return e.kind !== 'daily' && (!filter || filter(e)); });
-  var items = visible.slice(0, limit);
-  return { items:items, next:visible.length > items.length && items.length ? items[items.length - 1].id : null };
+  var items = [], seen = new Set(), found = !before;
+  for (var e of history(archive(dir))) {
+    if (!e || !e.id || seen.has(e.id)) continue;
+    seen.add(e.id);
+    if (!found) { found = e.id === before; continue; }
+    if (e.kind === 'daily' || (filter && !filter(e))) continue;
+    if (items.length >= limit) return { items: items, next: items.length ? items[items.length - 1].id : null };
+    items.push(e);
+  }
+  return { items: items, next: null };
 }
 function monClass(E,m,gift){if(!E||!m||!E.SPMAP[m.sid])return null;var tier=E.GROW.relTier(m.sid);return m.shiny||gift&&m.sid==='firemouse'?'special':tier===1?'rare':tier===2||tier<0?'special':null;}
 function bossMeta(E,key){
@@ -52,4 +92,4 @@ function bossMeta(E,key){
   if(parts.length===2&&/^w[01]?$/.test(parts[1])){var W=E.PVE.WEEKLIES.find(function(w){return w.boss===parts[0]&&E.PVE.wkKey(w)===parts[1];});return W?{name:B.name,diff:B.lv[W.d].diff+' · 日常挑战',weekly:true}:null;}
   return Number.isInteger(d)&&d>=0&&B.lv[d]?{name:B.name,diff:B.lv[d].diff,weekly:false}:null;
 }
-module.exports={notify:notify,monClass:monClass,bossMeta:bossMeta,onPublish:function(fn){listeners.push(fn);},prepare:prepare,publish:publish,page:page,KEEP:KEEP};
+module.exports={notify:notify,monClass:monClass,bossMeta:bossMeta,onPublish:function(fn){listeners.push(fn);},prepare:prepare,publish:publish,page:page};

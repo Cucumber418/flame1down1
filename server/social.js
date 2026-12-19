@@ -61,6 +61,7 @@
 var crypto = require('crypto');
 var A = require('./accounts');
 var CONTENT = require('../js/engine/content');
+var activity = require('./activity');
 var activityPresence = require('./presence-activity');
 var pvp = require('./pvp');   // 联网对战的服务器裁判（2026-10-24）
 var ladder = require('./ladder');
@@ -364,8 +365,8 @@ function announceOnline(name) {
   loginAnnounced[name] = now;
   announce({ id: newId(), at: now, kind: 'online', user: name, name: str(a.name, 20) || name });
 }
-require('./activity').onPublish(function (events) {
-  var E = require('./tx').engine(), activity = require('./activity');
+activity.onPublish(function (events) {
+  var E = require('./tx').engine();
   events.forEach(function (e) {
     if (e.kind === 'mon') { var rarity = activity.monClass(E, e.mon, e.gift); if (rarity) announce(Object.assign({}, e, { rarity: rarity })); }
     else if (e.kind === 'arcade' || e.kind === 'defeat' || e.kind === 'battle' && e.result === 'lose') announce(e);
@@ -1242,10 +1243,18 @@ A.use(function (req, res, url) {
 
   if (url === '/api/activity' && req.method === 'GET') {
     var query = new URL(req.url, 'http://localhost').searchParams, limit = int(query.get('limit') || 30, 1, 50);
-    var filter = query.get('hideCrew') === '1' ? function (event) { return !fromCrewEvent(event); } : null;
-    var result = require('./activity').page(A.DATA_DIR, query.get('before') || '', limit, filter), E = require('./tx').engine();
-    result.items = result.items.filter(function (e) { return e.kind === 'battle' ? ['lose','draw'].indexOf(e.result) >= 0 && typeof e.opponent === 'string' && typeof e.opponentUser === 'string' && typeof e.mode === 'string' : e.kind === 'boss' ? !!require('./activity').bossMeta(E, e.boss) : e.kind === 'rank' ? Number.isInteger(e.rank) && e.rank > 0 && E && e.rank < E.RANKS.length && /^S[1-9]\d*$/.test(e.season) : e.mon ? E && E.SPMAP[e.mon.sid] : e.kind === 'story' ? E && E.STY.SITES[e.task] : e.kind === 'quest' ? E && E.QST.WQ.some(function (q) { return q.id === e.task; }) : false; });
-    result.items = result.items.map(function (e) { if (e.kind === 'mon') return Object.assign({}, e, { rarity: require('./activity').monClass(E, e.mon, e.gift) }); if (e.kind === 'boss') return Object.assign({}, e, { bossInfo: require('./activity').bossMeta(E, e.boss) }); return e; });
+    var hideCrew = query.get('hideCrew') === '1', E = require('./tx').engine();
+    var result = activity.page(A.DATA_DIR, query.get('before') || '', limit, function (e) {
+      if (hideCrew && fromCrewEvent(e)) return false;
+      if (e.kind === 'battle') return ['lose','draw'].includes(e.result) && typeof e.opponent === 'string' && typeof e.opponentUser === 'string' && typeof e.mode === 'string';
+      if (!E) return false;
+      if (e.kind === 'boss') return !!activity.bossMeta(E, e.boss);
+      if (e.kind === 'rank') return Number.isInteger(e.rank) && e.rank > 0 && e.rank < E.RANKS.length && /^S[1-9]\d*$/.test(e.season);
+      if (e.mon) return !!E.SPMAP[e.mon.sid];
+      if (e.kind === 'story') return !!E.STY.SITES[e.task];
+      return e.kind === 'quest' && E.QST.WQ.some(function (q) { return q.id === e.task; });
+    });
+    result.items = result.items.map(function (e) { if (e.kind === 'mon') return Object.assign({}, e, { rarity: activity.monClass(E, e.mon, e.gift) }); if (e.kind === 'boss') return Object.assign({}, e, { bossInfo: activity.bossMeta(E, e.boss) }); return e; });
     A.reply(res, 200, result); return true;
   }
   if (url === '/api/players' && req.method === 'GET') {
