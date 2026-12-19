@@ -30,7 +30,14 @@ for (const [lv, name] of [[1, '法塔'], [30, '法塔魔伽']]) {
   assert.equal(form.name, name);
   assert(fs.existsSync(path.join(__dirname, '..', form.img)));
 }
-for (const mv of species.moves) assert(E.M[mv], mv);
+assert.deepEqual(Array.from(species.moves), ['龙爪', '幻刃', '磨刀', '龙息', '幻术', '白雾', '龙尾猛扫', '幻龙之舞', '幻影蜃楼']);
+assert.deepEqual(Array.from(species.hidden), ['幻像迷踪', '幻法强念']);
+for (const mv of species.moves) assert(E.M[mv] && !E.M[mv].hidden, mv);
+for (const mv of species.hidden) assert(E.M[mv].hidden, mv);
+for (const [level, count] of [[30, 7], [35, 8], [40, 9], [49, 9], [50, 11]]) {
+  const available = E.ACC.avail('fata', level, []);
+  assert.deepEqual(Array.from(available), Array.from(species.moves.concat(species.hidden).slice(0, count)));
+}
 assert.equal(E.M['龙爪'].power, 50);
 assert.equal(E.M['幻刃'].power, 60);
 
