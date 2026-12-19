@@ -314,7 +314,8 @@
     }).join('');
     var mine = (A.acc().teams[A.acc().active] || []).map(A.mon).filter(Boolean);
     var room = A.baseRoom(d.layout, figs + (d.mons.length ? '' : '<p class="home-empty">主人还没有放精灵出来展示。</p>'));
-    var menu = '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vhomepanel="msg" title="留言板"><span class="bs-ic" aria-hidden="true">💬</span><span class="bs-t"><b>留言板</b></span></button><button type="button" class="bs-it" data-vhomepanel="info" title="基地信息"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>基地信息</b></span></button></div></div>';
+    var menu = A.estateRail('hs-visit-home-menu-hide', '拜访基地', false,
+      A.estateRailItem('data-vhomepanel="msg"', '✉', '留言板') + A.estateRailItem('data-vhomepanel="info"', 'ⓘ', '基地信息'));
     var exits = '<button type="button" class="scene-go" data-visitfarm="' + esc(d.user) + '"' + ((d.friend || d.me) && d.farmOpen ? '' : ' disabled title="对方种植园尚未开放"') + '><span class="sg-ic" aria-hidden="true">🌱</span>前往种植园</button>' +
       (!d.me ? '<button type="button" class="scene-go visit-challenge-btn" data-teafight="1" title="' + (d.mons.length ? mine.length ? '用出战配队挑战好友展示中的精灵' : '请先配置出战精灵' : '对方没有展示精灵') + '"' + (d.mons.length && mine.length ? '' : ' disabled') + '><span class="sg-ic" aria-hidden="true">⚔</span>挑战好友</button>' : '') +
       '<button type="button" class="scene-go home-friends-btn" data-vfriends="home" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>';
@@ -339,7 +340,8 @@
     var back = '<div class="crumb home-crumb"><button type="button" class="btn ghost" data-back="1">‹ ' + visitBackLabel(v) + '</button>';
     if (!d) return back + '</div><p class="hint">' + esc(v.err || '正在前往种植园……') + '</p><button type="button" class="btn" data-vfarmrefresh="1">重试</button>';
     if (!d.open) return back + '</div><p class="hint">这名好友的种植园还没有开放。</p>';
-    var menu = '<div class="base-side"><div class="bs-list"><button type="button" class="bs-it" data-vfarmrefresh="1" title="刷新种植园"><span class="bs-ic" aria-hidden="true">↻</span><span class="bs-t"><b>刷新</b></span></button><button type="button" class="bs-it" data-vfarmrules="1" title="偷菜规则"><span class="bs-ic" aria-hidden="true">ⓘ</span><span class="bs-t"><b>偷菜规则</b><small>今天还能偷 ' + A.fmt(d.stealLeft) + ' 份</small></span></button></div></div>';
+    var menu = A.estateRail('hs-visit-farm-menu-hide', '拜访菜单', false,
+      A.estateRailItem('data-vfarmrefresh="1"', '↻', '刷新') + A.estateRailItem('data-vfarmrules="1"', 'ⓘ', '偷菜规则', '今天还能偷 ' + A.fmt(d.stealLeft) + ' 份'));
     var exits = '<button type="button" class="scene-go" data-visithome="' + esc(d.user) + '"' + (d.homeOpen ? '' : ' disabled title="对方基地还没有开放"') + '><span class="sg-ic" aria-hidden="true">🏠</span>前往基地</button><button type="button" class="scene-go home-friends-btn" data-vfriends="farm" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>切换好友</button>';
     return '<div class="home-page farm-page visit-farm-page"><div class="base-stage estate-stage" data-crew-scene="farm:' + esc(d.user) + '">' +
       visitHeading(v, d.name + '的种植园') + A.estateDeck(A.farmVisitorRoom(d), menu, exits) + '</div></div>';
@@ -479,6 +481,7 @@
       if ((t = e.target.closest('[data-tab]'))) { if (st.tab !== t.dataset.tab) { var content = $('pg-social').querySelector('.social-page-content'); if (content) content.scrollTop = 0; } st.tab = t.dataset.tab; if (st.tab === 'mine' && !st.edit) startEdit(); render(); if (st.tab === 'dm') dmLoadList(); else if (st.tab !== 'mine') load(); return; }
       if ((t = e.target.closest('[data-myhome]'))) { A.goHome(); return; }
       if ((t = e.target.closest('[data-reload]'))) { load(); return; }
+      if ((t = e.target.closest('[data-bstog]'))) { A.toggleEstateRail(t); return; }
       if ((t = e.target.closest('[data-back]'))) {
         var from = st.view && st.view.from, wasEstate = inEstate(); st.view = null;
         if (from === 'base') { A.goHome(); return; }

@@ -204,7 +204,7 @@ body.christmas-page-active #pg-christmas { height: var(--scene-view-height); min
 .xmas-friends-talk > button:hover, .xmas-friends-talk > button:focus-visible { filter: drop-shadow(0 0 5px #ffdc8c); }
 .xmas-friend-hint { position: absolute; z-index: 102; left: 10%; bottom: calc(7% + var(--map-dock-clearance, 0px)); margin: 0; padding: 5px 8px; border-radius: 5px; background: var(--paper); color: var(--red); font-size: 12px; max-width: 70%; }
 .xmas-highland-enter { position: absolute; z-index: 102; bottom: calc(12px + var(--map-dock-clearance, 0px)); right: 14px; font-size: 12px; }
-.xmas-highland-box { width: min(840px,calc(100vw - 24px)); height: min(640px,calc(100dvh - 24px)); overflow: hidden; }
+.xmas-highland-box { width: min(840px,calc(100vw - 24px)); height: min(640px,calc(100dvh - 24px)); background: var(--paper); color: var(--ink); overflow: hidden; }
 .xmas-highland-box .xmas-npc-layout { flex: 1 1 0; min-height: 0; }
 .xmas-highland-tabs { flex: 0 0 auto; display: flex; gap: 7px; }
 .xmas-highland-tabs .btn { font-size: 13px; flex: 1; padding: 7px; }

@@ -30,7 +30,8 @@
   margin: calc(-1 * var(--panel-edge-top, 0px)) calc(-1 * var(--panel-edge-right, 0px)) 0 calc(-1 * var(--panel-edge-left, 0px));
 }
 .system-panel .system-panel-head:not(.system-panel-edge) { border-radius: 8px 8px 0 0; }
-.system-panel .system-panel-head.system-panel-sticky { position: sticky; top: 0; z-index: 2; }
+.system-panel .system-panel-head.system-panel-sticky { position: sticky; top: calc(-1 * var(--panel-edge-top, 0px)); z-index: 2; }
+.system-panel:has(> .system-panel-sticky) { scroll-padding-top: var(--system-panel-bar); }
 .system-panel > .tape { display: none; }
 .system-panel .system-panel-head:is(.system-panel-legacy, .system-panel-inline) { display: flex; align-items: center; gap: 8px; }
 .system-panel .system-panel-head.system-panel-has-close { padding-right: calc(var(--system-panel-close) + 18px); }
@@ -82,3 +83,25 @@
 /* 蓝色上沿固定在滚动正文外，长面板沿用各自的正文尺寸。 */
 .system-panel.card:has(> .pc-body) { grid-template-rows: auto minmax(0, 1fr) auto; }
 body:not(.battle-log-open) #battle-logbox .system-panel-close { display: none; }
+
+/* 基地与种植园子面板共用独立的标题栏、正文与操作区。 */
+.soc-dlg > .soc-box.estate-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(620px, var(--dialog-height));
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.estate-panel > .system-panel-head { display: flex; align-items: center; block-size: var(--system-panel-bar); }
+.estate-panel-body {
+  display: flex; flex-direction: column; flex: 1 1 0; gap: 10px;
+  min-width: 0; min-height: 0; padding: 12px; overflow: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable;
+}
+.estate-panel-body > * { flex-shrink: 0; }
+.estate-panel-body > :is(.estate-choice-scroll, .forge-panel-list, .trade-stock) { flex: 1 1 0; min-height: 0; max-height: none; }
+.estate-panel-body > .trade-stock { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.estate-panel-body .home-picker-confirm { margin-top: auto; }
+.estate-panel > .soc-foot { flex: 0 0 auto; margin: 0; padding: 8px 12px; border-top: 1px solid var(--rule); }

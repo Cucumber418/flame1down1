@@ -112,7 +112,7 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
   background: var(--paper); overflow: clip; box-shadow: 0 15px 40px #04101ab0;
 }
 .dock-head {
-  min-height: 41px; padding: 4px 7px 4px 13px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+  block-size: var(--system-panel-bar, 41px); padding: 4px 7px 4px 13px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
 }
 .dock-head h2 { margin: 0 auto 0 0; white-space: nowrap; font-size: clamp(14px, 2.8vw, 18px); font-weight: 650; }
 .dock-head button {
@@ -125,6 +125,8 @@ body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { botto
 body.dock-panel-active { overflow: hidden; }
 .dock-shell[data-dock-panel="ship"] .dock-window {
   width: min(1320px, 100%); height: 100%;
+}
+.dock-shell[data-dock-panel="ship"] .dock-window:has(#pg-explore > .ship-map-page) {
   border-color: #6fcbd2; background: #102837;
   box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
 }
@@ -190,7 +192,6 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 .ship-area-page .ship-scene-heading, #arena-home .ship-scene-heading { min-height: 57px; padding-inline: min(36vw, 200px); }
 .map-dock-active :is(.planet-map-heading, .ship-scene-heading) > button { top: 52px; }
 .map-dock-active :is(.planet-map-heading, .ship-scene-heading) ~ .planet-map-tools { top: 60px; }
-.map-dock-active .base-stage:not(.estate-stage) > .base-side { top: max(89px, 30%); }
 .ship-spa-page .spa-hud { top: 58px; }
 .ship-guest > span:not(.scene-npc-figure) { padding: 2px 5px; line-height: 1.2; border: 1px solid #9ec4d25e; background: #122835df; border-radius: 5px; font-size: 11px; white-space: nowrap; }
 .ship-area-page .area-scene:not(.port-scene) .mk { z-index: 12; }
@@ -232,8 +233,6 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
 
 @media (max-width: 760px) and (orientation: portrait) {
   .home-page .base-stage:not(.estate-stage) > .ship-scene-heading { min-height: 44px; padding: 9px 92px 6px; }
-  body .home-page .base-stage:not(.estate-stage) > .base-side { top: 88px; transform: none; }
-  body .home-page .base-stage:not(.estate-stage):has(> .base-side:not(.estate-right, .hid)) > .estate-right { top: 127px; }
 }
 .log-home { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
 .log-home-card { display: grid; align-content: start; gap: 9px; padding: 13px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
@@ -301,11 +300,12 @@ body.estate-rotated > .dm-win {
 #arena-home .scene-crew { --crew-front: max(12%, calc(var(--map-dock-clearance, 0px) + 35px)); }
 .spa-hall .scene-crew { --crew-front: max(22%, calc(var(--map-dock-clearance, 0px) + 70px)); }
 
-/* 基地、种植园和保育区共用地图顶栏、左右功能栏和场景出口。 */
+/* 基地、种植园、冶炼坊和保育区共用地图顶栏、左右功能栏和场景出口。 */
 .home-page > .estate-stage {
   --estate-header-y: 49px;
   --estate-controls-top: 90px;
-  --estate-rail-width: 112px;
+  --estate-rail-width: 130px;
+  --estate-rail-row: 42px;
   --estate-world-gutter: 145px;
   --estate-footer-y: calc(var(--map-dock-clearance) + 8px);
   --estate-figure-h: clamp(36px, 14cqh, 112px);
@@ -364,46 +364,72 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-footer .scene-go { position: relative; inset: auto; min-height: 30px; transform: none; pointer-events: auto; }
 .estate-footer .home-friends-btn { margin-left: auto; }
 .estate-footer .visit-challenge-btn { position: absolute; left: 0; bottom: calc(100% + 5px); }
-body .home-page .estate-stage .estate-menus > .base-side {
-  position: relative; inset: auto; transform: none; max-height: 100%; min-width: 0; pointer-events: auto;
+/* 固定两侧栏的锚点，只有栏内列表滚动。 */
+.estate-menus > .estate-rail {
+  position: absolute; inset-inline-start: 0; inset-block-start: 0; z-index: 1;
+  display: flex; flex-direction: column; inline-size: var(--estate-rail-width); max-block-size: 100%;
+  border: 1px solid #6791ae; border-radius: 10px; background: #142a3fea;
+  box-shadow: 0 5px 14px #09152558; overflow: hidden; pointer-events: auto;
 }
-.estate-menus .estate-right { margin-left: auto; }
-.estate-menus .base-side .bs-list {
-  width: var(--estate-rail-width); max-height: calc(100cqh - var(--estate-controls-top) - var(--estate-footer-y) - 48px);
-  padding: 3px; display: grid; gap: 5px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+.estate-menus > .estate-right { inset-inline: auto 0; }
+.estate-rail .bs-tog {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  block-size: 30px; inline-size: 100%; padding: 0 8px; margin: 0; border: 0; border-bottom: 1px solid #527995;
+  background: var(--system-panel-blue); color: var(--system-panel-text);
+  cursor: pointer; font: 700 12px/1.2 var(--f-body, sans-serif); text-align: left;
 }
-.estate-menus .base-side.hid .bs-list { display: none; }
-.estate-menus .base-side .bs-tog { width: 16px; height: 36px; margin: 0 2px; }
-.estate-menus .bs-it {
-  min-height: 36px; padding: 4px 6px; gap: 5px; font-size: 12px;
-  border-color: #8acdea; background: #19344aee;
+.estate-rail .bs-rail-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estate-rail .bs-caret { flex: none; color: #b5d8ed; font-size: 15px; line-height: 1; }
+.estate-rail.hid .bs-tog { border-bottom-color: transparent; }
+.estate-rail.hid .bs-caret { rotate: 180deg; }
+.estate-rail .bs-list {
+  display: grid; min-height: 0; gap: 4px; align-content: start; padding: 5px;
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y;
 }
-.estate-menus .bs-it:is(:hover, :focus-visible) { background: #214967; transform: none; }
-.estate-menus .bs-ic { width: 20px; height: 22px; font-size: 16px; }
-.estate-menus .bs-badge { top: -3px; right: -8px; }
-.estate-menus .bs-t b { font-size: 12px; }
-.estate-menus .bs-t small { color: #c4ebf5; font-size: 10px; }
-.estate-menus .bs-it[data-fatigue="low"] { border-color: #ffd383; }
-.estate-menus .bs-it[data-fatigue="empty"] { border-color: #ffaba7; }
+.estate-rail .bs-it {
+  display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: center; gap: 6px;
+  inline-size: 100%; block-size: var(--estate-rail-row); min-width: 0; margin: 0; padding: 0 5px;
+  border: 1px solid #44647d; border-radius: 6px; background: #244258; color: #f2f7fb;
+  cursor: pointer; font: inherit; text-align: left;
+}
+.estate-rail :is(.bs-it, .bs-tog):is(:hover, :focus-visible) { background: #305972; }
+.estate-rail :is(.bs-it, .bs-tog):focus-visible { outline: 2px solid #b8e7ff; outline-offset: -2px; }
+.estate-rail .bs-it:disabled { opacity: .57; cursor: default; }
+.estate-rail .bs-ic {
+  position: relative; display: grid; place-items: center; inline-size: 27px; block-size: 27px;
+  border-radius: 5px; background: #172e46; color: #e6f5ff; font-size: 16px; line-height: 1;
+}
+.estate-rail .bs-badge {
+  position: absolute; inset-block-start: -4px; inset-inline-end: -4px; min-width: 14px; height: 14px;
+  padding: 0 2px; border: 1px solid #ffe3df; border-radius: 999px; background: #a42e41; color: #fff;
+  font: 700 9px/12px var(--f-body, sans-serif); text-align: center;
+}
+.estate-rail .bs-t { display: grid; min-width: 0; }
+.estate-rail .bs-t :is(b, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estate-rail .bs-t b { font-size: 12px; line-height: 1.2; }
+.estate-rail .bs-t small { color: #c4dce9; font-size: 10px; line-height: 1.2; }
+.estate-rail .bs-t small:empty { display: none; }
+.estate-rail .bs-it[data-fatigue="low"] { border-color: #c19861; }
+.estate-rail .bs-it[data-fatigue="low"] small { color: #ffdcab; }
+.estate-rail .bs-it[data-fatigue="empty"] { border-color: #dc8c95; }
+.estate-rail .bs-it[data-fatigue="empty"] small { color: #ffb6bf; }
 .home-page > .estate-stage.editing { --estate-controls-top: 42px; --estate-world-bottom: 5px; }
 body:has(.estate-stage.editing:not([hidden] *)) .topbar > :is(#who, #client-btn) { display: none; }
 body.estate-landscape .estate-stage:not(.editing) { --estate-header-y: 39px; --estate-controls-top: 78px; }
 @media (max-width: 1019px) {
   .home-page > .estate-stage { --estate-footer-y: calc(var(--map-dock-clearance) + 25px); }
 }
-@media (max-width: 900px), (max-height: 620px) {
-  .home-page > .estate-stage { --estate-rail-width: 47px; --estate-world-gutter: 67px; }
-  .estate-menus .base-side .bs-it { flex-direction: column; justify-content: center; gap: 1px; padding: 2px 1px; }
-  .home-page .estate-stage .estate-menus .bs-t { display: grid; text-align: center; }
-  .estate-menus .base-side .bs-t b { font-size: 8px; }
-  .estate-menus .base-side .bs-t small { display: none; }
-  .estate-menus .bs-it:is([data-fatigue="low"], [data-fatigue="empty"]) .bs-t small {
-    display: block; font-size: 8px; line-height: 1.1; white-space: normal;
-  }
-  .estate-menus .bs-badge { right: -6px; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .home-page > .estate-stage { --estate-rail-width: clamp(62px, 17vw, 78px); --estate-rail-row: 49px; --estate-world-gutter: calc(var(--estate-rail-width) + 13px); }
+  .estate-rail .bs-tog { padding-inline: 4px; gap: 2px; font-size: 9px; }
+  .estate-rail .bs-list { padding: 3px; }
+  .estate-rail .bs-it { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: center; gap: 2px; padding: 0 2px; }
+  .estate-rail .bs-ic { inline-size: 20px; block-size: 20px; font-size: 14px; }
+  .estate-rail .bs-t { max-inline-size: 100%; }
+  .estate-rail .bs-t b { font-size: 10px; }
+  .estate-rail .bs-t small { font-size: 8px; }
 }
 @media (max-width: 500px) {
-  .home-page > .estate-stage { --estate-world-gutter: 56px; }
   .estate-footer .scene-go { padding-inline: 6px; }
   .estate-playfield .fp-lab { padding-inline: 2px; }
 }
@@ -413,34 +439,10 @@ body.estate-landscape .estate-stage:not(.editing) { --estate-header-y: 39px; --e
   .estate-footer .scene-go { font-size: 10.5px; gap: 3px; }
 }
 @media (max-height: 500px) {
-  .home-page > .estate-stage { --estate-figure-h: 36px; }
-  .estate-menus .base-side .bs-list { gap: 3px; }
-  .estate-menus .base-side .bs-it { min-height: 28px; padding-block: 2px; }
-  .home-page .estate-stage .estate-menus .base-side .bs-it .bs-t { display: none; }
-  .estate-menus .bs-ic { height: 19px; }
+  .home-page > .estate-stage { --estate-figure-h: 36px; --estate-rail-row: 35px; }
 }
-body.estate-rotated .estate-stage:not(.editing) { --estate-figure-h: 36px; }
+body.estate-rotated .estate-stage:not(.editing) { --estate-figure-h: 36px; --estate-rail-row: 35px; }
 @container (min-width: 610px) and (max-height: 500px) {
-  .estate-menus .base-side .bs-list:has(> .bs-it:nth-child(5)) { width: 73px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .estate-playfield .base-room-content,
-  .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-inline: 100px; }
   .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-block-start: 39px; }
   .estate-playfield .fp-bub { width: clamp(13px, calc(var(--plot-w) * .24), 21px); }
-}
-
-/* 同一套独立边栏用于基地和种植园，折叠按钮固定在场景边缘。 */
-body .home-page .estate-stage .estate-menus > .estate-rail {
-  position:absolute; top:50%; left:0; right:auto; transform:translateY(-50%);
-  display:flex; flex-direction:row; align-items:center; gap:3px; margin:0;
-}
-body .home-page .estate-stage .estate-menus > .estate-rail.estate-right { left:auto; right:0; flex-direction:row-reverse; }
-body .home-page .estate-stage .estate-menus .estate-rail .bs-tog {
-  flex:none; order:-1; width:28px; height:44px; margin:0; border:1px solid #88b8d1; background:#19344a; color:#fff;
-}
-.estate-menus .estate-rail.hid .bs-list, .estate-menus .estate-rail .bs-list[hidden] { display:none; }
-.estate-menus .estate-rail .bs-list { box-sizing:border-box; min-height:0; border-radius:8px; }
-.estate-menus .estate-rail .bs-it { width:100%; min-width:0; }
-.estate-menus .estate-rail .bs-t { min-width:0; overflow-wrap:anywhere; }
-@media (max-width:900px), (max-height:620px) {
-  body .home-page .estate-stage .estate-menus .estate-rail .bs-tog { width:21px; }
 }

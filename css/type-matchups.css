@@ -2,6 +2,10 @@
 #wiki-dlg > .wiki-box {
   --wk-gap: 12px;
   --wk-pad: 14px;
+  --wk-sprite: 53px;
+  --wk-slot: 124px;
+  --wk-portrait: 140px;
+  --wk-summary-height: 140px;
   width: 100%;
   max-width: 1240px;
   height: min(900px, var(--dialog-height));
@@ -11,13 +15,10 @@
   gap: 8px;
   overflow: hidden;
 }
-.wk-top, .wk-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.wk-top { justify-content: space-between; }
-.wk-top .btn { padding: 5px 10px; font-size: 13px; white-space: nowrap; }
-.wk-title h2 { font-size: 25px; }
+.wk-top { display: flex; align-items: center; justify-content: space-between; block-size: var(--system-panel-bar, 41px); }
 .wk-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .wk-parts button, .wk-filter button {
-  min-width: 0; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px;
+  block-size: 32px; min-width: 0; border: 1px solid var(--rule); border-radius: 8px; padding: 3px 8px;
   background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.25; cursor: pointer;
 }
 .wk-parts button.on, .wk-filter button.on[data-wkt=""] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
@@ -46,17 +47,17 @@
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px var(--ink);
 }
-.wk-mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+.wk-mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-auto-rows: var(--wk-slot); gap: 7px; }
 .wk-mon-grid > .hint { grid-column: 1 / -1; }
 .wk-mon-card {
-  display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; padding: 6px 3px;
+  display: grid; grid-template-rows: var(--wk-sprite) repeat(3, 16px); justify-items: center; align-items: center; gap: 3px; min-width: 0; padding: 6px 3px;
   border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
 }
 .wk-mon-card:hover { border-color: var(--blue); }
-.wk-mon-card img { width: 100%; height: 53px; object-fit: contain; }
-.wk-mon-name { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.wk-mon-card img { width: 100%; height: var(--wk-sprite); object-fit: contain; }
+.wk-mon-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; }
 .wk-mon-types, .wk-detail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
-.wk-mon-types { justify-content: center; }
+.wk-mon-types { flex-wrap: nowrap; justify-content: center; }
 .wk-mon-types .tchip { padding: 1px 4px; font-size: 11px; line-height: 1.25; white-space: nowrap; }
 .wk-category {
   display: inline-block; padding: 1px 4px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.25; white-space: nowrap;
@@ -71,13 +72,16 @@
 .wk-category[data-kind="unavailable"] { color: #585358; background: #eee9ed; }
 
 /* 精灵详情 */
+.wk-detail-tools { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; height: 38px; background: var(--paper-2); }
+.wk-detail-tools .btn { padding: 4px 9px; font-size: 12px; white-space: nowrap; }
 .wk-detail-columns, .wk-detail-stack { display: grid; align-content: start; gap: var(--wk-gap); min-width: 0; }
 .wk-detail-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; }
-#wk-detail .d-head { grid-template-columns: clamp(100px, 18vw, 190px) minmax(0, 1fr); }
+#wk-detail .d-head { grid-template-columns: clamp(100px, 18vw, 190px) minmax(0, 1fr); grid-template-rows: var(--wk-summary-height); }
+#wk-detail .wk-summary { align-self: stretch; min-height: 0; min-width: 0; overflow: auto; scrollbar-width: thin; }
 #wk-detail .d-head h3 { font-size: clamp(25px, 4vw, 38px); overflow-wrap: anywhere; }
 #wk-detail .d-head .lore { margin-top: 6px; font: inherit; font-size: 14px; line-height: 1.55; }
 #wk-detail .d-head .formnote { margin-top: 6px; }
-#wk-detail .d-art { height: 140px; padding: 6px; grid-template-rows: minmax(0, 1fr); background: var(--paper-2); }
+#wk-detail .d-art { height: var(--wk-portrait); padding: 6px; grid-template-rows: minmax(0, 1fr); background: var(--paper-2); }
 #wk-detail .d-art img { width: 100%; height: 100%; min-height: 0; }
 #wk-detail .evo-lv { text-align: center; }
 #wk-detail .dexno { color: var(--pencil); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -117,8 +121,7 @@
 .wk-type-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--pencil); font-size: 12px; }
 .wk-type-legend .strong, .wk-type-button.strong small { color: var(--red); }
 .wk-type-legend :is(.resist, .immune), .wk-type-button.resist small { color: var(--blue); }
-.wiki-box .wk-type-selection { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin: 9px 0 3px; }
-.wk-type-selection > span { color: var(--pencil); font-size: 12px; }
+.wiki-box .wk-type-selection { display: flex; align-items: center; block-size: 24px; margin: 9px 0 3px; }
 .wk-type-selection .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wk-type-diagram {
   position: relative; isolation: isolate; display: grid;
@@ -128,7 +131,7 @@
 .wk-type-column h3 { margin: 0 0 2px; text-align: center; font-size: 13px; line-height: 26px; }
 .wk-type-button {
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  min-width: 0; min-height: 30px; border-radius: 6px; padding: 4px 7px; font: inherit; font-size: 13px; cursor: pointer;
+  min-width: 0; block-size: 30px; border-radius: 6px; padding: 4px 7px; font: inherit; font-size: 13px; cursor: pointer;
 }
 .wk-type-button > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .wk-type-button small { font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -162,17 +165,20 @@
   .wk-detail-columns, .wk-type-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  #wiki-dlg > .wiki-box { --wk-pad: 9px; --wk-gap: 9px; }
-  .wk-title { gap: 6px; }
-  .wk-title h2 { font-size: 21px; }
-  .wk-top .btn, .wk-parts button, .wk-filter button { padding: 6px; font-size: 12px; }
+  #wiki-dlg > .wiki-box {
+    --wk-pad: 9px;
+    --wk-gap: 9px;
+    --wk-sprite: 46px;
+    --wk-slot: 117px;
+    --wk-portrait: 90px;
+    --wk-summary-height: 120px;
+  }
+  .wk-parts button, .wk-filter button { padding-inline: 6px; font-size: 12px; }
   .wk-filter { gap: 4px; }
   .wk-mon-grid { grid-template-columns: repeat(auto-fill, minmax(71px, 1fr)); gap: 5px; }
   .wk-mon-card { padding-inline: 2px; }
-  .wk-mon-card img { height: 46px; }
   .wk-mon-name { font-size: 12px; }
   #wk-detail .d-head { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; }
-  #wk-detail .d-art { height: 90px; }
   #wk-detail .d-head .lore { font-size: 12px; }
   #wk-detail .evo-row { grid-template-columns: repeat(2, minmax(0, 1fr) auto) minmax(0, 1fr); gap: 4px; }
   #wk-detail .evo-row.n2 { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }

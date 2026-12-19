@@ -1,6 +1,6 @@
 /* 挑战入口与详情共用一屏，列表、奖励与攻略在内容区内滚动。 */
 body.challenge-page-active #pg-explore { overflow:hidden; }
-.challenge-page { height:100%; min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+.challenge-page { height:100%; min-height:0; min-width:0; display:flex; flex-direction:column; gap:10px; padding:8px; border-radius:8px; background:var(--paper); color:var(--ink); overflow:hidden; }
 .challenge-page > .crumb { flex:0 0 auto; display:flex; flex-wrap:nowrap; align-items:center; gap:10px; min-width:0; margin:0; }
 .challenge-page > .crumb .btn { flex:0 0 auto; }
 .challenge-page > .crumb > b { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
@@ -55,7 +55,7 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
 .boss-guide-dialog {
   width:min(660px, calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 24px);
   padding:0; overflow:hidden; border:1.5px solid var(--ink); border-radius:16px;
-  background:var(--paper-2); color:var(--ink); box-shadow:3px 3px 0 var(--ink);
+  background:var(--paper); color:var(--ink); box-shadow:3px 3px 0 var(--ink);
 }
 .boss-guide-dialog[open] { display:flex; flex-direction:column; }
 .boss-guide-dialog::backdrop { background:rgba(35,34,43,.5); }
@@ -220,4 +220,10 @@ body.challenge-page-active #pg-explore { overflow:hidden; }
  .challenge-page > .boss-tabs .tab { font-size:12px; padding:5px 10px; }
  .challenge-page .boss-card { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; padding:10px; } .challenge-page .boss-txt h3 { font-size:28px; }
  .boss-detail-actions .btn { padding:4px 10px; font-size:12px; }
+}
+@media (max-width:440px) {
+ .boss-detail-page > .crumb { display:grid; grid-template-columns:auto minmax(0,1fr) auto; }
+ .boss-detail-page > .crumb > b { grid-column:1 / -1; grid-row:1; white-space:normal; }
+ .boss-detail-page > .crumb .challenge-permits { justify-self:end; }
+ .boss-detail-page > .crumb .boss-guide-open { grid-column:3; }
 }

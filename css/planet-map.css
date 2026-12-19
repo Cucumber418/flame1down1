@@ -131,6 +131,7 @@
 .planet-challenge-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .planet-challenge-tools > .btn { min-width: 0; padding: 9px 6px; font-size: 14px; }
 .planet-challenge-dialog { z-index: 900; }
+.planet-panel > .planet-panel-challenge, .planet-challenge-dialog > .planet-panel-box { background: var(--paper); color: var(--ink); }
 .planet-challenge-dialog > .planet-panel-box { width: 100%; max-width: 850px; height: min(720px, var(--dialog-height)); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px; gap: 10px; overflow: hidden; }
 .planet-challenge-dialog .ch-detail { box-shadow: none; }
 .planet-challenge-dialog .cb-card { margin: 0; }

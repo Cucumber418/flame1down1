@@ -4,12 +4,6 @@
 .life-skill b { font-size: 13px; }
 .life-skill p { margin: 2px 0 0; color: var(--pencil); font-size: 12px; line-height: 1.35; }
 .mon-get-profile .bag-detail-body > h4 { margin: 8px 0 4px; }
-.home-page .base-side.estate-right { left: auto; right: 0; flex-direction: row-reverse; }
-.home-page .estate-right .bs-list { padding-left: 0; padding-right: 10px; }
-.home-page .estate-right .bs-tog { margin-left: 0; margin-right: 4px; border-radius: 10px 0 0 10px; }
-.home-page .estate-right.hid .bs-list { transform: translateX(110%); }
-.home-page .estate-right.hid .bs-tog { margin-left: 0; margin-right: -150px; }
-.home-page .estate-right .bs-it:hover { transform: translateX(-2px); }
 .fp-care { position: absolute; z-index: 6; transform: translate(-50%, -55%); display: flex; gap: 2px; pointer-events: none; }
 .fp-care button {
   pointer-events: auto; display: grid; place-items: center; width: clamp(13px, 2.4cqw, 28px); aspect-ratio: 1;
@@ -38,24 +32,3 @@
 }
 .estate-walker > .estate-chat-below { top: 100%; bottom: auto; transform: translate(-50%, 4px); animation: none; }
 .estate-chat-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
-.bs-it[data-fatigue="low"] small { color: #ffd383; }
-.bs-it[data-fatigue="empty"] small { color: #ffaba7; }
-
-@media (max-width: 760px) {
-  .home-page .estate-right .bs-list { padding-right: 6px; }
-  .home-page .estate-right.hid .bs-tog { margin-right: 6px; }
-}
-body.home-compact .home-page .estate-right .bs-list { padding-right: 6px; }
-body.home-compact .home-page .estate-right.hid .bs-tog { margin-right: 6px; }
-body.home-compact .farm-page .base-stage .estate-right { top: 45px; }
-@media (max-width: 900px) and (orientation: portrait) {
-  body.home-compact .home-page .base-stage .estate-right { top: 45px; }
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .home-page .base-stage .base-side.estate-right { top: 45px; transform: none; }
-}
-.home-page .estate-right .bs-it:is([data-fatigue="low"], [data-fatigue="empty"]) .bs-t { display: grid; }
-@media (max-width: 760px), (max-height: 490px) {
-  .home-page .estate-right .bs-it:is([data-fatigue="low"], [data-fatigue="empty"]) { flex-direction: column; justify-content: center; gap: 2px; padding-inline: 5px; }
-  .home-page .estate-right .bs-it:is([data-fatigue="low"], [data-fatigue="empty"]) .bs-t b { display: none; }
-}
