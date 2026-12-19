@@ -1775,11 +1775,13 @@
     if (e.target.classList.contains('ib-dialog')) { closeItemDetail(); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (ui.itTab === 'wardrobe' && b.dataset.wearInfo) { HSWARDROBE.openInfo(acc, b); return; }
+    var diving = ui.itTab === 'wardrobe' && b.hasAttribute('data-wear-item') && dockInScene('field') && underwaterRegion(dockWorld.region) && wearingDiveHelmet();
     if (ui.itTab === 'wardrobe' && HSWARDROBE.click(acc, b, save)) {
       var attribute = b.hasAttribute('data-wear-slot') ? 'data-wear-slot' : 'data-wear-item';
       renderItems();
       var next = $('pg-items').querySelector('[' + attribute + '="' + b.getAttribute(attribute) + '"]');
-      if (next) next.focus({ preventScroll:true });
+      if (diving && !wearingDiveHelmet()) diveNotice(true, next);
+      else if (next) next.focus({ preventScroll:true });
       return;
     }
     if (b.dataset.itclose) { closeItemDetail(); return; }
@@ -3459,7 +3461,7 @@
     var title = DEPTS[n][0], visitors = shipGuestsNow(n);
     loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), function () {
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
-      if (page === 'arena') switchPage('explore'); else renderExplore();
+      if (page !== 'explore') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
       if (step) {
         var arrow = $('pg-explore').querySelector('[data-ship-step="' + step + '"]');
@@ -4754,9 +4756,11 @@
   }
   /* ---------- 通用 NPC 对话框：o = { name, sub, img, face: 'lz'(全身立绘) | 'mon'(精灵), lines, btns: [[文字, 回调]] } ---------- */
   function npcDlg(o) {
-    var d = document.createElement('div'); d.className = 'soc-dlg npc-dlg';
+    var d = document.createElement('div'); d.className = 'soc-dlg npc-dlg' + (o.centered ? ' npc-dlg-centered' : '');
     d.innerHTML = '<div class="soc-box npc-box" role="dialog" aria-modal="true" aria-label="' + esc(o.name) + '"><span class="tape l"></span><span class="tape r"></span>' +
-      '<img class="npc-face ' + (o.face === 'mon' ? 'travel-face fm-face' : 'lz-face') + '" src="' + o.img + '" alt="' + esc(o.name) + '"><div class="npc-say"><span class="step">' + esc(o.name) + (o.sub ? ' · ' + esc(o.sub) : '') + '</span>' + o.lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + x + '</p>'; }).join('') + '</div>' +
+      '<img class="npc-face ' + (o.face === 'mon' ? 'travel-face fm-face' : 'lz-face') + '" src="' + o.img + '" alt="' + esc(o.name) + '"><div class="npc-say">' +
+      (o.centered ? '' : '<span class="step">' + esc(o.name) + (o.sub ? ' · ' + esc(o.sub) : '') + '</span>') +
+      o.lines.map(function (x, i) { return '<p class="' + (i ? 'hint' : 'npc-line') + '">' + x + '</p>'; }).join('') + '</div>' +
       '<div class="soc-foot">' + o.btns.map(function (b, i) { return '<button type="button" class="btn' + (i === o.btns.length - 1 ? ' primary' : ' ghost') + '" data-npb="' + i + '">' + esc(b[0]) + '</button>'; }).join('') + '</div></div>';
     document.body.appendChild(d);
     function dismiss() {
@@ -4768,6 +4772,13 @@
       d.querySelector('[data-npb]').focus({ preventScroll: true });
       d.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && o.close !== false) { e.stopPropagation(); dismiss(); }
+        if (e.key === 'Tab' && o.centered) {
+          var controls = d.querySelectorAll('.system-panel-close, [data-npb]');
+          var first = controls[0], last = controls[controls.length - 1];
+          if (document.activeElement === (e.shiftKey ? first : last)) {
+            e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true });
+          }
+        }
       });
     }
   }
@@ -5036,15 +5047,22 @@
     if (!acc.guide) acc.guide = {};
     acc.guide.floraMap = 1; save();
   }
+  function underwaterRegion(rid) { return rid === 'kb_sea' || rid === 'kb_deep'; }
+  function wearingDiveHelmet() { return WARDROBE.outfit(acc).head === WARDROBE.DIVE_HELMET.id; }
+  function diveNotice(removed, trigger) {
+    npcDlg({ name: CAST.jg.name(), img: CHARS[CAST.jg.img], centered: true, close: !removed, trigger: trigger,
+      lines: [removed ? '不可以摘下头盔，会溺水的，baka！～' : 'baka～，要戴上潜水头盔才能潜水哦！'],
+      btns: [['知道了', removed ? function () { teleport('鄂州'); } : null]] });
+  }
   function planetMapEnter(pid, rid, index, panel, route) {
     if (rid === 'hl_cabin' || rid === 'hl_shop') { index = rid === 'hl_cabin' ? 1 : 2; rid = 'hl_castle'; }
     var P = planetOf(pid); if (!P || !P.wild || !planetOpen(P)) { ex.view = 'planets'; renderExplore(); return; }
     var last = PM.last[pid], R = rid ? regionById(rid) : last && regionById(last.rid);
     if (!R || R.planet !== pid || !planetMapCan(R)) R = regionsOf(pid).filter(planetMapCan)[0];
     if (!R) { ex.view = 'planets'; renderExplore(); return; }
-    if (pid === 'kamble' && R.id !== 'kb_surf' && WARDROBE.outfit(acc).head !== WARDROBE.DIVE_HELMET.id) {
+    if (underwaterRegion(R.id) && !wearingDiveHelmet()) {
       if (rid) {
-        npcDlg({ name: CAST.jg.name(), img: CHARS[CAST.jg.img], lines: ['baka～，要戴上潜水头盔才能潜水哦！'], btns: [['知道了']], trigger: document.activeElement });
+        diveNotice(false, document.activeElement);
         return;
       }
       // 再次进入星球时，没戴头盔就从水面登陆。

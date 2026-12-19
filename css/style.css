@@ -2289,6 +2289,16 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 /* 日透骨消：完整立绘，不再是圆形头像 */
 .npc-box img.lz-face { width: 150px; height: auto; max-height: 280px; border-radius: 0; border: 0; background: none; object-fit: contain; object-position: bottom; align-self: end; display: block; }
 @media (max-width: 560px) { .npc-box img.lz-face { width: 90px; } }
+.npc-dlg-centered .npc-box {
+  max-width: 440px; grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center;
+  gap: 14px; padding: 16px clamp(14px, 4vw, 24px); text-align: center;
+}
+.npc-dlg-centered .npc-box.system-panel > .system-panel-head {
+  justify-content: center; padding-inline: calc(var(--system-panel-close) + 12px); text-align: center;
+}
+.npc-dlg-centered .npc-box img.lz-face { width: auto; height: clamp(76px, 28dvh, 174px); max-width: 100%; }
+.npc-dlg-centered .npc-line { background: #f0f6fa; border: 1px solid #b9cddc; color: #182b3c; text-wrap: balance; }
+.npc-dlg-centered .soc-foot { justify-content: center; }
 /* 新支线提醒 */
 .side-new li { list-style: none; padding: 8px 10px; margin: 0 0 8px; background: #fff; border: 1.5px solid var(--rule); border-left: 4px solid var(--red); border-radius: 8px; }
 .side-new li b { display: block; } .side-new li small { color: #777; }
