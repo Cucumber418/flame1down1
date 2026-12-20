@@ -371,6 +371,7 @@
   }
   function switchPage(p, keepScene) {
     if (p !== 'arena' && page === 'arena' && window.HSARENA) HSARENA.home();
+    if (ex && ['bag', 'store', 'release', 'dex'].indexOf(p) < 0) ex.twEditing = false;
     if (storyDock && ['bag','store','release','dex','items'].indexOf(p) < 0) {
       storyDock.stage.inert = false; storyDock = null;
       if (ex.view === 'vn') ex.view = 'sites';
@@ -2349,7 +2350,7 @@
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'area', starMap: 'mayar', planet: 'jingchu', area: '鄂州', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
-  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
+  var dockLabels = { ship:'飞船终端', explore:'星际探索', tower:'先驱之塔', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
   var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockVisitOrigin = null;
   var storyDock = null;
   var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel','nurseryReturnFarm'];
@@ -2358,8 +2359,9 @@
     if (page === 'explore') {
       if (ex.view === 'planets' || ex.view === 'archive' && dockArchiveFromMap) return 'explore';
       if (ex.view === 'sites' && ex.planet === 'jingchu') return 'ship';
+      if (ex.view === 'sites' && ex.planet === 'tower') return 'tower';
       var open = $('dock-shell').dataset.dockPanel;
-      if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open;
+      if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open === 'tower' ? 'explore' : open;
       return null;
     }
     if (page === 'store' || page === 'release' || page === 'dex') return 'bag';
@@ -2393,7 +2395,7 @@
     shell.hidden = !panel;
     shell.toggleAttribute('data-story-panel', !!storyDock);
     $('dock-window').setAttribute('aria-modal', String(!!storyDock));
-    $('dock-close').setAttribute('aria-label', storyDock ? '返回剧情' : '关闭面板');
+    $('dock-close').setAttribute('aria-label', storyDock ? '返回剧情' : ex.twEditing && panel === 'bag' ? '返回先驱之塔' : '关闭面板');
     world.hidden = !panel || !!storyDock || dockWorld.page === 'arena';
     arena.inert = !!panel && !storyDock && dockWorld.page === 'arena';
     if (arena.inert) arena.hidden = false;
@@ -2433,6 +2435,11 @@
   function closeDock() {
     if ($('dock-shell').hidden || battlePending()) return;
     if (storyDock) { closeStoryDock(); return; }
+    if (ex.twEditing && dockPanel() === 'bag') {
+      switchPage('explore');
+      $('tw-tab-climb').focus({ preventScroll: true });
+      return;
+    }
     arcStop(); cancelDestinationLoad(); stopTimers();
     ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false;
     var keepScene = false;
@@ -2670,9 +2677,9 @@
   function planetSitesHTML(P) {
     var html = '';
     if (P.ship) return shipMap();
+    if (P.tower) return towerPage();
     html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR_PLANETS.indexOf(P.id) >= 0 ? '马亚尔星系 · ' : '') + P.name + '</b>' + mapReviewButton(planetSideIds(P.id)) + '</div>';
     if (P.wild) return html + (P.id === 'flora' ? floraPage() : wildPage(P));
-    if (P.tower) return html + towerPage();
     if (P.station) return '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>';
     html += '<div class="sites">' + P.sites.filter(onMapStory).map(function (id) {
       var S = SITES[id], pr = prog(id), started = pr.at > 0 && !pr.done, open = unlocked(id);
@@ -6289,73 +6296,119 @@
   function twRec() { return TX.twRec(acc, Date.now()); }
   function twExp0(f) { return f >= TOWER.top ? 16000 : 400 + 20 * f; }   // 调整前（补偿邮件用）
   function twTok0(f) { return f >= TOWER.top ? 232 : 2 + Math.floor(f / 10); }
-  function fxNames(fx) { return BOSS_FX.filter(function (x) { return fx[x.k]; }).map(function (x) { return x; }); }
+  function fxNames(fx) { return BOSS_FX.filter(function (x) { return fx[x.k]; }); }
   function towerSvg() {
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L72 30 H48 Z" fill="#c42f3a" stroke="#23222b" stroke-width="3" stroke-linejoin="round"/>' +
       '<rect x="46" y="30" width="28" height="78" fill="#e6eaf0" stroke="#23222b" stroke-width="3"/>' +
       [40, 54, 68, 82, 96].map(function (y) { return '<rect x="55" y="' + y + '" width="10" height="7" rx="2" fill="#f2c46b" stroke="#23222b" stroke-width="2"/>'; }).join('') +
       '<path d="M34 108 H86" stroke="#23222b" stroke-width="4" stroke-linecap="round"/></svg>';
   }
+  var TOWER_TABS = [['climb', '挑战'], ['shop', '代币商店'], ['rank', '排行榜']];
   function towerPage() {
-    var T = twRec(), tab = ex.twTab === 'shop' ? 'shop' : 'climb';
-    var head = '<div class="tw-head"><div class="tw-stat"><b>第 ' + T.f + ' 层</b><span>当前</span></div><div class="tw-stat"><b>第 ' + T.cp + ' 层</b><span>存档点</span></div><div class="tw-stat"><b>' + T.clears + '</b><span>通关次数</span></div>' +
-      '<div class="tw-stat"><b>' + fmt(T.tok) + '</b><span>先驱代币</span></div><div class="tw-stat"><b>' + (acc.items.deathTok || 0) + '</b><span>死神代币</span></div></div>' +
-      '<p class="hint tw-day">今天从先驱之塔获得：累积经验 ' + fmt(T.day.exp) + ' / ' + fmt(TOWER.dayExp) + '，先驱代币 ' + T.day.tok + ' / ' + TOWER.dayTok + '（北京时间 0 点重置）</p>' +
-      '<div class="fparts" role="tablist"><button type="button" role="tab" class="tab' + (tab === 'climb' ? ' on' : '') + '" data-twtab="climb">挑战</button><button type="button" role="tab" class="tab' + (tab === 'shop' ? ' on' : '') + '" data-twtab="shop">代币商店</button></div>';
-    return '<div class="tw-wrap">' + head + (tab === 'shop' ? towerShop(T) : towerClimb(T)) + '</div>';
-  }
-  function towerClimb(T) {
-    var ladder = '<ol class="tw-ladder">';
-    for (var f = TOWER.top; f >= 1; f--) {
-      var cls = f < T.f ? 'done' : f === T.f ? 'cur' : 'lock';
-      ladder += '<li class="tw-fl ' + cls + (f === TOWER.top ? ' top' : '') + (f % 10 === 0 && f < TOWER.top ? ' gate' : '') + '" title="第 ' + f + ' 层' + (TOWER.cps.indexOf(f) >= 0 ? '（存档点）' : '') + '">' + (TOWER.cps.indexOf(f) >= 0 ? '<i class="tw-cp" aria-hidden="true">⚑</i>' : '') + (f === TOWER.top ? '☠' : f) + '</li>';
-    }
-    ladder += '</ol>';
-    var F = twFloor(T.f), team = (acc.teams[acc.active] || []).map(mon).filter(Boolean);
-    if (F.boss && (!ex.twPick || !team.some(function (m) { return m.u === ex.twPick; }))) ex.twPick = team.length ? team[0].u : null;
-    var foes = F.foes.map(function (x) {
-      var fm = form({ sid: x.sid, lv: x.lv }), k = wildKnown(x.sid) || F.boss;
-      return '<li class="tw-foe"><img src="' + fm.img + '" alt=""><div><b>' + (F.boss ? '死神 · ' : '') + esc(fm.name) + '</b><small>LV' + x.lv + ' · 体力 ' + fmt(x.hp) + '</small><div class="tw-fx">' +
-        fxNames(x.fx).map(function (z) { return '<span class="chip boss-diff" title="' + esc(z.d({ boss: x.fx, hp: x.hp })) + '">' + bossFxName(z, { boss: x.fx, hp: x.hp }) + '</span>'; }).join('') + '</div>' +
-        '<ul class="tw-fxd">' + fxNames(x.fx).map(function (z) { return '<li><b>【' + bossFxName(z, { boss: x.fx, hp: x.hp }) + '】</b>' + esc(z.d({ boss: x.fx, hp: x.hp })) + '</li>'; }).join('') + '</ul></div></li>';
+    var T = twRec(), tab = TOWER_TABS.some(function (t) { return t[0] === ex.twTab; }) ? ex.twTab : 'climb';
+    var tabs = TOWER_TABS.map(function (t) {
+      var on = tab === t[0];
+      return '<button type="button" id="tw-tab-' + t[0] + '" role="tab" data-twtab="' + t[0] + '" aria-controls="tw-content" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + t[1] + '</button>';
     }).join('');
-    var ge = Math.min(twExp(T.f), Math.max(0, TOWER.dayExp - T.day.exp)), gt = Math.min(twTok(T.f), Math.max(0, TOWER.dayTok - T.day.tok));
-    var teamHTML = F.boss ? '<h4>出战精灵 <span class="hint">【肃穆】只能派一只精灵单挑，点一下选择</span></h4><div class="ch-mons">' + team.map(function (m) { var f = form(m), on = m.u === ex.twPick; return '<button type="button" class="ch-mon' + (on ? ' on' : '') + '" data-twpick="' + m.u + '" aria-pressed="' + on + '"><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small></button>'; }).join('') + '</div>'
-      : '<p class="hint">使用当前的出战配队（' + tName(acc.active) + '，' + team.length + ' 只）。战斗中可以使用补药。</p>';
-    return '<div class="tw-cols">' + ladder + '<article class="tw-detail"><span class="tape r"></span><span class="sc-tag">' + (F.boss ? '塔顶 · 第 60 层' : F.gate ? '第 ' + T.f + ' 层 · 守层者' : '第 ' + T.f + ' 层') + '</span>' +
-      '<h3>' + (F.boss ? '死神「帕努托尔」' : '第 ' + T.f + ' 层') + '</h3><ul class="tw-foes">' + foes + '</ul>' +
-      '<p class="ch-rw"><b>通过奖励</b>　<span class="chip">累积经验 ×' + fmt(twExp(T.f)) + '</span> <span class="chip">先驱代币 ×' + twTok(T.f) + '</span>' + (F.boss ? ' <span class="chip">死神代币 ×1（' + T.death + ' / ' + TOWER.deathMax + '）</span> <span class="chip">称号「死神」</span>' : '') +
-      (ge < twExp(T.f) || gt < twTok(T.f) ? '<span class="hint">（今天的塔内奖励快到上限了：这一层实际只能拿到经验 ×' + fmt(ge) + '、代币 ×' + gt + '）</span>' : '') + '</p>' +
-      teamHTML +
-      '<div class="ch-go"><button type="button" class="btn primary" data-twgo="1"' + (team.length ? '' : ' disabled') + '>挑战第 ' + T.f + ' 层</button><span class="hint">第 1、11、21、31、41、51 层自动存档；挑战失败或中途退出，会回到存档点第 ' + T.cp + ' 层。' + (F.boss ? '击败死神后回到第 1 层。' : '') + '</span></div></article></div>' + cbHTML('tower');
+    var team = tpTeam(), F = tab === 'climb' ? twFloor(T.f) : null;
+    var content = F ? towerClimb(T, F, team) : tab === 'shop' ? towerShop(T) : cbHTML('tower');
+    return '<section class="tower-page" aria-label="先驱之塔"><div class="tw-nav">' +
+      '<button type="button" class="btn ghost tw-back" id="ex-back" aria-label="返回空间站">‹ 空间站</button>' +
+      '<nav role="tablist" aria-label="先驱之塔功能">' + tabs + '</nav></div>' +
+      '<div id="tw-content" class="tw-scroll tw-view-' + tab + '" role="tabpanel" aria-labelledby="tw-tab-' + tab + '" tabindex="0">' + content + '</div>' +
+      (F ? '<footer class="tw-actions"><p>失败或退出回到第 <b>' + T.cp + '</b> 层</p>' +
+        '<button type="button" class="btn primary" data-twgo="1"' + (team.length ? '' : ' disabled') + '>' + (team.length ? '挑战第 ' + T.f + ' 层' : '请先编入出战精灵') + '</button></footer>' : '') + '</section>';
+  }
+  function towerProgress(T) {
+    var groups = TOWER.cps.map(function (start, i) {
+      var end = TOWER.cps[i + 1] ? TOWER.cps[i + 1] - 1 : TOWER.top;
+      var selected = T.f >= start && T.f <= end;
+      var floors = selected ? '<ol class="tw-floors" aria-label="第 ' + start + ' 至 ' + end + ' 层">' +
+        Array.from({ length: end - start + 1 }, function (_, j) {
+          var f = start + j;
+          return '<li class="' + (f === T.f ? 'cur' : f < T.f ? 'done' : '') + '"' + (f === T.f ? ' aria-current="step"' : '') + '>' + f + '</li>';
+        }).join('') + '</ol>' : '';
+      return '<li class="tw-band' + (selected ? ' cur' : end < T.f ? ' done' : '') + '"><div><b>' + start + '–' + end + ' 层</b><small>' +
+        (selected ? '正在挑战' : end < T.f ? '已通过' : '存档点 ' + start) + '</small></div>' + floors + '</li>';
+    }).reverse().join('');
+    return '<section class="tw-block tw-progress"><h3>塔层进度</h3><ol class="tw-bands">' + groups + '</ol></section>';
+  }
+  function towerDaily(T) {
+    var rows = [['累积经验', T.day.exp, TOWER.dayExp], ['先驱代币', T.day.tok, TOWER.dayTok]];
+    return '<section class="tw-block tw-daily"><h3>今日奖励</h3>' + rows.map(function (r) {
+      return '<div><p><span>' + r[0] + '</span><b>' + fmt(r[1]) + ' / ' + fmt(r[2]) + '</b></p><progress aria-label="' + r[0] + '" value="' + Math.min(r[1], r[2]) + '" max="' + r[2] + '"></progress></div>';
+    }).join('') + '<small>北京时间每天 00:00 重置</small></section>';
+  }
+  function towerClimb(T, F, team) {
+    if (F.boss && !team.some(function (m) { return m.u === ex.twPick; })) ex.twPick = team.length ? team[0].u : null;
+    var kinds = F.boss ? '塔顶' : F.gate ? '守层者' : '攀登挑战';
+    var hero = '<section class="tw-hero"><img src="' + BG.tower + '" alt=""><div class="tw-hero-inner"><div><span>' + kinds + '</span><h3>第 ' + T.f + ' 层</h3></div>' +
+      '<dl><div><dt>存档点</dt><dd>第 ' + T.cp + ' 层</dd></div><div><dt>历史最高</dt><dd>' + (T.best ? '第 ' + T.best + ' 层' : '—') + '</dd></div><div><dt>通关</dt><dd>' + fmt(T.clears) + ' 次</dd></div></dl></div></section>';
+    var foes = F.foes.map(function (x, i) {
+      var fm = form({ sid: x.sid, lv: x.lv }), data = { boss: x.fx, hp: x.hp };
+      var fx = fxNames(x.fx).map(function (z) {
+        return '<button type="button" data-twfx="' + i + '|' + z.k + '" aria-haspopup="dialog">' + esc(bossFxName(z, data)) + '</button>';
+      }).join('');
+      return '<li class="tw-foe"><img src="' + esc(fm.img) + '" alt=""><div><b>' + (F.boss ? '死神 · ' : '') + esc(fm.name) + '</b>' +
+        '<small>LV' + x.lv + ' · 体力 ' + fmt(x.hp) + '</small><div class="tw-fx">' + fx + '</div></div></li>';
+    }).join('');
+    var ge = Math.min(twExp(T.f), Math.max(0, TOWER.dayExp - T.day.exp));
+    var gt = Math.min(twTok(T.f), Math.max(0, TOWER.dayTok - T.day.tok));
+    var capped = ge < twExp(T.f) || gt < twTok(T.f);
+    var rewards = '<section class="tw-block"><h3>通关奖励</h3><ul class="tw-rewards">' +
+      '<li>' + H.itemIcon('exp') + '<span>累积经验 <b>×' + fmt(ge) + '</b></span></li><li>' + H.itemIcon('twTok') + '<span>先驱代币 <b>×' + fmt(gt) + '</b></span></li>' +
+      (F.boss ? '<li>' + H.itemIcon('deathTok') + '<span>死神代币 <b>' + (T.death < TOWER.deathMax ? '×1' : '已达上限') + '</b></span></li><li>称号「死神」</li>' : '') + '</ul>' +
+      (capped ? '<p class="hint">按今日剩余额度发放。</p>' : '') + (F.boss ? '<p class="hint">击败死神后回到第 1 层。</p>' : '') + '</section>';
+    var lineup = '<section class="tw-block"><h3>出战阵容</h3>' +
+      (team.length ? (F.boss ? '<p class="hint">塔顶只能派 1 只精灵，请选择出战精灵。</p>' : '<p class="hint">' + esc(tName(acc.active)) + ' · 按下列顺序出场</p>') + towerTeam(team, F.boss) : '<p class="hint">出战配队为空。</p><button type="button" class="btn ghost" data-twteam>调整配队</button>') + '</section>';
+    return hero + '<div class="tw-columns"><div class="tw-main"><section class="tw-block"><h3>本层对手</h3><ul class="tw-foes' + (F.boss ? ' boss' : '') + '">' + foes +
+      '</ul></section>' + rewards + lineup + '</div><aside class="tw-side">' + towerProgress(T) + towerDaily(T) + '</aside></div>';
+  }
+  function towerTeam(team, selectable) {
+    return '<ol class="tw-team">' + team.map(function (m, i) {
+      var f = form(m), on = selectable && m.u === ex.twPick;
+      var content = '<img src="' + esc(f.img) + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small>';
+      return '<li>' + (selectable ? '<button type="button" data-twpick="' + m.u + '" aria-pressed="' + on + '">' + content + '</button>' :
+        '<div><span class="tw-order" aria-label="' + (i ? '第 ' + (i + 1) + ' 位' : '首发') + '">' + (i + 1) + '</span>' + content + '</div>') + '</li>';
+    }).join('') + '</ol>';
   }
   function towerShop(T) {
-    return '<p class="hint">用先驱代币兑换道具。性格在这个世界里格外珍稀，所以性格胶囊很贵。</p><div class="tw-shop">' + TW_SHOP.map(function (x, i) {
-      var it = USE_ITEMS[x.k] || MATS[x.k] || ITEMS[x.k], ok = T.tok >= x.cost && (!x.death || (acc.items.deathTok || 0) >= x.death);
-      return '<article class="tw-item"><b>' + itemName(x.k) + '</b><p class="hint">' + esc(it ? it.sd || it.d : '') + '</p><p class="tw-cost">' + fmt(x.cost) + ' 先驱代币' + (x.death ? ' + ' + x.death + ' 死神代币' : '') + '</p>' +
-        '<button type="button" class="btn' + (ok ? ' primary' : '') + '" data-twbuy="' + i + '"' + (ok ? '' : ' disabled') + '>兑换</button>' + (acc.items[x.k] ? '<span class="hint">已有 ' + acc.items[x.k] + '</span>' : '') + '</article>';
-    }).join('') + '</div>';
+    var death = acc.items.deathTok || 0;
+    return '<dl class="tw-wallet"><div>' + H.itemIcon('twTok') + '<dt>先驱代币</dt><dd>' + fmt(T.tok) + '</dd></div><div>' + H.itemIcon('deathTok') + '<dt>死神代币</dt><dd>' + fmt(death) + '</dd></div></dl>' +
+      '<div class="tw-shop">' + TW_SHOP.map(function (x, i) {
+        var it = USE_ITEMS[x.k] || MATS[x.k] || ITEMS[x.k], ok = T.tok >= x.cost && (!x.death || death >= x.death);
+        return '<article class="tw-item' + (x.death ? ' special' : '') + '"><header>' + storageIcon(x.k) + '<div><h3>' + esc(itemName(x.k)) +
+          '</h3><small>持有 ' + fmt(acc.items[x.k] || 0) + '</small></div></header><p>' + esc(it ? it.sd || it.d : '') + '</p>' +
+          '<footer><ul class="tw-cost" aria-label="兑换所需代币"><li>' + H.itemIcon('twTok') + ' ' + fmt(x.cost) + ' 先驱代币</li>' +
+          (x.death ? '<li>' + H.itemIcon('deathTok') + ' ' + x.death + ' 死神代币</li>' : '') +
+          '</ul><button type="button" class="btn' + (ok ? ' primary' : ' ghost') + '" data-shop-product="tower" data-shop-key="' + i + '" aria-haspopup="dialog" aria-label="' + esc((ok ? '兑换' : '查看') + itemName(x.k)) + '">' +
+          (ok ? '兑换' : '查看详情') + '</button></footer></article>';
+      }).join('') + '</div>';
   }
-  // 先驱之塔（2026-10-19）：开战前先确认阵容
-  function twConfirm() {
-    var T = twRec(), F = twFloor(T.f), team = (acc.teams[acc.active] || []).map(mon).filter(Boolean); if (!team.length) return;
-    team = F.boss ? [mon(ex.twPick) || team[0]] : team.slice(0, TEAM_SIZE);
-    var d = document.createElement('div'); d.className = 'soc-dlg';
-    d.innerHTML = '<div class="soc-box tw-confirm" role="dialog" aria-modal="true" aria-labelledby="tw-confirm-title"><span class="tape l"></span><span class="tape r"></span><h2 id="tw-confirm-title">确认出战阵容</h2>' +
-      '<p class="hint">' + (F.boss ? '塔顶只能派 1 只精灵。' : '当前出战配队（' + tName(acc.active) + '），按顺序出场，第 1 只首发。') + '失败或中途退出会回到最近的存档点。</p>' +
-      '<div class="twc-team">' + team.map(function (m, i) { var f = form(m); return '<div class="twc-mon"><span class="me-no">' + (i + 1) + '</span><img src="' + f.img + '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small></div>'; }).join('') + '</div>' +
-      '<div class="soc-foot"><button type="button" class="btn ghost" data-twc="team">调整配队</button><button type="button" class="btn ghost" data-twc="x">取消</button><button type="button" class="btn primary" data-twc="go">开战</button></div></div>';
-    document.body.appendChild(d);
+  function towerDialog(title, content, actions, trigger) {
+    if ($('tower-dialog')) return;
+    var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'tower-dialog';
+    d.innerHTML = '<section class="soc-box tw-dialog-box" role="dialog" aria-modal="true" aria-labelledby="tw-dialog-title"><header><h2 id="tw-dialog-title">' + esc(title) +
+      '</h2><button type="button" class="btn ghost" data-twdialog="close">关闭</button></header><div class="tw-dialog-body">' + content + '</div>' + (actions || '') + '</section>';
+    function close() { d.remove(); if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true }); }
     d.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-twc]');
-      if (e.target === d || (b && b.dataset.twc === 'x')) { d.remove(); return; }
+      var b = e.target.closest('[data-twdialog]');
+      if (e.target === d || b && b.dataset.twdialog === 'close') { close(); return; }
       if (!b) return;
-      d.remove();
-      if (b.dataset.twc === 'go') startTower(); else go('bag');
+      close();
+      if (b.dataset.twdialog === 'go') startTower(); else towerEditTeam();
     });
+    d.addEventListener('keydown', function (e) { personalKeys(e, d, close); });
+    document.body.appendChild(d); d.querySelector('[data-twdialog="close"]').focus({ preventScroll: true });
   }
+  function twConfirm(trigger) {
+    var T = twRec(), F = twFloor(T.f), team = tpTeam(); if (!team.length) return;
+    if (F.boss) team = [team.find(function (m) { return m.u === ex.twPick; }) || team[0]];
+    towerDialog('确认出战阵容', '<p class="hint">' + (F.boss ? '派出 1 只精灵单挑。' : '按队伍顺序出场。') + '</p>' + towerTeam(team, false),
+      '<footer class="soc-foot"><button type="button" class="btn ghost" data-twdialog="team">调整配队</button><button type="button" class="btn primary" data-twdialog="go">开战</button></footer>', trigger);
+  }
+  function towerEditTeam() { ex.twEditing = true; go('bag'); }
   // 用服务器网址玩时，先驱之塔由服务器开打和结算（server/pve.js）；本地双击打开时在本机结算（下面的 startTower）
-  var twBusy = false;
   function startTower() {
     if (!srvMode()) return startTowerLocal();
     pveRemote('tower', { pick: ex.twPick }, { back: '先驱之塔' }, function (e, res) {
@@ -6378,7 +6431,7 @@
   }
   function startTowerLocal() {
     var T = twRec(), f = T.f, F = twFloor(f);
-    var team = (acc.teams[acc.active] || []).map(mon).filter(Boolean); if (!team.length) return;
+    var team = tpTeam(); if (!team.length) return;
     team = F.boss ? [mon(ex.twPick) || team[0]] : team.slice(0, TEAM_SIZE);
     var p = team.map(storyMon);
     var a = F.foes.map(function (x) { seeMon(x.sid, x.lv); var fm = form({ sid: x.sid, lv: x.lv }); return { id: x.sid, lv: x.lv, moves: F.boss ? defaultMoves(x.sid, x.lv) : foeMoves(x.sid, x.lv), nick: (F.boss ? '死神 · ' : '') + fm.name, img: fm.img, maxhp: x.hp, boss: JSON.parse(JSON.stringify(x.fx)) }; });
@@ -6408,18 +6461,28 @@
       } });
   }
   function towerClick(b) {
-    if (b.dataset.twtab) { ex.twTab = b.dataset.twtab; renderExplore(); return true; }
-    if (b.dataset.twpick) { ex.twPick = +b.dataset.twpick; renderExplore(); return true; }
-    if (b.dataset.twgo) { twConfirm(); return true; }
-    if (b.dataset.twbuy != null && b.dataset.twbuy !== undefined) {
-      var T = twRec(), x = TW_SHOP[+b.dataset.twbuy]; if (!x) return true;
-      if (T.tok < x.cost || (x.death && (acc.items.deathTok || 0) < x.death)) { toast('代币不够。'); return true; }
-      txRun('tower', { i: +b.dataset.twbuy }, function () {
-        renderExplore();
-        toast('兑换了「' + itemName(x.k) + '」，已放入储存箱。' + (x.k === 'e_pluto' ? '放进神农架 · 精灵保育仓就能孵化。' : ''));
-      });
+    if (b.dataset.twtab) {
+      ex.twTab = b.dataset.twtab;
+      renderExplore();
+      $('tw-tab-' + ex.twTab).focus({ preventScroll: true });
       return true;
     }
+    if (b.dataset.twpick) {
+      ex.twPick = +b.dataset.twpick;
+      b.closest('.tw-team').querySelectorAll('[data-twpick]').forEach(function (el) { el.setAttribute('aria-pressed', String(el === b)); });
+      return true;
+    }
+    if (b.dataset.twfx) {
+      var k = b.dataset.twfx.split('|'), foe = twFloor(twRec().f).foes[+k[0]];
+      var fx = foe && fxNames(foe.fx).find(function (f) { return f.k === k[1]; });
+      if (fx) {
+        var data = { boss: foe.fx, hp: foe.hp };
+        towerDialog(bossFxName(fx, data), '<p class="tw-effect-copy">' + esc(fx.d(data)) + '</p>', '', b);
+      }
+      return true;
+    }
+    if (b.hasAttribute('data-twteam')) { towerEditTeam(); return true; }
+    if (b.dataset.twgo) { twConfirm(b); return true; }
     return false;
   }
   // 其他星球的探索页（只有捕捉）
@@ -8969,7 +9032,11 @@
       else if(kind==='seed'||kind==='seedSell')seedShopRefresh();
       else if(kind==='forge') { forgeTick(true); navDots(); }
       else if(kind==='gx') { ex.gxFrom=args.from; ex.gxTo=args.to; }
-      else if(kind==='tower')renderExplore();
+      else if (kind === 'tower' && $('tw-content') && ex.twTab === 'shop') {
+        var scroll = $('tw-content').scrollTop;
+        renderExplore();
+        $('tw-content').scrollTop = scroll;
+      }
       else if(kind==='summon'){if(args.ins)ex.sumIns=args.ins;renderSummon();}
       else if(kind==='base')baseShopRefresh();
       else if(kind==='tea')renderTeaShop();
@@ -11650,6 +11717,13 @@
   });
 
   $('pg-explore').addEventListener('keydown', function (e) {
+    var towerTab = e.target.closest('[data-twtab]');
+    if (towerTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) >= 0) {
+      e.preventDefault();
+      var tabs = Array.from(towerTab.parentElement.querySelectorAll('[data-twtab]')), i = tabs.indexOf(towerTab);
+      tabs[e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length].click();
+      return;
+    }
     if (e.key === 'Escape' && ex.view === 'farm' && ex.fpanel === 'helperSeed') { e.preventDefault(); e.stopPropagation(); farmSeedBack(); return; }
     if (e.key === 'Escape' && ex.view === 'earthPlace' && ex.earthMiniMap) { e.preventDefault(); e.stopPropagation(); setEarthMiniMap(false); return; }
     var g = e.target.closest && e.target.closest('.dept.open');

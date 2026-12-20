@@ -2,7 +2,7 @@
 var HSSHOP = (function () {
   'use strict';
   var MAP = [
-    ['buy','shop','.shop-it'],['tkbuy','token','.tk-it'],['twbuy','tower','.tw-item'],
+    ['buy','shop','.shop-it'],['tkbuy','token','.tk-it'],
     ['highland-buy','highland','.xmas-good'],['sdbuy','seed','.shop-it'],
     ['sumbuy','summon','.shop-it'],['bbuy','base','.bs-room,.shop-it'],
     ['tsbuy','tea','.shop-it'],['spabuy','spa','.spa-good'],['spabgmbuy','spaBgm',null],

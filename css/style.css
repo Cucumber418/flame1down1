@@ -2065,33 +2065,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .iv-grade.g3 { color: #fff; background: #3577c9; border-color: #275ea3; }
 .iv-grade.g4 { color: #fff; background: #8a4fc4; border-color: #6c3a9e; }
 .iv-grade.g5 { color: #fff; background: #ec8a1c; border-color: #c46e0e; box-shadow: 0 0 6px rgba(236,138,28,.6); }
-/* 先驱之塔（2026-10-17） */
-.tw-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 6px 0; }
-.tw-stat { display: grid; justify-items: center; padding: 8px; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; }
-.tw-stat b { font-size: 18px; }
-.tw-stat span { font-size: 12px; color: #777; }
-.tw-day { margin: 4px 0 8px; }
-.tw-cols { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; margin-top: 10px; }
-@media (max-width: 640px) { .tw-cols { grid-template-columns: 1fr; } .tw-ladder { max-height: 180px; } }
-.tw-ladder { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; max-height: 520px; overflow-y: auto; background: #3b3f4a; border: 2px solid var(--ink); border-radius: 10px 10px 4px 4px; }
-.tw-fl { position: relative; text-align: center; font-size: 11.5px; line-height: 22px; border-radius: 4px; background: #5a5f6c; color: #aab; }
-.tw-fl.done { background: #8fbf8a; color: #173; }
-.tw-fl.cur { background: #f2c46b; color: #23222b; font-weight: 700; box-shadow: 0 0 0 2px #fff; }
-.tw-fl.gate { outline: 1px dashed #f2c46b; }
-.tw-fl.top { grid-column: 1 / -1; background: #2a1830; color: #e0b0ff; font-size: 15px; }
-.tw-fl.top.cur { background: #f2c46b; color: #23222b; }
-.tw-cp { position: absolute; top: -3px; left: 1px; font-size: 9px; font-style: normal; color: #c42f3a; }
-.tw-detail { position: relative; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); }
-.tw-foes { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
-.tw-foe { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; padding: 8px; border: 1.5px dashed var(--rule); border-radius: 10px; }
-.tw-foe img { width: 72px; height: 72px; object-fit: contain; }
-.tw-foe small { display: block; color: #666; }
-.tw-fx { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
-.tw-fxd { margin: 2px 0 0; padding-left: 16px; font-size: 12px; color: #555; }
-.tw-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-top: 8px; }
-.tw-item { display: grid; gap: 6px; align-content: start; padding: 12px; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; }
-.tw-item .hint { font-size: 12px; }
-.tw-cost { margin: 0; font-weight: 700; color: #c42f3a; }
 /* 全服挑战进度 · 名片挑战进度（2026-10-17） */
 .cb-card { margin-top: 14px; padding: 12px 14px; background: #fff; border: 1.5px solid var(--ink); border-radius: 12px; }
 .cb-card h4 { margin: 0 0 4px; }
@@ -2369,7 +2342,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .bl-emo button { border: 0; background: none; padding: 2px; cursor: pointer; }
 .bl-emo img { width: 26px; height: 26px; object-fit: contain; }
 @media (max-width: 560px) { .ctd-card { width: 30%; } .ct-podium { grid-template-columns: minmax(0, 1fr); } }
-.twc-team { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .twc-mon { position: relative; width: 96px; text-align: center; border: 1.5px solid var(--rule); border-radius: 12px; padding: 6px; background: #fff; } .twc-mon img { width: 72px; height: 72px; object-fit: contain; } .twc-mon b { display: block; font-size: 13px; } .twc-mon small { color: #888; } .twc-mon .me-no { position: absolute; left: 4px; top: 4px; }
 /* ============ 精灵改动 ============ */
 .log-pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .log-pair .log-card.wide { grid-column: auto; }
