@@ -131,11 +131,6 @@ body.dock-panel-active { overflow: hidden; }
   border-color: #6fcbd2; background: #102837;
   box-shadow: 0 0 26px #52d4e54f, inset 0 0 18px #3a86984d;
 }
-.dock-head [data-terminal-christmas] {
-  padding-inline: 13px; color: #fff6d1; font-weight: 750; border-color: #ffd38f;
-  background: linear-gradient(#b23545, #781b36); box-shadow: 0 0 10px #ffd0864d;
-}
-.dock-head [data-terminal-christmas]:is(:hover, :focus-visible) { background: #a62b41; }
 .dock-shell[data-dock-panel="ship"] #dock-content { overflow: hidden; }
 .dock-shell[data-dock-panel="explore"] .dock-window:has(.star-map-page) { background:#101a27; }
 .dock-shell[data-dock-panel="explore"] #dock-content:has(.star-map-page) { padding:0; }

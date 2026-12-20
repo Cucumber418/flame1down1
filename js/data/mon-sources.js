@@ -3,7 +3,7 @@ var MON_SOURCES = (function () {
   'use strict';
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var SOURCES = {
-    fata: [{ text: '暂未开放获取' }],
+    fata: [{ text: '稀有精灵大拜年（12月20日—1月15日）。轮到法塔出没的小时，可以在指定场景捕捉 LV10 法塔。', go: 'rare-celebration' }],
     cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；圣诞堆雪人第三轮成功堆出库珀或库珀菲尔获得雪晶石，1个兑换雪精怪精元，孵化8小时获得LV1雪精怪', go: 'snowman' }],
     leaf: [{ text: '初始精灵（三选一）' }, SUM_RARE],
     squid: [{ text: '初始精灵（三选一）' }, SUM_RARE],
@@ -27,7 +27,7 @@ var MON_SOURCES = (function () {
     wild: [{ text: '世界任务「冰封深处的小精灵？」（白之星，读完第一章后开放），获得LV15亚哆', go: 'quest|iceYado' }, { text: '完成任务后，在永冻冰原化开封着亚哆的冰块并捕捉（LV20～25，每小时一次，配队需同时有草、火、水系精灵）', go: 'ice|wh_snow' }],
     firemouse: [{ text: '炙热核心里瑟瑟发抖的火月鼠：带3只火系精灵去和它说话，获得LV18火月鼠（每个账号一次）', go: 'fmgift|pp_city|pp_core' }],
     tiago: [{ text: '第一届做题大王争霸赛参赛奖励：在储存箱使用「神秘精灵兑换券」，兑换LV10尖盔虫', go: 'items|ctTicket' }, { text: '参赛选手使用「S1争霸赛精灵分享券」赠送好友LV10尖盔虫', go: 'items|ctShare' }],
-    dragon: [{ text: '星际探索中暂时无法获得' }],
+    dragon: [{ text: '即将推出' }],
     inkarm: [{ text: '12月6日起，圣晶石召唤：当期UP邪恶水臂的精元（每抽5%，第50抽必出），保育仓孵化8小时', go: 'up|inkarm' }]
   };
 
@@ -54,7 +54,7 @@ var MON_SOURCES = (function () {
     var routes = (SOURCES[sid] || []).map(function (source) { return (source.go || '').split('|')[0]; });
     if (routes.includes('boss') || routes.includes('highland')) return 'boss';
     if (routes.includes('up') || ['moon', 'bone', 'tiago'].includes(sid)) return 'limited';
-    if (routes.includes('snowman') || routes.includes('mmgacha')) return 'event';
+    if (routes.includes('snowman') || routes.includes('mmgacha') || routes.includes('rare-celebration')) return 'event';
     var fields = wild(sid);
     if (routes.includes('ice') || GROW.relTier(sid) === 1 || fields.some(function (source) { return source.rare; })) return 'rare';
     if (routes.includes('quest') || routes.includes('travel')) return 'quest';

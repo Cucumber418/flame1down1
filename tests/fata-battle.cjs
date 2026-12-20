@@ -25,12 +25,19 @@ assert.deepEqual(Array.from(species.types), ['超能', '龙']);
 assert.deepEqual(Array.from(species.evo, x => x.no), ['092', '093']);
 assert.deepEqual({ ...species.base }, { hp: 101, atk: 103, def: 80, spa: 74, spd: 80, spe: 106 });
 assert.equal(species.ability.n, '幻蜃');
-for (const [lv, name] of [[1, '法塔'], [30, '法塔魔伽']]) {
+for (const [lv, name, art, bio] of [
+  [1, '法塔', 'images/pre_sprites/fata_s1.png', '不满于龙之庭的束缚，启程在宇宙中漂游。'],
+  [30, '法塔魔伽', 'images/sprites/fata.png', '以不休的迅捷避开纷争，以绚彩的幻象在宇宙中舞动。']
+]) {
   const form = E.ACC.form({ sid: 'fata', lv });
   assert.equal(form.name, name);
+  assert.equal(form.d, bio);
+  assert.equal(form.img, art);
   assert(fs.existsSync(path.join(__dirname, '..', form.img)));
 }
-assert.deepEqual(Array.from(species.moves), ['龙爪', '幻刃', '磨刀', '龙息', '幻术', '白雾', '龙尾猛扫', '幻龙之舞', '幻影蜃楼']);
+assert.deepEqual(Array.from(species.moves), ['龙爪', '幻刃', '磨刀', '龙息', '驱使念力', '白雾', '龙尾猛扫', '幻龙之舞', '幻影蜃楼']);
+assert.equal(E.moveName('幻术', 'fata'), '驱使念力');
+assert.equal(E.moveName('幻术', 'hauris'), '幻术');
 assert.deepEqual(Array.from(species.hidden), ['幻像迷踪', '幻法强念']);
 for (const mv of species.moves) assert(E.M[mv] && !E.M[mv].hidden, mv);
 for (const mv of species.hidden) assert(E.M[mv].hidden, mv);
@@ -132,4 +139,4 @@ hit(S, '撞击');
 assert.equal(active(S).stages.atk, 1);
 assert.equal(active(S).stages.spa, 1);
 
-console.log('PASS Fata: forms and placeholder, two-turn first/last evasion, PP before damage settlement, speed threshold, KO evasion, and persistent non-stacking Mind Mark');
+console.log('PASS Fata: forms and portraits, move replacement, evasion and PP, speed threshold, KO evasion, and persistent non-stacking Mind Mark');

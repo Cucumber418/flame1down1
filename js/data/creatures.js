@@ -6,7 +6,7 @@
 /* ---------- 精灵 ---------- unsure: 照片里看不清、暂定的种族值 */
 var SP = [
   { id: 'dragon', name: '堤丰', type: '龙', base: { hp: 124, atk: 73, def: 86, spa: 105, spd: 75, spe: 71 },
-    evo: [{ n: '堤拉', lv: 1 }, { n: '堤亚', lv: 25 }, { lv: 50 }], evoLvSure: false,
+    evo: [{ n: '堤亚', lv: 1, no: '094' }, { lv: 50, no: '095' }], evoLvSure: false,
     ability: { n: '龙啸', d: '对当前体力值低于自己的敌人伤害小幅提升（+15%）' },
     lore: '一度吞噬世界，如今被勇者封印于龙之庭。',
     moves: ['龙息', '龙之爪牙', '磨刀', '龙鳞光', '龙尾猛扫', '巨龙之吼', '龙之逆鳞', '龙吟崩山震', '巨龙堕天啸'],
@@ -163,9 +163,10 @@ var DUMMY = { id: 'dummy', name: '木桩', types: ['无'], type: '无', base: { 
 var EXTRA_SP = [
   { id: 'fata', name: '法塔魔伽', types: ['超能', '龙'],
     base: { hp: 101, atk: 103, def: 80, spa: 74, spd: 80, spe: 106 },
-    evo: [{ n: '法塔', lv: 1, no: '092' }, { lv: 30, no: '093' }], evoLvSure: false,
+    evo: [{ n: '法塔', lv: 1, no: '092', d: '不满于龙之庭的束缚，启程在宇宙中漂游。' },
+      { lv: 30, no: '093', d: '以不休的迅捷避开纷争，以绚彩的幻象在宇宙中舞动。' }], evoLvSure: false,
     ability: { n: '幻蜃', d: '每闪避40点结算前伤害，使对方本次使用的技能减少1点PP' },
-    moves: ['龙爪', '幻刃', '磨刀', '龙息', '幻术', '白雾', '龙尾猛扫', '幻龙之舞', '幻影蜃楼'],
+    moves: ['龙爪', '幻刃', '磨刀', '龙息', '驱使念力', '白雾', '龙尾猛扫', '幻龙之舞', '幻影蜃楼'],
     hidden: ['幻像迷踪', '幻法强念'], def: ['幻龙之舞', '幻影蜃楼', '幻像迷踪', '幻刃'] },
   { id: 'cooper', name: '库珀菲尔', types: ['冰'],
     base: { hp: 98, atk: 60, def: 68, spa: 118, spd: 82, spe: 104 },
@@ -256,7 +257,7 @@ var ARENA_ROSTER = ['dragon', 'leaf', 'gorgon', 'squid', 'wind', 'pluto', 'pede'
   'wild', 'hephaestus', 'leigong', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'shroom', 'phantom'];   // S1 第二期：叶子喵移出，方头蘑菇（涅槃蘑菇）加入
 (function () { var all = SP.concat(EXTRA_SP), keep = []; EXTRA_SP = []; all.forEach(function (s) { (ARENA_ROSTER.indexOf(s.id) >= 0 ? keep : EXTRA_SP).push(s); }); SP = keep; })();   // 名单里的进 SP（竞技对战），其余进 EXTRA_SP
 // S2：仅已完成上色的最终形态；Wiki / 沙盒仍保留全部精灵
-var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm','aegis'];
+var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm','aegis','fata'];
 var RANK_ROSTER = SP.concat(EXTRA_SP).filter(function (s) { return S2_ROSTER.indexOf(s.id) >= 0; });
 var SPMAP = {};
 EXTRA_SP.concat(SP).forEach(function (s) { if (!s.types) s.types = [s.type]; s.type = s.types[0]; SPMAP[s.id] = s; });

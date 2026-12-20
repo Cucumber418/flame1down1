@@ -16,7 +16,7 @@
       var s = SPMAP[id], lo = savedL[id];
       if (!s || !app.loadout[id] || !Array.isArray(lo)) return;
       var own = s.moves.concat(s.hidden);
-      lo = lo.map(moveName).filter(function (n, i) { return M[n] && own.indexOf(n) >= 0 && lo.indexOf(n) === i; }).slice(0, 4);
+      lo = lo.map(function (n) { return moveName(n, id); }).filter(function (n, i, a) { return M[n] && own.indexOf(n) >= 0 && a.indexOf(n) === i; }).slice(0, 4);
       if (lo.length) app.loadout[id] = lo;
     });
   } catch (e) {}
@@ -1505,10 +1505,11 @@
       $('endcard').hidden = false; refreshCmd(); return;
     }
     $('btn-back').textContent = S.wild ? '返回' + S.wild.back : S.story ? (S.story.back ? '返回' + S.story.back : '继续剧情') : '回到背包'; $('btn-again').hidden = !!S.story;
-    $('end-title').textContent = S.worldBoss ? r === 'win' ? '高地试炼完成' : '挑战未完成' : r === 'caught' ? '捕捉成功！' : r === 'flee' ? '顺利逃走了' : r === 'spared' ? '手下留情' : r === 'win' ? '胜利！' : r === 'lose' ? '失败了' : '平局';
+    $('end-title').textContent = S.worldBoss ? r === 'win' ? '高地试炼完成' : '挑战未完成' : r === 'caught' ? '捕捉成功！' : r === 'flee' ? '顺利逃走了' : r === 'wild-fled' ? '稀有精灵逃走了' : r === 'spared' ? '手下留情' : r === 'win' ? '胜利！' : r === 'lose' ? '失败了' : '平局';
     var left = aliveIdx(S, 0).length;
     var wf = S.wild && act(S, 1);
     $('end-sub').textContent = S.wild ? (r === 'caught' ? '【' + (wf.nick || SPMAP[wf.id].name) + '】LV' + wf.lv + ' 已收入精灵仓库' : r === 'flee' ? '你带着精灵们离开了。' : r === 'spared' ? '野生的' + (wf.nick || SPMAP[wf.id].name) + '只剩最后一口气，逃走了' : r === 'win' ? '野生的' + (wf.nick || SPMAP[wf.id].name) + '倒下了，没能捕捉到它' : '你的精灵们都倒下了，先回去休整吧') + ' · 共 ' + (S.turn - 1) + ' 回合' : (S.story ? '与 ' + S.story.foe + ' 的对战 · 共 ' + (S.turn - 1) + ' 回合' : S.timeUp ? '达到 ' + MAX_TURNS + ' 回合上限，按剩余精灵数判定 · 你剩 ' + left + ' 只，对手剩 ' + aliveIdx(S, 1).length + ' 只' : '共 ' + (S.turn - 1) + ' 回合 · 你的背包还剩 ' + left + ' 只精灵能战斗');
+    if (r === 'wild-fled') $('end-sub').textContent = '野生的' + (wf.nick || SPMAP[wf.id].name) + '在第 ' + (S.turn - 1) + ' 回合末溜走了。';
     if (S.worldBoss) $('end-sub').textContent = r === 'win' ? '本次造成 ' + S.worldBoss.damage + ' 点伤害 · 返回高地后查看奖励' : '本次不扣挑战次数，不结算伤害与奖励';
     // 账号精灵在这场战斗中领悟的隐藏技能
     var eh = $('end-hid'), got = []; eh.hidden = true; eh.innerHTML = '';

@@ -59,7 +59,7 @@
       if (!(m.exp >= expAt(m.lv))) m.exp = expAt(m.lv);
       if (m.fs != null && !Array.isArray(m.fu)) m.fu = [m.fs | 0];   // 形态切换装置改成永久解锁之前切换过的，算作已经解锁
       // 隐藏技能改为战斗中领悟：旧存档里已经装备着的隐藏技能视为已领悟
-      if (Array.isArray(m.moves)) m.moves = m.moves.map(moveName).filter(function (n, i, a) { return a.indexOf(n) === i; });   // 改过名字的技能换成新名字（合并后去重）
+      if (Array.isArray(m.moves)) m.moves = m.moves.map(function (n) { return moveName(n, m.sid); }).filter(function (n, i, a) { return a.indexOf(n) === i; });   // 改过名字的技能换成新名字（合并后去重）
       if (Array.isArray(m.hl)) m.hl = m.hl.map(moveName);
       if (!Array.isArray(m.hl)) m.hl = (m.moves || []).filter(function (n) { return M[n] && M[n].hidden && LEARN[n]; });
       if (!(acc.hlV >= 1) && HL_GATED[m.sid] && m.sid !== 'moon' && m.sid !== 'bone' && m.sid !== 'siren' && m.hl.length) { acc.hlReset = (acc.hlReset || 0) + m.hl.length; m.hl = []; }   // 2026-10-18：改成道具解锁，以前领悟的要重新学
@@ -2071,7 +2071,7 @@
       for (var i = 0; i < end; i++) if (!skipStep(arr[i], p)) seeStep(arr[i], arr[i].mons);
     });
   }
-  function seenForm(s) { return form({ sid: s.id, lv: s.evo[acc.seen[s.id]].lv }); }
+  function seenForm(s) { return form({ sid: s.id, lv: s.evo[Math.min(acc.seen[s.id], evoLast(s))].lv }); }
   var dexSel = null;
   // 图鉴排序（2026-11-02）：按编号倒序（新的在前），没有编号的放在最后
   function dexOrder() { var no = function (s) { var v = parseInt((s.evo && s.evo[0] && s.evo[0].no) || '', 10); return isNaN(v) ? -1 : v; }; return DEX_ALL.map(function (s, i) { return { s: s, i: i, n: no(s) }; }).sort(function (a, b) { return (a.n < 0) - (b.n < 0) || b.n - a.n || a.i - b.i; }).map(function (x) { return x.s; }); }
@@ -2396,7 +2396,6 @@
     if (panel) {
       $('dock-title').textContent = dockLabels[panel];
       shell.dataset.dockPanel = panel;
-      shell.querySelector('[data-terminal-christmas]').hidden = panel !== 'ship' || !CHRISTMAS.RANK_EVENT.enabled || !PVE.helenaOpen(acc);
       return;
     }
     if (!ready() || available) world.replaceChildren();
@@ -2779,6 +2778,8 @@
       item('data-bosshub="1"', '<img src="' + SPRITES[BOSSES[bk[0]].sid] + '" alt="">', 'BOSS挑战', '已开放 ' + nOpen + ' / ' + bk.length, true) +
       item('data-wkhub="1"', wk ? '<span class="sm-pm">' + permits() + '</span>' : '🔒', '日常挑战', wk ? '挑战许可 ' + permits() + ' / ' + PERMIT.max : '击败首领后开放对应的日常挑战', wk) +
       item('data-shipareas="1"', '🗺', '舰内区域', '', true) +
+      (CHRISTMAS.RANK_EVENT.enabled && PVE.helenaOpen(acc) ? item('data-terminal-christmas', '🎄', '圣诞活动', '海伦娜星', true) : '') +
+      item('data-terminal-rare', '🏮', '稀有精灵大拜年', '12月20日—1月15日', true) +
       '</div>';
   }
   // 舰内区域列表显示已经开放的功能。
@@ -4610,6 +4611,88 @@
     var f = form({ sid: TRAVEL.sid, lv: TRAVEL.lv }), met = travelDone(t.h);
     return '<button type="button" class="wf-mon wf-travel' + (met ? ' met' : '') + '" data-csid="' + TRAVEL.sid + '" data-cst="' + f.stage + '" data-travel="' + t.h + '" title="旅行精灵 · ' + esc(f.name) + ' LV' + TRAVEL.lv + '" aria-label="和旅行精灵' + esc(f.name) + '对战" style="' + sceneMonSize(TRAVEL.sid, f.stage) + ';left:' + t.spot.x + '%;top:' + t.spot.y + '%;z-index:' + t.spot.y + '"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img + '" alt=""><span class="wf-tag">' + (met ? '旅行精灵 · 已切磋' : '旅行精灵') + '</span></button>';
   }
+  var RARE_CELEBRATION = PVE.RARE_CELEBRATION;
+  function rareCelebrationNow() { return shipGuestTime() ?? Date.now(); }
+  function rareCelebrationActor(R, index, slot) {
+    if (!slot || R.id !== slot.rid || index !== slot.si || PVE.rareCelebrationDone(acc, slot.h)) return '';
+    var f = form({ sid: slot.sid, lv: RARE_CELEBRATION.lv });
+    return '<button type="button" class="wf-mon wf-rare-celebration" data-rare-encounter="' + slot.h + '" data-csid="' + slot.sid + '" data-cst="' + f.stage +
+      '" aria-label="和' + esc(f.name) + '对战" style="' + sceneMonSize(slot.sid, f.stage) + ';left:57%;top:78%;z-index:78"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img +
+      '" alt=""><span class="wf-tag">' + esc(f.name) + ' · LV' + RARE_CELEBRATION.lv + '</span></button>';
+  }
+  function rareCelebrationStatus(panel) {
+    var now = rareCelebrationNow(), slot = PVE.rareCelebrationAt(now);
+    var key = slot ? slot.h + ':' + PVE.rareCelebrationDone(acc, slot.h) : now < RARE_CELEBRATION.start ? 'before' : now >= RARE_CELEBRATION.end ? 'after' : 'closed';
+    if (panel.dataset.slot === key) return;
+    panel.dataset.slot = key;
+    var live = panel.querySelector('[data-rare-status]');
+    if (!slot) {
+      live.textContent = key === 'before' ? '12月20日中午开场，记得带上捕捉装置。' : key === 'after' ? '今年的拜年活动已经结束。' : '精灵们歇息去了，中午 12:00 再来看看吧。';
+      return;
+    }
+    var R = regionById(slot.rid), P = planetOf(R.planet), name = form({ sid: slot.sid, lv: RARE_CELEBRATION.lv }).name;
+    var place = P.name + ' · ' + planetMapName(planetMapScenes(R)[slot.si], R, slot.si);
+    var foe = PVE.rareCelebrationFoe(acc, slot);
+    var endHour = (new Date(slot.end + 8 * 3600000).getUTCHours() || 24) + ':00';
+    live.innerHTML = '<div><b>本小时 · ' + esc(name) + ' LV' + RARE_CELEBRATION.lv + '</b><span>' + esc(place) + ' · 停留至 ' + endHour + '</span>' +
+      (foe.err ? '<small>' + esc(foe.err) + '</small>' : '') + '</div>' + (foe.err ? '' : '<button type="button" class="btn primary" data-rare-go="' + slot.h + '">前往现场 →</button>');
+  }
+  function openRareCelebration(trigger) {
+    if ($('rare-celebration') || !ready()) return;
+    var panel = document.createElement('div');
+    panel.id = 'rare-celebration'; panel.className = 'soc-dlg';
+    var roster = PVE.rareCelebrationPool().slice();
+    roster.splice(roster.indexOf(RARE_CELEBRATION.newcomer), 1);
+    roster.unshift(RARE_CELEBRATION.newcomer);
+    panel.innerHTML = '<section class="soc-box rare-celebration-box" role="dialog" aria-modal="true" aria-labelledby="rare-celebration-title">' +
+      '<header><h2 id="rare-celebration-title">稀有精灵大拜年</h2><button type="button" class="btn ghost" data-rare-close>关闭</button></header>' +
+      '<div class="rare-celebration-body"><p class="rare-celebration-dates">12月20日—1月15日 · 每天 12:00–24:00（北京时间）</p>' +
+      '<p>拜年的稀有精灵已经在路上了。每天中午起，每逢整点就有一种 LV10 稀有精灵到某个星球停留一小时。同一小时，大家遇到的都是同一种。' +
+      '跟这里的出没消息去找它，记得趁它溜走前扔出捕捉装置。稀有野生精灵会在第 5–7 回合中的随机一回合结束时逃跑。</p>' +
+      '<div class="rare-celebration-live" data-rare-status aria-live="polite"></div><h3>出没名单</h3><ul class="rare-celebration-roster">' +
+      roster.map(function (sid) {
+        var f = form({ sid: sid, lv: RARE_CELEBRATION.lv }), isNew = sid === RARE_CELEBRATION.newcomer;
+        return '<li' + (isNew ? ' class="newcomer"' : '') + '><img src="' + f.img + '" alt=""><strong>' + (isNew ? '幻想之龙 · ' : '') + esc(f.name) +
+          '</strong>' + (isNew ? '<span>新精灵</span>' : '') + '</li>';
+      }).join('') + '</ul></div></section>';
+    function close(refocus) {
+      panel.remove();
+      if (refocus && trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); } });
+    panel.addEventListener('click', function (e) {
+      if (e.target === panel || e.target.closest('[data-rare-close]')) { close(true); return; }
+      var b = e.target.closest('[data-rare-go]'); if (!b) return;
+      var slot = PVE.rareCelebrationAt(rareCelebrationNow());
+      if (!slot || slot.h !== +b.dataset.rareGo) { rareCelebrationStatus(panel); return; }
+      var foe = PVE.rareCelebrationFoe(acc, slot);
+      if (foe.err) { toast(foe.err); return; }
+      close(false);
+      var R = regionById(slot.rid);
+      planetMapEnter(R.planet, R.id, slot.si);
+    });
+    document.body.appendChild(panel);
+    rareCelebrationStatus(panel);
+    panel.querySelector('[data-rare-close]').focus();
+  }
+  setInterval(function () {
+    var panel = $('rare-celebration');
+    if (!panel || document.hidden) return;
+    rareCelebrationStatus(panel);
+  }, 1000);
+  function engageRareCelebration(hour) {
+    if (ex.fighting) return;
+    var F = fields[ex.region], slot = PVE.rareCelebrationAt(rareCelebrationNow());
+    if (!slot || !F || slot.h !== hour || slot.rid !== ex.region || slot.si !== F.scene) { toast('它已经去别处拜年了。'); return; }
+    var o = PVE.rareCelebrationFoe(acc, slot);
+    if (o.err) { toast(o.err); return; }
+    var R = regionById(slot.rid), P = planetOf(R.planet), sc = F.scenes[F.scene];
+    o.bg = sc.bg; o.back = planetMapName(sc, R, F.scene); o.where = P.name + ' · ' + o.back;
+    stopField();
+    if (srvMode()) { startWildRemote({ rareCelebration: slot.h, rid: slot.rid, si: slot.si }, o); return; }
+    o.where += o.tag;
+    startWildBattle(o);
+  }
   /* ---------- 坎伯兰星保卫战（2026-10-31）：每个整点在坎伯兰星随机几个场景出现奥多亚克（时间表在 js/engine/pve.js 的 kbwAt，全服一样） ---------- */
   var KBW = PVE.KBW;
   function kbwOpenC() { return !!acc && prog('kb6').done; }
@@ -5265,7 +5348,7 @@
     var sc = F.scenes[index], lab = sc.bgKey === 'fl_lab';
     var resources = lab ? '' : gatherNodesHTML(R.id, index, F.scenes.length) + jadeHTML(R.id, index) + riceBowlHTML(R, index) + oreHTML(R, F, index) + hornHTML(R, F, index) + iceHTML(R, F, index) + storyGatherHTML(R, index);
     return christmasNpcHTML(sc) + (resources ? '<div class="planet-map-resources" role="group" aria-label="场景物品">' + resources + '</div>' : '') +
-      (lab ? '' : travelHTML(R, index) + kbwHTML(R, index) + fmNpcHTML(F, index)) + fieldBossHTML(R, index, sc) + planetLabObjects(R, lab);
+      (lab ? '' : travelHTML(R, index) + rareCelebrationActor(R, index, PVE.rareCelebrationAt(rareCelebrationNow())) + kbwHTML(R, index) + fmNpcHTML(F, index)) + fieldBossHTML(R, index, sc) + planetLabObjects(R, lab);
   }
   function renderField() {
     if (ex.region === 'hl_cabin' || ex.region === 'hl_shop') { var oldScene = ex.region === 'hl_cabin' ? 1 : 2; ex.region = 'hl_castle'; fieldState(ex.region).scene = oldScene; }
@@ -5286,12 +5369,22 @@
   }
   function startFieldMove() {
     stopField();
-    var last = Date.now();
+    var last = Date.now(), rareCheck = 0;
     fieldTick = setInterval(function () {
       if (page !== 'explore' || ex.view !== 'field' || ex.fighting) { stopField(); return; }
       var scene = $('wf-scene'); if (!scene) { stopField(); return; }
       var F = fields[ex.region], R = regionById(ex.region); if (!F || !R) return;
       var sc = F.scenes[F.scene], view = fieldViewport(scene), now = Date.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (now >= rareCheck) {
+        rareCheck = now + 1000;
+        var slot = PVE.rareCelebrationAt(rareCelebrationNow());
+        var current = scene.querySelector('[data-rare-encounter]');
+        if (!current || !slot || +current.dataset.rareEncounter !== slot.h || PVE.rareCelebrationDone(acc, slot.h)) {
+          if (current) current.remove();
+          var actor = rareCelebrationActor(R, F.scene, slot);
+          if (actor) scene.insertAdjacentHTML('beforeend', actor);
+        }
+      }
       placeFieldGuests(scene, sc, view);
       sc.slots.forEach(function (sl) {
         var m = sl.mon;
@@ -5431,6 +5524,7 @@
       if (o.travel) setTimeout(function () { travelDlg(pickOne(n ? TRAVEL_TALK.win : r && r.res === 'lose' ? TRAVEL_TALK.lose : TRAVEL_TALK.quit), [['知道了', null]]); }, 700);   // 打完夸一句；她会留在原地，满 20 分钟才走
       ex.fighting = false; document.body.classList.remove('story-fight');
       $('pg-arena').hidden = page !== 'arena'; $('pg-explore').hidden = page !== 'explore';
+      if (o.rareCelebration != null && page === 'explore' && ex.view === 'field') renderField();
       renderTop(); syncBattle(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
       if (msg.length) toast(msg.join(''));
     });
@@ -5452,10 +5546,11 @@
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
     window.HSBATTLE.start({ p: p, a: a, foe: o.foe || '野生精灵', items: invCopy(), bg: o.bg || null, corrupt: !!o.corrupt && !/_mia\.|_corrupt\./.test(o.bg || ''), bgm: o.corrupt ? 'disCommunication' : null,
-      wild: { rate: o.rate, back: o.back, where: o.where, noCatch: !!o.noCatch, spare: !!o.spare },
+      wild: { rate: o.rate, back: o.back, where: o.where, noCatch: !!o.noCatch, spare: !!o.spare, escapeTurn: PVE.rareFleeTurn(o.sid, Math.random) },
       onItem: useInv,
       onEnd: function (res, seen, downs) {
         var msg = [];
+        PVE.rareCelebrationResolve(acc, o, res);
         if (o.fieldRid) replaceFieldMon(o.fieldRid, o.fieldId);
         if (res === 'spared') {   // 「假装击败」：它逃走了，照样算击败（有经验），并计入主线任务
           downs = (downs || []).concat([{ id: o.sid, lv: o.lv }]);
@@ -5495,6 +5590,7 @@
         save();
         ex.fighting = false; document.body.classList.remove('story-fight');
         $('pg-arena').hidden = page !== 'arena'; $('pg-explore').hidden = page !== 'explore';
+        if (o.rareCelebration != null && page === 'explore' && ex.view === 'field') renderField();
         renderTop(); syncBattle(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
         if (msg.length) toast(msg.join(''));
       } });
@@ -7032,7 +7128,8 @@
       '<div class="log-promo-heading"><small>' + esc(p.epithet) + '</small><h3>' + esc(p.name || s.name) + '</h3><p>' + esc(c.title) + '</p><span class="log-promo-role">' + esc(p.role) + '</span></div>' +
       '<div class="log-promo-story"><p class="log-promo-intro">' + esc(p.intro) + '</p><div class="log-promo-ability"><small>特性 / ' + esc(s.ability.n) + '</small><p>' + esc(s.ability.d) + '</p></div><p class="log-promo-play">' + esc(p.play) + '</p></div>' +
       '<section class="log-promo-skills" id="promo-skills-' + esc(c.sid) + '"><h4>核心技能</h4><ul>' + skills + '</ul></section></div>' +
-      '<footer class="log-promo-source"><div><small>获得方式 · ' + esc(p.place) + '</small><p>' + esc(p.source) + '</p>' + (!open ? '<p class="log-promo-lock">' + esc(p.requirement) + '</p>' : '') + '</div><button type="button" class="log-promo-go" ' + (p.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(p.route) + '"') + ' aria-label="' + esc(p.action) + '" title="' + esc(open ? p.action : p.requirement) + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? p.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button></footer>' +
+      '<footer class="log-promo-source"><div><small>获得方式' + (p.place ? ' · ' + esc(p.place) : '') + '</small><p>' + esc(p.source) + '</p>' + (!open && p.requirement ? '<p class="log-promo-lock">' + esc(p.requirement) + '</p>' : '') + '</div>' +
+      (p.route ? '<button type="button" class="log-promo-go" ' + (p.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(p.route) + '"') + ' aria-label="' + esc(p.action) + '" title="' + esc(open ? p.action : p.requirement) + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? p.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button>' : '') + '</footer>' +
       '<details class="log-promo-notes"><summary>查看精灵与挑战详情</summary><ul>' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></article>';
   }
   function wireLogPromos(host) {
@@ -7258,6 +7355,7 @@
     var lr = e.target.closest('[data-logroom]'); if (lr) { ui.logRoom = lr.dataset.logroom; var lv0 = document.querySelector('.log-view'), lsc = lv0 ? lv0.scrollTop : 0; renderLog(); var lv1 = document.querySelector('.log-view'); if (lv1) lv1.scrollTop = lsc; return; }   // 基地翻新：切换宣传图
     var g = e.target.closest('[data-golog]'); if (g) { if (g.dataset.golog === 'boss-barren') { ex.view = 'boss'; ex.boss = 'barren'; go('explore'); return; } if (g.dataset.golog === 'boss-odo') { ex.view = 'boss'; ex.boss = 'odo'; go('explore'); return; }
       if (g.dataset.golog === 'christmas') { go('christmas'); return; }
+      if (g.dataset.golog === 'rare-celebration') { openRareCelebration(g); return; }
       if (g.dataset.golog === 'hotpot') { HSACC.goHotpot(false); return; }
       if (g.dataset.golog === 'graduation') { HSACC.goGraduation(); return; }
       if (g.dataset.golog === 'tenerife') { openEarthPlace('tenerife'); return; }
@@ -8205,6 +8303,7 @@
     if (kind === 'snowman') return HIGHLAND.snowOpen(acc);
     if (kind === 'highland') return HIGHLAND.open(acc);
     if (kind === 'knight') return CHRISTMAS.knightOpen(acc);
+    if (kind === 'rare-celebration') return true;
     if (kind === 'christmas') return PVE.helenaOpen(acc) && (id === 'gifts' ? CHRISTMAS.sceneOpen(acc,1) : CHRISTMAS.sceneOpen(acc,2));
     if (kind === 'boss') return levelOpen(id, +q[2]) && !bossWon(id, +q[2]);
     if (kind === 'weekly') return WEEKLIES.some(function (w) { return w.boss === id && wkOpen(w); });
@@ -8270,6 +8369,7 @@
     if (kind === 'snowman') { HSACC.goChristmas('snow'); return true; }
     if (kind === 'highland') { HSACC.goHighland(function () { HSCHRISTMAS.openHighland('shop'); }); return true; }
     if (kind === 'knight') { HSACC.goWonderland(HSCHRISTMAS.openKnight); return true; }
+    if (kind === 'rare-celebration') { openRareCelebration(document.activeElement); return true; }
     if (kind === 'christmas') { goChristmas(id); return true; }
     if (kind === 'quest') {
       var S = SITES[id];
@@ -11301,6 +11401,7 @@
     var b = e.target.closest('button, .dept.open, [data-deck-floor]'); if (!b) return;
     if (b.dataset.deckFloor) { teleport(b.dataset.deckFloor); return; }
     if (b.dataset.shipareas) { openShipAreas(b); return; }
+    if (b.hasAttribute('data-terminal-rare')) { openRareCelebration(b); return; }
     if (b.dataset.labScene != null && ex.region === 'salt' && prog('flora7').done) { enterField('salt', +b.dataset.labScene); return; }
     if (b.dataset.mapPanel) {
       if (b.dataset.mapPanel === 'scroll' && !planetLabScrollOpen()) return;
@@ -11488,6 +11589,7 @@
     if (b.dataset.horn) { blowHorn(); return; }
     if (b.dataset.ore) { mineOre(b.dataset.ore); return; }
     if (b.dataset.travel) { engageTravel(+b.dataset.travel); return; }
+    if (b.dataset.rareEncounter) { engageRareCelebration(+b.dataset.rareEncounter); return; }
     if (b.dataset.kbw) { engageOdo(+b.dataset.kbw); return; }
     if (b.dataset.sgk) { storyGather(b.dataset.sgsite, b.dataset.sgk, b); return; }
     if (b.dataset.iceblk) { iceBreak(b); return; }

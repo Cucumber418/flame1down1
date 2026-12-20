@@ -5,7 +5,7 @@
 
 // 精灵立绘（最终形态）  →  images/sprites/
 var SPRITES = {
-  "fata": "images/sprites/unreleased.png",
+  "fata": "images/sprites/fata.png",
   "glen": "images/sprites/glen.png",
   "barlow": "images/sprites/barlow.png",
   "bali": "images/sprites/bali.png",
@@ -69,6 +69,7 @@ var LINEART = {
 
 // 进化前形态立绘（_s1 一阶，_s2 二阶）  →  images/pre_sprites/
 var PRE_SPRITES = {
+  "fata_s1": "images/pre_sprites/fata_s1.png",
   "glen_s1": "images/pre_sprites/glen_s1_frame.svg",
   "barlow_s1": "images/pre_sprites/barlow_s1.png",
   "barlow_s2": "images/pre_sprites/barlow_s2.png",
@@ -77,8 +78,7 @@ var PRE_SPRITES = {
   "fate_s2": "images/pre_sprites/fate_s2.png",
   "bali_s1": "images/pre_sprites/bali_s1.png",
   "bali_s2": "images/pre_sprites/bali_s2.png",
-  "dragon_s1": "images/pre_sprites/dragon_s1.png",
-  "dragon_s2": "images/pre_sprites/dragon_s2.png",
+  "dragon_s1": "images/pre_sprites/dragon_s2.png",
   "leaf_s1": "images/pre_sprites/leaf_s1.webp",
   "leaf_s2": "images/pre_sprites/leaf_s2.webp",
   "gorgon_s1": "images/pre_sprites/gorgon_s1.webp",
@@ -322,9 +322,8 @@ var CHARS = {
 
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {
-  "dragon_0": "images/silhouettes/dragon_0.png",
-  "dragon_1": "images/silhouettes/dragon_1.png",
-  "dragon_2": "images/silhouettes/dragon_2.png",
+  "dragon_0": "images/silhouettes/dragon_1.png",
+  "dragon_1": "images/silhouettes/dragon_2.png",
   "leaf_0": "images/silhouettes/leaf_0.png",
   "leaf_1": "images/silhouettes/leaf_1.png",
   "leaf_2": "images/silhouettes/leaf_2.png",

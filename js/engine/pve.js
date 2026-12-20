@@ -940,6 +940,47 @@ var PVE = (function () {
     var R = regionById(TRAVEL.regions[(s >>> 8) % TRAVEL.regions.length]);
     return { h: h, start: start, end: start + TRAVEL.dur * 60000, rid: R.id, si: (s >>> 16) % sceneCount(R), spot: TRAVEL.spots[(s >>> 20) % TRAVEL.spots.length], active: now >= start && now < start + TRAVEL.dur * 60000 };
   }
+  // 北京时间，每个整点由服务器与浏览器用同一张表推算。
+  var RARE_CELEBRATION = { start: Date.UTC(2026, 11, 19, 16), end: Date.UTC(2027, 0, 15, 16), lv: 10, newcomer: 'fata', openHour: 12 };
+  var rareCelebrationRoster, rareCelebrationScenes;
+  function rareFleeTurn(sid, rand) {
+    return rareCelebrationPool().indexOf(sid) >= 0 ? 5 + Math.floor(rand() * 3) : 0;
+  }
+  function rareCelebrationPool() {
+    if (!rareCelebrationRoster) rareCelebrationRoster = Object.freeze(Object.keys(SPMAP).filter(function (sid) {
+      return sid === RARE_CELEBRATION.newcomer || MON_SOURCES.category(sid) === 'rare';
+    }).sort());
+    return rareCelebrationRoster;
+  }
+  function rareCelebrationAt(now) {
+    var C = RARE_CELEBRATION, h = Math.floor(now / 3600000);
+    if (now < C.start || now >= C.end || (h + 8) % 24 < C.openHour) return null;
+    if (!rareCelebrationScenes) {
+      rareCelebrationScenes = [];
+      WILD_REGIONS.forEach(function (R) {
+        if (R.record) return;
+        (R.bgs || []).filter(function (bg) { return BG[bg]; }).forEach(function (bg, si) {
+          if (sceneWild(R, si, bg)) rareCelebrationScenes.push({ rid: R.id, si: si });
+        });
+      });
+    }
+    var pool = rareCelebrationPool();
+    var scene = rareCelebrationScenes[ACC.thash(h + 83987) % rareCelebrationScenes.length];
+    return { h: h, sid: pool[ACC.thash(h + 13711) % pool.length], rid: scene.rid, si: scene.si, end: (h + 1) * 3600000 };
+  }
+  function rareCelebrationDone(a, h) {
+    return a.rareCelebrationHour === h;
+  }
+  function rareCelebrationResolve(a, o, result) {
+    if (o.rareCelebration != null && ['caught', 'win', 'wild-fled'].indexOf(result) >= 0) a.rareCelebrationHour = o.rareCelebration;
+  }
+  function rareCelebrationFoe(a, slot) {
+    var R = regionById(slot.rid);
+    if (!regionOpen(a, R) || (R.planet === 'flora' && !done(a, 'board'))) return { err: '先解锁这片区域，再去寻找稀有精灵吧。' };
+    if (['kb_sea', 'kb_deep'].indexOf(R.id) >= 0 && WARDROBE.outfit(a).head !== WARDROBE.DIVE_HELMET.id) return { err: '戴上潜水头盔才能前往本小时的出没地点。' };
+    if (rareCelebrationDone(a, slot.h)) return { err: '这只精灵已经离开了，整点过后再来看看吧。' };
+    return { sid: slot.sid, lv: RARE_CELEBRATION.lv, rate: 0.4, foe: '拜年的稀有精灵', rid: R.id, rareCelebration: slot.h, tag: ' · 稀有精灵大拜年' };
+  }
   // 芙罗拉星 · 祛除瘴气：任务完成前，在芙罗拉星作战有 10% 概率遇到瘴气精灵，击败它们累计计数
   var PURGE = { chance: 0.1, goal: 30, steps: [{ n: 1, exp: 3000 }, { n: 5, exp: 10000 }, { n: 10, exp: 20000 }, { n: 20, exp: 40000 }, { n: 30, exp: 120000, title: 'purifier' }] };
   function purgeRec(a) { if (!a.purge) a.purge = { n: 0, got: {} }; if (!a.purge.got) a.purge.got = {}; return a.purge; }
@@ -1027,10 +1068,15 @@ var PVE = (function () {
     return f;
   }
   MODES.wild = {
-    // args = { sp: 服务器刷出来的那只（server/pve.js 按编号取出，放在 args._sp） } 或 { travel: 小时编号 }
+    // 普通野怪由服务器按编号取出，定时访客由服务器按当前时段计算。
     start: function (a, args, env) {
       var o, R;
-      if (args.odo != null) {   // 坎伯兰星保卫战的奥多亚克
+      if (args.rareCelebration != null) {
+        var slot = rareCelebrationAt(env.now);
+        if (!slot || slot.h !== args.rareCelebration || slot.rid !== args.rid || slot.si !== args.si) return { err: '出没地点已更新，回终端看看最新消息吧。' };
+        o = rareCelebrationFoe(a, slot);
+        if (o.err) return o;
+      } else if (args.odo != null) {   // 坎伯兰星保卫战的奥多亚克
         var q = kbwAt(env.now, a).filter(function (x) { return x.k === (args.odo | 0); })[0];   // 按编号找（先遣的是 100+j）
         if (!kbwOpen(a) || !q) return { err: '奥多亚克已经潜回深海了。' };
         if (kbwFought(a, q.h, q.k)) return { err: '这只奥多亚克已经交过手了。' };
@@ -1065,11 +1111,12 @@ var PVE = (function () {
       ACC.seeMon(a, o.sid, o.lv);
       var T = myTeam(a);
       return { p: T.p, a: [wildFoe(a, o, env.rand)], ctx: { o: o, team: T.us }, dirty: true,
-        S: { wild: { rate: o.rate, noCatch: !!o.noCatch, spare: !!o.spare, back: '', where: '' } },
+        S: { wild: { rate: o.rate, noCatch: !!o.noCatch, spare: !!o.spare, escapeTurn: rareFleeTurn(o.sid, env.rand), back: '', where: '' } },
         opt: { foe: o.foe || '野生精灵', bgm: o.corrupt ? 'disCommunication' : o.odo ? 'boss3' : null, tag: o.tag, rid: o.rid, corrupt: !!o.corrupt, travel: !!o.travel } };
     },
     end: function (a, c, B, env) {
       var o = c.o, rep = { res: B.res, sid: o.sid, lv: o.lv, travel: !!o.travel }, downs = (B.downs || []).slice();
+      rareCelebrationResolve(a, o, B.res);
       if (B.res === 'spared') {   // 「假装击败」：它逃走了，照样算击败（有经验），并计入主线任务
         downs.push({ id: o.sid, lv: o.lv });
         var sp = ACC.prog(a, 'flora2'); sp.spare = Math.min(SPARE_N, (sp.spare || 0) + 1); rep.spare = sp.spare; rep.spareN = SPARE_N;
@@ -1199,6 +1246,7 @@ var PVE = (function () {
   };
 
   return { MODES: MODES, RANK_EXP: RANK_EXP, RANK_EXP_N: RANK_EXP_N, RANK_TOKEN: RANK_TOKEN, rankState: rankState, rankApply: rankApply, newDraft: newDraft, readKey: readKey, regionById: regionById, regionOpen: regionOpen, helenaOpen: helenaOpen, floraFallen: floraFallen, regionFallen: regionFallen, sceneCount: sceneCount, sceneWild: sceneWild, rollShiny: rollShiny, rollWild: rollWild,
+    RARE_CELEBRATION: RARE_CELEBRATION, rareFleeTurn: rareFleeTurn, rareCelebrationPool: rareCelebrationPool, rareCelebrationAt: rareCelebrationAt, rareCelebrationDone: rareCelebrationDone, rareCelebrationFoe: rareCelebrationFoe, rareCelebrationResolve: rareCelebrationResolve,
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
     YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,

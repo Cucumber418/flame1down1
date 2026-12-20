@@ -22,7 +22,7 @@ var ACC = (function () {
   function team(a) { var t = (a.teams[a.active | 0] || []).map(function (u) { return mon(a, u); }).filter(Boolean); if (!t.length) t = a.mons.slice(0, 1); return t.slice(0, TEAM_SIZE); }
   function stageOf(s, lv) { for (var i = evoLast(s); i > 0; i--) if (lv >= s.evo[i].lv) return i; return 0; }
   function shinyV(v) { return v === 2 ? 2 : !!v; }
-  function shownStage(m) { if (m.sid === 'aegis') { if (m.fs === 1) m.fs = 0; if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0]; } var s = SPMAP[m.sid], nat = stageOf(s, m.lv); return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat; }
+  function shownStage(m) { if (m.sid === 'aegis' || m.sid === 'dragon') { if (m.fs === 1) m.fs = 0; if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0]; } var s = SPMAP[m.sid], nat = stageOf(s, m.lv); return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat; }
   function form(m) {
     var s = SPMAP[m.sid], st = shownStage(m), n = formRawName(s, st), unsure = false;
     if (n && n.slice(-1) === '?') { n = n.slice(0, -1); unsure = true; }

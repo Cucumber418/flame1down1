@@ -487,6 +487,7 @@ function battleTeamRoster(S, side) {
 }
 function battlePublic(S, obj, viewer) {
   var out = JSON.parse(battleJSON(S, obj));
+  if (out.S && out.S.wild) delete out.S.wild.escapeTurn;
   if (out.S && S.mode === 'rank') out.S.rankRoster = JSON.parse(JSON.stringify(S.rankRoster || battleTeamRoster(S, 1)));
   if (out.S && !out.S.over && out.S.hiddenEntry && out.S.hiddenEntry[1 - viewer]) {
     var sd = out.S.sides[1 - viewer], dead = sd.team.filter(function (m) { return m.fainted; }).length;
@@ -997,6 +998,11 @@ function resolveTurn(S, acts) {
   if (!S.over && S.en) { enEndTurn(S, evs); checkOver(S, evs); }
   if (!S.over) nebCumber(S, evs);
   checkOver(S, evs);
+  if (!S.over && S.wild && S.wild.escapeTurn && S.turn >= S.wild.escapeTurn) {
+    S.over = 'wild-fled';
+    log(S, evs, '野生的' + nm(act(S, 1)) + '逃走了！', 'turn');
+    E(S, evs, 'over', { result: S.over });
+  }
   if (!S.over && S.worldBoss && S.turn >= S.worldBoss.limit) {
     S.worldBoss.finished = true; S.over = 'win';
     log(S, evs, '高地之王的' + S.worldBoss.limit + '回合试炼结束，共造成' + S.worldBoss.damage + '点伤害', 'turn'); E(S, evs, 'over', { result: 'win' });

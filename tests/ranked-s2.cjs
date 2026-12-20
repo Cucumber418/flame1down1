@@ -7,7 +7,11 @@ const A=require('../server/accounts'),E=require('../server/tx').engine(),S=requi
 let u=A.loadUser('seasonuser'),d=u.save.data,a=JSON.parse(d['hs-account-v1']),r=JSON.parse(d['hs-rank-v1']);
 assert.equal(u.save.rev,9);assert.deepEqual(r,{season:'S2',r:0,stars:0,w:0,l:0,best:0});assert(!d['hs-draft-v1']);assert.deepEqual(a.mons,oldAcc.mons);assert.deepEqual(a.titles,oldAcc.titles);assert.deepEqual(a.items,oldAcc.items);assert.deepEqual(JSON.parse(d['hs-rank-history-v1']).S1.rank,oldRank);assert.equal(a.rankRw.season,'S2');assert.deepEqual(a.rankRw.got,{});
 r.r=7;r.best=7;r.stars=2;d['hs-rank-v1']=JSON.stringify(r);A.saveUser(u);assert(!S.migrate(d));assert.equal(A.loadUser('seasonuser').save.rev,9);assert.equal(JSON.parse(A.loadUser('seasonuser').save.data['hs-rank-v1']).stars,2);
-assert.equal(E.RANK_ROSTER.length,33);assert.equal(E.SP.length+E.EXTRA_SP.length,37);const roster=new Set(E.RANK_ROSTER.map(s=>s.id));for(const id of ['dragon','pluto','frost','bone'])assert(!roster.has(id));for(const id of ['aegis','leafcat','fate','clementi','bali','barlow','odo','leiming','tiago','leibniz','firemouse','turkey','glen','cooper','inkarm'])assert(roster.has(id));
+assert.equal(E.RANK_ROSTER.length,34);assert.equal(E.SP.length+E.EXTRA_SP.length,38);const roster=new Set(E.RANK_ROSTER.map(s=>s.id));for(const id of ['dragon','pluto','frost','bone'])assert(!roster.has(id));for(const id of ['aegis','leafcat','fate','clementi','bali','barlow','odo','leiming','tiago','leibniz','firemouse','turkey','glen','cooper','inkarm','fata'])assert(roster.has(id));
+assert.deepEqual(Array.from(E.SPMAP.dragon.evo, s=>s.no),['094','095']);
+assert.equal(E.ACC.form({sid:'dragon',lv:1}).name,'堤亚');
+assert.equal(E.ACC.form({sid:'dragon',lv:50}).name,'堤丰');
+assert.equal(E.ACC.form({sid:'dragon',lv:50,fs:1,fu:[1]}).name,'堤亚');
 assert(E.allTeams().some(t=>t.ids.includes('glen')));
 for(let i=0;i<15;i++){const dr=E.PVE.newDraft();assert.equal(dr.season,'S2');for(const team of dr.opts){assert.equal(new Set(team).size,5);assert(team.every(id=>roster.has(id)));}assert(E.buildAITeam(7,dr.opts[0]).every(x=>roster.has(x.id)));}
 const env={data:d,now:Date.now(),rand:()=>.5};a.energy=0;a.exp=0;let out=E.TX.run(a,'rankRw',{},env);assert(out.ok);assert.equal(a.items.s2MonTicket,1);assert.equal(a.mons.length,2);assert.equal(out.list.length,7);out=E.TX.run(a,'rankRw',{},env);assert(out.ok);assert.equal(out.list.length,0);assert.equal(a.items.s2MonTicket,1);
@@ -16,8 +20,11 @@ const before=JSON.stringify(d);out=E.PVE.MODES.rank.end(a,{r:10},{res:'win',quit
 d['hs-draft-v1']=JSON.stringify({opts:[['dragon']],used:false});assert(E.PVE.MODES.rank.start(a,{},env).err);
 d['hs-draft-v1']=JSON.stringify(E.PVE.newDraft());out=E.PVE.MODES.rank.start(a,{},env);assert(!out.err);assert.equal(out.ctx.season,'S2');assert(out.p.every(t=>roster.has(t.id)));assert(JSON.parse(d['hs-draft-v1']).used);
 d['hs-draft-v1']=JSON.stringify({season:'S2',opts:[['glen','leaf','squid','shroom','barlow'],['glen','bali','fate','clementi','odo']],used:false});const glenStart=E.PVE.MODES.rank.start(a,{pick:0,moves:{glen:['破石之蹄','高地之王','碎震裂踢','孤王之傲']}},env);assert(!glenStart.err);assert.equal(glenStart.p[0].id,'glen');assert.equal(glenStart.ctx.season,'S2');assert(glenStart.p[0].moves.includes('碎震裂踢'));
+d['hs-draft-v1']=JSON.stringify({season:'S2',opts:[['fata','leaf','squid','shroom','barlow'],['glen','bali','fate','clementi','odo']],used:false});
+const fataStart=E.PVE.MODES.rank.start(a,{pick:0,moves:{fata:['驱使念力','幻影蜃楼','幻龙之舞','幻刃']}},env);
+assert(!fataStart.err);assert.equal(fataStart.ctx.season,'S2');assert.equal(fataStart.p[0].id,'fata');assert(fataStart.p[0].moves.includes('驱使念力'));
 a={mons:[],next:1,teams:[[]],active:0,items:{}};const m=E.ACC.newMon(a,'barlow',42,{now:1,rand:()=>.5});m.moves=['践踏','纯净护盾'];a.teams[0]=[m.u];
 out=E.PVE.MODES.sandbox.start(a,{source:'backpack',team:[{id:'rosette',lv:999,moves:['火球']}]},env);assert(!out.err);assert.equal(out.p[0].id,'barlow');assert.equal(out.p[0].lv,42);assert.equal(out.p[0].u,m.u);assert.deepEqual(Array.from(out.p[0].moves),m.moves);assert(out.a.every(x=>x.lv===42));
 for(const sp of E.SP.concat(E.EXTRA_SP)){out=E.PVE.MODES.sandbox.start(a,{team:[{id:sp.id}]},env);assert(!out.err,sp.id);assert.equal(out.p[0].id,sp.id);}
 assert(E.PVE.MODES.sandbox.start(a,{team:[{id:'rosette'}]},env).err);a.teams=[[]];a.mons=[];assert(E.PVE.MODES.sandbox.start(a,{source:'backpack',team:[{id:'dragon'}]},env).err);
-fs.rmSync(dir,{recursive:true,force:true});console.log('PASS S2 all-account migration/idempotence/archive, 33 colored roster/drafts, single star ticket, retired rewards, old-session isolation and all 37 sandbox species/authoritative backpack');
+fs.rmSync(dir,{recursive:true,force:true});console.log('PASS S2 migration, 34-member roster and drafts, Fata loadout, two dragon forms, rewards and all 38 sandbox species');
