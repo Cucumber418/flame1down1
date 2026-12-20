@@ -227,15 +227,19 @@
         var dm = e.target.closest('[data-dm]'); if (dm) { close(); dmOpen(dm.dataset.dm); }
       });
     });
+    d.el.querySelector('header [data-x]').focus({ preventScroll: true });
     api('GET', '/api/card?user=' + encodeURIComponent(user)).then(function (c) {
-      var body = d.el.querySelector('.pc-body'); if (!body) return;
+      if (!d.el.isConnected) return;
+      var body = d.el.querySelector('.pc-body');
       if (c._code !== 200) { body.innerHTML = '<p class="hint">' + esc(c.error || '读取失败') + '</p>'; return; }
       var canFight = !c.me && !c.noChar && c.online && !c.busy;
       body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML =
         (c.me || c.visitor && !c.managed ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
           (!c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
-          (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>')); body.parentNode.appendChild(actions); watchCardSizes(); actions.querySelector('[data-x]').focus({ preventScroll: true });
-    }).catch(function () { var body = d.el.querySelector('.pc-body'); if (body) body.innerHTML = '<p class="hint">连不上服务器</p>'; });
+          (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>'));
+      if (actions.childElementCount) body.parentNode.appendChild(actions);
+      watchCardSizes();
+    }, function () { if (d.el.isConnected) d.el.querySelector('.pc-body').innerHTML = '<p class="hint">连不上服务器</p>'; });
   }
   /* ---------- 拜访基地 ---------- */
   var suspendedEstate = null;
