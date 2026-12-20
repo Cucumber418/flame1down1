@@ -44,6 +44,7 @@ body.story-active .vn-choices { max-height:calc(100% - 80px); overflow-y:auto; o
   .vc-identity { top:auto; bottom:11%; left:8%; max-width:80%; }
 }
 body.story-active .vn-fight { max-width:100%; }
+.vn-actions { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
 body.story-active .vn-text { max-height:calc(var(--story-view-height) * .35); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 body.story-short .vn-top { padding:7px 10px; gap:4px 8px; flex-wrap:nowrap; }
 body.story-short .vn-loc { min-width:0; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

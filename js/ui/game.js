@@ -311,7 +311,7 @@
     syncBattle();
     deliverMail(); checkRankRewards(); daily();
     setTimeout(function () { storyNewsCheck(); newsCheck(); }, 1500);
-    ['holo', 'arena', 'log', 'christmas', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = p !== page; });
+    ['holo', 'arena', 'log', 'christmas', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = p !== page && !(storyDock && p === 'explore'); });
     dockSync();
     if (page !== 'bag' && !(page === 'store' && ui.storePanel === 'detail') && ui.bagPanel) closeBagPanel();
     if (page !== 'store') ui.storePanel = null;
@@ -370,7 +370,12 @@
   }
   function switchPage(p, keepScene) {
     if (p !== 'arena' && page === 'arena' && window.HSARENA) HSARENA.home();
-    if (ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
+    if (storyDock && ['bag','store','release','dex','items'].indexOf(p) < 0) {
+      storyDock.stage.inert = false; storyDock = null;
+      if (ex.view === 'vn') ex.view = 'sites';
+      ex.mode = null; ex.arc = false; ex.arcQ = [];
+    }
+    if (!storyDock && ex.mode === 'replay' && p !== 'explore') { stopTimers(); ex.mode = null; ex.view = 'sites'; }
     PAGE_Y[page] = HSVIEW.y();
     if (p === 'log' && page !== 'log') ui.logSel = null;
     page = p; ui.pick = -1; renderTop(keepScene);
@@ -2340,6 +2345,7 @@
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
   var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
   var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockVisitOrigin = null;
+  var storyDock = null;
   var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel','nurseryReturnFarm'];
   var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa'];
   function dockPanel() {
@@ -2355,7 +2361,7 @@
     return dockLabels[page] ? page : null;
   }
   function dockInScene(view) {
-    return dockMounted ? dockWorld.page === 'explore' && dockWorld.view === view : page === 'explore' && ex.view === view;
+    return !storyDock && (dockMounted ? dockWorld.page === 'explore' && dockWorld.view === view : page === 'explore' && ex.view === view);
   }
   function parkDockScene() {
     var world = $('dock-world');
@@ -2363,7 +2369,7 @@
   }
   function dockSync() {
     var shell = $('dock-shell'), content = $('dock-content'), dock = $('mainnav'), world = $('dock-world'), arena = $('pg-arena');
-    var available = ready() && !ex.fighting && $('battle').hidden && !ex.mode && ex.view !== 'vn';
+    var available = ready() && !ex.fighting && $('battle').hidden && (storyDock || !ex.mode && ex.view !== 'vn');
     var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
     var visiting = page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate();
     var scene = page === 'arena' || visiting || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0;
@@ -2371,7 +2377,7 @@
     document.body.classList.toggle('dock-scene-ready', !!map);
     dock.hidden = !map; $('dock-toggle').hidden = !map; $('map-tools').hidden = !map;
     // 探索和终端共用探索容器。打开面板前把原场景的节点移到下层，继续用原来的画面和交互物件。
-    if (panel) parkDockScene();
+    if (panel && !storyDock) parkDockScene();
     if (dockMounted !== target) {
       if (dockMounted) dock.before(dockMounted);
       if (target) content.appendChild(target);
@@ -2379,8 +2385,11 @@
       dockMounted = target || null;
     }
     shell.hidden = !panel;
-    world.hidden = !panel || dockWorld.page === 'arena';
-    arena.inert = !!panel && dockWorld.page === 'arena';
+    shell.toggleAttribute('data-story-panel', !!storyDock);
+    $('dock-window').setAttribute('aria-modal', String(!!storyDock));
+    $('dock-close').setAttribute('aria-label', storyDock ? '返回剧情' : '关闭面板');
+    world.hidden = !panel || !!storyDock || dockWorld.page === 'arena';
+    arena.inert = !!panel && !storyDock && dockWorld.page === 'arena';
     if (arena.inert) arena.hidden = false;
     else if (available && page !== 'arena') arena.hidden = true;
     document.body.classList.toggle('dock-panel-active', !!panel);
@@ -2418,6 +2427,7 @@
   }
   function closeDock() {
     if ($('dock-shell').hidden || battlePending()) return;
+    if (storyDock) { closeStoryDock(); return; }
     arcStop(); cancelDestinationLoad(); stopTimers();
     ex.arc = false; ex.mode = null; ex.arcLocal = null; dockArchiveFromMap = false;
     var keepScene = false;
@@ -4835,7 +4845,7 @@
       }]]);
       return;
     }
-    if (acc.fmAsk) { fmSay(['呜……还是好冷……', '<b>提示：</b>配队里带上 ' + FMNPC.need + ' 只火系精灵再来找它，就能让它暖和起来（现在 ' + n + ' / ' + FMNPC.need + '）。'], [['我再去准备一下', null]]); return; }
+    if (acc.fmAsk) { fmSay(['呜……还是好冷……', '<b>提示：</b>配队里带上 ' + FMNPC.need + ' 只火系精灵再来找它，就能让它暖和起来（现在 ' + n + ' / ' + FMNPC.need + '）。'], [['我再去准备一下'], ['打开精灵背包', function () { openDock('bag'); }]]); return; }
     fmSay(['好……好冷……这里明明是炙热核心，可我怎么也暖和不起来……'], [
       ['多喝热水', function () { fmSay(['……谢谢，更冷了。'], [['咳，我还是认真想想办法吧', function () { acc.fmAsk = 1; save(); fmNpcTalk(); }]]); }],
       ['我来想办法', function () { acc.fmAsk = 1; save(); fmNpcTalk(); }]]);
@@ -11722,7 +11732,7 @@
       $('vn-choices').innerHTML = st.choice.map(function (c) { return '<button type="button" class="vn-opt" data-ch="' + c.k + '">' + esc(fill(c.t)) + '</button>'; }).join('');
       ex.skip = false; syncBtns(); return;
     }
-    if (st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needAnyType && !typeCheckOk(st))) { ex.skip = false; ex.auto = false; syncBtns(); }
+    if (st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needType && !teamHasType(st.needType)) || (st.needAnyType && !typeCheckOk(st))) { ex.skip = false; ex.auto = false; syncBtns(); }
     var nar = st.s === 'n', name = nar ? '' : CAST[st.s].name();
     $('vn-name').textContent = name; $('vn-name').hidden = nar; $('vn-name').style.setProperty('--cc', nar ? '' : CAST[st.s].color);
     $('vn-box').classList.toggle('narr', nar);
@@ -11774,6 +11784,51 @@
   }
   // 剧本里要交东西（pay：{ id, items }）：交过才能往下读（交易 story · pay，服务器扣道具）
   function paidOk(P) { var pr = prog(ex.site); return !!(pr.paid && pr.paid[P.id]); }
+  function storyGateButtons(panel) {
+    if (ex.mode !== 'replay') return '';
+    return '<button type="button" class="btn ghost" data-vn="exit">退出剧情</button>' +
+      (panel ? '<button type="button" class="btn" data-vn="' + panel + '" aria-haspopup="dialog">' + (panel === 'items' ? '打开储存箱' : '打开精灵背包') + '</button>' : '');
+  }
+  function openStoryDock(panel, trigger) {
+    var stage = $('vn');
+    if (!stage || storyDock || ex.mode !== 'replay' || ex.fighting || battlePending()) return;
+    function open() {
+      stopTimers(); ex.auto = false; ex.skip = false; syncBtns();
+      storyDock = { stage:stage, trigger:trigger }; stage.inert = true;
+      switchPage(panel);
+      var helmet = trigger.dataset.vn === 'wearDiveHelmet' && $('pg-items').querySelector('[data-wear-item="' + WARDROBE.DIVE_HELMET.id + '"]');
+      (helmet || $('dock-close')).focus({ preventScroll:true });
+    }
+    if (panel === 'items') loadDestination('正在打开储存箱～', storageImages(), open, { delay:0, failed:'储存箱的图片还没加载好' });
+    else open();
+  }
+  function closeStoryDock() {
+    var dock = storyDock;
+    storyDock = null; dock.stage.inert = false;
+    switchPage('explore', true);
+    var pick = $('vn-pick'), st = SCRIPT[ex.site][ex.i], trigger = dock.trigger;
+    if (pick && pick.contains(trigger) && st) {
+      if (st.needType) openNeedType(st.needType);
+      else if (st.needAnyType) openNeedAnyType(st);
+      else if (st.pay) openPay(st.pay);
+      else if (st.battle) openFight(st.battle);
+      trigger = pick.querySelector('.primary:enabled') || pick.querySelector('[data-vn="' + trigger.dataset.vn + '"]');
+    }
+    if (trigger && trigger.isConnected) trigger.focus({ preventScroll:true });
+  }
+  function submitStoryGate(button, args, error) {
+    var step = ex.i, controls = button.closest('.vn-actions').querySelectorAll('button:enabled:not([data-vn="exit"])');
+    controls.forEach(function (control) { control.disabled = true; });
+    txRun('story', args, function () {
+      if (!button.isConnected || ex.site !== args.site || ex.i !== step || !ex.mode) return;
+      if (args.a === 'pay') renderRes();
+      $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next();
+    }, function (err) {
+      if (!button.isConnected) return;
+      controls.forEach(function (control) { control.disabled = false; });
+      toast(err || error);
+    });
+  }
   function openPay(P) {
     var el = $('vn-pick'), ok = Object.keys(P.items).every(function (k) { return (acc.items[k] || 0) >= P.items[k]; });
     el.hidden = false; $('vn-box').classList.add('wait');
@@ -11781,20 +11836,23 @@
       var have = acc.items[k] || 0;
       return '<span class="vp-it' + (have >= P.items[k] ? '' : ' short') + '"><span class="vp-ic">' + H.itemIcon(k) + '</span><b>' + esc(itemName(k)) + ' ×' + P.items[k] + '</b><small>持有 ' + fmt(have) + '</small></span>';
     }).join('') + '</div>' +
-      (ok ? '' : '<p class="hint">数量不够。' + esc(P.hint || '药草可以在荆楚号 · 恩施 · 生态舱的「太空种植园」种出来。可以先点右上角「退出」，准备好以后回来，会从这里接着读。') + '</p>') +
-      '<div class="row">' + (!ok && P.source === 'flora' ? '<button type="button" class="btn" data-vn="riceSource">前往芙罗拉星找稻种 →</button>' : '') + '<button type="button" class="btn primary" data-vn="pay"' + (ok ? '' : ' disabled') + '>' + esc(P.button || '交出') + '</button></div></div>';
+      (ok ? '' : '<p class="hint">数量不够。' + esc(P.hint || '药草可以在荆楚号 · 恩施 · 生态舱的「太空种植园」种出来。准备好以后回来，会从这里接着读。') + '</p>') +
+      '<div class="row vn-actions">' + storyGateButtons('items') + (!ok && P.source === 'flora' ? '<button type="button" class="btn" data-vn="riceSource">前往芙罗拉星找稻种 →</button>' : '') + '<button type="button" class="btn primary" data-vn="pay"' + (ok ? '' : ' disabled') + '>' + esc(P.button || '交出') + '</button></div></div>';
   }
   function typeCheckOk(st) { var pr = prog(ex.site); return !!(pr.checked && pr.checked[st.check]); }
   function openNeedAnyType(st) {
     var have = st.needAnyType.some(teamHasType), el = $('vn-pick'); el.hidden = false; $('vn-box').classList.add('wait');
-    el.innerHTML = '<div class="vn-fight vn-cooling"><b>先给大家降降温</b><p>当前出战背包里需要一只水系或冰系精灵。</p><p class="hint">' + (have ? '伙伴已经准备好了，可以帮大家降温。' : '去精灵一览调整配队，回来会从这里继续。') + '</p><div class="row"><button type="button" class="btn" data-vn="coolingTeam">调整出战背包</button><button type="button" class="btn primary" data-vn="checkType"' + (have ? '' : ' disabled') + '>让精灵帮忙降温</button></div></div>';
+    el.innerHTML = '<div class="vn-fight vn-cooling"><b>先给大家降降温</b><p>当前出战背包里需要一只水系或冰系精灵。</p><p class="hint">' + (have ? '伙伴已经准备好了，可以帮大家降温。' : '调整配队后，关闭背包即可回到这里。') + '</p><div class="row vn-actions">' + storyGateButtons('bag') + '<button type="button" class="btn primary" data-vn="checkType"' + (have ? '' : ' disabled') + '>让精灵帮忙降温</button></div></div>';
   }
   // 剧本里要求配队里有某种属性的精灵（needType）：没有就停在这里，调整配队后点「重新检查」继续
   function teamHasType(t) { if (Array.isArray(t)) return t.every(teamHasType); return (acc.teams[acc.active] || []).map(mon).filter(Boolean).some(function (m) { return SPMAP[m.sid] && SPMAP[m.sid].types.indexOf(t) >= 0; }); }   // t 可以是数组：每种属性都要有
-  function openNeedType(t) {
-    if (Array.isArray(t)) { var miss = t.filter(function (x) { return !teamHasType(x); }); t = miss.join('系、'); }
+  function openNeedType(types) {
+    var missing = [].concat(types).filter(function (x) { return !teamHasType(x); }), have = !missing.length;
+    var required = missing.length === 1 ? '一只' + missing[0] + '系精灵' : missing.join('系、') + '系精灵';
     var el = $('vn-pick'); el.hidden = false; $('vn-box').classList.add('wait');
-    el.innerHTML = '<div class="vn-fight"><b>需要一只' + t + '系精灵</b><p>在当前出战配队（' + tName(acc.active) + '）里放一只' + t + '系精灵，再继续剧情。</p><p class="hint">可以先点右上角「退出」，到「精灵背包」调整配队，回来时会从这里接着读。</p><button type="button" class="btn primary" data-vn="needok">重新检查</button></div>';
+    el.innerHTML = '<div class="vn-fight"><b>' + (have ? '配队已就绪' : '需要' + required) + '</b><p>' +
+      (have ? '出战配队已满足要求，可以继续剧情。' : '请把' + required + '加入当前出战配队（' + esc(tName(acc.active)) + '）。') +
+      '</p><div class="row vn-actions">' + storyGateButtons('bag') + '<button type="button" class="btn primary" data-vn="needok">' + (have ? '继续剧情' : '重新检查') + '</button></div></div>';
   }
   function openFight(key) {
     var F = FIGHTS[key], el = $('vn-pick'), fteam = fightTeam(F), f0 = fteam[0];
@@ -11805,7 +11863,7 @@
     el.innerHTML = '<div class="vn-fight"><b>剧情对战</b><div class="vf-row"><img src="' + mineImg + '" alt=""><span class="vs">VS</span><img src="' + foeImg + '" alt=""></div>' +
       '<p>' + (F.pteam ? esc(F.pteam[0].nick || SPMAP[F.pteam[0].sid].name) + '（LV' + F.pteam[0].lv + '）' : '你的出战配队（' + tName(acc.active) + '）') + '对阵 ' + (F.desc ? esc(F.desc) : esc(F.foe) + ' 的 ' + esc(foeName) + '（LV' + f0.lv + '）') + '</p>' +
       (F.allyMon && F.allyOpt ? '<label class="vf-ally"><input type="checkbox" data-vnally="1"' + (ex.allyOff ? '' : ' checked') + '> 带上' + esc(F.allyMon.nick || SPMAP[F.allyMon.sid].name) + '（LV' + F.allyMon.lv + '）助战' + (F.allyMon.boss && F.allyMon.boss.purify ? '　<span class="hint">剧情限定特性「净化光芒」：对瘴气精灵伤害 +100%</span>' : '') + '</label>' : '') +
-      '<button type="button" class="btn primary" data-vn="fight" data-fk="' + key + '">开始对战</button></div>';
+      '<div class="row vn-actions">' + storyGateButtons(F.pteam ? null : 'bag') + '<button type="button" class="btn primary" data-vn="fight" data-fk="' + key + '">开始对战</button></div></div>';
   }
   function openPick() {
     var el = $('vn-pick'), sel = ex.pickSel;
@@ -11822,7 +11880,7 @@
   function next() {
     if (!$('vn')) return;
     if (ex.typing) { doneTyping(); return; }
-    var st = SCRIPT[ex.site][ex.i]; if (st && (st.choice || st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needAnyType && !typeCheckOk(st)))) return;
+    var st = SCRIPT[ex.site][ex.i]; if (st && (st.choice || st.pick || st.battle || (st.pay && !paidOk(st.pay)) || (st.needType && !teamHasType(st.needType)) || (st.needAnyType && !typeCheckOk(st)))) return;
     if (st && st.card && $('vn-card') && Date.now() - (ex.cardAt || 0) < 2600) return;   // 标题演出至少放完入场动画
     if (st && st.tableau === 'turkeyRush' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Date.now() - ex.tableauAt < 3600) { if (ex.skip || ex.auto) ex.timer = setTimeout(next, 3600 - (Date.now() - ex.tableauAt)); return; }
     ex.i++; show();
@@ -11929,6 +11987,7 @@
     if (b && b.dataset.ch) { prog(ex.site).ch = b.dataset.ch; ex.i++; show(); return; }
     if (b && b.dataset.pk) { ex.pickSel = b.dataset.pk; openPick(); return; }
     if (b && b.dataset.vn) {
+      if (b.disabled) return;
       var a = b.dataset.vn;
       if (a === 'fight') { startFight(b.dataset.fk); return; }
       if (a === 'pickok' && ex.pickSel) { if (acc.starter) { ex.i++; show(); return; } if (ex.picking) return; ex.picking = true; pickStarter(ex.pickSel, function () { ex.picking = false; ex.i++; show(); }); setTimeout(function () { ex.picking = false; }, 8000); return; }
@@ -11938,27 +11997,23 @@
       if (a === 'next' && ex.arc && ex.arcQ && ex.arcQ[0] === b.dataset.nx) ex.arcQ.shift();
       if (a === 'next') { startVN(b.dataset.nx, 'replay', ex.host, prog(b.dataset.nx).done || !prog(b.dataset.nx).at); return; }
       if (a === 'needok') { var nst = SCRIPT[ex.site][ex.i]; if (nst && nst.needType && !teamHasType(nst.needType)) { toast('出战配队里还没有' + [].concat(nst.needType).filter(function (x) { return !teamHasType(x); }).join('系、') + '系精灵。'); return; } $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); return; }
-      if (a === 'coolingTeam') { stopTimers(); go('bag'); return; }
+      if (a === 'bag' || a === 'items') { openStoryDock(a, b); return; }
       if (a === 'wearDiveHelmet') {
         HSWARDROBE.selectSlot('head');
         ui.itTab = 'wardrobe'; ui.itSel = null; ui.itMsg = '';
-        go('items');
-        var helmet = $('pg-items').querySelector('[data-wear-item="' + WARDROBE.DIVE_HELMET.id + '"]');
-        if (helmet) helmet.focus();
+        openStoryDock('items', b);
         return;
       }
       if (a === 'riceSource') { var rs = SCRIPT[ex.site][ex.i]; if (!rs || !rs.pay || rs.pay.source !== 'flora') return; stopTimers(); ex.mode = null; ex.planet = 'flora'; ex.view = 'sites'; ex.fpart = 'catch'; go('explore'); return; }
       if (a === 'checkType') {
-        var cs = SCRIPT[ex.site][ex.i], checkSite = ex.site; if (!cs || !cs.needAnyType || !cs.check) return;
-        b.disabled = true;
-        txRun('story', { a: 'checkType', site: checkSite, id: cs.check }, function () { if (ex.site !== checkSite || !$('vn-pick') || ex.mode !== 'replay') return; $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); }, function (err) { b.disabled = false; toast(err || '没能确认配队，请重试。'); });
+        var cs = SCRIPT[ex.site][ex.i]; if (!cs || !cs.needAnyType || !cs.check) return;
+        submitStoryGate(b, { a:'checkType', site:ex.site, id:cs.check }, '没能确认配队，请重试。');
         return;
       }
       if (a === 'pay') {
         var pst = SCRIPT[ex.site][ex.i]; if (!pst || !pst.pay) return;
         if (paidOk(pst.pay)) { $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); return; }
-        b.disabled = true;
-        txRun('story', { a: 'pay', site: ex.site, id: pst.pay.id }, function () { renderRes(); $('vn-pick').hidden = true; $('vn-box').classList.remove('wait'); next(); }, function (err) { b.disabled = false; toast(err || '没能交出去，请稍后再试。'); });
+        submitStoryGate(b, { a:'pay', site:ex.site, id:pst.pay.id }, '没能交出去，请稍后再试。');
         return;
       }
       if (a === 'enter') { finishIntro(); return; }
@@ -11982,7 +12037,7 @@
     l.hidden = false; var body = l.querySelector('.vn-logbody'); body.scrollTop = body.scrollHeight;
   }
   document.addEventListener('keydown', function (e) {
-    var vn = $('vn'); if (!vn || !ex.mode) return;
+    var vn = $('vn'); if (e.defaultPrevented || !vn || !ex.mode) return;
     if (ex.mode === 'replay' && page !== 'explore') return;
     if (e.target.closest && e.target.closest('input, select, textarea')) return;
     if (vn.classList.contains('ui-off')) { if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape' || e.key === 'h' || e.key === 'H') { e.preventDefault(); setUiOff(false); } return; }
@@ -12218,7 +12273,7 @@
   }
   // 剧本行可以写 bgm: '曲目键'（见 audio.js 的 TRACKS/SCENES），从这一行起一直生效，直到下一个写了 bgm 的行；'silence' 表示停止音乐
   function vnBgm() {
-    if (!(ex.site && SCRIPT[ex.site] && $('vn') && (page === 'explore' || ex.mode === 'intro') && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')))) return null;
+    if (!(ex.site && SCRIPT[ex.site] && $('vn') && (page === 'explore' || storyDock || ex.mode === 'intro') && (ex.mode === 'intro' || (ex.mode === 'replay' && ex.view === 'vn')))) return null;
     return carry(Math.min(ex.i || 0, SCRIPT[ex.site].length - 1), 'bgm', null);
   }
   function sceneNowRaw(earth) {
@@ -12235,7 +12290,7 @@
     if (page === 'explore' && ex.view === 'farm') return 'garden';
     if (page === 'explore' && ex.view === 'spa') return spaBgm();   // 温泉：默认 spa，休息室里可以解锁别的   // 自己的茶室：放自己选的茶室音乐
     if (page === 'social' && window.HSSOCIAL && HSSOCIAL.visitBgm) { var vb = HSSOCIAL.visitBgm(); if (vb) return vb; }   // 拜访别人的茶室：放主人选的
-    if (page === 'explore') {
+    if (page === 'explore' || storyDock) {
       if (vnSite === 'flora') return 'flora';
       // 2026-10-31：第十八段里见过玫瑰星云之后，坎伯兰星的所有地方（星球界面、剧情页、野外、古代神殿、BOSS页）都换成 Cumberland5
       if (prog('kb8').done) {   // 2026-11-01：第二章通关后，坎伯兰星的曲子变回原来的；只有深海区（野外和奥多亚克BOSS页）从 Cumberland3 换成 Cumberland4

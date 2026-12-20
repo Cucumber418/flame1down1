@@ -94,7 +94,8 @@ body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#d
 body.map-dock-active #mainnav::before { background: linear-gradient(180deg, #193649ed, #0b1e2cf5); }
 .earth-place :is(.hotpot-scene-action, .graduation-entry, .tenerife-market) { bottom: max(12%, var(--map-dock-clearance, 0px)); }
 body.estate-landscape:not(.map-dock-active) :is(#dock-world, #pg-explore, #pg-social):not(#dock-content *) { height: calc(var(--estate-height) - var(--map-dock-clearance)); }
-body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) :is(#mainnav, #dock-toggle, #dock-shell) { display: none; }
+body:is(.no-acc, .cloud-auth, .battle-active, .story-fight) :is(#mainnav, #dock-toggle, #dock-shell),
+body.story-active :is(#mainnav, #dock-toggle, #dock-shell:not([data-story-panel])) { display: none; }
 body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { bottom: calc(var(--map-dock-clearance) + 9px); }
 
 #dock-world { position: relative; isolation: isolate; }

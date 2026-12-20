@@ -117,10 +117,12 @@ var HSCHRISTMAS = (function () {
         '<div class="xmas-story-cast' + (friends ? ' with-friends' : '') + (l.opponent ? ' helena-duel-cast' : '') + '" aria-hidden="true">' + (friends ? friendsHTML(!!l.friends) : '') + (portrait ? '<img class="xmas-story-art' + (l.img ? ' speaking' : ' listening') + '" src="' + (CHARS[portrait] || SPRITES[portrait]) + '" alt="">' : '') + (l.opponent ? '<img class="helena-duel-opponent" src="' + (CHARS[l.opponent] || SPRITES[l.opponent]) + '" alt=""><span class="helena-duel-effect">' + esc(l.effect || '') + ' ✦</span>' : '') + '</div>' +
         '<div class="vn-box xmas-story-box" style="--cc:' + color + '"><div class="vn-name" id="xmas-story-name">' + esc(l.n) + '</div>' +
         '<p class="vn-text xmas-story-text" id="xmas-story-text">' + esc(l.t) + '</p><small class="hint red" data-xmas-story-error role="alert" hidden></small>' +
-        '<div class="xmas-story-actions">' + (l.choices ? l.choices.map(function (q) { return '<button class="vn-opt" data-xmas-next>' + esc(q) + '</button>'; }).join('') : '<button class="btn primary" data-xmas-next>' + (at < lines.length - 1 ? '继续 ›' : '知道了') + '</button>') + '</div></div></section>';
+        '<div class="xmas-story-actions">' + (l.openBag ? '<button type="button" class="btn" data-xmas-story-bag aria-haspopup="dialog">打开精灵背包</button>' : '') +
+        (l.choices ? l.choices.map(function (q) { return '<button class="vn-opt" data-xmas-next>' + esc(q) + '</button>'; }).join('') : '<button class="btn primary" data-xmas-next>' + (at < lines.length - 1 ? '继续 ›' : '知道了') + '</button>') + '</div></div></section>';
       if (!d.classList.contains('xmas-loading')) d.querySelector('[data-xmas-next]').focus({ preventScroll: true });
     }
     d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-xmas-story-bag]')) { d.remove(); storyBusy = false; HSACC.go('bag'); return; }
       var b = e.target.closest('[data-xmas-next]'); if (!b || b.disabled) return;
       if (at < lines.length - 1) { at++; draw(); return; }
       b.disabled = true;
@@ -275,7 +277,7 @@ var HSCHRISTMAS = (function () {
       var L = LOADER.show('正在敲开城堡大门～', {delay:120}); L.to(.7);
       HSACC.christmasTx({ a: 'door' }, function (r) {
         L.done(function () { busy = false;
-        if (r.needsBarlow) storyDialog([{ n: '熟悉的声音', t: '想进来？先带一只巴洛到背包里吧。它愿意跟着你、听你的话，才说明你是会好好对待精灵的人。' }, { n: '你', t: '这声音听起来好熟悉……先把巴洛放进出战背包，再来敲门吧。' }], null);
+        if (r.needsBarlow) storyDialog([{ n: '熟悉的声音', t: '想进来？先带一只巴洛到背包里吧。它愿意跟着你、听你的话，才说明你是会好好对待精灵的人。' }, { n: '你', t: '这声音听起来好熟悉……先把巴洛放进出战背包，再来敲门吧。', openBag:true }], null);
         else if (!CHRISTMAS.story(HSACC.acc()).cabinIntro) cabinStory(); else HSACC.goHelena(1);
         });
       }, function (err) { L.close(); busy = false; HSACC.toast(err); }); return;
