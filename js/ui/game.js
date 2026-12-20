@@ -26,6 +26,7 @@
   window.HL_GATED = HL_GATED;   // battle.js 里用来跳过战斗中领悟
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (valid(raw)) acc = raw; } catch (e) {}
   if (acc) {   // 清理坏数据
+    ACC.migratePlutoForms(acc);
     acc.mons = acc.mons.filter(function (m) { return SPMAP[m.sid]; });
     while (acc.teams.length < TEAM_N + (acc.teamX | 0)) acc.teams.push([]);
     acc.teams = acc.teams.slice(0, Math.max(TEAM_N + (acc.teamX | 0), 2)).map(function (t) { return t.filter(function (u, i) { return mon(u) && t.indexOf(u) === i; }).slice(0, TEAM_SIZE); });
@@ -7688,7 +7689,7 @@
     acc.coreFree = today; save(); return true;
   };
   function adoptAcc(js) {
-    try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; acc = a; save(); return true; } catch (e) { return false; }
+    try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; ACC.migratePlutoForms(a); acc = a; save(); return true; } catch (e) { return false; }
   }
   var pveBusy = false;
   function battlePending() { return pveBusy || !!(window.HSBATTLE && HSBATTLE.loading()); }

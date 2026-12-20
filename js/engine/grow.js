@@ -63,7 +63,7 @@ var GROW = (function () {
   function itemFits(k, m) { var it = USE_ITEMS[k]; return !!(it && m && (it.sids ? it.sids.indexOf(m.sid) >= 0 : !it.sid || it.sid === m.sid)); }
   function jadeMoves(m) { var have = m.hl || []; return SPMAP[m.sid].hidden.filter(function (n) { return have.indexOf(n) < 0; }); }
   function formOpts(m) {
-    if (m.sid === 'aegis') ACC.shownStage(m);
+    if (m.sid === 'aegis' || m.sid === 'pluto') ACC.shownStage(m);
     var s = SPMAP[m.sid], nat = ACC.stageOf(s, m.lv), fu = Array.isArray(m.fu) ? m.fu : [], out = [];
     for (var i = 0; i < nat; i++) if (fu.indexOf(i) < 0) out.push({ i: i, n: formLabel(s, i) });
     return out;

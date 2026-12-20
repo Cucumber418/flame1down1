@@ -22,7 +22,14 @@ var ACC = (function () {
   function team(a) { var t = (a.teams[a.active | 0] || []).map(function (u) { return mon(a, u); }).filter(Boolean); if (!t.length) t = a.mons.slice(0, 1); return t.slice(0, TEAM_SIZE); }
   function stageOf(s, lv) { for (var i = evoLast(s); i > 0; i--) if (lv >= s.evo[i].lv) return i; return 0; }
   function shinyV(v) { return v === 2 ? 2 : !!v; }
-  function shownStage(m) { if (m.sid === 'aegis' || m.sid === 'dragon') { if (m.fs === 1) m.fs = 0; if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0]; } var s = SPMAP[m.sid], nat = stageOf(s, m.lv); return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat; }
+  function shownStage(m) {
+    if (m.sid === 'aegis' || m.sid === 'dragon' || m.sid === 'pluto') {
+      if (m.fs === 1) m.fs = 0;
+      if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0];
+    }
+    var s = SPMAP[m.sid], nat = stageOf(s, m.lv);
+    return m.fs != null && m.fs >= 0 && m.fs < nat && (!m.u || (Array.isArray(m.fu) && m.fu.indexOf(m.fs) >= 0) || m.fu === undefined) ? m.fs | 0 : nat;
+  }
   function form(m) {
     var s = SPMAP[m.sid], st = shownStage(m), n = formRawName(s, st), unsure = false;
     if (n && n.slice(-1) === '?') { n = n.slice(0, -1); unsure = true; }
@@ -76,12 +83,28 @@ var ACC = (function () {
   }
 
   /* ---------- 图鉴 ---------- */
+  function migratePlutoForms(a) {
+    if (a.plutoFormsV === 2) return false;
+    var known = a.forms && a.forms.pluto, seen = a.seen && a.seen.pluto;
+    var avatar = a.avatarF && a.avatarF.sid === 'pluto' ? a.avatarF : null;
+    if (!known && seen == null && !avatar) return false;
+    if (known) a.forms.pluto = [known[0] || known[1] ? 1 : 0, known[2] ? 1 : 0];
+    if (seen != null) a.seen.pluto = seen >= 2 ? 1 : 0;
+    if (avatar && avatar.st > 0) {
+      avatar.st = avatar.st >= 2 ? 1 : 0;
+      delete avatar.c;
+    }
+    a.plutoFormsV = 2;
+    return true;
+  }
   // 返回 true 表示有新记录
   function markForm(a, sid, st) {
+    var migrated = false;
+    if (sid === 'pluto') { migrated = migratePlutoForms(a); a.plutoFormsV = 2; }
     if (!a.forms) a.forms = {};
     var f = a.forms[sid] || (a.forms[sid] = [0, 0, 0]);
     if (!f[st]) { f[st] = 1; return true; }
-    return false;
+    return migrated;
   }
   function seeMon(a, sid, lv) {
     var s = SPMAP[sid]; if (!s || !a) return false;
@@ -192,7 +215,7 @@ var ACC = (function () {
   return { newProfile: newProfile, TEAM_SIZE: TEAM_SIZE, MAX_LV: MAX_LV, BASE_CAP: BASE_CAP, STAT_KEYS: STAT_KEYS, NAT_KEYS: NAT_KEYS, HL_GATED: HL_GATED, PVE_XP_CAP: PVE_XP_CAP,
     envOf: envOf, mon: mon, team: team, stageOf: stageOf, shinyV: shinyV, shownStage: shownStage, form: form, learnLv: learnLv, hidOk: hidOk, avail: avail,
     defaultMoves: defaultMoves, foeMoves: foeMoves, ivOk: ivOk, ivOf: ivOf, randIv: randIv, randNat: randNat, battleMon: battleMon, newMon: newMon, giveMon: giveMon,
-    markForm: markForm, seeMon: seeMon, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
+    markForm: markForm, seeMon: seeMon, migratePlutoForms: migratePlutoForms, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
     foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, battleXp: battleXp, prog: prog, done: done, addItems: addItems, dayNum: dayNum, thash: thash };
 })();
 if (typeof module !== 'undefined') module.exports = ACC;
