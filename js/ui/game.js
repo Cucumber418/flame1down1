@@ -4617,7 +4617,7 @@
     if (!slot || R.id !== slot.rid || index !== slot.si || PVE.rareCelebrationDone(acc, slot.h)) return '';
     var f = form({ sid: slot.sid, lv: RARE_CELEBRATION.lv });
     return '<button type="button" class="wf-mon wf-rare-celebration" data-rare-encounter="' + slot.h + '" data-csid="' + slot.sid + '" data-cst="' + f.stage +
-      '" aria-label="和' + esc(f.name) + '对战" style="' + sceneMonSize(slot.sid, f.stage) + ';left:57%;top:78%;z-index:78"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img +
+      '" aria-label="和' + esc(f.name) + '对战" style="' + sceneMonSize(slot.sid, f.stage) + ';left:57%;top:78%;z-index:108"><i class="wf-sh" aria-hidden="true"></i><img src="' + f.img +
       '" alt=""><span class="wf-tag">' + esc(f.name) + ' · LV' + RARE_CELEBRATION.lv + '</span></button>';
   }
   function rareCelebrationStatus(panel) {
@@ -4944,7 +4944,9 @@
   }
   function placeFieldActor(el, x, y, kind, bg, view) {
     el.style.left = x.toFixed(2) + '%'; el.style.top = y.toFixed(2) + '%';
-    el.style.zIndex = Math.round(y); el.dataset.locomotion = kind;
+    // 拜年精灵停在原地，避免来回走动的普通野怪挡住它的交互范围。
+    el.style.zIndex = Math.round(y) + (el.hasAttribute('data-rare-encounter') ? 30 : 0);
+    el.dataset.locomotion = kind;
     if (kind === 'air') {
       var ground = SCENE_MOTION.floor(bg, x, view);
       var height = view ? view.h : el.parentElement.clientHeight;
