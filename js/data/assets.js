@@ -5,7 +5,7 @@
 
 // 精灵立绘（最终形态）  →  images/sprites/
 var SPRITES = {
-  "fata": "images/sprites/fata.png",
+  "fata": "images/sprites/fata_frame.svg",
   "glen": "images/sprites/glen.png",
   "barlow": "images/sprites/barlow.png",
   "bali": "images/sprites/bali.png",
@@ -69,7 +69,7 @@ var LINEART = {
 
 // 进化前形态立绘（_s1 一阶，_s2 二阶）  →  images/pre_sprites/
 var PRE_SPRITES = {
-  "fata_s1": "images/pre_sprites/fata_s1.png",
+  "fata_s1": "images/pre_sprites/fata_s1_frame.svg",
   "glen_s1": "images/pre_sprites/glen_s1_frame.svg",
   "barlow_s1": "images/pre_sprites/barlow_s1.png",
   "barlow_s2": "images/pre_sprites/barlow_s2.png",
@@ -319,6 +319,12 @@ var CHARS = {
 };
 
 
+
+// 已保存的头像裁剪坐标仍以原始画布为准。
+var AVATAR_SOURCE = {
+  "images/pre_sprites/fata_s1_frame.svg": "images/pre_sprites/fata_s1.png",
+  "images/sprites/fata_frame.svg": "images/sprites/fata.png"
+};
 
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {

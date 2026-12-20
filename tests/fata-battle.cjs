@@ -26,8 +26,8 @@ assert.deepEqual(Array.from(species.evo, x => x.no), ['092', '093']);
 assert.deepEqual({ ...species.base }, { hp: 101, atk: 103, def: 80, spa: 74, spd: 80, spe: 106 });
 assert.equal(species.ability.n, '幻蜃');
 for (const [lv, name, art, bio] of [
-  [1, '法塔', 'images/pre_sprites/fata_s1.png', '不满于龙之庭的束缚，启程在宇宙中漂游。'],
-  [30, '法塔魔伽', 'images/sprites/fata.png', '以不休的迅捷避开纷争，以绚彩的幻象在宇宙中舞动。']
+  [1, '法塔', 'images/pre_sprites/fata_s1_frame.svg', '不满于龙之庭的束缚，启程在宇宙中漂游。'],
+  [30, '法塔魔伽', 'images/sprites/fata_frame.svg', '以不休的迅捷避开纷争，以绚彩的幻象在宇宙中舞动。']
 ]) {
   const form = E.ACC.form({ sid: 'fata', lv });
   assert.equal(form.name, name);

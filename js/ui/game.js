@@ -566,7 +566,12 @@
     var F = acc && acc.avatarF; if (F && SPMAP[F.sid] && F.st >= 0 && F.st <= evoLast(SPMAP[F.sid])) return { sid: F.sid, st: F.st | 0, shiny: shinyV(F.shiny), c: cropOk(F.c) };
     var m = avatarMon(); return m ? { sid: m.sid, st: shownStage(m), shiny: shinyV(m.shiny) } : null;
   }
-  function avatarForm(spec) { var s = SPMAP[spec.sid]; return spec.st != null && s.evo[spec.st] ? form({ sid: spec.sid, lv: s.evo[spec.st].lv, shiny: spec.shiny }) : form({ sid: spec.sid, lv: spec.lv, shiny: spec.shiny, fs: spec.fs }); }
+  function avatarForm(spec) {
+    var s = SPMAP[spec.sid];
+    var f = spec.st != null && s.evo[spec.st] ? form({ sid: spec.sid, lv: s.evo[spec.st].lv, shiny: spec.shiny }) : form({ sid: spec.sid, lv: spec.lv, shiny: spec.shiny, fs: spec.fs });
+    f.img = AVATAR_SOURCE[f.img] || f.img;
+    return f;
+  }
   // 玩家自己裁的头像框 c = [左, 上, 边长]（按立绘宽度的比例）；没裁过的用自动算的头部框
   function cropOk(c) { return Array.isArray(c) && c.length === 3 && c.every(function (x) { return typeof x === 'number' && isFinite(x) && x > -3 && x < 4; }) && c[2] > 0.05 ? c : null; }
   function faceHTML(img, crop) {   // 只露出裁剪框里的部分
