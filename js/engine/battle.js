@@ -220,6 +220,7 @@ function abilityLive(m, foe) {
   var lowSelf = m.hp <= m.maxhp / 3;
   switch (ab) {
     case '孤傲': var gh = m.fx.glenHits || { phys: 0, spec: 0 }; return '孤傲 ' + (gh.phys + gh.spec + (gh.self || 0)) + '/3层（受物攻' + gh.phys + '、特攻' + gh.spec + '，主动用技能' + (gh.self || 0) + '）；满3层按本轮受击类型提升防御，未受击则随机提升物防或特防；受到连击逐击计算，主动技能每次只叠1层';
+    case '幻蜃': return '伤害池 ' + ((m.perm && m.perm.fataDodgePool) || 0) + '/' + FATA_DODGE_POOL_LIMIT + '。' + abilObj(m).d;
     case '无常': return (abilObj(m).d || '') + ' ' + (abilObj(m).extra || '');
     case '旅行': return '每次被替换上场时，提升1级速度（首发上场不触发）';
     case '脚伤': return '脚底被瘴气浸透，陷入永久的流血状态，无法被解除';
@@ -902,11 +903,9 @@ function attackHits(me, foe, mv) {
   } else hits = rint(mv.hits[0], mv.hits[1]);
   return hits;
 }
-function fataDodgePP(S, evs, i, mv, slot, firstMover) {
+function fataDodgePP(S, evs, i, mv, firstMover) {
   var me = act(S, i), foe = act(S, 1 - i);
   if (ability(foe) !== '幻蜃') return;
-  if (slot < 0 && mv.prismHalf) slot = me.moves.findIndex(function (move) { return move.n === mv.name; });
-  if (!me.moves[slot] || !me.moves[slot].pp) return;
   // 以本次攻击在护盾、减伤结算及剩余体力截断之前的伤害计算；预演不会消耗必暴或揭晓特性。
   var source = Object.assign({}, me, { fx: Object.assign({}, me.fx) });
   var target = Object.assign({}, foe, { fx: Object.assign({}, foe.fx) });
@@ -923,8 +922,18 @@ function fataDodgePP(S, evs, i, mv, slot, firstMover) {
   }
   damage += addFixed(source, mv);
   if (S.concertoAction && S.concertoAction.side === i) damage *= 1 + S.concertoAction.boost;
-  var lost = spendPP(S, evs, i, slot, Math.floor(damage / 40));
-  if (lost) log(S, evs, nm(foe) + '的「幻蜃」使「' + mv.name + '」减少了' + lost + '点PP', 'fxl');
+  damage = Math.floor(damage);
+  if (damage <= 0) return;
+  var pool = (foe.perm.fataDodgePool || 0) + damage;
+  if (pool < FATA_DODGE_POOL_LIMIT) {
+    foe.perm.fataDodgePool = pool;
+    E(S, evs, 'stage', { side: 1 - i });
+    return;
+  }
+  foe.perm.fataDodgePool = 0;
+  var lost = 0;
+  me.moves.forEach(function (move, k) { lost += spendPP(S, evs, i, k, 1); });
+  log(S, evs, nm(foe) + '的「幻蜃」清空了伤害池' + (lost ? '，使' + nm(me) + '有剩余PP的技能各减少1点PP' : '') + '！', 'fxl');
 }
 function fataEvades(S, m) {
   var chance = m.tm.fataMirage && m.fx.fataMirageFrom <= S.turn ? .55 :
@@ -1533,7 +1542,11 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   if (hitBlocked(foe, mt)) { log(S, evs, nm(foe) + '毫发无伤！只有' + foe.onlyHit.join('、') + '系技能才能命中它', 'bad'); me.fx.boostNext = 0; return; }
   if (effT(mt, typesOf(foe)) === 0) { log(S, evs, nm(foe) + '的属性免疫了' + mt + '系攻击，技能没有效果！', 'fxl'); me.fx.boostNext = 0; return; }
   if (foe.boss && ((foe.boss.noPhys && mv.cat === '物攻') || (foe.boss.noSpec && mv.cat === '特攻'))) { RV(foe, mv.cat === '物攻' ? 'noPhys' : 'noSpec'); log(S, evs, nm(foe) + '免疫' + (mv.cat === '物攻' ? '物理' : '特殊') + '攻击，毫发无伤！', 'bad'); me.fx.boostNext = 0; return; }   // 无尽作战
-  if (i === 1 && S.en && S.en.ghostT === S.turn && !act(S, 0).fainted) { log(S, evs, '幽灵形态：' + nm(foe) + '化作虚影，闪开了攻击！', 'fxl'); me.fx.boostNext = 0; return; }
+  if (i === 1 && S.en && S.en.ghostT === S.turn && !foe.fainted) {
+    log(S, evs, '幽灵形态：' + nm(foe) + '化作虚影，闪开了攻击！', 'fxl');
+    fataDodgePP(S, evs, i, mv, firstMover);
+    me.fx.boostNext = 0; return;
+  }
   if (mv.custom === 'clementFinale' && !hasStatus(foe)) { E(S, evs, 'miss', { side: j }); log(S, evs, '对方没有异常状态，音焚烬灭未能命中'); me.fx.boostNext = 0; return; }
   if (mv.custom === 'poisonHeart' && !(foe.st['中毒'] > 0)) { E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！（渗透孢子只能命中中毒的敌人）'); me.fx.boostNext = 0; return; }
   var sure = me.fx.sureHit; if (sure) me.fx.sureHit = 0;
@@ -1545,7 +1558,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     var aim = RNG();
     if (aim >= hitChance(me, foe, mv)) {
       E(S, evs, 'miss', { side: j }); log(S, evs, '但是没有命中！');
-      if (foe.stages.eva > 0 && aim < hitChance(me, foe, mv, true)) fataDodgePP(S, evs, i, mv, slotIdx, firstMover);
+      if (foe.stages.eva > 0 && aim < hitChance(me, foe, mv, true)) fataDodgePP(S, evs, i, mv, firstMover);
       me.fx.boostNext = 0; return;
     }
   }
@@ -1563,7 +1576,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       E(S, evs, 'miss', { side: j }); dodgeText = nm(foe) + '化作幻影，闪开了这次攻击！';
     }
     if (dodgeText) {
-      log(S, evs, dodgeText, 'fxl'); fataDodgePP(S, evs, i, mv, slotIdx, firstMover);
+      log(S, evs, dodgeText, 'fxl'); fataDodgePP(S, evs, i, mv, firstMover);
       me.fx.boostNext = 0; return;
     }
   }

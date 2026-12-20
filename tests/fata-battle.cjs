@@ -54,13 +54,14 @@ for (const fast of [true, false]) {
   const trace = [];
   for (let round = 0; round < 4; round++) {
     const hp = active(S).hp;
-    const pp = active(S, 1).moves[0].pp;
+    const pp = Array.from(active(S, 1).moves, slot => slot.pp);
     turn(S, round ? pass : move(0), move(0));
-    trace.push([hp === active(S).hp, pp - active(S, 1).moves[0].pp]);
+    trace.push([hp === active(S).hp, pp.map((before, i) => before - active(S, 1).moves[i].pp)]);
+    assert.equal(active(S).perm.fataDodgePool || 0, 0);
   }
-  // At level 100 a .25 roll gives 137 raw damage, so the dodge spends exactly three PP beyond the normal cost.
-  assert.deepEqual(trace, fast ? [[true, 4], [true, 4], [false, 1], [false, 1]] :
-    [[false, 1], [true, 4], [true, 4], [false, 1]]);
+  // A single dodge of 137 damage empties the pool once and drains every move by one.
+  const dodge = [true, [2, 1, 1]], hit = [false, [1, 0, 0]];
+  assert.deepEqual(trace, fast ? [dodge, dodge, hit, hit] : [hit, dodge, dodge, hit]);
 }
 
 let S = battle();
@@ -76,18 +77,57 @@ active(S).fx.shield = 500;
 active(S, 1).fx.sureCrit = 1;
 hit(S, '幻影蜃楼');
 hit(S, '迷之微笑', 1, 0);
-assert.equal(active(S, 1).moves[0].pp, 36);
+assert.equal(active(S, 1).moves[0].pp, 38);
 assert.equal(active(S).hp, 1);
 assert.equal(active(S).fx.shield, 500);
 assert.equal(active(S, 1).fx.sureCrit, 1);
-assert.equal(active(S, 1).moves[1].pp, E.M['龙爪'].pp);
+assert.equal(active(S, 1).moves[1].pp, E.M['龙爪'].pp - 1);
+
+S = battle();
+E.RNG = () => 0;
+let foe = active(S, 1);
+foe.lv = 24;
+hit(S, '幻影蜃楼');
+hit(S, '迷之微笑', 1, 0);
+assert.equal(active(S).perm.fataDodgePool, 24);
+assert.equal(foe.moves[0].pp, 39);
+assert.equal(foe.moves[1].pp, E.M['龙爪'].pp);
+assert(E.snap(S).sides[0].chips.some(c => c.h.startsWith('幻蜃') && c.d.includes('24/50')));
+E.doSwitch(S, [], 0, 1, false);
+E.doSwitch(S, [], 0, 0, false);
+assert.equal(active(S).perm.fataDodgePool, 24);
+foe.lv = 26;
+foe.moves[0].pp = 1;
+foe.moves[2].pp = 0;
+hit(S, '幻影蜃楼');
+hit(S, '迷之微笑', 1, 0);
+assert.equal(active(S).perm.fataDodgePool, 0);
+assert.deepEqual(Array.from(foe.moves, slot => slot.pp), [0, E.M['龙爪'].pp - 1, 0]);
+assert(E.snap(S).sides[0].chips.some(c => c.h.startsWith('幻蜃') && c.d.includes('0/50')));
+
+S = battle();
+foe = active(S, 1);
+foe.boss = { ppInf: true };
+hit(S, '幻影蜃楼');
+hit(S, '迷之微笑', 1, 0);
+assert.equal(active(S).perm.fataDodgePool, 0);
+assert.deepEqual(Array.from(foe.moves, slot => slot.pp), [40, E.M['龙爪'].pp, E.M['磨刀'].pp]);
 
 S = battle();
 active(S).stages.eva = 3;
 E.RNG = () => .9;
 hit(S, '迷之微笑', 1, 0);
 assert.equal(active(S).hp, 2000);
-assert(active(S, 1).moves[0].pp < 39);
+assert.equal(active(S, 1).moves[0].pp, 38);
+assert.equal(active(S, 1).moves[1].pp, E.M['龙爪'].pp - 1);
+
+S = battle();
+active(S, 1).stages.acc = -3;
+E.RNG = () => .9;
+hit(S, '迷之微笑', 1, 0);
+assert.equal(active(S).hp, 2000);
+assert.equal(active(S).perm.fataDodgePool || 0, 0);
+assert.equal(active(S, 1).moves[0].pp, 39);
 
 S = battle();
 active(S).stages.spe = 1;
