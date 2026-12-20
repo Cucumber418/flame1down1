@@ -50,7 +50,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
     if (mv.custom === 'icePierce' && foe.stages.spd > 0 && !locked) s += 14;
-    if (mv.custom === 'fataDance' && !locked && !me.tm.noBoost && !me.tm.seal) s += me.stages.spe <= 3 ? 10 : me.stages.atk < 6 ? 14 : 0;
+    if (mv.custom === 'fataDance' && !locked && !me.tm.noBoost && !me.tm.seal) s += me.stages.spe < FATA_DANCE_SPEED_STAGE ? 10 : me.stages.atk < 6 ? 14 : 0;
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
     if (mv.custom === 'shieldBlast' && !locked && !me.tm.highland && !me.tm.mist && !foe.tm.highland && !foe.tm.mist) s += 7 * (Math.max(0, me.stages.def) + Math.max(0, me.stages.spd));
     if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;

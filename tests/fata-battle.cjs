@@ -90,13 +90,17 @@ assert.equal(active(S).hp, 2000);
 assert(active(S, 1).moves[0].pp < 39);
 
 S = battle();
-active(S).stages.spe = 3;
-hit(S, '幻龙之舞');
-assert.equal(active(S).stages.spe, 4);
+active(S).stages.spe = 1;
+turn(S, move(1), pass);
+assert.equal(active(S).stages.spe, 2);
 assert.equal(active(S).stages.atk, 0);
-hit(S, '幻龙之舞');
-assert.equal(active(S).stages.spe, 4);
+turn(S, move(1), pass);
+assert.equal(active(S).stages.spe, 2);
 assert.equal(active(S).stages.atk, 1);
+active(S).stages.spe = 3;
+turn(S, move(1), pass);
+assert.equal(active(S).stages.spe, 3);
+assert.equal(active(S).stages.atk, 2);
 
 S = battle();
 active(S, 1).hp = 1;

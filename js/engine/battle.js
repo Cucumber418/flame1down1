@@ -1693,7 +1693,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   applyBaliMove(S, evs, i, mv);
   applyBarlowMove(S, evs, i, mv);
   applyGlenMove(S, evs, i, mv);
-  if (mv.custom === 'fataDance') changeStages(S, evs, i, me.stages.spe > 3 ? { atk: 1 } : { spe: 1 });
+  if (mv.custom === 'fataDance') changeStages(S, evs, i, me.stages.spe >= FATA_DANCE_SPEED_STAGE ? { atk: 1 } : { spe: 1 });
   me.fx.hqRaw = raw;   // 这一招算出来的伤害（不按对方剩余体力截断），隐藏技能「淬命之焰」的领悟条件用
   if (foe.fainted) {
     if (mv.custom === 'fataTrail') {

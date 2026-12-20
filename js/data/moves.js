@@ -8,6 +8,7 @@
    fixed 附加固定伤害；drain 吸血比例；hits 连击；acc 命中；crit 'high'
    selfStage / tgtStage 能力等级（chance 概率）；status 异常状态；heal 回复比例
    custom 特殊效果，见 useMove / doStatus */
+var FATA_DANCE_SPEED_STAGE = 2;
 var M = {
   // —— 库珀菲尔（冰）
   冰砾: { type: '冰', cat: '特攻', power: 45, d: '威力45' },
@@ -32,7 +33,7 @@ var M = {
   // —— 法塔魔伽（超能 / 龙）
   龙爪: { type: '龙', cat: '物攻', power: 50, d: '威力50' },
   幻刃: { type: '超能', cat: '物攻', power: 60, d: '威力60' },
-  幻龙之舞: { type: '龙', cat: '物攻', power: 70, custom: 'fataDance', pp: 15, d: '威力70，提升自身1级速度；自身速度等级高于+3时，改为提升1级物攻' },
+  幻龙之舞: { type: '龙', cat: '物攻', power: 70, custom: 'fataDance', pp: 15, d: '威力70，提升自身1级速度；自身速度等级已达到+' + FATA_DANCE_SPEED_STAGE + '时，改为提升1级物攻' },
   幻影蜃楼: { type: '超能', cat: '变化', custom: 'fataMirage', pp: 10, d: '2回合内，每回合有55%概率闪避攻击' },
   幻像迷踪: { type: '龙', cat: '物攻', power: 80, custom: 'fataTrail', hidden: true, pp: 10, d: '威力80，若击败对方，下回合有50%概率闪避攻击' },
   幻法强念: { type: '超能', cat: '变化', custom: 'fataMind', tgtStage: { atk: 1, spa: 1 }, hidden: true, pp: 10, d: '提升对方1级物攻和特攻，并附加念控印记；携带者被击败时，攻击方提升1级物攻和特攻' },
