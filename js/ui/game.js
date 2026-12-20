@@ -7130,12 +7130,17 @@
   function promoLogHTML(c) {
     var p = c.showcase, s = SPMAP[c.sid], last = s.evo[s.evo.length - 1], open = p.route === 'boss-clementi' ? bossOpen('clementi') : wikiRouteOpen(p.route);
     var skills = (p.skills || s.def || s.moves).map(function (name) { var m = M[name]; if (!m) return ''; return '<li><div><b>' + esc(name) + '</b><small>' + esc(m.type) + ' · ' + esc(m.cat) + (m.hidden ? ' · 隐藏' : '') + '</small></div><p>' + esc(m.d || '') + '</p></li>'; }).join('');
+    var forms = p.showForms ? '<ul class="log-promo-forms" aria-label="进化形态">' + s.evo.map(function (e) {
+      var f = form({ sid: c.sid, lv: e.lv });
+      return '<li><img src="' + esc(f.img) + '" alt=""><div><small>No.' + esc(f.no) + '</small><b>' + esc(f.name) + '</b><p>' + esc(f.d) + '</p></div></li>';
+    }).join('') + '</ul>' : '';
     return '<article class="log-card wide log-promo" data-promo="' + esc(c.sid) + '" style="--promo-accent:' + esc(p.accent) + ';--promo-wash:' + esc(p.wash) + '">' +
       '<header class="log-promo-header"><span>新精灵档案</span><span>' + tchips(s.types) + '<b>No.' + esc(last.no || '') + '</b></span></header>' +
       '<div class="log-promo-stage"><button type="button" class="log-standee" data-promo-art="' + esc(c.sid) + '" aria-expanded="false" aria-controls="promo-skills-' + esc(c.sid) + '" aria-label="查看' + esc(s.name) + '的核心技能"><span class="log-standee-halo" aria-hidden="true"></span><img src="' + (p.art || SPRITES[c.sid]) + '" alt="' + esc(p.name || s.name) + '立绘"><span class="log-standee-hint">悬停或点击立绘 · 核心技能</span></button>' +
       '<div class="log-promo-heading"><small>' + esc(p.epithet) + '</small><h3>' + esc(p.name || s.name) + '</h3><p>' + esc(c.title) + '</p><span class="log-promo-role">' + esc(p.role) + '</span></div>' +
-      '<div class="log-promo-story"><p class="log-promo-intro">' + esc(p.intro) + '</p><div class="log-promo-ability"><small>特性 / ' + esc(s.ability.n) + '</small><p>' + esc(s.ability.d) + '</p></div><p class="log-promo-play">' + esc(p.play) + '</p></div>' +
+      '<div class="log-promo-story">' + (p.intro ? '<p class="log-promo-intro">' + esc(p.intro) + '</p>' : '') + '<div class="log-promo-ability"><small>特性 / ' + esc(s.ability.n) + '</small><p>' + esc(s.ability.d) + '</p></div><p class="log-promo-play">' + esc(p.play) + '</p></div>' +
       '<section class="log-promo-skills" id="promo-skills-' + esc(c.sid) + '"><h4>核心技能</h4><ul>' + skills + '</ul></section></div>' +
+      forms +
       '<footer class="log-promo-source"><div><small>获得方式' + (p.place ? ' · ' + esc(p.place) : '') + '</small><p>' + esc(p.source) + '</p>' + (!open && p.requirement ? '<p class="log-promo-lock">' + esc(p.requirement) + '</p>' : '') + '</div>' +
       (p.route ? '<button type="button" class="log-promo-go" ' + (p.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(p.route) + '"') + ' aria-label="' + esc(p.action) + '" title="' + esc(open ? p.action : p.requirement) + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? p.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button>' : '') + '</footer>' +
       '<details class="log-promo-notes"><summary>查看精灵与挑战详情</summary><ul>' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></article>';

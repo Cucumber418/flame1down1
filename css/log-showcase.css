@@ -40,6 +40,19 @@
 .log-promo-stage.skills-open .log-standee img { transform: scale(1.07); filter: drop-shadow(0 15px 9px rgba(40, 30, 25, .22)); }
 .log-promo-stage.skills-open .log-promo-story { visibility: hidden; opacity: 0; pointer-events: none; }
 .log-promo-stage.skills-open .log-promo-skills { visibility: visible; opacity: 1; pointer-events: auto; }
+.log-promo-forms {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  margin: 0 0 14px; padding: 0; list-style: none;
+}
+.log-promo-forms li {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center;
+  padding: 8px; border: 1px solid var(--rule); border-radius: 7px; background: var(--paper);
+}
+.log-promo-forms img { width: 64px; height: 68px; object-fit: contain; }
+.log-promo-forms small, .log-promo-forms b { display: block; }
+.log-promo-forms small { color: var(--promo-accent); font-size: 11px; }
+.log-promo-forms b { font-size: 14px; }
+.log-promo-forms p { margin-top: 4px; font-size: 12px; line-height: 1.6; }
 .log-promo-source { display: flex; align-items: center; gap: 15px; padding: 14px 0; border-block: 1px solid var(--rule); }
 .log-promo-source > div { min-width: 0; flex: 1; }
 .log-promo-source small { display: block; margin-bottom: 6px; color: var(--promo-accent); font-size: 12px; font-weight: 700; }
@@ -62,6 +75,7 @@
   .log-promo-intro { font-size: 12px; }
   .log-promo-ability { padding: 9px; }
   .log-promo-go > span { max-width: 7em; text-align: center; }
+  .log-promo-forms { grid-template-columns: minmax(0, 1fr); }
 }
 @container log-promo (max-width: 340px) {
   .log-promo-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 270px auto; gap: 12px; }
