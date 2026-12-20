@@ -4,7 +4,7 @@
   var pages = '.summon-page,.challenge-page,.trade-page,.archive-page';
   var panels = [
     '.soc-dlg > .soc-box', '.soc-box[role="dialog"]', '.soc-box[role="alertdialog"]',
-    '.cl-card', '.onboard-wrap > .onboard', 'dialog', '.dm-win', '.rank-roster-box',
+    '.cl-card', '.onboard-wrap > .onboard', 'dialog:not(.lightbox)', '.dm-win', '.rank-roster-box',
     '.ca-box', '.log-panel-box', '.grad-sheet-card', '.vn-endbox', '.ctd-box', '.mys-box', '.en-mbox > .en-card',
     '#statsbox', '#battle-info-panel', pages
   ].join(',');

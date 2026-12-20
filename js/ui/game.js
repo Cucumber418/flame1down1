@@ -894,7 +894,7 @@
   function onDetailClick(e) {
     var m = mon(ui.sel); if (!m) return;
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.abig) { var q = b.dataset.abig.split('|'); H.big(q[0], +q[1]); return; }
+    if (b.dataset.abig) { var q = b.dataset.abig.split('|'); H.big(q[0], +q[1], b); return; }
     if (b.dataset.monrename) {
       if (m.renameUnlocked) monRename(m);
       return;
@@ -2121,7 +2121,7 @@
   $('pg-dex').addEventListener('click', function (e) {
     if (e.target.classList.contains('collection-dialog') || e.target.closest('[data-collection-close]')) { collectionClose('dex'); return; }
     var mt = e.target.closest('[data-mtab]'); if (mt) { go(mt.dataset.mtab); return; }
-    var bg = e.target.closest('[data-abig]'); if (bg) { var q = bg.dataset.abig.split('|'); H.big(q[0], +q[1]); return; }
+    var bg = e.target.closest('[data-abig]'); if (bg) { var q = bg.dataset.abig.split('|'); H.big(q[0], +q[1], bg); return; }
     var c = e.target.closest('[data-hg]'); if (!c) return;
     if (!owned(c.dataset.hg)) {
       var sd = SPMAP[c.dataset.hg];

@@ -314,7 +314,7 @@
         return '<span' + (m.fainted ? ' class="dead"' : '') + ' title="' + (m.fainted ? '已倒下' : '尚可出战') + '"></span>';
       }).join('') + '</span></div>' + (watching ? '<div class="chips"></div>' : '');
   }
-  window.HSUI = { entryCountHTML: entryCountHTML, sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i) { openLightbox(SPMAP[sid], i); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
+  window.HSUI = { entryCountHTML: entryCountHTML, sortable: makeSortable, itemIcon: itemIcon, battleFormScale: battleFormScale, big: function (sid, i, trigger) { openLightbox(SPMAP[sid], i, trigger); }, esc: esc, tchip: tchip, tchips: tchips, atkTip: function (t) { return atkTip(t); } };
   HSUI.battleStatuses = fieldStatuses;
   HSUI.battleFloat = fieldFloat;
   HSUI.battleBackground = paintField;
@@ -440,16 +440,28 @@
     $('bag-msg').className = 'hint' + (blocked ? ' red' : ''); $('btn-start').disabled = !!blocked;
     $('btn-start').textContent = tr ? '开始训练' : rank ? '开始平衡排位' : own ? '使用自己的背包出战' : '开始对战';
   }
-  function openLightbox(s, i) {
+  var lightboxTrigger = null;
+  function openLightbox(s, i, trigger) {
     var lb = $('lightbox'), e = s.evo[i];
     var img = formImg(s, i);
     var name = isFin(s, i) ? s.name : (e.n || '（名字没拍到）');
     $('lb-img').src = img; $('lb-img').alt = name.replace('?', '');
     $('lb-cap').textContent = name.replace('?', '') + (name.slice(-1) === '?' ? '（字迹没看清）' : '') + ' · ' + stageLabel(s, i) + ' · ' + (i === 0 ? 'LV1 起' : 'LV' + e.lv + ' 进化');
     if (e.d) $('lb-cap').textContent = (e.no ? 'No.' + e.no + ' ' : '') + $('lb-cap').textContent + '　' + e.d;
-    lb.dataset.sid = s.id; lb.dataset.i = i; lb.hidden = false; $('lb-close').focus();
+    lb.dataset.sid = s.id; lb.dataset.i = i;
+    if (!lb.hidden) return;
+    lightboxTrigger = trigger || document.activeElement;
+    lb.hidden = false;
+    if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
+    $('lb-close').focus({ preventScroll: true });
   }
-  function closeLightbox() { $('lightbox').hidden = true; }
+  function closeLightbox() {
+    var lb = $('lightbox');
+    if (lb.close) lb.close(); else lb.removeAttribute('open');
+    lb.hidden = true;
+    if (lightboxTrigger && lightboxTrigger.isConnected) lightboxTrigger.focus({ preventScroll: true });
+    lightboxTrigger = null;
+  }
   function renderBuilder() { renderBag(); if (window.HSARENA) HSARENA.sync(); }
 
 
@@ -518,11 +530,13 @@
   function flashMsg(t) { $('bag-msg').textContent = t; $('bag-msg').className = 'hint red'; }
   $('lb-close').addEventListener('click', closeLightbox);
   $('lightbox').addEventListener('click', function (e) { if (e.target.id === 'lightbox') closeLightbox(); });
+  $('lightbox').addEventListener('cancel', function (e) { e.preventDefault(); closeLightbox(); });
   function lbStep(d) { var lb = $('lightbox'), s = SPMAP[lb.dataset.sid], n = s.evo ? s.evo.length : 1, i = (+lb.dataset.i + d + n) % n; openLightbox(s, i); }
   $('lb-prev').addEventListener('click', function () { lbStep(-1); });
   $('lb-next').addEventListener('click', function () { lbStep(1); });
-  document.addEventListener('keydown', function (e) {
-    if ($('lightbox').hidden) return;
+  $('lightbox').addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') closeLightbox(); else if (e.key === 'ArrowLeft') lbStep(-1); else if (e.key === 'ArrowRight') lbStep(1);
   });
   $('draft').addEventListener('click', function (e) {
