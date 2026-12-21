@@ -34,6 +34,8 @@ function create(E, start = Date.now(), random = Math.random) {
     const region = E.PVE.regionById(id);
     if (region) places.set('field:' + id + ':0', region.name);
   }
+  ['圣诞城堡', '秘密小屋', '杂货铺'].forEach((name, i) => places.set('field:hl_castle:' + i, name));
+  ['圣诞仙境', '格伦高地'].forEach((name, i) => places.set('field:hl_wonderland:' + i, name));
 
   const scenes = Array.from(places.keys());
   const occupants = new Map(scenes.map(key => [key, new Set()]));
