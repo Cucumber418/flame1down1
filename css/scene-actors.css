@@ -54,6 +54,11 @@
 .home-room .hm-fig { width: clamp(27px, calc(var(--scene-actor-h) * 1.18), 35%); }
 .home-room .hm-poke { position: relative; height: var(--scene-actor-h); }
 .home-room .hm-poke > img { position: relative; display: block; max-height: none; height: 100%; object-fit: contain; object-position: bottom; }
+.base-room .hm-fig {
+  width: calc(11.8% * (.27 + .73 * var(--scene-form-size, 1)) * var(--scene-depth, 1));
+}
+.base-room .hm-poke { height: auto; aspect-ratio: 1.12; }
+.base-room .hm-poke > img { position: absolute; inset: 0; }
 .home-room .hm-fig[data-locomotion="air"] .hm-poke::before { opacity: .61; scale: .82; bottom: -5px; }
 .home-room .hm-tag { position: absolute; top: calc(100% + 2px); pointer-events: none; }
 .xmas-scene-npc .scene-npc-figure { --scene-npc-width: .88; }

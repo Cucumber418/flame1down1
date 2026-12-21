@@ -28,10 +28,26 @@ const ui = vm.runInNewContext('(' + source.match(/var BASE_UI = (\{[\s\S]*?\n  \
 const geometry = source.slice(source.indexOf('  function inPoly('), source.indexOf('  var baseGrid ='));
 const ctx = vm.createContext({}); vm.runInContext(geometry, ctx);
 assert.deepEqual(Object.keys(ui), Object.keys(E.TX.D.BASE_ROOMS));
-for (const k of ['r5', 'r6', 'r7', 'r8', 'r9']) {
+for (const k of Object.keys(ui)) {
   assert.equal(ui[k].mons.length, 7);
   for (const [x, y] of ui[k].mons) assert(ctx.baseOk(ui[k], 'floor', x, y), k + ' monster floor: ' + x + ',' + y);
 }
+const design = vm.createContext({ BASE_UI:ui, TX:E.TX });
+vm.runInContext(source.match(/var DECO_SIZE = \{[\s\S]*?\n  \};/)[0], design);
+vm.runInContext(source.slice(source.indexOf('  function decoLayer('), source.indexOf('  function baseZonesSVG(')), design);
+for (const room of Object.keys(ui)) {
+  for (const [k, deco] of Object.entries(E.TX.D.BASE_DECO)) {
+    if (deco.retired) continue;
+    assert(design.basePoints(room, deco.layer, k).length > 20, room + ' placement area for ' + k);
+    const [x, y] = design.baseSnap(room, deco.layer, 1, 1, k);
+    assert(design.baseFits(room, deco.layer, x, y, k), room + ' valid snapped placement for ' + k);
+  }
+}
+assert(!design.baseFits('r4', 'floor', 50, 68, 'd12'));
+assert(!design.baseFits('r1', 'floor', 3, 78, 'd20'));
+const [x, y] = design.basePickDeco('r1', 'd12', []);
+const [nextX, nextY] = design.basePickDeco('r1', 'd12', [{k:'d12', x, y}]);
+assert(Math.hypot(nextX - x, nextY - y) > 6);
 // The shared product detail must show the right source and single-room limit.
 const offers = vm.createContext({ TX: E.TX, CHRISTMAS: E.CHRISTMAS, BASE_UI: ui, acc: account(), ready: () => true, fmt: String, itemName: k => k });
 for (const [start, end] of [['  function baseInv()', '  function baseLayout()'], ['  function shopOffer(', '  /* ---------- 商城：']]) {

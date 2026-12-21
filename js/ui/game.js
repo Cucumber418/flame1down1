@@ -10353,19 +10353,23 @@
   var estateReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   setInterval(function () {
     var figs = document.querySelectorAll('.home-room .hm-fig'); if (!figs.length) return;
-    var now = performance.now() / 1000;
+    var now = performance.now() / 1000, obstacles = new Map();
     Array.prototype.forEach.call(figs, function (f) {
       var D = f.dataset, room = f.closest('.home-room'), roomKey = room.dataset.terrainRoom, path = D.walkX != null;
       var flying = SCENE_MOTION.flies(D.csid, +D.cst || 0);
       D.locomotion = flying ? 'air' : 'ground';
-      var solids = flying ? [] : Array.prototype.map.call(room.querySelectorAll('.bdeco:not(.wall)'), function (d) {
-        var w = parseFloat(d.style.width) || 6; return { x: parseFloat(d.style.left) || 0, y: (parseFloat(d.style.top) || 0) - w * 0.12, rx: w * 0.5, ry: w * 0.28 };
-      });
       if (!D.hx) { D.hx = parseFloat(f.style.left) || 50; D.hy = parseFloat(f.style.top) || 80; D.ph = Math.random() * 6.283; D.sp = 0.22 + Math.random() * 0.22; D.px = D.hx; }
       if (path && estateReduceMotion.matches) return;
-      var rx = path ? +D.walkX : 9, ry = path ? +D.walkY : 4, t = now * +D.sp + +D.ph;
+      if (!flying && !obstacles.has(room)) obstacles.set(room, Array.prototype.map.call(room.querySelectorAll('.bdeco:not(.wall)'), function (d) {
+        var w = parseFloat(d.style.width) || 6;
+        return { x:parseFloat(d.style.left), y:parseFloat(d.style.top) - w * .10, rx:w * .33, ry:w * .18 };
+      }));
+      var solids = flying ? [] : obstacles.get(room);
+      var rx = path ? +D.walkX : roomKey ? 3.5 : 9, ry = path ? +D.walkY : roomKey ? 2.4 : 4, t = now * +D.sp + +D.ph;
+      if (roomKey && estateReduceMotion.matches) rx = ry = 0;
       var x = Math.max(8, Math.min(92, +D.hx + Math.cos(t) * rx)), y = Math.max(45, Math.min(96, +D.hy + Math.sin(t * 0.85) * ry));
-      var fw = solids.length && room.clientWidth ? f.offsetWidth / room.clientWidth * 100 : 0;
+      var canvasWidth = f.offsetParent && f.offsetParent.clientWidth;
+      var fw = solids.length && canvasWidth ? f.offsetWidth / canvasWidth * 100 : 0;
       solids.forEach(function (c) {
         var rx = c.rx + fw * 0.3, ry = c.ry + fw * 0.15, dx = (x - c.x) / rx, dy = (y - c.y) / ry, dd = Math.sqrt(dx * dx + dy * dy);
         if (dd < 1) { if (dd < 0.001) { dx = 1; dy = 0; dd = 1; } x = c.x + dx / dd * rx; y = c.y + dy / dd * ry; }
@@ -10375,6 +10379,7 @@
         if (roomKey) { var q = baseSnap(roomKey, 'floor', x, y); x = q[0]; y = q[1]; }
         else { y = Math.max(SCENE_MOTION.floor('tea_p', x), y); }
       }
+      if (roomKey) f.style.setProperty('--scene-depth', baseFigDepth(roomKey, y));
       f.style.left = x.toFixed(2) + '%'; f.style.top = y.toFixed(2) + '%'; f.style.zIndex = Math.round(y);
       if (x > +D.px + 0.005) f.classList.remove('flip'); else if (x < +D.px - 0.005) f.classList.add('flip');
       D.px = x;
@@ -10603,20 +10608,87 @@
    * x、y 是摆件脚底在房间里的位置（百分比）；f = 1 左右翻转。地板摆件只能放在地板区域，墙壁摆件只能挂在墙壁区域（见下面的 BASE_UI） */
   /* 2026-10-31：地板、墙壁按每个房型的画面描出来（多边形，百分比坐标）：floor 能走、能放地板摆件的地面；wall 能挂墙壁摆件的墙面；block 地面上不能放东西的地方（地洞、控制台；海底穹顶的水池和右边白色平台都能走）；mons 精灵展示的站位 */
   var BASE_UI = {
-    r1: { img: 'images/base/room1.jpg', floor: [[[0,50],[4,40],[8,33],[14,30],[22,36],[27,31],[40,27],[58,27],[70,30],[76,32],[86,32],[90,44],[95,58],[97,70],[93,80],[84,88],[82,93],[80,100],[0,100]]], wall: [], block: [], mons: [[22,88],[46,82],[70,72],[34,66],[58,60],[84,66],[8,76]] },
-    r2: { img: 'images/base/room2.jpg', floor: [[[0,63],[9,55],[14,51],[24,44],[33,41],[42,41],[54,43],[66,43],[72,47],[75,54],[82,60],[92,63],[100,61],[100,100],[0,100]],[[54,30],[55,25],[58,21],[62,19],[72,18.5],[80,19],[88,21],[93,25],[96,30],[98,38],[98,50],[96,57],[92,60],[88,61],[80,58],[75,53],[73,46],[71,41],[64,38],[57,36]]], wall: [[[0,16],[8,8],[30,2],[32,22],[30,32],[18,37],[9,50],[6,56],[0,59]],[[35,4],[54,4],[56,22],[35,22]],[[58,0],[100,0],[100,32],[94,24],[84,19],[62,18],[57,10]]], block: [], mons: [[14,82],[80,82],[48,72],[84,42],[18,66],[76,96],[6,94]] },
-    r3: { img: 'images/base/room3.jpg', floor: [[[33,47],[67,47],[85,61],[88,70],[90,82],[91,100],[9,100],[10,82],[12,70],[15,61]]], wall: [[[17,8],[29,2],[25,20],[23,43],[17,43]],[[71,2],[83,8],[83,43],[77,43],[75,20]],[[4,36],[15,30],[15,58],[11,74],[5,70]],[[85,30],[96,36],[95,70],[89,74],[85,58]]], block: [[[45,47],[55,47],[55,56],[45,56]]], mons: [[22,88],[47,82],[74,72],[32,68],[62,64],[80,92],[18,74]] },
-    r4: { img: 'images/base/room4.jpg', floor: [[[24,42],[31,34],[45,30],[58,29],[70,32],[80,39],[86,46],[90,56],[92,70],[90,82],[84,90],[72,94],[66,100],[22,100],[20,92],[13,76],[10,66],[16,60],[22,58],[26,52]]], wall: [[[22,8],[40,4],[60,0],[82,0],[86,12],[88,30],[85,40],[80,37],[70,30],[58,27],[45,28],[30,32],[24,37],[22,26]]], block: [], mons: [[26,90],[74,88],[80,66],[26,68],[62,40],[44,42],[20,78]] },
-    r5: { img: 'images/base/room5.jpg', floor: [[[17,48],[28,43],[55,43],[65,48],[83,50],[90,63],[90,83],[83,98],[22,98],[14,84],[9,60]],[[26,25],[44,22],[47,35],[58,35],[58,23],[64,24],[63,47],[58,47],[57,39],[43,40],[25,34]]], wall: [[[3,6],[9,4],[13,22],[8,33]],[[91,4],[97,0],[98,42],[94,45],[91,25]]], block: [], mons: [[24,86],[46,80],[70,74],[32,62],[57,57],[82,87],[18,70]] },
-    r6: { img: 'images/base/room6.jpg', floor: [[[24,43],[37,40],[66,40],[77,44],[87,58],[91,72],[85,91],[78,99],[19,99],[8,86],[9,69],[17,53]]], wall: [[[24,10],[35,3],[67,3],[75,13],[77,31],[66,30],[35,30],[23,33]],[[13,8],[21,4],[19,35],[14,48],[8,62],[5,61]],[[80,5],[87,12],[95,52],[91,63],[85,49],[79,33]]], block: [], mons: [[24,87],[46,81],[70,73],[32,62],[57,55],[79,90],[19,71]] },
-    r7: { img: 'images/base/room7.jpg', floor: [[[20,54],[80,54],[94,85],[97,95],[3,95],[7,85]]], wall: [], block: [[[14,79],[20,77],[25,81],[25,87],[20,90],[14,87]]], mons: [[31,89],[49,82],[71,76],[34,68],[61,61],[84,91],[12,92]] },
-    r8: { img: 'images/base/room8.jpg', floor: [[[45,44],[61,41],[80,52],[88,67],[91,81],[84,96],[78,99],[24,99],[22,91],[12,85],[8,75],[23,66],[39,58]],[[10,19],[19,16],[31,19],[36,26],[24,34],[13,30],[7,24]]], wall: [[[54,3],[60,4],[63,31],[57,34],[53,30]],[[67,1],[76,3],[84,18],[88,43],[82,49],[72,39],[68,20]]], block: [], mons: [[28,87],[49,82],[73,74],[37,69],[61,56],[78,92],[18,77]] },
-    r9: { img: 'images/base/room9.jpg', floor: [[[3,57],[12,58],[25,64],[32,57],[47,51],[59,51],[68,63],[66,85],[61,94],[44,98],[27,96],[14,99],[3,97]],[[7,30],[14,25],[25,24],[31,32],[32,45],[25,56],[14,59],[6,49]],[[60,35],[68,29],[71,23],[87,20],[93,32],[96,51],[96,69],[90,88],[78,94],[69,91],[69,71],[61,53]]], wall: [[[35,28],[47,28],[58,32],[56,42],[38,43]]], block: [[[84,39],[91,39],[94,43],[92,50],[86,51],[82,47]]], mons: [[17,87],[45,84],[77,76],[39,66],[74,57],[18,48],[87,62]] }
+    r1: {
+      img: 'images/base/room1.jpg',
+      floor: [[[5,97],[14,69],[22,49],[28,37],[34,28],[65,28],[72,34],[78,33],[87,44],[94,55],[96,70],[91,81],[82,89],[79,99],[5,99]]],
+      wall: [[[1,3],[15,0],[18,22],[1,31]],[[41,2],[59,2],[58,14],[42,14]],[[84,10],[99,12],[99,39],[82,29]]],
+      block: [[[9,33],[15,31],[22,39],[21,54],[17,59],[8,49]]],
+      mons: [[43,82],[57,74],[49,61],[29,72],[71,64],[76,85],[17,89]]
+    },
+    r2: {
+      img: 'images/base/room2.jpg',
+      floor: [[[3,63],[13,49],[22,41],[32,39],[49,41],[60,43],[68,48],[75,56],[87,65],[97,61],[99,99],[1,99]],
+        [[54,30],[58,22],[69,19],[84,21],[93,28],[97,39],[97,50],[93,56],[85,60],[77,54],[73,45],[68,39],[58,36]]],
+      wall: [[[3,6],[31,0],[30,30],[18,37],[9,49],[4,51]],[[33,2],[50,2],[54,20],[35,22]],[[58,0],[98,0],[98,27],[90,22],[65,18],[56,15]]],
+      block: [],
+      mons: [[43,82],[58,74],[49,58],[25,65],[80,48],[83,85],[13,87]]
+    },
+    r3: {
+      img: 'images/base/room3.jpg',
+      floor: [[[17,54],[22,48],[35,47],[72,46],[81,50],[86,62],[91,81],[94,99],[6,99],[8,84],[12,68]]],
+      wall: [[[7,40],[17,20],[24,12],[20,39],[15,50],[9,67],[4,65]],[[77,11],[88,21],[95,43],[98,68],[92,72],[85,47],[82,36]]],
+      block: [[[44,47],[56,47],[56,57],[44,57]]],
+      mons: [[43,82],[58,74],[49,63],[26,79],[74,64],[78,86],[15,89]]
+    },
+    r4: {
+      img: 'images/base/room4.jpg',
+      floor: [[[24,40],[35,32],[51,29],[64,32],[75,37],[85,47],[91,61],[90,76],[84,87],[72,93],[65,99],[21,99],[17,86],[11,73],[11,62],[18,56],[24,53]]],
+      wall: [[[21,14],[32,11],[40,2],[59,1],[82,3],[88,15],[88,33],[84,41],[74,35],[63,28],[48,28],[30,33],[22,39]]],
+      block: [[[31,61],[36,54],[44,50],[56,50],[63,55],[67,65],[66,76],[60,83],[44,87],[34,81],[30,73]]],
+      mons: [[42,45],[58,46],[50,90],[22,73],[75,62],[78,79],[27,89]]
+    },
+    r5: {
+      img: 'images/base/room5.jpg',
+      floor: [[[12,58],[17,47],[26,43],[46,40],[60,40],[68,43],[77,42],[86,46],[92,56],[92,81],[85,96],[79,99],[21,99],[13,86],[8,67]],
+        [[24,30],[29,23],[43,20],[63,20],[64,31],[60,38],[38,36],[30,40]]],
+      wall: [[[3,10],[11,0],[17,3],[15,19],[12,36],[8,47],[2,45]],[[75,6],[84,5],[91,15],[96,14],[98,40],[93,47],[84,44],[77,34]]],
+      block: [[[8,40],[15,32],[21,36],[23,47],[17,53],[9,51]],[[57,40],[64,38],[66,47],[64,50],[58,49]]],
+      mons: [[43,82],[58,75],[49,63],[24,72],[73,61],[78,87],[16,83]]
+    },
+    r6: {
+      img: 'images/base/room6.jpg',
+      floor: [[[22,52],[30,45],[43,41],[62,41],[74,46],[85,55],[91,67],[90,80],[84,91],[76,99],[21,99],[15,89],[11,77],[13,64]]],
+      wall: [[[16,4],[29,0],[26,24],[24,41],[17,53],[10,61],[8,54],[12,27]],[[31,4],[43,3],[42,26],[46,32],[46,39],[27,41],[28,22]],
+        [[56,4],[68,3],[74,12],[76,30],[80,47],[70,43],[63,38],[53,37],[52,30]],[[76,1],[83,6],[90,25],[96,53],[92,62],[85,56],[81,42]]],
+      block: [],
+      mons: [[43,83],[58,74],[50,58],[28,69],[73,60],[78,84],[20,82]]
+    },
+    r7: {
+      img: 'images/base/room7.jpg',
+      floor: [[[20,55],[81,55],[89,70],[94,83],[96,93],[4,93],[7,84],[11,70]]],
+      wall: [[[8,9],[18,12],[19,45],[15,53],[7,57]],[[22,11],[78,11],[79,49],[21,49]],[[82,12],[92,7],[95,55],[87,52],[82,46]]],
+      block: [[[13,78],[21,77],[26,82],[25,89],[17,90],[13,85]],[[44,72],[54,69],[58,76],[55,80],[45,78]]],
+      mons: [[40,83],[59,82],[50,64],[28,72],[72,68],[81,88],[12,89]]
+    },
+    r8: {
+      img: 'images/base/room8.jpg',
+      floor: [[[41,59],[52,49],[62,46],[73,46],[84,53],[91,64],[91,76],[83,84],[75,86],[66,93],[61,99],[24,99],[16,88],[10,77],[23,69],[31,65]],
+        [[12,24],[23,18],[34,23],[39,29],[34,34],[26,37],[19,32]]],
+      wall: [[[53,6],[62,1],[62,36],[55,40],[51,36]],[[65,1],[76,3],[81,17],[81,32],[89,45],[86,51],[76,45],[66,39]]],
+      block: [[[29,57],[35,56],[41,64],[35,69],[27,66]]],
+      mons: [[43,82],[59,75],[53,62],[26,80],[74,65],[72,84],[20,88]]
+    },
+    r9: {
+      img: 'images/base/room9.jpg',
+      floor: [[[24,69],[32,60],[42,54],[55,54],[64,61],[67,71],[65,83],[58,91],[49,94],[35,93],[27,87]],
+        [[5,62],[15,60],[23,64],[25,72],[26,83],[23,93],[16,99],[2,99]],[[6,43],[9,30],[18,25],[26,28],[32,35],[33,44],[27,52],[19,55],[10,52]],
+        [[67,37],[73,36],[78,28],[88,28],[93,35],[96,50],[95,74],[91,85],[82,98],[62,98],[68,90],[72,79],[71,67],[65,57],[59,50]]],
+      wall: [[[31,3],[68,2],[68,19],[61,28],[54,27],[39,34],[32,28]]],
+      block: [[[81,38],[90,37],[96,43],[93,51],[86,53],[80,48]]],
+      mons: [[41,81],[57,77],[49,64],[17,47],[75,54],[80,87],[15,82]]
+    }
   };
   var DECO_IMG = { d13: 'images/base/deco13.svg', d14: 'images/base/deco14.svg', d15: 'images/base/deco15.svg', d16: 'images/base/deco16.svg', d12: 'images/base/christmas_tree.png', d1: 'images/base/deco1.webp', d2: 'images/base/deco2.webp', d3: 'images/base/deco3.webp', d4: 'images/base/deco4.webp', d5: 'images/base/deco5.webp', d6: 'images/base/deco6.webp', d7: 'images/base/deco7.webp', d9: 'images/base/deco9.webp', d10: 'images/base/deco10.webp', d11: 'images/base/deco11.webp' };
   // 可以点的摆件：发现纪念弹出说明，留言板打开留言
   var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d9: 'mm', d10: 'msg', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
-  var DECO_SIZE = { d12: 2.25, d20: 2.4 };
+  // 标准画布宽度下的尺寸（宽度百分比、素材高宽比）。
+  var DECO_SIZE = {
+    d1:[11.2, 420/365], d2:[11, 420/363], d3:[10, 420/319], d4:[10.5, 420/338],
+    d5:[9.6, 370/319], d6:[10, 351/320], d7:[9.5, 370/298], d9:[9.5, 312/296],
+    d10:[10.8, 640/539], d11:[12, 335/560], d12:[20, 1160/1356],
+    d13:[9.6, 360/320], d14:[9.6, 360/320], d15:[9.6, 360/320], d16:[9.6, 360/320],
+    d17:[8, 254/268], d18:[8.5, 1], d19:[8, 1], d20:[22, 359/378]
+  };
   Object.keys(HOTPOT.SHOP).forEach(function (k) {
     DECO_IMG[k] = 'images/base/hotpot-' + k + '.webp';
     DECO_ACT[k] = 'memorial';
@@ -10654,19 +10726,59 @@
   function inPoly(x, y, P) { var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   function baseOk(R, layer, x, y) { return R[layer].some(function (P) { return inPoly(x, y, P); }) && !(layer === 'floor' && R.block.some(function (P) { return inPoly(x, y, P); })); }
   var baseGrid = {};
-  // 可以放的点（每 1% 一个），拖出范围时吸到最近的一个；房间图是 1400×817，纵向 1% 只有横向的 0.58 那么长
-  function baseSnap(room, layer, x, y) {
-    var R = BASE_UI[room] || BASE_UI.r1; if (baseOk(R, layer, x, y)) return [x, y];
-    var key = room + layer, G = baseGrid[key];
-    if (!G) { G = baseGrid[key] = []; for (var gx = 2; gx <= 98; gx++) for (var gy = 3; gy <= 99; gy++) if (baseOk(R, layer, gx, gy)) G.push([gx, gy]); }
-    var best = null, bd = 1e9; G.forEach(function (q) { var dx = q[0] - x, dy = (q[1] - y) * 0.58, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = q; } });
+  function baseDecoWidth(room, k, y) {
+    var width = (DECO_SIZE[k] || [10])[0], top = floorTop(room);
+    return width * (decoLayer(k) === 'wall' ? 1 : .76 + .42 * Math.max(0, Math.min(1, (y - top) / (100 - top))));
+  }
+  function baseFits(room, layer, x, y, k) {
+    var R = BASE_UI[room] || BASE_UI.r1;
+    if (!baseOk(R, layer, x, y)) return false;
+    if (!k || !DECO_SIZE[k]) return true;
+    var w = baseDecoWidth(room, k, y), h = w * DECO_SIZE[k][1] * 12 / 7;
+    if (x < w / 2 + 1 || x > 99 - w / 2 || y < h + 1 || y > 98) return false;
+    if (layer === 'wall') return baseOk(R, layer, x, y - Math.min(h * .35, 5));
+    // 只有接地部分参与碰撞。摆件上半部分可以出现在地板后方的背景上。
+    var rx = w * .33, ry = w * .20;
+    return baseOk(R, layer, x - rx, y - ry / 2) && baseOk(R, layer, x + rx, y - ry / 2) && baseOk(R, layer, x, y - ry);
+  }
+  function basePoints(room, layer, k) {
+    var key = room + ':' + layer + ':' + (k || ''), G = baseGrid[key];
+    if (!G) {
+      G = baseGrid[key] = [];
+      for (var x = 2; x <= 98; x++) for (var y = 3; y <= 98; y++) if (baseFits(room, layer, x, y, k)) G.push([x, y]);
+    }
+    return G;
+  }
+  function baseNearest(points, x, y) {
+    var best = null, bd = Infinity;
+    points.forEach(function (q) {
+      var dx = q[0] - x, dy = (q[1] - y) * 7 / 12, dd = dx * dx + dy * dy;
+      if (dd < bd) { bd = dd; best = q; }
+    });
+    return best;
+  }
+  function baseSnap(room, layer, x, y, k) {
+    if (baseFits(room, layer, x, y, k)) return [x, y];
+    var best = baseNearest(basePoints(room, layer, k), x, y);
     return best ? [best[0], best[1]] : [x, y];
+  }
+  function basePickDeco(room, k, placed) {
+    var layer = decoLayer(k), y = layer === 'wall' ? 29 : 65;
+    var points = basePoints(room, layer, k), other = placed.filter(function (d) { return decoLayer(d.k) === layer; });
+    var free = points.filter(function (q) {
+      var width = baseDecoWidth(room, k, q[1]);
+      return other.every(function (d) {
+        var pair = width + baseDecoWidth(room, d.k, d.y);
+        return Math.abs(q[0] - d.x) >= pair * .42 || Math.abs(q[1] - d.y) >= pair * (layer === 'wall' ? .78 : .22);
+      });
+    });
+    return baseNearest(free.length ? free : points, 50, y) || [50, y];
   }
   function floorTop(room) { var R = BASE_UI[room] || BASE_UI.r1, t = 100; (R.floor[0] || []).forEach(function (q) { t = Math.min(t, q[1]); }); return t; }   // 只看主地板（海底穹顶右边的白色平台单独一块，比主地板高，不参与纵深计算）
   // 基地精灵的大小随房间纵深轻微变化。
   function baseFigDepth(room, y) {
     var front = floorTop(room);
-    return (0.88 + 0.17 * Math.max(0, Math.min(1, (y - front) / (100 - front)))).toFixed(3);
+    return (0.80 + 0.26 * Math.max(0, Math.min(1, (y - front) / (100 - front)))).toFixed(3);
   }
   function baseMonPos(room, i) { var R = BASE_UI[room] || BASE_UI.r1; return R.mons[i] || R.mons[0]; }
   function baseZonesSVG(room) {
@@ -10675,14 +10787,13 @@
   }
   // 越靠里（越往上）的地板摆件画得越小，看起来有纵深
   function decoHTML(d, i, room, edit, sel) {
-    var fl = floorTop(room), wall = decoLayer(d.k) === 'wall', q = baseSnap(room, wall ? 'wall' : 'floor', +d.x || 50, +d.y || 80);
+    var layer = decoLayer(d.k), wall = layer === 'wall', q = baseSnap(room, layer, +d.x || 50, +d.y || 80, d.k);
     d = { k: d.k, x: q[0], y: q[1], f: d.f };
-    var sc = wall ? 0.9 : 0.72 + 0.42 * Math.max(0, Math.min(1, (d.y - fl) / (100 - fl)));
-    return '<div class="bdeco' + (wall ? ' wall' : '') + (d.f ? ' flip' : '') + (edit && sel === i ? ' sel' : '') + (!edit && DECO_ACT[d.k] ? ' act' : '') + '" data-dk="' + d.k + '" data-bi="' + i + '" style="left:' + d.x + '%;top:' + d.y + '%;width:' + (7.2 * sc * (DECO_SIZE[d.k] || 1)).toFixed(2) + '%;z-index:' + (edit && sel === i ? 150 : wall ? 2 : Math.round(d.y)) + '"><img src="' + (DECO_IMG[d.k] || '') + '" alt="' + esc((TX.D.BASE_DECO[d.k] || {}).n || '') + '" draggable="false"></div>';
+    return '<div class="bdeco' + (wall ? ' wall' : '') + (d.f ? ' flip' : '') + (edit && sel === i ? ' sel' : '') + (!edit && DECO_ACT[d.k] ? ' act' : '') + '" data-dk="' + d.k + '" data-bi="' + i + '" style="left:' + d.x + '%;top:' + d.y + '%;width:' + baseDecoWidth(room, d.k, d.y).toFixed(2) + '%;z-index:' + (edit && sel === i ? 150 : wall ? 2 : Math.round(d.y)) + '"><img src="' + (DECO_IMG[d.k] || '') + '" alt="' + esc((TX.D.BASE_DECO[d.k] || {}).n || '') + '" draggable="false"></div>';
   }
   function baseRoomHTML(L, inner, edit) {
     L = L || { room: 'r1', deco: [] }; var R = BASE_UI[L.room] || BASE_UI.r1;
-    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="home-bg" src="' + R.img + '" alt=""><div class="base-room-content">' +
+    return '<div class="home-room base-room' + (edit ? ' editing' : '') + '" id="base-room" data-terrain-room="' + esc(L.room || 'r1') + '"><img class="base-room-backdrop" src="' + R.img + '" alt=""><div class="base-room-content"><img class="home-bg" src="' + R.img + '" alt="">' +
       (L.deco || []).filter(baseDecoActive).map(function (d, i) { return decoHTML(d, i, L.room, !!edit, edit ? edit.sel : -1); }).join('') + (edit ? baseZonesSVG(L.room) : '') + (inner || '') + '</div></div>';
   }
   function baseEditBar() {
@@ -10702,8 +10813,10 @@
       }).join('') + '</div>' : '<p class="hint">还没有摆件，去<button type="button" class="linkbtn" data-bshop="1">基地商城</button>买几个吧。</p>') + '</div></div>';
   }
   function baseClamp(d, room) {
-    var q = baseSnap(room, decoLayer(d.k) === 'wall' ? 'wall' : 'floor', Math.max(1, Math.min(99, +d.x || 50)), Math.max(1, Math.min(100, +d.y || 80)));
-    d.x = Math.round(q[0] * 10) / 10; d.y = Math.round(q[1] * 10) / 10;
+    var x = Math.round(Math.max(1, Math.min(99, +d.x || 50)) * 10) / 10;
+    var y = Math.round(Math.max(1, Math.min(100, +d.y || 80)) * 10) / 10;
+    var q = baseSnap(room, decoLayer(d.k), x, y, d.k);
+    d.x = q[0]; d.y = q[1];
     return d;
   }
   $('pg-explore').addEventListener('click', function (e) {
@@ -10742,14 +10855,14 @@
     if (b.dataset.bshop) { if (ex.baseEdit && !confirmLeaveEdit()) return; ex.baseEdit = null; ex.view = 'baseshop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.bedit) {
       if (!baseEditAllowed()) return;
-      ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return { k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }; }), sel: -1 }; renderHome(); return;
+      ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return baseClamp({ k:d.k, x:d.x, y:d.y, f:d.f ? 1 : 0 }, L0.room); }), sel: -1 }; renderHome(); return;
     }
     var E0 = ex.baseEdit; if (!E0) return;
     if (b.dataset.becancel) { ex.baseEdit = null; renderHome(); return; }
     if (!baseEditAllowed()) return;
     if (b.dataset.besave) { var H = home(); H.layout = { room: E0.room, deco: E0.deco.map(function (d) { return baseClamp({ k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }, E0.room); }) }; ex.baseEdit = null; save(); renderHome(); toast('基地布置已保存。'); return; }
     if (b.dataset.beroom) { var k = b.dataset.beroom; if (!roomOwned(k)) { toast(baseRoomSource(k)); return; } E0.room = k; E0.deco.forEach(function (d) { baseClamp(d, k); }); renderHome(); return; }
-    if (b.dataset.beadd) { var dk = b.dataset.beadd, fl = floorTop(E0.room); E0.deco.push(baseClamp({ k: dk, x: 40 + Math.random() * 20, y: decoLayer(dk) === 'wall' ? fl * 0.5 : fl + (100 - fl) * 0.55, f: 0 }, E0.room)); E0.sel = E0.deco.length - 1; renderHome(); return; }
+    if (b.dataset.beadd) { var dk = b.dataset.beadd, pos = basePickDeco(E0.room, dk, E0.deco); E0.deco.push({ k:dk, x:pos[0], y:pos[1], f:0 }); E0.sel = E0.deco.length - 1; renderHome(); return; }
     if (b.dataset.beflip && E0.deco[E0.sel]) { E0.deco[E0.sel].f = E0.deco[E0.sel].f ? 0 : 1; renderHome(); return; }
     if (b.dataset.bedel && E0.deco[E0.sel]) { E0.deco.splice(E0.sel, 1); E0.sel = -1; renderHome(); return; }
   });
@@ -10808,8 +10921,8 @@
       d.x = drag.dx + (drag.rotated ? (e.clientY - drag.y0) / drag.rect.height : (e.clientX - drag.x0) / drag.rect.width) * 100;
       d.y = drag.dy + (drag.rotated ? (drag.x0 - e.clientX) / drag.rect.width : (e.clientY - drag.y0) / drag.rect.height) * 100;
       baseClamp(d, E0.room);
-      var tmp = document.createElement('div'); tmp.innerHTML = decoHTML(d, drag.i, E0.room, true, drag.i); var nw = tmp.firstChild;
-      drag.el.style.left = nw.style.left; drag.el.style.top = nw.style.top; drag.el.style.width = nw.style.width; drag.el.style.zIndex = nw.style.zIndex;
+      drag.el.style.left = d.x + '%'; drag.el.style.top = d.y + '%';
+      drag.el.style.width = baseDecoWidth(E0.room, d.k, d.y).toFixed(2) + '%';
     });
     var end = function () { drag = null; };
     $('pg-explore').addEventListener('pointerup', end); $('pg-explore').addEventListener('pointercancel', end);

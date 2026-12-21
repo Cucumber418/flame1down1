@@ -2673,8 +2673,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .gift-list { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 2px; font-weight: 700; }
 /* ---------- 基地（2026-10-31，取代茶室）：2.5D 房间 + 摆件 ---------- */
 .home-room.base-room { aspect-ratio: 1400 / 817; touch-action: pan-y; }
-.base-room .hm-fig { width: 10%; }
-.base-room .hm-fig.many { width: 8.5%; }
 .base-room .hm-tag { font-size: 10.5px; }
 .bdeco { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
 .bdeco img { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); -webkit-user-drag: none; user-select: none; }
@@ -2714,7 +2712,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .bs-txt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
 .bs-deco { width: 72px; height: 72px; object-fit: contain; flex: none; }
 @media (max-width: 640px) {
-  .base-room .hm-fig { width: 15%; } .base-room .hm-fig.many { width: 12%; }
   .be-room { width: calc(50% - 4px); } .be-deco { width: calc(33.3% - 6px); }
 }
 
@@ -2746,11 +2743,9 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .gift-art { display: flex; gap: 10px; align-items: flex-end; margin: 6px 0; }
 .gift-art img { width: 84px; height: 84px; object-fit: contain; }
 
-/* 2026-10-31：基地里走动的精灵再缩小（约原来的一半），摆件缩小到 60% */
-.base-room .hm-fig, .base-room .hm-fig.many { width: 5%; }
 .base-room .hm-tag { font-size: 9px; padding: 1px 4px; white-space: nowrap; }
 .base-room .hm-tag small { font-size: 8px; }
-@media (max-width: 640px) { .base-room .hm-fig, .base-room .hm-fig.many { width: 7.5%; } .base-room .hm-tag { font-size: 8px; } }
+@media (max-width: 640px) { .base-room .hm-tag { font-size: 8px; } }
 .base-room .hm-fig { grid-template-columns: minmax(0, 1fr); }
 .base-room .hm-tag { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; }
 
