@@ -1501,7 +1501,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
   if (slotIdx >= 0 && moveBlocked(me, me.moves[slotIdx])) { log(S, evs, (me.tm && me.tm.parryBan === 1 && me.fx.banMv === mv.name ? nm(me) + '的「' + mv.name + '」刚被招架过，这回合无法使用' : me.tm && me.tm.noStat === 1 && mv.cat === '变化' ? nm(me) + '被压制弧光压制，无法使用「' + mv.name + '」' : me.enNS && mv.cat === '变化' ? '对方的「禁止变化」生效中，' + nm(me) + '无法使用「' + mv.name + '」' : (me.flags && me.flags.sy && mv.cat === '变化' ? '沈阳大街上不讲究这些花架子，' + nm(me) + '无法使用「' : nm(me) + '处于光影之月，无法使用「') + mv.name + '」'), 'bad'); return; }
   if (!mv.struggle && slotIdx >= 0 && !(me.boss && ((me.boss.immortal && !me.boss.ppLim) || me.boss.ppInf))) spendPP(S, evs, i, slotIdx, 1);
   if (me.boss && me.boss.healCd && mv.heal && !extra) S.bossHealAt = S.turn;   // 回血技能的冷却（见 ai.js 的 aiChoose）
-  // ppLim：先驱之塔的死神虽有「不朽」，PP 也有限   // 「不朽」：PP 无限
+  // 带 ppLim 标记的「不朽」仍会正常消耗 PP。
   if (S.silenced[i] && !extra) { log(S, evs, nm(me) + '的「' + mv.name + '」被黑暗吞没，失效了！', 'bad'); return; }
   var firstMover = !S.turnActed[j];
   if (foe.boss && foe.boss.odoRate && firstMover) foe.fx.lateNow = 1;   // 歼灭速率：被对方抢先出手，这回合受伤 +25%

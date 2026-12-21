@@ -32,4 +32,26 @@ for (const k of ['eAtk', 'eDr', 'regen', 'eSt']) {
 assert.equal(name('humus', { humus: 1, humusN: 2 }), '腐殖乐园');
 assert.equal(name('weed', { weed: 1, weedDmg: 45, weedFrozen: 1 }), '抹除装置');
 assert(effect('weed').d({ boss: { weedDmg: 45, weedFrozen: 1 } }).includes('不再增长'));
+
+const towerAccount = { tower: { f: 60, cp: 51 }, teams: [[1]], active: 0, mons: [{ u: 1, sid: 'leaf', lv: 80 }] };
+const tower = P.MODES.tower.start(towerAccount, {}, { now: Date.UTC(2026, 11, 21), rand: () => .5 });
+assert(!tower.err);
+assert.deepEqual({ ...tower.a[0].boss }, { stRes: .6, reaper: 1, solemn: 1 });
+const battle = E.newBattle(tower.p, tower.a);
+const pluto = E.act(battle, 1);
+assert.equal(pluto.id, 'pluto');
+assert.equal(pluto.maxhp, 10000);
+assert.equal(name('stRes', pluto.boss, pluto.id), '异常抗性III');
+E.changeStages(battle, [], 1, { def: -1 }, 0);
+assert.equal(pluto.stages.def, -1);
+const pp = pluto.moves[0].pp;
+assert.equal(E.spendPP(battle, [], 1, 0, 1), 1);
+assert.equal(pluto.moves[0].pp, pp - 1);
+E.addStatus(battle, [], 1, '流血', 4, 0);
+assert.equal(pluto.st['流血'], 4);
+E.endOfTurn(battle, []);
+assert.equal(pluto.hp, 10000 - 16);
+assert.equal(pluto.st['流血'], 3);
+assert.equal(pluto.boss.seen.stRes, 1);
+
 console.log('PASS canonical BOSS grades, multi-form/weekly shared data, cross-scene same-value names, all numeric variants, legacy-value fallback, regeneration booleans, distinct resistance semantics, finite/infinite PP and upgraded forms');
