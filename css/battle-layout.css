@@ -113,22 +113,37 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   background: center / 100% 100% no-repeat;
 }
 .inkarm-tide .tide-front { animation: tideAdvance var(--tide-entry) cubic-bezier(.21,.68,.4,1) both; }
-.inkarm-tide .tide-crest, .inkarm-tide .tide-whole { opacity: 0; }
+.inkarm-tide .tide-whole { opacity: 0; }
 .inkarm-tide.tide-landed { animation: tideRecede var(--tide-crash) ease-in var(--tide-delay) both; }
-.tide-landed .tide-crest { animation: tideRise var(--tide-crash) ease-out var(--tide-delay) both; }
 .tide-landed .tide-whole { animation: tideJoin var(--tide-crash) linear var(--tide-delay) both; }
+.bfx.tide-impact {
+  z-index: 55;
+  width: var(--tide-width);
+  height: var(--tide-height);
+  transform-origin: 50% 100%;
+  animation: tideRise var(--tide-crash) ease-out var(--tide-delay) both;
+}
+.tide-impact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* 浪头占原素材最右侧约 28%，去掉空白画布，单独放大。 */
+  background: var(--tide-crest-image) right center / 353% 100% no-repeat;
+  mask-image: linear-gradient(to right, #000 94%, transparent);
+}
 @keyframes tideAdvance {
   from { clip-path: inset(0 100% 0 0); transform: translateY(9%); }
   to { clip-path: inset(0); transform: translateY(0); }
 }
 @keyframes tideRise {
-  0% { opacity: 0; clip-path: inset(73% 0 0); transform: translateY(17%); }
-  28%, 47% { opacity: 1; clip-path: inset(0); transform: translateY(0); }
-  66%, 100% { opacity: 0; }
+  0% { opacity: 0; transform: translateX(-50%) scaleX(var(--tide-facing)) scaleY(.22); filter: brightness(1.55) drop-shadow(0 0 14px #d3b0ffdb); }
+  22% { opacity: 1; transform: translateX(-50%) scaleX(var(--tide-facing)) scaleY(1.08); filter: brightness(1.43) drop-shadow(0 0 11px #d3b0ffcf); }
+  35%, 64% { opacity: 1; transform: translateX(-50%) scaleX(var(--tide-facing)); filter: brightness(1.23) drop-shadow(0 0 7px #c3a0f0aa); }
+  91%, 100% { opacity: 0; transform: translateX(-50%) scaleX(var(--tide-facing)) scaleY(.84); filter: brightness(1.16) drop-shadow(0 0 3px #c3a0f064); }
 }
 @keyframes tideJoin {
-  0%, 40% { opacity: 0; }
-  59%, 100% { opacity: 1; }
+  0%, 63% { opacity: 0; }
+  83%, 100% { opacity: 1; }
 }
 @keyframes tideRecede {
   0%, 70% { opacity: 1; }

@@ -1055,7 +1055,12 @@
   }
   var PLUTO_FAN = 'images/battle/pluto-fan.webp', PLUTO_CLEAVE = 'images/battle/pluto-cleave.webp';
   var PLUTO_ASSETS = [PLUTO_FAN, PLUTO_CLEAVE], TIDE_MOVE = '黑雾潮汐';
-  var TIDE_ASSETS = ['front', 'crest', 'whole'].map(function (part) { return 'images/battle/inkarm-tide-' + part + '.webp'; });
+  var TIDE_ART = {
+    front: 'images/battle/inkarm-tide-front.webp',
+    crest: 'images/battle/inkarm-tide-crest.webp',
+    whole: 'images/battle/inkarm-tide-whole.webp'
+  };
+  var TIDE_ASSETS = Object.values(TIDE_ART);
   HSFX.plutoMove = function (move) { return move === '黑暗收割' || move === '饮血刀光'; };
   HSFX.tideMove = function (move) { return move === TIDE_MOVE; };
   HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : null; };
@@ -1080,16 +1085,15 @@
     }
     return true;
   };
-  // 三张画共用同一画布；浪头到达受击方后，才从同一个位置卷起。
+  // 推进和收尾共用场地坐标，卷起的浪头单独对准受击精灵。
   HSFX.tide = function (field, mon, landed, quick) {
     if (!animatedFx()) return false;
     var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return false;
-    var left = mon.classList.contains('p0');
+    var left = mon.classList.contains('p0'), w = field.clientWidth, h = field.clientHeight;
     var linger = quick ? 660 : 1750;
     var wave = field.querySelector('.inkarm-tide[data-side="' + (left ? 0 : 1) + '"]:not(.tide-landed)');
     if (!landed && wave) { clearTimeout(wave.tideTimer); wave.remove(); wave = null; }
     if (!wave) {
-      var w = field.clientWidth, h = field.clientHeight;
       var width = Math.min(w, (left ? w - p.x : p.x) / .90);
       var height = Math.min(h * .91, Math.max(h * .48, p.height * .96));
       var travel = landed ? 0 : quick ? 230 : 690;
@@ -1104,19 +1108,27 @@
       wave.style.setProperty('--tide-facing', left ? '-1' : '1');
       wave.style.setProperty('--tide-entry', travel + 'ms');
       wave.style.setProperty('--tide-linger', linger + 'ms');
-      ['front', 'crest', 'whole'].forEach(function (part, i) {
+      ['front', 'whole'].forEach(function (part) {
         var layer = document.createElement('span'); layer.className = 'tide-' + part;
-        layer.style.backgroundImage = fxImage(TIDE_ASSETS[i]); wave.appendChild(layer);
+        layer.style.backgroundImage = fxImage(TIDE_ART[part]); wave.appendChild(layer);
       });
       wave.tideReady = performance.now() + travel;
       field.appendChild(wave);
     }
     clearTimeout(wave.tideTimer);
     if (landed) {
-      var remaining = Math.max(0, wave.tideReady - performance.now()), hold = quick ? 350 : 680;
+      var remaining = Math.max(0, wave.tideReady - performance.now()), hold = quick ? 440 : 850;
+      var crestWidth = Math.min(w * .46, Math.max(88, p.width * 1.2), 300);
+      var crestHeight = Math.min(h * .94, Math.max(h * .67, p.height * 1.31));
+      var x = Math.max(crestWidth / 2, Math.min(p.x, w - crestWidth / 2));
+      var y = Math.max(0, Math.min(p.y + p.height * .56, h) - crestHeight);
       wave.style.setProperty('--tide-delay', remaining + 'ms');
       wave.style.setProperty('--tide-crash', hold + 'ms');
       wave.classList.add('tide-landed');
+      fxSpawn('tide-impact', '', x, y, {
+        '--tide-crest-image': fxImage(TIDE_ART.crest), '--tide-width': crestWidth + 'px', '--tide-height': crestHeight + 'px',
+        '--tide-facing': left ? '-1' : '1', '--tide-delay': remaining + 'ms', '--tide-crash': hold + 'ms'
+      }, remaining + hold + 40, field);
       wave.tideTimer = setTimeout(function () { wave.remove(); }, remaining + hold + 40);
     } else {
       wave.tideTimer = setTimeout(function () { wave.remove(); }, linger + 270);
