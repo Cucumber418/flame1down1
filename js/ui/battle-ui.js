@@ -660,7 +660,9 @@
         });
         if (t.id === 'rosette') sources.push('images/cg/nebula_reveal.webp');
         if ((t.moves || []).some(function (m) { return m.n === '雪人替身'; })) sources.push(PRE_SPRITES.cooper_s2, SPRITES.cooper);
-        if (HSFX.on() && (t.moves || []).some(function (m) { return HSFX.plutoMove(m.n); })) sources.push.apply(sources, HSFX.plutoAssets);
+        if (HSFX.on()) (t.moves || []).forEach(function (m) {
+          var fx = HSFX.moveAssets(m.n); if (fx) sources.push.apply(sources, fx);
+        });
       });
     });
     (S.rankRoster || []).forEach(function (m) { sources.push(m.img || SPRITES[m.id]); });
@@ -669,7 +671,7 @@
     });
     if (opt.pvp) {
       EMOTES.forEach(function (emote) { sources.push(emote.img); });
-      if (HSFX.on()) sources.push.apply(sources, HSFX.plutoAssets);
+      if (HSFX.on()) sources.push.apply(sources, HSFX.skillAssets);
     }
     var items = opt.items || S.items;
     if (items) {
@@ -1052,18 +1054,73 @@
       y: (p.top + p.height / 2 - f.top) * sy - field.clientTop, width: p.width * sx, height: p.height * sy };
   }
   var PLUTO_FAN = 'images/battle/pluto-fan.webp', PLUTO_CLEAVE = 'images/battle/pluto-cleave.webp';
-  HSFX.plutoAssets = [PLUTO_FAN, PLUTO_CLEAVE];
+  var PLUTO_ASSETS = [PLUTO_FAN, PLUTO_CLEAVE], TIDE_MOVE = '黑雾潮汐';
+  var TIDE_ASSETS = ['front', 'crest', 'whole'].map(function (part) { return 'images/battle/inkarm-tide-' + part + '.webp'; });
   HSFX.plutoMove = function (move) { return move === '黑暗收割' || move === '饮血刀光'; };
+  HSFX.tideMove = function (move) { return move === TIDE_MOVE; };
+  HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : null; };
+  HSFX.skillAssets = PLUTO_ASSETS.concat(TIDE_ASSETS);
+  function fxImage(source) {
+    return 'url("' + new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href + '")';
+  }
+  function animatedFx() { return HSFX.on() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   HSFX.plutoSlash = function (field, mon, cleave, quick) {
-    if (!HSFX.on() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (!animatedFx()) return false;
     var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return false;
     var size = Math.max(52, Math.min(p.width * 1.28, p.height * 1.55, field.clientHeight * .82, 340));
-    var source = cleave ? PLUTO_CLEAVE : PLUTO_FAN, ms = quick ? 210 : 420;
-    source = new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href;
+    var ms = cleave ? (quick ? 260 : 590) : (quick ? 210 : 420);
     fxSpawn('pluto-slash ' + (cleave ? 'pluto-cleave' : 'pluto-fan'), '', p.x, p.y, {
-      '--blade-image': 'url("' + source + '")', '--blade-size': size + 'px', '--blade-ms': ms + 'ms',
+      '--blade-image': fxImage(cleave ? PLUTO_CLEAVE : PLUTO_FAN), '--blade-size': size + 'px', '--blade-ms': ms + 'ms',
       '--blade-facing': mon.classList.contains('p0') ? '-1' : '1'
     }, ms + 40, field);
+    if (cleave && HSFX.shake()) {
+      field.classList.remove('bshake', 'bshake-s');
+      field.style.setProperty('--harvest-shake-ms', ms + 'ms');
+      restartAnim(field, 'harvest-shake');
+    }
+    return true;
+  };
+  // 三张画共用同一画布；浪头到达受击方后，才从同一个位置卷起。
+  HSFX.tide = function (field, mon, landed, quick) {
+    if (!animatedFx()) return false;
+    var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return false;
+    var left = mon.classList.contains('p0');
+    var linger = quick ? 660 : 1750;
+    var wave = field.querySelector('.inkarm-tide[data-side="' + (left ? 0 : 1) + '"]:not(.tide-landed)');
+    if (!landed && wave) { clearTimeout(wave.tideTimer); wave.remove(); wave = null; }
+    if (!wave) {
+      var w = field.clientWidth, h = field.clientHeight;
+      var width = Math.min(w, (left ? w - p.x : p.x) / .90);
+      var height = Math.min(h * .91, Math.max(h * .48, p.height * .96));
+      var travel = landed ? 0 : quick ? 230 : 690;
+      wave = document.createElement('span');
+      wave.className = 'bfx inkarm-tide';
+      wave.dataset.side = left ? '0' : '1';
+      wave.setAttribute('aria-hidden', 'true');
+      wave.style.left = (left ? w - width : 0) + 'px';
+      wave.style.top = (Math.min(h, p.y + p.height * .54 + height * .10) - height) + 'px';
+      wave.style.width = width + 'px';
+      wave.style.height = height + 'px';
+      wave.style.setProperty('--tide-facing', left ? '-1' : '1');
+      wave.style.setProperty('--tide-entry', travel + 'ms');
+      wave.style.setProperty('--tide-linger', linger + 'ms');
+      ['front', 'crest', 'whole'].forEach(function (part, i) {
+        var layer = document.createElement('span'); layer.className = 'tide-' + part;
+        layer.style.backgroundImage = fxImage(TIDE_ASSETS[i]); wave.appendChild(layer);
+      });
+      wave.tideReady = performance.now() + travel;
+      field.appendChild(wave);
+    }
+    clearTimeout(wave.tideTimer);
+    if (landed) {
+      var remaining = Math.max(0, wave.tideReady - performance.now()), hold = quick ? 350 : 680;
+      wave.style.setProperty('--tide-delay', remaining + 'ms');
+      wave.style.setProperty('--tide-crash', hold + 'ms');
+      wave.classList.add('tide-landed');
+      wave.tideTimer = setTimeout(function () { wave.remove(); }, remaining + hold + 40);
+    } else {
+      wave.tideTimer = setTimeout(function () { wave.remove(); }, linger + 270);
+    }
     return true;
   };
   function bombBurst(field, mon, onBurst, quick) {
@@ -1090,6 +1147,7 @@
   // 出招：攻击技能从自己飞向对方；变化技能里作用在对方身上的飞过去，作用在自己身上的在自己身边冒出来
   function fxUse(e) {
     if (!HSFX.on()) return;
+    if (HSFX.tideMove(e.move)) return HSFX.tide($('field'), $('mon' + (1 - V(e.side))), false, app.fast);
     if (HSFX.plutoMove(e.move)) return true;
     var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
     var a = fxPos(me), b = fxPos(foe); if (!a || !b) return;
@@ -1105,7 +1163,11 @@
   }
   // 命中：在对方身上炸开；暴击更大
   function fxHit(e) {
-    if (!HSFX.on() || !(e.amount > 0)) return;
+    if (!HSFX.on()) return;
+    if (e.impact && HSFX.tideMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
+      HSFX.tide($('field'), $('mon' + V(e.side)), true, app.fast); return;
+    }
+    if (!(e.amount > 0)) return;
     if (e.impact && HSFX.plutoMove(e.impact.move)) {
       HSFX.plutoSlash($('field'), $('mon' + V(e.side)), false, app.fast); return;
     }
@@ -1246,7 +1308,7 @@
   // 2026-10-25：攻击技能命中画面就抖一下，暴击更剧烈（不使用手机震动）
   function shakeField(light) {
     if (light && !HSFX.shake()) return;   // 设置里关掉了普通命中的抖动（暴击照样抖）
-    var f = $('field'); if (f) { f.classList.remove('bshake', 'bshake-s'); restartAnim(f, light ? 'bshake-s' : 'bshake'); }
+    var f = $('field'); if (f) { f.classList.remove('bshake', 'bshake-s', 'harvest-shake'); restartAnim(f, light ? 'bshake-s' : 'bshake'); }
   }
   function banner(text, type) {
     var b = $('banner'); b.textContent = text; b.style.color = TYPE_COLOR[type] || 'var(--ink)';
@@ -1298,7 +1360,9 @@
           } else {
             var rammed = fxUse(e);
             if (!rammed) restartAnim($('mon' + V(e.side)), 'lunge' + V(e.side));
-            banner(e.move, e.type); castFx({ a: 'use', i: V(e.side), m: e.move, ty: e.type }); await wait(450);
+            banner(e.move, e.type);
+            castFx({ a: 'use', i: V(e.side), m: e.move, ty: e.type, quick: app.fast || undefined });
+            await wait(rammed && HSFX.tideMove(e.move) ? 700 : 450);
           }
           break;
         case 'land':
@@ -1321,7 +1385,7 @@
             castFx({ a: 'hit', i: side, n: e.amount, c: !!e.crit, kind: e.kind, lb: label, m: impact.move, ty: impact.type, bomb: impact.bomb, quick: app.fast || undefined });
           } else if (e.guarded) {
             HSFX.statusLand($('field'), $('mon' + side), e.impact && e.impact.type, true);
-            castFx({ a: 'guard', i: side, m: impact.move, ty: impact.type, bomb: impact.bomb });
+            castFx({ a: 'guard', i: side, m: impact.move, ty: impact.type, bomb: impact.bomb, quick: app.fast || undefined });
           }
           await wait(480); break;
         case 'cant': renderSnap(e.snap); floatNum(V(e.side), e.st + '无法行动', 'cant', CANT_COLOR[e.st]); await wait(420); break;
@@ -1342,7 +1406,7 @@
           var reaped = V(e.side);
           var cleaved = HSFX.plutoSlash($('field'), $('mon' + reaped), true, app.fast);
           castFx({ a: 'harvest', i: reaped, quick: app.fast || undefined });
-          if (cleaved) await wait(360);
+          if (cleaved) await wait(490);
           break;
         case 'faint': renderSnap(e.snap); await wait(650); break;
         case 'scene': renderSnap(e.snap); if (e.fx && window.HSEV) window.HSEV('bossfx', { k: e.fx }); await showScene(e.lines, e.brief); if (e.fx === 'past') bgm('tigerFinal'); else if (e.fx === 'rebirth') bgm('beforeEnd'); break;
