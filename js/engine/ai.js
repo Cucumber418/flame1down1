@@ -48,7 +48,11 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'fateBurn') s += 7 * Math.min(6 - me.stages.spa, fateCount(me, 'luck') + fateCount(foe, 'luck')) + 5 * Math.min(6 + foe.stages.spd, fateCount(me, 'doom') + fateCount(foe, 'doom'));
     if (mv.custom === 'fateInvert' && fateCount(me, 'luck') === 2 && fateCount(me, 'doom') < 2) s += 10; // 避免下次获得幸运时立即转化反噬
     if (mv.custom === 'tide' && !me.tm.tide) s += 30;
-    if (mv.custom === 'typhonSword') s += 12 + Math.min(22, posSum(foe) * 5);
+    if (mv.custom === 'typhonSword') {
+      var growth = hpR > .5 ? 20 : 0;
+      var recovery = hpR < .5 ? Math.min(50, me.maxhp - me.hp) : growth;
+      s += (growth + (me.tm.noHeal > 0 ? 0 : recovery)) / me.maxhp * 100;
+    }
     if (mv.custom === 'vuln' && !foe.fx.devilTouch) s += 10;
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);

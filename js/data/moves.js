@@ -47,7 +47,7 @@ var M = {
   巨龙之吼: { type: '龙', cat: '特攻', power: 70, pri: 1, clearTgtUp: true, d: '威力70，先制+1，消除对方能力提升效果' },
   沌雾光影: { type: '龙', cat: '变化', pri: -1, custom: 'typhonMist', pp: 5, d: '后制-1，清除对方的回合类效果；成功时对方下回合命中率降低100%，对方没有回合类效果时降低自身1级速度' },
   蔽空黑芒: { type: '龙', cat: '变化', selfStage: { spa: 2 }, tgtStage: { spe: -1 }, d: '提升自身2级特攻，降低对方1级速度' },
-  斩冥魔龙剑: { type: '龙', cat: '特攻', power: 100, custom: 'typhonSword', d: '威力100，对方有能力提升时有40%概率消除；若未消除，自身体力上限增加40点，并恢复40点体力' },
+  斩冥魔龙剑: { type: '龙', cat: '特攻', power: 100, custom: 'typhonSword', d: '威力100，命中后，自身体力高于一半时增加20点体力上限并恢复20点体力；低于一半时恢复50点体力' },
   亘古镇压: { type: '龙', cat: '变化', hidden: true, custom: 'typhonPress', pp: 5, d: '4回合内，对方每次造成的伤害最多为200点；每次镇压超额伤害时，恢复自身1/6最大体力' },
   魔龙尽灭啸: { type: '龙', cat: '特攻', power: 90, hidden: true, custom: 'lowHpTriple', pp: 10, d: '威力90，对方体力低于1/4时威力变为3倍' },
   // 已开始的旧战斗可能仍有这些技能槽；重新配招时按 MOVE_RENAME 迁移。

@@ -83,25 +83,30 @@ function next(S) {
   foe.hp = foe.maxhp = 3000;
   foe.stages.atk = 2;
   foe.stages.spe = -1;
-  const max = dragon.maxhp;
+  dragon.maxhp = 400;
+  dragon.hp = 201;
   const hits = cast(S, '斩冥魔龙剑', 0, .399);
   assert(hits.some(event => event.impact?.move === '斩冥魔龙剑' && event.amount > 0));
-  assert.equal(foe.stages.atk, 0);
+  assert.equal(foe.stages.atk, 2);
   assert.equal(foe.stages.spe, -1);
-  assert.equal(dragon.maxhp, max);
-  foe.stages.atk = 2;
-  cast(S, '斩冥魔龙剑', 0, .4);
-  assert.equal(foe.stages.atk, 2);
-  assert.equal(dragon.maxhp, max + 40);
-  assert.equal(dragon.hp, max + 40);
-  foe.stages.atk = 0;
+  assert.equal(dragon.maxhp, 420);
+  assert.equal(dragon.hp, 221);
+  dragon.hp = 209;
   cast(S, '斩冥魔龙剑');
-  assert.equal(dragon.hp, max + 80);
-  foe.stages.atk = 2;
-  foe.tm.highland = 2;
-  cast(S, '斩冥魔龙剑', 0, .399);
-  assert.equal(foe.stages.atk, 2);
-  assert.equal(dragon.hp, max + 120);
+  assert.equal(dragon.maxhp, 420);
+  assert.equal(dragon.hp, 259);
+  dragon.hp = 210;
+  cast(S, '斩冥魔龙剑');
+  assert.equal(dragon.maxhp, 420);
+  assert.equal(dragon.hp, 210);
+  dragon.hp = dragon.maxhp;
+  cast(S, '斩冥魔龙剑');
+  assert.equal(dragon.maxhp, 440);
+  assert.equal(dragon.hp, 440);
+  dragon.stages.acc = -6;
+  assert(cast(S, '斩冥魔龙剑', 0, .9).some(event => event.t === 'miss'));
+  assert.equal(dragon.maxhp, 440);
+  assert.equal(dragon.hp, 440);
 }
 
 {

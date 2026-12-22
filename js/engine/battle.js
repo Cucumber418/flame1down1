@@ -1699,12 +1699,12 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (!me.fainted) { me.maxhp += 50; log(S, evs, nm(me) + '吃饱了，体力上限 +50（现在是 ' + me.maxhp + '）', 'fxl'); heal(S, evs, i, 50); }
   }
   if (mv.custom === 'typhonSword' && n > 0 && !me.fainted) {
-    var cleared = !foe.fainted && posSum(foe) > 0 && RNG() < .4 && clearUps(S, evs, j);
-    if (!cleared) {
-      me.maxhp += 40;
-      log(S, evs, nm(me) + '的体力上限增加了 40 点', 'fxl');
-      heal(S, evs, i, 40);
-    }
+    var halfHp = me.maxhp / 2;
+    if (me.hp > halfHp) {
+      me.maxhp += 20;
+      log(S, evs, nm(me) + '的体力上限增加了 20 点', 'fxl');
+      heal(S, evs, i, 20);
+    } else if (me.hp < halfHp) heal(S, evs, i, 50);
   }
   if (mv.custom === 'originBlade' && !foe.fainted && foe.stages.spe <= -6) { log(S, evs, '起源巨刃斩断了速度降到最低的敌人！', 'crit'); applyDamage(S, evs, j, foe.hp + (foe.fx.shield || 0), i, {}); }
   if (mv.custom === 'starMagic' && total > 0 && !foe.fainted && 25 * (me.perm.star || 0) >= STAR_MAX && RNG() < 0.5) { log(S, evs, '星光缠住了' + nm(foe) + '的脚步', 'fxl'); changeStages(S, evs, j, { spe: -1 }, i); }   // 达到最高威力后：50% 降速
