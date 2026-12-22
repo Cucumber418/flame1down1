@@ -104,7 +104,6 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   z-index: 50;
   transform: scaleX(var(--tide-facing));
   filter: none;
-  mask-image: linear-gradient(to right, #000 94%, transparent);
   animation: tideRecede 230ms ease-in var(--tide-linger) both;
 }
 .inkarm-tide > span {
@@ -112,7 +111,13 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   inset: 0;
   background: center / 100% 100% no-repeat;
 }
-.inkarm-tide .tide-front { animation: tideAdvance var(--tide-entry) cubic-bezier(.21,.68,.4,1) both; }
+.inkarm-tide .tide-front {
+  right: auto;
+  /* 低浪占合成画布的前 3376 / 4160，保留与最终画面相同的比例。 */
+  width: 81.15%;
+  mask-image: linear-gradient(to right, #000 94%, transparent);
+  animation: tideAdvance var(--tide-entry) cubic-bezier(.21,.68,.4,1) both;
+}
 .inkarm-tide .tide-whole { opacity: 0; }
 .inkarm-tide.tide-landed { animation: tideRecede var(--tide-crash) ease-in var(--tide-delay) both; }
 .tide-landed .tide-whole { animation: tideJoin var(--tide-crash) linear var(--tide-delay) both; }
@@ -127,9 +132,7 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   content: "";
   position: absolute;
   inset: 0;
-  /* 浪头占原素材最右侧约 28%，去掉空白画布，单独放大。 */
-  background: var(--tide-crest-image) right center / 353% 100% no-repeat;
-  mask-image: linear-gradient(to right, #000 94%, transparent);
+  background: var(--tide-crest-image) center / 100% 100% no-repeat;
 }
 @keyframes tideAdvance {
   from { clip-path: inset(0 100% 0 0); transform: translateY(9%); }

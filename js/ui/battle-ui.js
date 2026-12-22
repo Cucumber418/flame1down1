@@ -1094,7 +1094,8 @@
     var wave = field.querySelector('.inkarm-tide[data-side="' + (left ? 0 : 1) + '"]:not(.tide-landed)');
     if (!landed && wave) { clearTimeout(wave.tideTimer); wave.remove(); wave = null; }
     if (!wave) {
-      var width = Math.min(w, (left ? w - p.x : p.x) / .90);
+      // 新图的浪头中心在约 82% 处，末端留在画面内。
+      var width = Math.min(w, (left ? w - p.x : p.x) / .82);
       var height = Math.min(h * .91, Math.max(h * .48, p.height * .96));
       var travel = landed ? 0 : quick ? 230 : 690;
       wave = document.createElement('span');
