@@ -63,6 +63,33 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-icon { width
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font-size: 17px; }
 /* 数字直接属于战场，避开立绘（含巨型BOSS）的堆叠上下文。 */
 :is(#battle, .watch-battle) .field > .float { z-index: 60; }
+.bfx.pluto-slash {
+  z-index: 55;
+  width: var(--blade-size);
+  aspect-ratio: 1;
+  background: var(--blade-image) center / contain no-repeat;
+  filter: drop-shadow(0 0 4px #ba9aeba6);
+}
+.bfx.pluto-fan { animation: plutoFan var(--blade-ms) cubic-bezier(.16,.72,.28,1) both; }
+.bfx.pluto-cleave {
+  width: calc(var(--blade-size) * .29);
+  aspect-ratio: 165 / 800;
+  filter: drop-shadow(0 0 4px #ffa291c9) drop-shadow(0 3px 8px #7733b8bb);
+  animation: plutoCleave var(--blade-ms) ease-out both;
+}
+@keyframes plutoFan {
+  0% { opacity: 0; clip-path: inset(79% 0 0); transform: translate(-50%, -43%) scaleX(var(--blade-facing)) rotate(24deg) scale(.62); }
+  35% { opacity: 1; clip-path: inset(0); }
+  62% { opacity: 1; transform: translate(-50%, -50%) scaleX(var(--blade-facing)) rotate(-7deg) scale(1.03); }
+  100% { opacity: 0; transform: translate(-50%, -55%) scaleX(var(--blade-facing)) rotate(-15deg) scale(1.16); }
+}
+@keyframes plutoCleave {
+  0% { opacity: 0; clip-path: inset(0 0 97%); transform: translate(-50%, -104%) scaleX(var(--blade-facing)); }
+  18% { opacity: 1; }
+  40% { opacity: 1; clip-path: inset(0); transform: translate(-50%, -50%) scaleX(var(--blade-facing)); }
+  64% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -26%) scaleX(var(--blade-facing)); }
+}
 :is(#battle, .watch-battle) .endcard { z-index: 70; }
 /* 浮层挂在 body，保留原有深色说明样式。 */
 body.battle-active #battle .plate .tip, .watch-battle .plate .tip { display: none !important; }

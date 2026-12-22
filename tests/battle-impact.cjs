@@ -64,4 +64,36 @@ assert(afterBlast.amount > 0);
 assert.equal(sound.supports({ a: 'hit', m: '爆燃炸弹', n: afterBlast.amount, bomb: true }), false);
 assert(sound.supports({ a: 'bomb', m: '爆燃炸弹' }));
 
-console.log('PASS sound events for individual impacts, shields, status contacts, misses and delayed bombs');
+function plutoBattle(hp) {
+  const state = engine.newBattle([{ id: 'pluto', lv: 60, moves: ['黑暗收割', '饮血刀光'] }], [{ id: 'leaf', lv: 60, moves: ['飞叶刀'] }]);
+  engine.act(state, 1).hp = hp;
+  return state;
+}
+const harvestState = plutoBattle(1);
+const pluto = engine.act(harvestState, 0);
+pluto.hp = 1;
+const harvest = use(harvestState, '黑暗收割');
+const fan = harvest.findIndex(event => event.t === 'hit' && event.impact?.move === '黑暗收割');
+const cleave = harvest.findIndex(event => event.t === 'harvest');
+const faint = harvest.findIndex(event => event.t === 'faint');
+assert(fan >= 0 && fan < cleave && cleave < faint);
+assert.equal(harvest[cleave].side, 1);
+assert.equal(harvest[cleave].snap.sides[1].fainted, false);
+assert.equal(harvest[faint].snap.sides[1].fainted, true);
+assert.equal(pluto.hp, 1 + Math.floor(pluto.maxhp / 2));
+assert.equal(engine.battleEventView(harvest[cleave], 1).t, 'harvest');
+
+const survive = use(plutoBattle(5000), '黑暗收割');
+assert(survive.some(event => event.t === 'hit' && event.impact?.move === '黑暗收割'));
+assert(!survive.some(event => event.t === 'harvest'));
+const drain = use(plutoBattle(1), '饮血刀光');
+assert(drain.some(event => event.t === 'hit' && event.impact?.move === '饮血刀光'));
+assert(drain.some(event => event.t === 'faint'));
+assert(!drain.some(event => event.t === 'harvest'));
+
+const multiBar = plutoBattle(1);
+engine.act(multiBar, 1).boss = { bars: [1, 500], bar: 0 };
+assert(!use(multiBar, '黑暗收割').some(event => event.t === 'harvest'));
+assert.equal(engine.act(multiBar, 1).fainted, false);
+
+console.log('PASS sound events for impacts and delayed bombs, and Pluto effects for hits, knockouts and boss phases');

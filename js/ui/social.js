@@ -1477,6 +1477,7 @@
   }
   function wtOpen(replay) {
     var opener = document.activeElement;
+    if (window.HSFX && HSFX.on()) LOADER.decodeImages(HSFX.plutoAssets).catch(function () {});
     var d = dialog('watch watch-battle', '<div class="wt-head"><div><span class="step" id="wt-label">' + (replay ? '回放' : '观战') + '</span><h2 id="wt-title">' + esc(st.watch.name) + ' 的对战</h2></div>' + (replay ? '<button type="button" class="btn ghost" id="wt-speed">2 倍速</button>' : '<span class="cast-wrap wt-wrap"><button type="button" class="cast-n" id="wt-n" aria-controls="wt-pop" aria-expanded="false" title="点击查看谁在观战">👁 0</button><span class="cast-pop" id="wt-pop" hidden></span></span>') + '<button type="button" class="btn ghost" data-wx="1">' + (replay ? '关闭回放' : '退出观战') + '</button></div>' +
       '<div class="wt-stage"><div class="plates"><div class="plate" id="wt-p0"></div><div class="vs"><span class="battle-round">第<b id="wt-turn">1</b>回合</span><span class="tmax" id="wt-limit" hidden></span></div><div class="plate r" id="wt-p1"></div></div>' +
       '<div class="field wt-field"><div class="field-effects" aria-label="场上状态"><div class="field-status" id="wt-status0" role="group" aria-label="左侧精灵状态"></div><div class="field-status opponent" id="wt-status1" role="group" aria-label="右侧精灵状态"></div></div>' +
@@ -1631,18 +1632,21 @@
       setTimeout(function () {
         if (st.watch !== W || !f) return;
         var mon = $('wt-m' + (f.i ? 1 : 0)); if (!mon) return;
+        var effects = window.HSFX;
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
           if (f.a === 'bomb' && window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon, function () {
             if (st.watch === W && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
           }, f.quick === true);
-          else if (f.a === 'use') wtAnim(mon, 'lunge' + (f.i ? 1 : 0));
+          else if (f.a === 'use' && !(effects && effects.on() && effects.plutoMove(f.m))) wtAnim(mon, 'lunge' + (f.i ? 1 : 0));
           var b = $('wt-banner'); b.textContent = (f.m || '') + (f.a === 'bomb' ? '引爆' : ''); b.style.color = (typeof TYPE_COLOR !== 'undefined' && TYPE_COLOR[f.ty]) || 'var(--ink)'; wtAnim(b, 'show');
         }
         else if (f.a === 'hit' || f.a === 'heal') {
+          if (f.a === 'hit' && effects && effects.plutoMove(f.m)) effects.plutoSlash(mon.parentNode, mon, false, f.quick === true || W.speed === 2);
           wtAnim(mon, f.a === 'hit' ? 'hit' : 'heal');
           H.battleFloat(mon.parentNode, mon, f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : ''), f.a === 'heal' ? 'heal' : f.c ? 'crit' : '');
           if (f.a === 'hit' && f.c) { var wf = mon.parentNode; if (wf) wtAnim(wf, 'bshake'); }
-        } else if ((f.a === 'land' || f.a === 'guard') && window.HSFX && HSFX.statusLand) HSFX.statusLand(mon.parentNode, mon, f.ty, f.a === 'guard');
+        } else if (f.a === 'harvest' && effects) effects.plutoSlash(mon.parentNode, mon, true, f.quick === true || W.speed === 2);
+        else if ((f.a === 'land' || f.a === 'guard') && window.HSFX && HSFX.statusLand) HSFX.statusLand(mon.parentNode, mon, f.ty, f.a === 'guard');
         else if (f.a === 'miss') H.battleFloat(mon.parentNode, mon, '未命中', 'miss');
         else if (f.a === 'throw') wtAnim(mon, 'throw');
         else if (f.a === 'emote' && typeof emoteOf === 'function' && emoteOf(f.e)) { var ob = mon.querySelector('.emote-bub'); if (ob) ob.remove(); var eb = document.createElement('div'); eb.className = 'emote-bub' + (f.i ? '' : ' flip'); eb.innerHTML = '<img src="' + emoteOf(f.e).img + '" alt="">'; mon.appendChild(eb); setTimeout(function () { eb.remove(); }, 3200); }

@@ -660,13 +660,17 @@
         });
         if (t.id === 'rosette') sources.push('images/cg/nebula_reveal.webp');
         if ((t.moves || []).some(function (m) { return m.n === '雪人替身'; })) sources.push(PRE_SPRITES.cooper_s2, SPRITES.cooper);
+        if (HSFX.on() && (t.moves || []).some(function (m) { return HSFX.plutoMove(m.n); })) sources.push.apply(sources, HSFX.plutoAssets);
       });
     });
     (S.rankRoster || []).forEach(function (m) { sources.push(m.img || SPRITES[m.id]); });
     (opt.pre || []).forEach(function (event) {
       if (event.snap) event.snap.sides.forEach(function (sd) { if (!sd.concealed) sources.push(sd.img || SPRITES[sd.id]); });
     });
-    if (opt.pvp) EMOTES.forEach(function (emote) { sources.push(emote.img); });
+    if (opt.pvp) {
+      EMOTES.forEach(function (emote) { sources.push(emote.img); });
+      if (HSFX.on()) sources.push.apply(sources, HSFX.plutoAssets);
+    }
     var items = opt.items || S.items;
     if (items) {
       var tmpl = document.createElement('template');
@@ -1045,8 +1049,23 @@
     if (!f.width || !f.height) return null;
     var sx = field.offsetWidth / f.width, sy = field.offsetHeight / f.height;
     return { x: (p.left + p.width / 2 - f.left) * sx - field.clientLeft,
-      y: (p.top + p.height / 2 - f.top) * sy - field.clientTop, width: p.width * sx };
+      y: (p.top + p.height / 2 - f.top) * sy - field.clientTop, width: p.width * sx, height: p.height * sy };
   }
+  var PLUTO_FAN = 'images/battle/pluto-fan.webp', PLUTO_CLEAVE = 'images/battle/pluto-cleave.webp';
+  HSFX.plutoAssets = [PLUTO_FAN, PLUTO_CLEAVE];
+  HSFX.plutoMove = function (move) { return move === '黑暗收割' || move === '饮血刀光'; };
+  HSFX.plutoSlash = function (field, mon, cleave, quick) {
+    if (!HSFX.on() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return false;
+    var size = Math.max(52, Math.min(p.width * 1.28, p.height * 1.55, field.clientHeight * .82, 340));
+    var source = cleave ? PLUTO_CLEAVE : PLUTO_FAN, ms = quick ? 210 : 420;
+    source = new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href;
+    fxSpawn('pluto-slash ' + (cleave ? 'pluto-cleave' : 'pluto-fan'), '', p.x, p.y, {
+      '--blade-image': 'url("' + source + '")', '--blade-size': size + 'px', '--blade-ms': ms + 'ms',
+      '--blade-facing': mon.classList.contains('p0') ? '-1' : '1'
+    }, ms + 40, field);
+    return true;
+  };
   function bombBurst(field, mon, onBurst, quick) {
     if (!field || !mon) return;
     var p = HSFX.on() && fieldFxPos(field, mon);
@@ -1070,7 +1089,9 @@
   };
   // 出招：攻击技能从自己飞向对方；变化技能里作用在对方身上的飞过去，作用在自己身上的在自己身边冒出来
   function fxUse(e) {
-    if (!HSFX.on()) return; var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
+    if (!HSFX.on()) return;
+    if (HSFX.plutoMove(e.move)) return true;
+    var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
     var a = fxPos(me), b = fxPos(foe); if (!a || !b) return;
     // 2026-10-25：物理攻击用身体撞过去；特殊攻击是远程特效（从自己飞向对方）
     if (mv.cat === '物攻') {
@@ -1084,7 +1105,11 @@
   }
   // 命中：在对方身上炸开；暴击更大
   function fxHit(e) {
-    if (!HSFX.on() || !(e.amount > 0)) return; var p = fxPos(V(e.side)); if (!p) return;
+    if (!HSFX.on() || !(e.amount > 0)) return;
+    if (e.impact && HSFX.plutoMove(e.impact.move)) {
+      HSFX.plutoSlash($('field'), $('mon' + V(e.side)), false, app.fast); return;
+    }
+    var p = fxPos(V(e.side)); if (!p) return;
     var emo = e.kind && e.kind !== 'fixed' ? ({ 寄生: '🌱', 溺水: '🫧', 流血: '🩸', 中毒: '☠️', 烧伤: '🔥', 冻伤: '🧊', 凋零之蚀: '🥀' })[e.kind] || '💥' : e.kind === 'fixed' ? '💢' : '💥';
     fxSpawn('boom' + (e.crit ? ' crit' : ''), emo, p.x, p.y, null, 600);
     var type = e.impact && e.impact.type;
@@ -1293,7 +1318,7 @@
             var style = e.kind === 'fixed' ? 'fixed' : e.kind ? 'dot' : e.crit ? 'crit' : e.eff > 1 ? 'super' : e.eff > 0 && e.eff < 1 ? 'resist' : '';
             floatNum(side, label + '-' + e.amount, style, DOT_COLOR[e.kind]);
             if (!e.kind) shakeField(!e.crit);
-            castFx({ a: 'hit', i: side, n: e.amount, c: !!e.crit, kind: e.kind, lb: label, m: impact.move, ty: impact.type, bomb: impact.bomb });
+            castFx({ a: 'hit', i: side, n: e.amount, c: !!e.crit, kind: e.kind, lb: label, m: impact.move, ty: impact.type, bomb: impact.bomb, quick: app.fast || undefined });
           } else if (e.guarded) {
             HSFX.statusLand($('field'), $('mon' + side), e.impact && e.impact.type, true);
             castFx({ a: 'guard', i: side, m: impact.move, ty: impact.type, bomb: impact.bomb });
@@ -1312,6 +1337,13 @@
           banner(recallText, '普通'); castFx({ a: 'banner', i: V(e.side), m: recallText, ty: '普通' }); await wait(440); break;
         case 'switch': $('mon' + V(e.side)).classList.remove('withdrawing'); renderSnap(e.snap); if (app.S && app.S.bgmAt && e.side === 1 && e.snap) { var swi = e.snap.sides[1].team.findIndex(function (x) { return x.active; }); if (app.S.bgmAt[swi]) bgm(app.S.bgmAt[swi]); } await wait(520); break;
         case 'throw': renderSnap(e.snap); castFx({ a: 'throw', i: 1 }); restartAnim($('mon1'), 'throw'); await wait(900); break;
+        case 'harvest':
+          renderSnap(e.snap);
+          var reaped = V(e.side);
+          var cleaved = HSFX.plutoSlash($('field'), $('mon' + reaped), true, app.fast);
+          castFx({ a: 'harvest', i: reaped, quick: app.fast || undefined });
+          if (cleaved) await wait(360);
+          break;
         case 'faint': renderSnap(e.snap); await wait(650); break;
         case 'scene': renderSnap(e.snap); if (e.fx && window.HSEV) window.HSEV('bossfx', { k: e.fx }); await showScene(e.lines, e.brief); if (e.fx === 'past') bgm('tigerFinal'); else if (e.fx === 'rebirth') bgm('beforeEnd'); break;
         default: renderSnap(e.snap); await wait(60);

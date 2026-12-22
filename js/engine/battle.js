@@ -480,6 +480,7 @@ function battleEventView(ev, viewer) {
       delete out.impact;
       if (out.t === 'land') { out.move = '未知技能'; out.type = '无'; }
     }
+    if (out.t === 'harvest') out.t = 'stage';
   }
   out.snap = battleSnapshotView(ev.snap, viewer); return out;
 }
@@ -513,7 +514,7 @@ function E(S, evs, t, o) {
 function log(S, evs, text, cls) { E(S, evs, 'text', { text: text, cls: cls || '' }); }
 
 /* ---------- 基础操作 ---------- */
-function faint(S, evs, j) {
+function faint(S, evs, j, hitMove) {
   var t = act(S, j); if (t.fainted) return;
   // 主线任务「引出猎杀者」：野生精灵不会倒下，体力剩 1 点时逃走（S.wild.spare）
   if (j === 1 && S.wild && S.wild.spare && !S.pvp) {
@@ -525,6 +526,7 @@ function faint(S, evs, j) {
   }
   if (t.boss && t.boss.past && !t.boss.revived && !S.pvp) { reviveTiger(S, evs, j, t); return; }
   if (t.boss && t.boss.bars && (t.boss.bar || 0) < t.boss.bars.length - 1 && !S.pvp) { t.hp = 0; if (!t.boss.broken) { t.boss.broken = 1; E(S, evs, 'hit', { side: j, amount: 0 }); log(S, evs, nm(t) + '的第 ' + ((t.boss.bar || 0) + 1) + ' 管体力被击破了！', 'good'); } return; }   // 玫瑰星云（第十九段）的多管体力：击破一管后溢出伤害无效，回合结束换下一管（nebPhase）
+  if (hitMove === '黑暗收割') E(S, evs, 'harvest', { side: j });
   t.fainted = true; t.hp = 0;
   onFaintEffects(S, evs, j, t);
   E(S, evs, 'faint', { side: j }); log(S, evs, nm(t) + '倒下了！', 'bad');
@@ -1642,7 +1644,7 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (mv.fixedHit && !glenFixedPerHit && n && foe.hp > 0 && !me.fainted) { log(S, evs, '攻击附带固定伤害，共 ' + fixedHits + ' 点', 'fxl'); S.lastShown = null; dmgAdd(applyDamage(S, evs, j, fixedHits, i, { noFaint: true })); }
   }
   log(S, evs, '对' + nm(foe) + '造成 ' + shownT + ' 点伤害', 'dmg');
-  if (foe.hp <= 0 && !foe.fainted) faint(S, evs, j);
+  if (foe.hp <= 0 && !foe.fainted) faint(S, evs, j, mv.name);
   if (hits > 1) log(S, evs, '连续命中 ' + n + ' 次！');
   if (burnX && !foe.fainted) { E(S, evs, 'stage', { side: j }); log(S, evs, nm(foe) + '的烧伤延长了 ' + burnX + ' 回合（剩 ' + foe.st['烧伤'] + ' 回合）', 'fxl'); }
   // 月蚀的强化攻击（转换属性后的下一次攻击）命中后，恢复 1/6 最大体力
