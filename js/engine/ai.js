@@ -9,13 +9,15 @@ function estAttack(me, foe, mv, first) {
   if (mv.custom === 'clementFinale' && !hasStatus(foe)) return 0;
   if (mv.custom === 'poisonHeart' && !(foe.st['中毒'] > 0)) return 0;
   var highlandScale = (foe.tm.highland > 0 ? .85 : 1) * (aegisGuardActive(foe) ? .6 : 1) * (1 + (me.fx.concertoNext || 0));
-  if (mv.fixedOnly) return fixedAmount(me, foe, mv, true) * highlandScale * hitChance(me, foe, mv);
+  var cap = me.tm.typhonPress > 0 ? TYPHON_DAMAGE_CAP : Infinity;
+  var fixedScale = highlandScale * (100 - dragonRoarReduction(foe, me)) / 100;
+  if (mv.fixedOnly) return Math.min(cap, fixedAmount(me, foe, mv, true) * fixedScale) * hitChance(me, foe, mv);
   if (mv.custom === 'originBlade' && foe.stages.spe <= -6) return foe.hp + 1;
-  var d = calcDamage(me, foe, mv, first == null ? true : first, true).dmg;
-  if (mv.hits) { var hn = mv.custom === 'fireHits' && foe.st['烧伤'] > 0 ? 9 : mv.custom === 'riceHits' ? Math.min(15, (mv.hits[0] + mv.hits[1]) / 2 + ((me.perm && me.perm.rice) || 0)) : (mv.hits[0] + mv.hits[1]) / 2; d = d * hn + (mv.fixedHit || 0) * hn * highlandScale; }
+  var d = Math.min(cap, calcDamage(me, foe, mv, first == null ? true : first, true).dmg);
+  if (mv.hits) { var hn = mv.custom === 'fireHits' && foe.st['烧伤'] > 0 ? 9 : mv.custom === 'riceHits' ? Math.min(15, (mv.hits[0] + mv.hits[1]) / 2 + ((me.perm && me.perm.rice) || 0)) : (mv.hits[0] + mv.hits[1]) / 2; d = d * hn + Math.min(cap, (mv.fixedHit || 0) * hn * fixedScale); }
   if (mv.custom === 'annihilate') d += foe.hp * Math.min(0.6, 0.05 + 0.1 * negCount(foe)) * highlandScale;
   if (mv.mercy) d = Math.min(d, Math.max(0, foe.hp - 1));   // 慈悲气波打不倒对方
-  return (d + addFixed(me, mv) * highlandScale) * hitChance(me, foe, mv);
+  return (d + Math.min(cap, addFixed(me, mv) * fixedScale)) * hitChance(me, foe, mv);
 }
 function bestEst(me, foe) {
   var b = 0;
@@ -46,6 +48,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'fateBurn') s += 7 * Math.min(6 - me.stages.spa, fateCount(me, 'luck') + fateCount(foe, 'luck')) + 5 * Math.min(6 + foe.stages.spd, fateCount(me, 'doom') + fateCount(foe, 'doom'));
     if (mv.custom === 'fateInvert' && fateCount(me, 'luck') === 2 && fateCount(me, 'doom') < 2) s += 10; // 避免下次获得幸运时立即转化反噬
     if (mv.custom === 'tide' && !me.tm.tide) s += 30;
+    if (mv.custom === 'typhonSword') s += 12 + Math.min(22, posSum(foe) * 5);
     if (mv.custom === 'vuln' && !foe.fx.devilTouch) s += 10;
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
     if (mv.custom === 'canyue') s += 6 * Math.min(4, me.flags.canyue || 0);
@@ -76,6 +79,10 @@ function scoreMove(S, me, foe, mv) {
   var faster = speedOf(me) > speedOf(foe);
   var c = mv.custom;
   switch (c) {
+    case 'typhonMist': return turnEffects(foe, S.turn).length ? 38 : -30;
+    case 'typhonPress':
+      var strongest = bestEst(foe, me);
+      return foe.tm.typhonPress > 1 ? -24 : strongest > TYPHON_DAMAGE_CAP ? 28 + Math.min(24, (strongest - TYPHON_DAMAGE_CAP) / 5) : 2;
     case 'fataMirage': s += me.tm.fataMirage > 1 ? -30 : bestEst(foe, me) / me.maxhp * (faster ? 70 : 48); break;
     case 'glenHighland': s += me.tm.highland > 0 ? -25 : 25; break;
     case 'glenPride': s += me.fx.prideShield ? -8 : Math.min(20, glenDefense(me) * .1 / me.maxhp * 100); break;

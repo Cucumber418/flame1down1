@@ -6,12 +6,12 @@
 /* ---------- 精灵 ---------- unsure: 照片里看不清、暂定的种族值 */
 var FATA_DODGE_POOL_LIMIT = 50;
 var SP = [
-  { id: 'dragon', name: '堤丰', type: '龙', base: { hp: 124, atk: 73, def: 86, spa: 105, spd: 75, spe: 71 },
-    evo: [{ n: '堤亚', lv: 1, no: '094' }, { lv: 50, no: '095' }], evoLvSure: false,
-    ability: { n: '龙啸', d: '对当前体力值低于自己的敌人伤害小幅提升（+15%）' },
-    lore: '一度吞噬世界，如今被勇者封印于龙之庭。',
-    moves: ['龙息', '龙之爪牙', '磨刀', '龙鳞光', '龙尾猛扫', '巨龙之吼', '龙之逆鳞', '龙吟崩山震', '巨龙堕天啸'],
-    hidden: ['亘古恒压', '巨龙湮灭破'], def: ['巨龙堕天啸', '龙鳞光', '巨龙之吼', '亘古恒压'] },
+  { id: 'dragon', name: '堤弗厄斯', type: '龙', base: { hp: 124, atk: 73, def: 86, spa: 105, spd: 75, spe: 85 },
+    evo: [{ n: '堤亚', lv: 1, no: '094', d: '某人让他镇守天空……千年来，他始终履行着职责。' },
+      { lv: 50, no: '095', d: '所谓的魔光，晒干了它的翅膀，却不曾熔断他的坚定。' }], evoLvSure: false,
+    ability: { n: '龙啸', d: '自身当前体力每高出对方10点，对方对自己造成的伤害降低1%' },
+    moves: ['龙息', '龙之爪牙', '磨刀', '龙鳞光', '龙尾猛扫', '巨龙之吼', '沌雾光影', '蔽空黑芒', '斩冥魔龙剑'],
+    hidden: ['亘古镇压', '魔龙尽灭啸'], def: ['斩冥魔龙剑', '蔽空黑芒', '亘古镇压', '魔龙尽灭啸'] },
   { id: 'leaf', name: '叶粒之果', type: '草', base: { hp: 112, atk: 73, def: 85, spa: 104, spd: 83, spe: 72 },
     evo: [{ n: '叶粒种子', lv: 1, no: '001', d: '省实验4号生态园的不知名种子变异出的原生草系精灵。' },
       { n: '叶粒草', lv: 25, no: '002', d: '逐渐分化出了叶片，晴天时会平展在头顶，以充分吸收光能。' },
@@ -258,7 +258,7 @@ var ARENA_ROSTER = ['dragon', 'leaf', 'gorgon', 'squid', 'wind', 'pluto', 'pede'
   'wild', 'hephaestus', 'leigong', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'shroom', 'phantom'];   // S1 第二期：叶子喵移出，方头蘑菇（涅槃蘑菇）加入
 (function () { var all = SP.concat(EXTRA_SP), keep = []; EXTRA_SP = []; all.forEach(function (s) { (ARENA_ROSTER.indexOf(s.id) >= 0 ? keep : EXTRA_SP).push(s); }); SP = keep; })();   // 名单里的进 SP（竞技对战），其余进 EXTRA_SP
 // S2：仅已完成上色的最终形态；Wiki / 沙盒仍保留全部精灵
-var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm','aegis','fata','pluto'];
+var S2_ROSTER = ['leaf','gorgon','squid','wind','pede','tagore','hauris','faraday','moon','wild','hephaestus','leigong','barren','mush','kaleo','siren','phantom','shroom','leafcat','turkey','barlow','bali','clementi','fate','odo','leiming','tiago','leibniz','firemouse','glen','cooper','inkarm','aegis','fata','pluto','dragon'];
 var RANK_ROSTER = SP.concat(EXTRA_SP).filter(function (s) { return S2_ROSTER.indexOf(s.id) >= 0; });
 var SPMAP = {};
 EXTRA_SP.concat(SP).forEach(function (s) { if (!s.types) s.types = [s.type]; s.type = s.types[0]; SPMAP[s.id] = s; });

@@ -1061,14 +1061,27 @@
     whole: 'images/battle/inkarm-tide-whole.webp'
   };
   var TIDE_ASSETS = Object.values(TIDE_ART);
+  var DRAGON_SWORD = 'images/battle/dragon-nether-sword.webp';
+  HSFX.swordMove = function (move) { return move === '斩冥魔龙剑'; };
   HSFX.plutoMove = function (move) { return move === '黑暗收割' || move === '饮血刀光'; };
   HSFX.tideMove = function (move) { return move === TIDE_MOVE; };
-  HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : null; };
-  HSFX.skillAssets = PLUTO_ASSETS.concat(TIDE_ASSETS);
+  HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : HSFX.swordMove(move) ? [DRAGON_SWORD] : null; };
+  HSFX.skillAssets = PLUTO_ASSETS.concat(TIDE_ASSETS, DRAGON_SWORD);
   function fxImage(source) {
     return 'url("' + new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href + '")';
   }
   function animatedFx() { return HSFX.on() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  HSFX.dragonSword = function (field, mon, quick) {
+    if (!animatedFx()) return;
+    var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return;
+    var h = field.clientHeight, w = field.clientWidth, ms = quick ? 270 : 570;
+    var x = Math.max(18, Math.min(w - 18, p.x)), y = Math.max(h * .35, Math.min(h - 10, p.y + p.height * .34));
+    var width = Math.min(w * .31, h * .5, 200);
+    fxSpawn('dragon-sword', '', x, y, {
+      '--sword-art': fxImage(DRAGON_SWORD), '--sword-width': width + 'px', '--sword-height': (h * 1.28) + 'px',
+      '--sword-time': ms + 'ms'
+    }, ms + 40, field);
+  };
   HSFX.plutoSlash = function (field, mon, cleave, quick) {
     if (!animatedFx()) return false;
     var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return false;
@@ -1161,7 +1174,7 @@
   function fxUse(e) {
     if (!HSFX.on()) return;
     if (HSFX.tideMove(e.move)) return HSFX.tide($('field'), $('mon' + (1 - V(e.side))), false, app.fast);
-    if (HSFX.plutoMove(e.move)) return true;
+    if (HSFX.plutoMove(e.move) || HSFX.swordMove(e.move)) return true;
     var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
     var a = fxPos(me), b = fxPos(foe); if (!a || !b) return;
     // 2026-10-25：物理攻击用身体撞过去；特殊攻击是远程特效（从自己飞向对方）
@@ -1179,6 +1192,9 @@
     if (!HSFX.on()) return;
     if (e.impact && HSFX.tideMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
       HSFX.tide($('field'), $('mon' + V(e.side)), true, app.fast); return;
+    }
+    if (e.impact && HSFX.swordMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
+      HSFX.dragonSword($('field'), $('mon' + V(e.side)), app.fast); return;
     }
     if (!(e.amount > 0)) return;
     if (e.impact && HSFX.plutoMove(e.impact.move)) {
@@ -1200,7 +1216,7 @@
     烧伤: '🔥', 冻伤: '🧊', 冰冻: '❄️', 中毒: '☠️', 麻痹: '⚡', 睡眠: '💤', 混乱: '💫',
     害怕: '😨', 失明: '🙈', 石化: '🗿', 疲惫: '😮‍💨', 流血: '🩸', 寄生: '🌱', 溺水: '🫧',
     恶魔触手: '🐙', 寒流: '🌬️', 伪装雪人: '⛄', 化雪: '💧', 幸运: '🍀', 厄运: '🕸️', 命运: '🎲', 无常命运: '🎲', 破石印记: '🪨', 碎震: '💢',
-    孤王之傲: '🛡️', 高地之王: '🏔️', 护盾: '🛡️', 免疫下次攻击: '🪽', 不灭之躯: '❤️‍🔥',
+    孤王之傲: '🛡️', 高地之王: '🏔️', 护盾: '🛡️', 免疫下次攻击: '🪽', 不灭之躯: '❤️‍🔥', 沌雾光影: '🌫️', 亘古镇压: '⛓️',
     解析: '🔎', 侵扰: '📡', 蚀迹: '🔆', 烙印: '⚡', 引雷: '🌩️', 下次必中: '🎯',
     熔化: '🫠', 异色: '🌈', 星星魔法: '⭐', 残月之痕: '🌘', 闪光: '🔆', 被听穿: '👂',
     瘴气: '☁️', 瘴毒傀儡: '🎭', 凋零之蚀: '🥀', 爆燃蓄力: '🔥', 协奏: '🎶',

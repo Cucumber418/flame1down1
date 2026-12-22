@@ -229,6 +229,7 @@ function monCheck(A, B) {
       if (k === 'nat' && !(o.nat in NATURES())) { if ((m.nat in NATURES()) && MON_MODE !== 'enforce') return; o.nat = E.ACC.randNat(Math.random); }
       if ((k === 'ev' && o.ev == null) || (k === 'evFree' && o.evFree == null)) return;
       if ((k === 'lv' || k === 'exp') && A.expV !== B.expV) return;   // 经验曲线换版时的换算
+      if (k === 'hl' && o.sid === 'dragon' && Array.isArray(o.hl) && same(o.hl.map(E.moveName), m.hl)) return;
       if (k === 'hl' && A.hlFix !== 1 && B.hlFix === 1) return;   // 小月亮、骨刃隐藏技能恢复（一次性）
       issues.push({ u: m.u, f: k }); (fix || (fix = {}))[k] = 1;
     });

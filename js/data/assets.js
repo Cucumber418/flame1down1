@@ -11,7 +11,7 @@ var SPRITES = {
   "bali": "images/sprites/bali.png",
   "clementi": "images/sprites/clementi.png",
   "fate": "images/sprites/fate.png",
-  "dragon": "images/sprites/dragon.png",
+  "dragon": "images/sprites/dragon_typhoeus.webp",
   "leaf": "images/sprites/leaf.webp",
   "gorgon": "images/sprites/gorgon_v2.webp",
   "squid": "images/sprites/squid.webp",
@@ -328,7 +328,7 @@ var AVATAR_SOURCE = {
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {
   "dragon_0": "images/silhouettes/dragon_1.png",
-  "dragon_1": "images/silhouettes/dragon_2.png",
+  "dragon_1": "images/silhouettes/dragon_typhoeus.png",
   "leaf_0": "images/silhouettes/leaf_0.png",
   "leaf_1": "images/silhouettes/leaf_1.png",
   "leaf_2": "images/silhouettes/leaf_2.png",

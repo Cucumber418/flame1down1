@@ -42,6 +42,7 @@ var ACC = (function () {
   function hidOk(lv, hl, n) { return hl && LEARN[n] ? hl.indexOf(n) >= 0 && lv >= HIDDEN_MIN_LV : lv >= 50; }
   // 这一等级能用的技能。hl：这只精灵已解锁 / 领悟的隐藏技能；不传 hl（电脑的精灵）时 LV50 起隐藏技能全部可用
   function avail(sid, lv, hl) {
+    if (sid === 'dragon' && Array.isArray(hl)) hl = hl.map(moveName);
     var s = SPMAP[sid], gated = Array.isArray(hl) && HL_GATED[sid], sh = gated ? hl : null;
     return s.moves.filter(function (n, i) { return lv >= learnLv(i); }).concat(s.hidden.filter(function (n) { return gated ? sh.indexOf(n) >= 0 && lv >= HIDDEN_MIN_LV : hidOk(lv, hl, n); }));
   }
@@ -65,6 +66,7 @@ var ACC = (function () {
   // 对战用的精灵（玩家自己的，或照玩家精灵格式写的对手）
   function battleMon(a, m) {
     var f = form(m), hl = m.u != null ? (m.hl || []) : undefined, mv = m.moves && m.moves.length ? m.moves.slice() : defaultMoves(m.sid, m.lv, hl);
+    if (m.sid === 'dragon') { mv = mv.map(moveName); if (Array.isArray(hl)) hl = hl.map(moveName); }
     return { id: m.sid, lv: m.lv, moves: mv, nick: f.name, img: f.img, ev: m.ev || null, nat: m.nat || null, iv: ivOf(m), u: m.u, hl: hl, shiny: shinyV(m.shiny),
       emblem: m.u != null && a && a.emblems && a.emblems[m.sid] && EMBLEMS[m.sid] ? EMBLEMS[m.sid].m : null };
   }

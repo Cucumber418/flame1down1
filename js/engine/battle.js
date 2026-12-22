@@ -12,8 +12,9 @@ var TM_NAME = { fataMirage: '幻影蜃楼', fataTrail: '幻像迷踪', highland:
   voidPhys: '虚空化', induct: '电磁感应', vortex: '闪电漩涡', fenglei: '风雷滚滚', counter: '反击风暴', parryBan: '被招架', noStat: '禁用变化', enCrit: '引爆', darkside: '月之暗面', hail: '冰雹', noBoost: '禁止强化',
   seal: '万灵封印', liuhuo: '流火', calm: '静谧水域', halfPhys: '物伤减半', halfSpec: '特伤减半', pureShield: '纯净护盾', pureField: '纯净领域', tide: '黑雾潮汐', vuln: '易伤', weak: '伤害-30%',
   swamp: '孢子沼泽', mist: '白雾', jungle: '丛林法则', siren: '海妖之歌', sirenOn: '海妖之歌', dr40: '减伤40%', crit2: '必定暴击', retal: '寂灭幽映',
-  block: '坚不可摧', recoil: '磁暴反冲', sure3: '谛听', ear: '灵耳谛听', noHeal: '禁疗' };
-var FOE_TM = { parryBan: 1, noStat: 1, sirenOn: 1, brandCd: 1, etchCd: 1, noSwitch: 1, soul: 1, noBoost: 1, seal: 1, vuln: 1, weak: 1, noHeal: 1 };
+  block: '坚不可摧', recoil: '磁暴反冲', sure3: '谛听', ear: '灵耳谛听', noHeal: '禁疗', typhonMist: '沌雾光影', typhonPress: '亘古镇压' };
+var FOE_TM = { parryBan: 1, noStat: 1, sirenOn: 1, brandCd: 1, etchCd: 1, noSwitch: 1, soul: 1, noBoost: 1, seal: 1, vuln: 1, weak: 1, noHeal: 1, typhonMist: 1, typhonPress: 1 };
+var TYPHON_DAMAGE_CAP = 200;
 /* 进化链长度不固定（三阶或两阶），最后一阶是最终形态 */
 function evoLast(s) { return s && s.evo ? s.evo.length - 1 : 0; }
 function isFin(s, i) { return !s || !s.evo || i === s.evo.length - 1; }
@@ -72,6 +73,9 @@ function blankStages() { var o = {}; STG.forEach(function (k) { o[k] = 0; }); re
 function sp(m) { return m.id === 'dummy' ? (m.dummySpec || DUMMY) : SPMAP[m.id]; }
 function abilObj(m) { return m.abil || sp(m).ability; }   // 剧情里可以临时换特性（m.abil，如第十一段叶子喵的「脚伤」）
 function ability(m) { var a = abilObj(m); return a ? a.n : '无'; }
+function dragonRoarReduction(m, foe) {
+  return foe && ability(m) === '龙啸' ? Math.min(100, Math.max(0, Math.floor((m.hp - foe.hp) / 10))) : 0;
+}
 function aegisGuardActive(m) { return ability(m) === '盾甲' && m.fx.aegisFirst > 0; }
 // 纹章：账号里获得过某类精灵的纹章后，带进战斗的这类精灵会带上 emblem（见 EMBLEMS）
 var EMBLEMS = {
@@ -192,7 +196,8 @@ var TM_DESC = { highland: '受到的伤害减免15%，自身能力等级无法�
   jungle: '对体力比例低于自己的敌人伤害提升70%', siren: '倒计时结束时，若自己还在场，对方失去全部体力', sirenOn: '海妖之歌：倒计时结束时，若唱歌的精灵还在场，失去全部体力；换下场就会解除',
   dr40: '受到的伤害减免40%', crit2: '攻击必定致命一击', retal: '受到攻击时降低对方1级物攻、特攻、命中',
   block: '每回合获得100点护盾，抵挡伤害', recoil: '受到攻击时对对方造成75点固定伤害',
-  sure3: '攻击必定命中', ear: '攻击必定命中；对方若试图主动闪避，其下一次受到的攻击威力翻倍', noHeal: '无法恢复体力'
+  sure3: '攻击必定命中', ear: '攻击必定命中；对方若试图主动闪避，其下一次受到的攻击威力翻倍', noHeal: '无法恢复体力',
+  typhonMist: '命中率降低100%', typhonPress: '每次造成的伤害最多为200点'
 };
 function stageText(k, v) {
   var mult = (k === 'acc' || k === 'eva') ? accMult(v) : stageMult(v);
@@ -227,8 +232,7 @@ function abilityLive(m, foe) {
     case '重构': return '切换形态时恢复 100 体力' + (m.perm && m.perm.odoForm ? '（当前：' + (m.perm.odoForm === 'atk' ? '歼灭形态' : '护阵形态') + '）' : '（当前：稳态）');
     case '雷明': return '使用电系技能后，3回合内每回合末对对方造成25固定伤害' + (m.tm.lmE > 0 ? '（生效中，剩 ' + m.tm.lmE + ' 回合）' : '') + '；使用光系技能后，3回合内每回合末恢复20体力' + (m.tm.lmL > 0 ? '（生效中，剩 ' + m.tm.lmL + ' 回合）' : '') + '。各自不能叠加，但可以同时生效';
     case '饭香': return '每回合结束时 20% 概率吃一口米饭' + (m.perm.rice ? '（本场已吃 ' + m.perm.rice + ' 口）' : '');
-    case '龙啸': if (!f) return '对手不在场，暂不生效';
-      on = f.hp < m.hp; return on ? '生效中：对手体力 ' + f.hp + ' 低于自己 ' + m.hp + '，造成伤害 +15%' : '未生效：对手体力 ' + f.hp + ' 不低于自己 ' + m.hp;
+    case '龙啸': return f ? '对手对自身造成的伤害降低' + dragonRoarReduction(m, f) + '%' : '对手不在场，暂不生效';
     case '复苏': return lowSelf ? '生效中：体力已低于1/3，造成伤害 +30%' : '未生效：体力降到 ' + Math.floor(m.maxhp / 3) + ' 以下时，造成伤害 +30%';
     case '水形': on = STG.some(function (k) { return m.stages[k] > 0; });
       return on ? '生效中：处于能力提升状态，受到伤害 -10%' : '未生效：有任意一项能力提升时，受到伤害 -10%';
@@ -389,8 +393,8 @@ function statSheet(m, foe) {
     var st = m.stages[k], eff = Math.floor(m.stats[k] * stageMult(st));
     rows.push({ k: STG_NAME[k], v: String(eff), raw: m.stats[k], st: st, base: sp(m).base[k] });
   });
-  var acc = accMult(m.stages.acc);
-  rows.push({ k: '命中', v: Math.round(acc * 100) + '%', st: m.stages.acc, note: m.st['失明'] > 0 ? '失明：攻击有50%概率落空' : '' });
+  var acc = m.tm.typhonMist === 1 ? 0 : accMult(m.stages.acc);
+  rows.push({ k: '命中', v: Math.round(acc * 100) + '%', st: m.stages.acc, note: m.tm.typhonMist === 1 ? '沌雾光影：命中率降低100%' : m.st['失明'] > 0 ? '失明：攻击有50%概率落空' : '' });
   var dodge = 1 - accMult(-m.stages.eva);
   if (ability(m) === '光滑') dodge = 1 - (1 - dodge) * 0.9;
   var dn = [];
@@ -402,7 +406,7 @@ function statSheet(m, foe) {
   var crn = m.fx.sureCrit || m.tm.crit2 > 0 ? '下次攻击必定致命一击' : '高暴击技能为 ' + Math.round(cr * 4 * 100) + '%';
   rows.push({ k: '暴击率', v: (m.fx.sureCrit || m.tm.crit2 > 0 ? 100 : Math.round(cr * 1000) / 10) + '%', note: crn });
   var dmgOut = 1, dmgIn = 1, ab = ability(m), t = m.fx.fieldT || 0, f = foe && !foe.fainted ? foe : null;
-  if (ab === '龙啸' && f && f.hp < m.hp) dmgOut *= 1.15;
+  if (f) dmgOut *= (100 - dragonRoarReduction(f, m)) / 100;
   if (ab === '复苏' && m.hp <= m.maxhp / 3) dmgOut *= 1.3;
   if (ab === '起源' && f && speedOf(m) > speedOf(f)) dmgOut *= 1.15;
   if (ab === '熔炼') dmgOut *= 1 + 0.06 * Math.min(5, t + 1);
@@ -426,6 +430,7 @@ function statSheet(m, foe) {
   if (m.fx.leiyin) dmgIn *= 1.2;
   if (m.tm.highland > 0) dmgIn *= .85;
   if (m.tm.dr40 > 0) dmgIn *= 0.6;
+  dmgIn *= (100 - dragonRoarReduction(m, f)) / 100;
   if (m.boss && m.boss.dr) dmgIn *= 1 - m.boss.dr;
   if (m.boss && m.boss.eternal) dmgIn *= 1.2;
   rows.push({ k: '造成伤害', v: '×' + (Math.round(dmgOut * 100) / 100), note: '特性与场上效果合计（不含属性克制）' });
@@ -623,7 +628,19 @@ function applyDamage(S, evs, j, amount, src, o) {
   if (t.cbl) amount = amount * (1 - 0.25 * t.cbl);   // Cumberland：受到的伤害减免 25%（增幅后 37.5%）
   if (t.insFx && t.insFx.ice && src != null && src !== j && amount > 0 && RNG() < 0.2) { amount = Math.max(0, amount - 20); log(S, evs, nm(t) + '的刻印「肃穆之冰」减免了 20 点伤害', 'fxl'); }   // 2026-11-01
   if (t.boss && t.boss.fixRes && o.eff === undefined && !o.crit && amount > 0) { amount *= 1 - t.boss.fixRes; RV(t, 'fixRes'); }   // 无尽作战「固伤减免」
+  var source = src != null && src !== j && !o.cost ? o.sourceMon || act(S, src) : null;
+  var roar = dragonRoarReduction(t, source);
+  if (roar) amount = amount * (100 - roar) / 100;
   var amt = Math.floor(amount), excess = 0;
+  var press = source && source.tm.typhonPress > 0 && source.fx.typhonPressFrom <= S.turn && amt > TYPHON_DAMAGE_CAP;
+  if (press) {
+    amt = TYPHON_DAMAGE_CAP;
+    log(S, evs, '亘古镇压将' + nm(source) + '的伤害限制在 ' + TYPHON_DAMAGE_CAP + ' 点', 'fxl');
+  }
+  function healPress() {
+    var caster = press && S.sides[j].team[source.fx.typhonPressBy];
+    if (caster && caster.hp > 0 && !caster.fainted) heal(S, evs, j, caster.maxhp / 6, caster);
+  }
   if (t.tm.cap > 0 && amt > 250 && src != null) { excess = amt - 250; amt = 250; }
   var willEx = 0; if (t.boss && t.boss.odoWill && amt > 200 && src != null && src !== j) { willEx = amt - 200; amt = 200; RV(t, 'odoWill'); }   // 护阵意志：单次受伤不超过 200，超出的反弹
   var beforeShield = amt;
@@ -640,7 +657,7 @@ function applyDamage(S, evs, j, amount, src, o) {
   if (t.fx.endure && src != null && amt >= t.hp && t.hp > 1) {
     amt = t.hp - 1; t.fx.endure = 0; log(S, evs, nm(t) + '的不灭之躯撑住了，残留 1 点体力！', 'fxl'); hqGet(S, evs, t, '寂灭幽映');
   }
-  if (t.id === 'dummy' && !t.breakable) { recordDummy(S, amt, src == null ? (S.dotSrc || '持续/附加效果') : null); E(S, evs, 'hit', { side: j, amount: amt, crit: o.crit, eff: o.eff, impact: o.impact, guarded: guarded }); return amt; }
+  if (t.id === 'dummy' && !t.breakable) { recordDummy(S, amt, src == null ? (S.dotSrc || '持续/附加效果') : null); E(S, evs, 'hit', { side: j, amount: amt, crit: o.crit, eff: o.eff, impact: o.impact, guarded: guarded }); healPress(); return amt; }
   if (t.boss && t.boss.guard && !t.boss.guardUsed && amt >= t.hp && t.hp > 1) { amt = t.hp - 1; t.boss.guardUsed = 1; RV(t, 'guard'); log(S, evs, nm(t) + '的「坚壁」发动了，残留 1 点体力！', 'fxl'); }
   if (j === 1 && src === 0 && !S.pvp) { var cs = CS(S); if (o.crit) cs.crit++; if (amount > cs.maxHit) cs.maxHit = Math.floor(amount); if (t.hp >= t.maxhp && amount >= t.maxhp) cs.oneShot++; }
   var shown = amt;   // 2026-10-19：伤害溢出时界面和日志仍显示完整伤害（实际扣血不超过剩余体力）
@@ -648,6 +665,7 @@ function applyDamage(S, evs, j, amount, src, o) {
   if (S.worldBoss && j === 1 && !o.cost && src !== j) S.worldBoss.damage += Math.max(0, amt);
   if (amt > 0 && t.st['睡眠'] > 0 && src != null) { delete t.st['睡眠']; log(S, evs, nm(t) + '被打醒了'); }
   E(S, evs, 'hit', { side: j, amount: shown, crit: o.crit, eff: o.eff, kind: o.eff === undefined && !o.crit ? 'fixed' : undefined, impact: o.impact, guarded: guarded });
+  healPress();
   if (t.insFx && t.insFx.water && src != null && src !== j && amt > 0 && !t.fainted && t.hp > 0 && !act(S, src).fainted && RNG() < 0.2) { var wk = RNG() < 0.5 ? { atk: -1 } : { spa: -1 }; log(S, evs, nm(t) + '的刻印「幽静之水」发动了', 'fxl'); changeStages(S, evs, src, wk, j); }   // 2026-11-01
   if (t.tm.counter > 0 && src != null && src !== j && amt > 0 && !act(S, src).fainted) { var cs0 = Math.max(1, Math.floor(amt * 0.25)); loseHp(S, evs, src, cs0, nm(t) + '的反击风暴反弹了 ' + cs0 + ' 点伤害'); }   // 2026-11-02
   if (t.boss && src === 0 && j === 1 && amt > 0 && !act(S, src).fainted && (t.boss.eRef || t.boss.rPhys || t.boss.rSpec)) {   // 无尽作战：反弹 / 反弹物攻 / 反弹特攻
@@ -672,16 +690,18 @@ function applyDamage(S, evs, j, amount, src, o) {
   }
   return amt;
 }
-function heal(S, evs, i, amount) {
-  var m = act(S, i); if (m.fainted || (m.boss && m.boss.broken)) return 0;
+function heal(S, evs, i, amount, recipient) {
+  var active = act(S, i), m = recipient || active;
+  if (m.fainted || (m.boss && m.boss.broken)) return 0;
   if (m.tm.noHeal > 0) { if (Math.floor(amount) > 0 && m.hp < m.maxhp) log(S, evs, nm(m) + '处于禁疗状态，无法恢复体力', 'bad'); return 0; }
   if (m.insFx && m.insFx.grass) amount *= 1.15;   // 刻印「灵魄之草」（2026-11-01）：恢复量 +15%
   var a = Math.min(m.maxhp - m.hp, Math.floor(amount));
   if (a <= 0) return 0;
-  m.hp += a; E(S, evs, 'heal', { side: i, amount: a });
+  m.hp += a;
+  E(S, evs, m === active ? 'heal' : 'stage', { side: i, amount: a });
   if (i === 0) CS(S).heal += a;
   log(S, evs, nm(m) + '恢复了 ' + a + ' 点体力', 'good');
-  if (ability(m) === '暗潮' && RNG() < 0.3) { log(S, evs, nm(m) + '的「暗潮」发动了', 'fxl'); changeStages(S, evs, i, { eva: 1 }); }
+  if (m === active && ability(m) === '暗潮' && RNG() < 0.3) { log(S, evs, nm(m) + '的「暗潮」发动了', 'fxl'); changeStages(S, evs, i, { eva: 1 }); }
   return a;
 }
 // src：施加者（降低对方能力时用来触发特性）
@@ -778,6 +798,7 @@ function movePower(me, foe, mv) {
   if (me.tm.liuhuo > 0 && t === '火') power += 5;
   switch (mv.custom) {
     case 'lowHpDouble': if (foe.hp < foe.maxhp / 4) power *= 2; break;
+    case 'lowHpTriple': if (foe.hp < foe.maxhp / 4) power *= 3; break;
     case 'iceSpike': if (foe.st['冰冻'] > 0) power += 50; break;
     case 'originStorm': power += 15 * Math.max(0, -foe.stages.spe); break;
     case 'punish': power += 20 * posSum(foe); break;
@@ -816,7 +837,6 @@ function calcDamage(me, foe, mv, firstMover, est, preview) {
     if (crit && foe.st['石化'] > 0) mod *= 2;   // 2026-10-27：石化中被暴击，这次暴击伤害翻倍（之后解除石化）
     mod *= (217 + Math.floor(RNG() * 39)) / 255;
   }
-  if (ab === '龙啸' && foe.hp < me.hp) mod *= 1.15;
   if (ab === '复苏' && me.hp <= me.maxhp / 3) mod *= 1.3;
   if (ab === '借风' && firstMover) mod *= 1.15;
   if (ab === '突袭' && !me.flags.firstAtk) mod *= 1.3;
@@ -875,10 +895,13 @@ function calcDamage(me, foe, mv, firstMover, est, preview) {
   if (foe.boss && foe.boss.armor) { mod *= 0.8; if (reveal) RV(foe, 'armor'); }   // 先驱之塔「厚甲」   // 先驱之塔「狂暴」
   if (me.boss && me.boss.reaper && reveal) RV(me, 'reaper');
   if (me.boss && me.boss.reaper) mod *= 1.25 + 0.02 * Math.max(0, Math.floor((1 - foe.hp / foe.maxhp) * 100));   // 「死神」   // 叶子喵剧情限定特性「净化光芒」：对沾染瘴气的目标伤害 +100%
-  return { dmg: Math.max(1, Math.floor(base * mod)), crit: crit, eff: e, petri: crit && !est && foe.st['石化'] > 0 };
+  var dmg = Math.max(1, Math.floor(base * mod));
+  if (est) dmg = Math.floor(dmg * (100 - dragonRoarReduction(foe, me)) / 100);
+  return { dmg: dmg, crit: crit, eff: e, petri: crit && !est && foe.st['石化'] > 0 };
 }
 function hitChance(me, foe, mv, ignoreEvasion) {
   if (mv.always) return 1;
+  if (me.tm.typhonMist === 1) return me.tm.sure3 > 0 || me.tm.ear > 0 || (mv.cat !== '变化' && (me.fx.sureHit || me.boss && me.boss.sure)) ? 1 : 0;
   var acc = mv.acc || 100;
   if (mv.custom === 'drown' && foe.st['溺水'] > 0) acc = 90;
   var p = acc / 100 * accMult(me.stages.acc - (ignoreEvasion ? 0 : foe.stages.eva));
@@ -1675,6 +1698,14 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (slotIdx >= 0 && me.moves[slotIdx] && me.moves[slotIdx].pp < me.moves[slotIdx].max) { me.moves[slotIdx].pp = me.moves[slotIdx].max; log(S, evs, nm(me) + '饱餐了一顿，盛宴的 PP 全部恢复了！', 'fxl'); }
     if (!me.fainted) { me.maxhp += 50; log(S, evs, nm(me) + '吃饱了，体力上限 +50（现在是 ' + me.maxhp + '）', 'fxl'); heal(S, evs, i, 50); }
   }
+  if (mv.custom === 'typhonSword' && n > 0 && !me.fainted) {
+    var cleared = !foe.fainted && posSum(foe) > 0 && RNG() < .4 && clearUps(S, evs, j);
+    if (!cleared) {
+      me.maxhp += 40;
+      log(S, evs, nm(me) + '的体力上限增加了 40 点', 'fxl');
+      heal(S, evs, i, 40);
+    }
+  }
   if (mv.custom === 'originBlade' && !foe.fainted && foe.stages.spe <= -6) { log(S, evs, '起源巨刃斩断了速度降到最低的敌人！', 'crit'); applyDamage(S, evs, j, foe.hp + (foe.fx.shield || 0), i, {}); }
   if (mv.custom === 'starMagic' && total > 0 && !foe.fainted && 25 * (me.perm.star || 0) >= STAR_MAX && RNG() < 0.5) { log(S, evs, '星光缠住了' + nm(foe) + '的脚步', 'fxl'); changeStages(S, evs, j, { spe: -1 }, i); }   // 达到最高威力后：50% 降速
   if (total > 0) {
@@ -1825,7 +1856,13 @@ function clearUps(S, evs, j) {
   return removed;
 }
 
-var FOE_CUSTOM = { coldMark: 1, noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1 };
+function turnEffects(mon, turn) {
+  return Object.keys(mon.tm).filter(function (k) { return mon.tm[k] > 0; }).concat(
+    ['snowGuard', 'cave'].filter(function (k) { return mon.fx[k] === turn; }),
+    mon.fx.prideShield && mon.fx.prideShield.until >= turn ? ['prideShield'] : []
+  );
+}
+var FOE_CUSTOM = { coldMark: 1, noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1, typhonMist: 1, typhonPress: 1 };
 function targetsFoe(mv) { return !!(mv.tgtStage || mv.status || mv.clearTgtUp || FOE_CUSTOM[mv.custom]); }
 
 var EVADE_CUSTOM = { dodge: 1, absDef: 1, dodgeOne: 1, voidPhys: 1, cave: 1, fataMirage: 1 };
@@ -1879,6 +1916,21 @@ function doStatus(S, evs, i, mv) {
   function foeTimer(key, n, text) { foe.tm[key] = n; E(S, evs, 'stage', { side: j }); log(S, evs, text, 'bad'); }
   function flag(text) { E(S, evs, 'stage', { side: i }); log(S, evs, text, 'fxl'); }
   switch (c) {
+    case 'typhonMist':
+      var turns = turnEffects(foe, S.turn);
+      if (turns.length) {
+        turns.forEach(function (k) { delete foe.tm[k]; delete foe.fx[k]; });
+        if (turns.indexOf('darkside') >= 0) moonSwitch(S, evs, j);
+        if (turns.indexOf('tide') >= 0) delete foe.fx.tideWait;
+        foe.fx.typhonMistFrom = S.turn + 1;
+        foeTimer('typhonMist', 2, nm(foe) + '的回合类效果被清除，下回合命中率降低100%');
+      } else changeStages(S, evs, i, { spe: -1 });
+      break;
+    case 'typhonPress':
+      foe.fx.typhonPressBy = S.sides[i].active;
+      foe.fx.typhonPressFrom = S.turnActed[j] ? S.turn + 1 : S.turn;
+      foeTimer('typhonPress', S.turnActed[j] ? 5 : 4, nm(foe) + '受到亘古镇压，4回合内每次造成的伤害最多为200点');
+      break;
     case 'fataMirage':
       var start = S.turn + (S.turnActed[j] ? 1 : 0);
       me.fx.fataMirageFrom = me.tm.fataMirage ? Math.min(me.fx.fataMirageFrom, start) : start;
@@ -2057,7 +2109,7 @@ function bombTick(S, evs) {
     var res = calcDamage(b.mon, t, b.mv, false, false); res.dmg *= scorch;
     if (res.crit) log(S, evs, '致命一击！', 'crit');
     if (res.petri) log(S, evs, '石化中被暴击，伤害翻倍！', 'crit');
-    S.lastShown = null; var dmg = applyDamage(S, evs, j, res.dmg, b.from, { crit: res.crit, eff: res.eff, noFaint: true, impact: { move: b.mv.name, type: b.mv.type, bomb: true } });
+    S.lastShown = null; var dmg = applyDamage(S, evs, j, res.dmg, b.from, { crit: res.crit, eff: res.eff, noFaint: true, sourceMon: b.mon, impact: { move: b.mv.name, type: b.mv.type, bomb: true } });
     if (res.petri) petriBreak(S, evs, j);
     if (res.crit && t.hp > 0 && !t.fainted) changeStages(S, evs, j, b.mv.cat === '物攻' ? { def: -1 } : { spd: -1 }, b.from);
     log(S, evs, '对' + nm(t) + '造成 ' + (S.lastShown != null ? S.lastShown : dmg) + ' 点伤害', 'dmg'); S.lastShown = null;
@@ -2128,8 +2180,8 @@ function hqKO(S, evs, me, foe, mv) {
   if (me.u == null) return;
   var q = hqR(me), fu = me.fx.hqU || {}, prev = me.fx.hqPrev, n = mv.name, st = foe.hqSt || {}, by = foe.hqBy || {};
   var R = {
-    亘古恒压: (me.fx.fieldT || 0) >= 6,
-    巨龙湮灭破: foe.st['害怕'] > 0 && hqFrom(st['害怕'], '龙吟崩山震', me),
+    亘古镇压: (me.fx.fieldT || 0) >= 6,
+    魔龙尽灭啸: n === '斩冥魔龙剑',
     飞叶风暴: n === '飞叶刀',
     超级吸取: (n === '吸取' || n === '强力吸取') && me.hp >= me.maxhp,
     灭生之潮: n === '海啸' && prev === '海啸',
