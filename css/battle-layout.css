@@ -62,8 +62,7 @@ body.battle-touch:not(.battle-desktop) #battle .status-count { min-width: 12px; 
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-icon { width: var(--status-width, 26px); height: 26px; }
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font-size: 17px; }
 /* 数字直接属于战场，避开立绘（含巨型BOSS）的堆叠上下文。 */
-:is(#battle, .watch-battle) .field > .float,
-:is(#battle, .watch-layer) > .float { z-index: 60; }
+:is(#battle, .watch-battle) .field > .float { z-index: 60; }
 .bfx.pluto-slash {
   z-index: 55;
   width: var(--blade-size);
@@ -156,7 +155,7 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
 .bfx.dragon-sword {
   z-index: 55;
   width: var(--sword-width);
-  height: var(--sword-height);
+  height: 100%;
   background: var(--sword-art) center / 100% 100% no-repeat;
   filter: drop-shadow(0 0 7px #dbbdffba) drop-shadow(0 0 18px #6937ac9c);
   animation: dragonSword var(--sword-time) cubic-bezier(.21,.65,.36,1) both;
