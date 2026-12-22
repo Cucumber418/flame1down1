@@ -62,7 +62,8 @@ body.battle-touch:not(.battle-desktop) #battle .status-count { min-width: 12px; 
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-icon { width: var(--status-width, 26px); height: 26px; }
 body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font-size: 17px; }
 /* 数字直接属于战场，避开立绘（含巨型BOSS）的堆叠上下文。 */
-:is(#battle, .watch-battle) .field > .float { z-index: 60; }
+:is(#battle, .watch-battle) .field > .float,
+:is(#battle, .watch-layer) > .float { z-index: 60; }
 .bfx.pluto-slash {
   z-index: 55;
   width: var(--blade-size);
@@ -156,14 +157,14 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   z-index: 55;
   width: var(--sword-width);
   height: var(--sword-height);
-  background: var(--sword-art) center bottom / contain no-repeat;
+  background: var(--sword-art) center / 100% 100% no-repeat;
   filter: drop-shadow(0 0 7px #dbbdffba) drop-shadow(0 0 18px #6937ac9c);
   animation: dragonSword var(--sword-time) cubic-bezier(.21,.65,.36,1) both;
 }
 .dragon-sword::after {
   content: "";
   position: absolute;
-  bottom: -18px;
+  bottom: 0;
   left: 50%;
   width: 155%;
   height: 36px;
@@ -171,11 +172,11 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   animation: dragonSwordFlash var(--sword-time) ease-out both;
 }
 @keyframes dragonSword {
-  0% { opacity: 0; transform: translate(-50%, -186%) scaleX(.82); }
-  11% { opacity: 1; }
-  27% { opacity: 1; transform: translate(-50%, -99%) scaleX(1.16); }
-  61% { opacity: 1; transform: translate(-50%, -100%) scaleX(1); }
-  100% { opacity: 0; transform: translate(-50%, -103%) scaleX(.9); }
+  0% { opacity: 0; transform: translate(-50%, -100%) scaleX(.82); }
+  10% { opacity: 1; }
+  24% { opacity: 1; transform: translate(-50%, 0) scaleX(1.04); }
+  42%, 78% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
 }
 @keyframes dragonSwordFlash {
   0%, 21% { opacity: 0; transform: translateX(-50%) scale(.5); }

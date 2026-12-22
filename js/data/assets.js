@@ -78,7 +78,7 @@ var PRE_SPRITES = {
   "fate_s2": "images/pre_sprites/fate_s2.png",
   "bali_s1": "images/pre_sprites/bali_s1.png",
   "bali_s2": "images/pre_sprites/bali_s2.png",
-  "dragon_s1": "images/pre_sprites/dragon_s2.png",
+  "dragon_s1": "images/pre_sprites/dragon_tiya.webp",
   "leaf_s1": "images/pre_sprites/leaf_s1.webp",
   "leaf_s2": "images/pre_sprites/leaf_s2.webp",
   "gorgon_s1": "images/pre_sprites/gorgon_s1.webp",
@@ -327,7 +327,7 @@ var AVATAR_SOURCE = {
 
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {
-  "dragon_0": "images/silhouettes/dragon_1.png",
+  "dragon_0": "images/silhouettes/dragon_tiya.png",
   "dragon_1": "images/silhouettes/dragon_typhoeus.png",
   "leaf_0": "images/silhouettes/leaf_0.png",
   "leaf_1": "images/silhouettes/leaf_1.png",

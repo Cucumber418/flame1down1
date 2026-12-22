@@ -1073,14 +1073,15 @@
   function animatedFx() { return HSFX.on() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   HSFX.dragonSword = function (field, mon, quick) {
     if (!animatedFx()) return;
-    var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return;
-    var h = field.clientHeight, w = field.clientWidth, ms = quick ? 270 : 570;
-    var x = Math.max(18, Math.min(w - 18, p.x)), y = Math.max(h * .35, Math.min(h - 10, p.y + p.height * .34));
-    var width = Math.min(w * .31, h * .5, 200);
-    fxSpawn('dragon-sword', '', x, y, {
-      '--sword-art': fxImage(DRAGON_SWORD), '--sword-width': width + 'px', '--sword-height': (h * 1.28) + 'px',
+    var screen = field.closest('#battle, .watch-layer');
+    var p = fieldFxPos(screen, mon); if (!p || !p.width || !p.height) return;
+    var h = screen.clientHeight, w = screen.clientWidth, ms = quick ? 390 : 780;
+    var width = Math.min(h * 269 / 940, w * .42);
+    var x = Math.max(width / 2, Math.min(w - width / 2, p.x));
+    fxSpawn('dragon-sword', '', x, 0, {
+      '--sword-art': fxImage(DRAGON_SWORD), '--sword-width': width + 'px', '--sword-height': h + 'px',
       '--sword-time': ms + 'ms'
-    }, ms + 40, field);
+    }, ms + 40, screen);
   };
   HSFX.plutoSlash = function (field, mon, cleave, quick) {
     if (!animatedFx()) return false;
@@ -1327,10 +1328,17 @@
   function fieldFloat(field, mon, text, cls, color) {
     var face = mon.querySelector('.face');
     var f = document.createElement('div'); f.className = 'float ' + (cls || ''); f.textContent = text; if (color) f.style.color = color;
-    f.style.left = (mon.offsetLeft + face.offsetLeft + face.offsetWidth / 2) + 'px';
+    var parent = field, x = mon.offsetLeft + face.offsetLeft + face.offsetWidth / 2;
     // 巨型立绘会伸出战场；数字仍落在画面内，并留出向上飘动的空间。
-    f.style.top = Math.max(Math.min(52, field.clientHeight / 2), Math.min(field.clientHeight - 32, mon.offsetTop + face.offsetTop + face.offsetHeight * .18)) + 'px';
-    field.appendChild(f); setTimeout(function () { f.remove(); }, 950);
+    var y = Math.max(Math.min(52, field.clientHeight / 2), Math.min(field.clientHeight - 32, mon.offsetTop + face.offsetTop + face.offsetHeight * .18));
+    var screen = field.closest('#battle, .watch-layer');
+    if (screen && screen.querySelector(':scope > .dragon-sword')) {
+      // 数字要和全屏剑光处于同一层叠上下文，战场抖动时也显示在剑光上方。
+      var inScreen = fieldFxPos(screen, mon), inField = fieldFxPos(field, mon);
+      if (inScreen && inField) { parent = screen; x = inScreen.x; y += inScreen.y - inField.y; }
+    }
+    f.style.left = x + 'px'; f.style.top = y + 'px';
+    parent.appendChild(f); setTimeout(function () { f.remove(); }, 950);
   }
   // 伤害数字前缀（2026-10-20）：克制 / 抵抗 / 暴击、暴击且克制、暴击但抵抗
   function hitLabel(e) { var s = e.eff > 1 ? '克制' : e.eff > 0 && e.eff < 1 ? '抵抗' : ''; return e.crit ? '暴击' + (s === '克制' ? '且克制' : s === '抵抗' ? '但抵抗' : '') : s; }
