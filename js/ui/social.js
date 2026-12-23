@@ -1629,12 +1629,16 @@
   function wtFx(list) {
     var W = st.watch;
     (list || []).forEach(function (f, k) {
-      setTimeout(function () {
+      setTimeout(async function () {
         if (st.watch !== W || !f) return;
         var mon = $('wt-m' + (f.i ? 1 : 0)); if (!mon) return;
         var effects = window.HSFX;
         var quick = f.quick === true || W.speed === 2;
         var tide = effects && effects.tideMove(f.m);
+        if ((f.a === 'hit' || f.a === 'guard') && effects && effects.swordMove(f.m)) {
+          await effects.dragonSword(mon.parentNode, $('wt-m' + (f.i ? 0 : 1)), mon, quick);
+          if (st.watch !== W) return;
+        }
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
           if (f.a === 'bomb' && window.HSFX && HSFX.bomb) HSFX.bomb(mon.parentNode, mon, function () {
             if (st.watch === W && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
@@ -1647,7 +1651,6 @@
         }
         else if (f.a === 'hit' || f.a === 'heal') {
           if (f.a === 'hit' && tide) effects.tide(mon.parentNode, mon, true, quick);
-          if (f.a === 'hit' && effects && effects.swordMove(f.m)) effects.dragonSword(mon.parentNode, mon, quick);
           if (f.a === 'hit' && effects && effects.plutoMove(f.m)) effects.plutoSlash(mon.parentNode, mon, false, quick);
           wtAnim(mon, f.a === 'hit' ? 'hit' : 'heal');
           H.battleFloat(mon.parentNode, mon, f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : ''), f.a === 'heal' ? 'heal' : f.c ? 'crit' : '');
@@ -1655,7 +1658,6 @@
         } else if (f.a === 'harvest' && effects) effects.plutoSlash(mon.parentNode, mon, true, quick);
         else if ((f.a === 'land' || f.a === 'guard') && effects && effects.statusLand) {
           if (f.a === 'guard' && tide) effects.tide(mon.parentNode, mon, true, quick);
-          if (f.a === 'guard' && effects.swordMove(f.m)) effects.dragonSword(mon.parentNode, mon, quick);
           effects.statusLand(mon.parentNode, mon, f.ty, f.a === 'guard');
         }
         else if (f.a === 'miss') H.battleFloat(mon.parentNode, mon, '未命中', 'miss');

@@ -1071,7 +1071,7 @@
     return 'url("' + new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href + '")';
   }
   function animatedFx() { return HSFX.on() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  HSFX.dragonSword = function (field, mon, quick) {
+  HSFX.dragonSword = function (field, attacker, mon, quick) {
     if (!animatedFx()) return;
     var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return;
     var h = field.clientHeight, w = field.clientWidth, ms = quick ? 390 : 780;
@@ -1081,6 +1081,25 @@
       '--sword-art': fxImage(DRAGON_SWORD), '--sword-width': width + 'px',
       '--sword-time': ms + 'ms'
     }, ms + 40, field);
+    var from = fieldFxPos(field, attacker);
+    if (!from || !from.width || !attacker.animate || attacker.classList.contains('battle-entry-empty')) return;
+    var dx = p.x - from.x, right = dx >= 0;
+    var padding = Math.max(from.width, attacker.offsetWidth) / 2 + 24;
+    var pastRight = w - from.x + padding, pastLeft = -from.x - padding;
+    var contact = dx + 'px 0px';
+    // 剑在 18% 时触地。立绘到达同一位置后，从裁切区外换边。
+    var rush = attacker.animate([{ translate: '0px 0px' }, { translate: contact }], {
+      duration: ms * .18, easing: 'cubic-bezier(.56,.04,.91,.5)', fill: 'forwards'
+    });
+    return rush.finished.then(function () {
+      attacker.animate([
+        { translate: contact },
+        { translate: (right ? pastRight : pastLeft) + 'px 0px', offset: .34, easing: 'steps(1,end)' },
+        { translate: (right ? pastLeft : pastRight) + 'px 0px', offset: .38, easing: 'cubic-bezier(.18,.24,.66,1)' },
+        { translate: '0px 0px' }
+      ], { duration: quick ? 165 : 330, fill: 'backwards' });
+      rush.cancel();
+    }, function () {});
   };
   HSFX.plutoSlash = function (field, mon, cleave, quick) {
     if (!animatedFx()) return false;
@@ -1193,9 +1212,7 @@
     if (e.impact && HSFX.tideMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
       HSFX.tide($('field'), $('mon' + V(e.side)), true, app.fast); return;
     }
-    if (e.impact && HSFX.swordMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
-      HSFX.dragonSword($('field'), $('mon' + V(e.side)), app.fast); return;
-    }
+    if (e.impact && HSFX.swordMove(e.impact.move)) return;
     if (!(e.amount > 0)) return;
     if (e.impact && HSFX.plutoMove(e.impact.move)) {
       HSFX.plutoSlash($('field'), $('mon' + V(e.side)), false, app.fast); return;
@@ -1391,7 +1408,7 @@
             if (!rammed) restartAnim($('mon' + V(e.side)), 'lunge' + V(e.side));
             banner(e.move, e.type);
             castFx({ a: 'use', i: V(e.side), m: e.move, ty: e.type, quick: app.fast || undefined });
-            await wait(rammed && HSFX.tideMove(e.move) ? 700 : 450);
+            await wait(rammed && HSFX.tideMove(e.move) ? 700 : rammed && HSFX.swordMove(e.move) ? 100 : 450);
           }
           break;
         case 'land':
@@ -1401,10 +1418,13 @@
           castFx({ a: 'land', i: landed, m: e.move, ty: e.type });
           await wait(180); break;
         case 'hit':
+          var impact = e.impact || {}, side = V(e.side);
+          if (HSFX.swordMove(impact.move) && (e.amount > 0 || e.guarded)) {
+            await HSFX.dragonSword($('field'), $('mon' + (1 - side)), $('mon' + side), app.fast);
+          }
           renderSnap(e.snap);
           fxHit(e);
-          var label = e.kind === 'fixed' ? '固伤' : e.kind || hitLabel(e), side = V(e.side);
-          var impact = e.impact || {};
+          var label = e.kind === 'fixed' ? '固伤' : e.kind || hitLabel(e);
           if (app.S && app.S.training && e.side === 1) renderStats();
           if (e.amount > 0) {
             restartAnim($('mon' + side), 'hit');

@@ -173,13 +173,13 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
 @keyframes dragonSword {
   0% { opacity: 0; transform: translate(-50%, -100%) scaleX(.82); }
   10% { opacity: 1; }
-  24% { opacity: 1; transform: translate(-50%, 0) scaleX(1.04); }
+  18% { opacity: 1; transform: translate(-50%, 0) scaleX(1.04); }
   42%, 78% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; transform: translate(-50%, 0); }
 }
 @keyframes dragonSwordFlash {
-  0%, 21% { opacity: 0; transform: translateX(-50%) scale(.5); }
-  29% { opacity: .86; }
+  0%, 17% { opacity: 0; transform: translateX(-50%) scale(.5); }
+  23% { opacity: .86; }
   68%, 100% { opacity: 0; transform: translateX(-50%) scale(1.55); }
 }
 :is(#battle, .watch-battle) .endcard { z-index: 70; }
