@@ -1035,6 +1035,32 @@ var PVE = (function () {
   // 神秘精灵：每天 16:00–24:00（北京时间），切换场景时有 3% 概率出现（真身是 LV10 幽灵鱼）
   var MYSTERY = { sid: 'hauris', lv: 10, rate: 0.4, chance: 0.03, shiny: 0.03, from: 16, to: 24 };
   function mysteryTime(now) { var h = new Date(now + 8 * 3600e3).getUTCHours(); return h >= MYSTERY.from && h < MYSTERY.to; }
+  var SHIP_AKA_WINDOW = 5 * 60 * 1000;
+  function shipAkaScene(a, scene) {
+    if (typeof scene !== 'string') return null;
+    var parts = scene.split(':');
+    if (parts[0] === 'ship' && parts.length === 2 && SHIP_ROUTE.indexOf(parts[1]) >= 0) return scene;
+    if (parts[0] === 'home' && done(a, 'tea')) return 'home';
+    if (parts[0] === 'farm' && GROW.farmOpen(a)) return 'farm';
+    if (['room:t', 'room:h', 'room:b'].indexOf(scene) >= 0 && done(a, 'tea')) return scene;
+    if (scene === 'room:spa' && done(a, 'spa') || scene === 'room:forge' || scene === 'room:nursery') return scene;
+    return null;
+  }
+  function shipAkaAt(a, scene, now) {
+    if (!a || !a.introDone || !done(a, 'board') || !(a.akaReceived > 0)) return null;
+    scene = shipAkaScene(a, scene);
+    if (!scene) return null;
+    var time = Math.floor(now / SHIP_AKA_WINDOW), seen = a.akaShipWild;
+    if (seen && seen.time === time && Array.isArray(seen.scenes) && seen.scenes.indexOf(scene) >= 0) return null;
+    var roll = seeded('ship-aka:' + a.created + ':' + time + ':' + scene);
+    if (roll() >= .05) return null;
+    return { sid:'aka', lv:8 + Math.floor(roll() * 5), rate:.45, scene:scene, time:time,
+      x:[.36, .50, .64][Math.floor(roll() * 3)] };
+  }
+  function takeShipAka(a, spot) {
+    if (!a.akaShipWild || a.akaShipWild.time !== spot.time) a.akaShipWild = { time:spot.time, scenes:[] };
+    a.akaShipWild.scenes.push(spot.scene);
+  }
   function hornDrop(rand) { return HORN.drop[0] + Math.floor(rand() * (HORN.drop[1] - HORN.drop[0] + 1)); }
   /* 刷出一只野生精灵（只掷骰子，不改存档）。kind：'' 普通 / 'horn' 号角引来的塞米。返回 { sid, lv, rate, shiny, corrupt, bait, horn } 或 null */
   function wildRoll(a, R, si, bgKey, kind, rand) {
@@ -1071,7 +1097,13 @@ var PVE = (function () {
     // 普通野怪由服务器按编号取出，定时访客由服务器按当前时段计算。
     start: function (a, args, env) {
       var o, R;
-      if (args.rareCelebration != null) {
+      if (args.shipAka != null) {
+        var spot = shipAkaAt(a, args.shipAka, env.now);
+        if (!spot || spot.time !== args.shipAkaTime) return { err:'这只阿卡已经离开了。' };
+        if (!ACC.team(a).length) return { err:'出战配队里还没有精灵。' };
+        takeShipAka(a, spot);
+        o = { sid:spot.sid, lv:spot.lv, rate:spot.rate, foe:'野生阿卡', tag:'' };
+      } else if (args.rareCelebration != null) {
         var slot = rareCelebrationAt(env.now);
         if (!slot || slot.h !== args.rareCelebration || slot.rid !== args.rid || slot.si !== args.si) return { err: '出没地点已更新，回终端看看最新消息吧。' };
         o = rareCelebrationFoe(a, slot);
@@ -1246,6 +1278,7 @@ var PVE = (function () {
   };
 
   return { MODES: MODES, RANK_EXP: RANK_EXP, RANK_EXP_N: RANK_EXP_N, RANK_TOKEN: RANK_TOKEN, rankState: rankState, rankApply: rankApply, newDraft: newDraft, readKey: readKey, regionById: regionById, regionOpen: regionOpen, helenaOpen: helenaOpen, floraFallen: floraFallen, regionFallen: regionFallen, sceneCount: sceneCount, sceneWild: sceneWild, rollShiny: rollShiny, rollWild: rollWild,
+    shipAkaAt:shipAkaAt, takeShipAka:takeShipAka,
     RARE_CELEBRATION: RARE_CELEBRATION, rareFleeTurn: rareFleeTurn, rareCelebrationPool: rareCelebrationPool, rareCelebrationAt: rareCelebrationAt, rareCelebrationDone: rareCelebrationDone, rareCelebrationFoe: rareCelebrationFoe, rareCelebrationResolve: rareCelebrationResolve,
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
     YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,

@@ -5,7 +5,7 @@
 
 // 精灵立绘（最终形态）  →  images/sprites/
 var SPRITES = {
-  aka: 'images/sprites/glen-pending.svg',
+  aka: 'images/sprites/aka.webp',
   akaWood: 'images/sprites/aka_wood_arcadia.webp',
   akaWater: 'images/sprites/aka_water_arcadia.webp',
   akaFire: 'images/sprites/aka_fire_arcadia.webp',
@@ -73,12 +73,9 @@ var LINEART = {
 
 // 进化前形态立绘（_s1 一阶，_s2 二阶）  →  images/pre_sprites/
 var PRE_SPRITES = {
-  akaWood_s1: 'images/sprites/glen-pending.svg',
-  akaWood_s2: 'images/sprites/glen-pending.svg',
-  akaWater_s1: 'images/sprites/glen-pending.svg',
-  akaWater_s2: 'images/sprites/glen-pending.svg',
-  akaFire_s1: 'images/sprites/glen-pending.svg',
-  akaFire_s2: 'images/sprites/glen-pending.svg',
+  akaWood_s1: 'images/pre_sprites/aka_wood.webp',
+  akaWater_s1: 'images/pre_sprites/aka_water.webp',
+  akaFire_s1: 'images/pre_sprites/aka_fire.webp',
   "fata_s1": "images/pre_sprites/fata_s1_frame.svg",
   "glen_s1": "images/pre_sprites/glen_s1_frame.svg",
   "barlow_s1": "images/pre_sprites/barlow_s1.png",
@@ -337,9 +334,13 @@ var AVATAR_SOURCE = {
 
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {
-  akaWood_2: 'images/silhouettes/aka_wood_arcadia.png',
-  akaWater_2: 'images/silhouettes/aka_water_arcadia.png',
-  akaFire_2: 'images/silhouettes/aka_fire_arcadia.png',
+  aka_0: 'images/silhouettes/aka.png',
+  akaWood_0: 'images/silhouettes/aka_wood.png',
+  akaWood_1: 'images/silhouettes/aka_wood_arcadia.png',
+  akaWater_0: 'images/silhouettes/aka_water.png',
+  akaWater_1: 'images/silhouettes/aka_water_arcadia.png',
+  akaFire_0: 'images/silhouettes/aka_fire.png',
+  akaFire_1: 'images/silhouettes/aka_fire_arcadia.png',
   "dragon_0": "images/silhouettes/dragon_tiya.png",
   "dragon_1": "images/silhouettes/dragon_typhoeus.png",
   "leaf_0": "images/silhouettes/leaf_0.png",

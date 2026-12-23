@@ -132,6 +132,7 @@
     if (stage.classList.contains('editing')) return;
     var layer = crewLayer(stage), view = plane(stage, layer);
     if (!view.width || !view.height) return;
+    drawShipAka(stage, layer, view);
     var acc = A.acc(), id = account || 'local';
     var players = [{ user:id, name:acc.name, gender:A.gender(), outfit:WARDROBE.outfit(acc), pos:ownPos }];
     if (crew && crew.scene === scene) players.push(...crew.players.filter(function (p) { return p.user !== id && !(p.visitor && window.HSCREW?.hidden('players')); }));
@@ -160,6 +161,39 @@
       if (!ids.has(user)) { member.el.remove(); roster.delete(user); }
     });
     return layer;
+  }
+  function drawShipAka(stage, layer, view) {
+    var spot = A.nearbyShipAka(stage.dataset.crewScene), actor = layer.querySelector('[data-ship-aka]');
+    if (!spot) { if (actor) actor.remove(); return; }
+    if (!actor || Number(actor.dataset.shipAka) !== spot.time) {
+      if (actor) actor.remove();
+      actor = document.createElement('button');
+      actor.type = 'button'; actor.className = 'wf-mon ship-aka';
+      actor.dataset.shipAka = spot.time;
+      actor.setAttribute('aria-label', '捕捉野生阿卡，LV' + spot.lv);
+      actor.innerHTML = '<span class="wf-sh"></span><img src="' + SPRITES.aka + '" alt=""><span class="ship-aka-name">阿卡 · LV' + spot.lv + '</span>';
+      actor.addEventListener('click', function () { A.startShipAka(stage, spot.time); });
+      layer.appendChild(actor);
+    }
+    function placeAt(x) {
+      var at = pixels({ x:x, y:.76 }, view);
+      actor.style.left = Math.round(at.x) + 'px';
+      actor.style.top = Math.round(at.y) + 'px';
+      actor.style.zIndex = Math.round(at.y);
+    }
+    var size = view.width + ':' + view.height;
+    if (actor.akaLayout === size) return;
+    if (activeStage() !== stage || document.querySelector('.soc-dlg:not([hidden], [hidden] *)')) {
+      placeAt(spot.x); return;
+    }
+    var open = [spot.x, .24, .76, .5, .14, .86].some(function (x) {
+      placeAt(x);
+      var rect = actor.getBoundingClientRect();
+      var top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return !!top && actor.contains(top);
+    });
+    if (open) actor.akaLayout = size;
+    else placeAt(spot.x);
   }
 
   function sendMove() {
@@ -354,13 +388,14 @@
     var walker = localWalker(stage);
     if (!walker || walker.layer !== intent.layer) { cancelApproach(); return; }
     if (walker.member.anim) { approachTimer = setTimeout(approachTick, 65); return; }
-    cancelApproach();
     var layer = walker.layer, view = plane(stage, layer), here = feet(walker.member.el, layer);
     var body = collisionBody(actor, layer), contact = positionOnFloor(body, view, true);
-    if (!contact) return;
+    if (!contact) { cancelApproach(); return; }
     var target = pixels(contact, view), goal = pixels(intent.goal, view);
     var slack = clamp(walker.height * .28, 19, 35);
     var reach = { x:target.x, y:target.y, rx:body.rx + slack, ry:body.ry + slack };
+    if (distance(here, goal) > slack && performance.now() < intent.until) { approachTimer = setTimeout(approachTick, 65); return; }
+    cancelApproach();
     if (distance(here, goal) > slack || !SCENE_MOTION.insideBody(goal, reach) || !SCENE_MOTION.insideBody(here, reach)) return;
     replayActor = actor;
     try { actor.click(); } finally { replayActor = null; }
@@ -380,7 +415,7 @@
     if (!contact) return;
     var bodies = bodiesIn(stage, layer), goal = standingSpot(pixels(contact, view), here, view, bodies);
     if (!goal) return;
-    approach = { actor:actor, scene:stage.dataset.crewScene, layer:layer, goal:positionOnFloor(goal, view, true) };
+    approach = { actor:actor, scene:stage.dataset.crewScene, layer:layer, goal:positionOnFloor(goal, view, true), until:performance.now() + 2600 };
     showRipple(layer, goal);
     walkTo(walker.member, layer, view, here, goal, bodies);
     approachTick();

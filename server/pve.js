@@ -180,7 +180,7 @@ function saveAcc(u, acc) {
 // 开一场其他模式的对战
 function startMode(E, res, name, kind, u, acc, args, ui) {
   delete args._helper; delete args._foes; delete args._owner; delete args._sp;
-  if (kind === 'wild' && args.rareCelebration == null && args.travel == null && args.odo == null && !args.ice) {
+  if (kind === 'wild' && args.shipAka == null && args.rareCelebration == null && args.travel == null && args.odo == null && !args.ice) {
     var W = wildSp[name], sp = W && W.list[args.id | 0];
     if (!sp) return A.reply(res, 400, { error: '它已经离开了。' });
     delete W.list[args.id | 0]; args._sp = sp;

@@ -12,16 +12,19 @@ assert.deepEqual(copy(E.SPMAP.aka.moves), baseMoves);
 assert.equal(claim().ok, false);
 profile.introDone = true;
 profile.story.board = { done:true };
-const units = [claim(), claim(), claim()];
-assert(units.every(x => x.ok));
+const first = claim();
+assert(first.ok);
 assert.equal(claim().ok, false);
+const units = [first, E.ACC.giveMon(profile, 'aka', 8, env).m, E.ACC.giveMon(profile, 'aka', 12, env).m];
 for (const [index, [sid, mat, first, last]] of [
-  ['akaWood', 'floraJade', '102', '104'], ['akaWater', 'kbDrop', '105', '107'], ['akaFire', 'ppAsh', '108', '110']
+  ['akaWood', 'floraJade', '102', '103'], ['akaWater', 'kbDrop', '104', '105'], ['akaFire', 'ppAsh', '106', '107']
 ].entries()) {
   const u = units[index].u, m = E.ACC.mon(profile, u), s = E.SPMAP[sid];
   assert.deepEqual(copy(s.moves.slice(0, 6)), baseMoves);
   assert.equal(s.moves.length, 11);
-  assert.deepEqual([s.evo[0].no, s.evo[2].no], [first, last]);
+  assert.deepEqual(copy(s.evo.map(form => form.no)), [first, last]);
+  assert.equal(E.ACC.stageOf(s, 49), 0);
+  assert.equal(E.ACC.stageOf(s, 50), 1);
   assert(s.moves.every(move => E.M[move]));
   assert.equal(refit(u, sid).ok, false);
   const iv = copy(m.iv), nat = m.nat;
@@ -39,6 +42,47 @@ for (const [index, [sid, mat, first, last]] of [
   assert.deepEqual(copy(m.iv), iv);
   assert.deepEqual(copy(m.moves), ['撞击']);
   assert(profile.teams[0].includes(u));
+}
+{
+  const old = { mons:[{ sid:'akaWood', lv:65, exp:1234, fs:1, fu:[0, 1] }, { sid:'akaFire', lv:34 }],
+    forms:{ akaWood:[1,1,1], akaWater:[0,1,0], akaFire:[1,1,0] }, seen:{ akaWood:2, akaFire:1 }, avatarF:{ sid:'akaWood', st:2, c:[.2,.3,.4] } };
+  assert(E.ACC.migrateAkaForms(old));
+  assert.deepEqual(copy(old.forms), { akaWood:[1,1], akaWater:[1,0], akaFire:[1,0] });
+  assert.deepEqual(copy(old.seen), { akaWood:1, akaFire:0 });
+  assert.deepEqual(old.avatarF, { sid:'akaWood', st:1, c:[.2,.3,.4] });
+  assert.deepEqual(copy(old.mons[0]), { sid:'akaWood', lv:65, exp:1234, fs:0, fu:[0] });
+  assert.equal(E.ACC.migrateAkaForms(old), false);
+  assert.equal(E.ACC.form(old.mons[0]).name, '木阿卡');
+  assert.equal(E.ACC.form(old.mons[1]).name, '火阿卡');
+}
+{
+  const acct = E.ACC.newProfile('舰内遇敌测试', 'f', env.now);
+  acct.introDone = true; acct.story.board = { done:true };
+  assert.equal(E.PVE.shipAkaAt(acct, 'ship:鄂州', env.now), null);
+  E.TX.run(acct, 'akaChamber', { a:'claim' }, env);
+  const times = Array.from({ length:250 }, (_, i) => env.now + i * 300000);
+  const route = E.SHIP_ROUTE.map(name => 'ship:' + name).concat('room:forge', 'room:nursery');
+  for (const scene of route) {
+    const levels = new Set(times.map(t => E.PVE.shipAkaAt(acct, scene, t)?.lv).filter(Boolean));
+    assert(levels.size > 1 && [...levels].every(lv => lv >= 8 && lv <= 12), scene);
+  }
+  assert(times.every(t => E.PVE.shipAkaAt(acct, 'earth:rome_colosseum', t) == null));
+  const keys = ['ship:鄂州','ship:黄冈'];
+  const now = Array.from({ length:3000 }, (_, i) => env.now + i * 300000)
+    .find(t => keys.every(k => E.PVE.shipAkaAt(acct, k, t)));
+  assert(Number.isFinite(now));
+  const spot = E.PVE.shipAkaAt(acct, keys[0], now);
+  const args = { shipAka:keys[0], shipAkaTime:spot.time };
+  assert(E.PVE.MODES.wild.start(acct, { ...args, shipAkaTime:spot.time - 1 }, { ...env, now }).err);
+  const wild = E.PVE.MODES.wild.start(acct, args, { ...env, now });
+  assert.equal(wild.a[0].id, 'aka');
+  assert.equal(wild.a[0].lv, spot.lv);
+  assert(!wild.S.wild.noCatch);
+  assert(E.PVE.MODES.wild.start(acct, args, { ...env, now }).err);
+  assert(E.PVE.shipAkaAt(acct, keys[1], now));
+  const reward = E.PVE.MODES.wild.end(acct, wild.ctx, { res:'caught', seen:[true], downs:[] }, { ...env, now });
+  const caught = E.ACC.mon(acct, reward.caught.u);
+  assert.deepEqual([caught.sid,caught.lv], ['aka',spot.lv]);
 }
 
 const fighter = (id, moves = [], extra = {}) => ({ id, lv:60, moves, ...extra });

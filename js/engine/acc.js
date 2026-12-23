@@ -99,12 +99,36 @@ var ACC = (function () {
     a.plutoFormsV = 2;
     return true;
   }
+  function migrateAkaForms(a) {
+    if (a.akaFormsV === 2) return false;
+    var changed = false;
+    Object.keys(AKA_REFIT).forEach(function (sid) {
+      var known = a.forms && a.forms[sid], seen = a.seen && a.seen[sid];
+      var avatar = a.avatarF && a.avatarF.sid === sid ? a.avatarF : null;
+      var units = (a.mons || []).filter(function (m) { return m && m.sid === sid; });
+      if (!known && seen == null && !avatar && !units.length) return;
+      changed = true;
+      if (known) a.forms[sid] = [known[0] || known[1] ? 1 : 0, known[2] ? 1 : 0];
+      if (seen != null) a.seen[sid] = seen >= 2 ? 1 : 0;
+      if (avatar) {
+        if (avatar.st < 2) delete avatar.c;
+        avatar.st = avatar.st >= 2 ? 1 : 0;
+      }
+      units.forEach(function (m) {
+        if (m.fs === 1) m.fs = 0;
+        if (Array.isArray(m.fu) && m.fu.indexOf(1) >= 0) m.fu = [0];
+      });
+    });
+    if (changed) a.akaFormsV = 2;
+    return changed;
+  }
   // 返回 true 表示有新记录
   function markForm(a, sid, st) {
     var migrated = false;
     if (sid === 'pluto') { migrated = migratePlutoForms(a); a.plutoFormsV = 2; }
+    if (AKA_REFIT[sid]) { migrated = migrateAkaForms(a); a.akaFormsV = 2; }
     if (!a.forms) a.forms = {};
-    var f = a.forms[sid] || (a.forms[sid] = [0, 0, 0]);
+    var f = a.forms[sid] || (a.forms[sid] = AKA_REFIT[sid] ? [0, 0] : [0, 0, 0]);
     if (!f[st]) { f[st] = 1; return true; }
     return migrated;
   }
@@ -233,7 +257,7 @@ var ACC = (function () {
   return { newProfile: newProfile, TEAM_SIZE: TEAM_SIZE, MAX_LV: MAX_LV, BASE_CAP: BASE_CAP, STAT_KEYS: STAT_KEYS, NAT_KEYS: NAT_KEYS, HL_GATED: HL_GATED, PVE_XP_CAP: PVE_XP_CAP,
     envOf: envOf, mon: mon, team: team, stageOf: stageOf, shinyV: shinyV, shownStage: shownStage, form: form, learnLv: learnLv, hidOk: hidOk, avail: avail,
     defaultMoves: defaultMoves, foeMoves: foeMoves, ivOk: ivOk, ivOf: ivOf, randIv: randIv, randNat: randNat, battleMon: battleMon, newMon: newMon, giveMon: giveMon,
-    markForm: markForm, seeMon: seeMon, migratePlutoForms: migratePlutoForms, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
+    markForm: markForm, seeMon: seeMon, migratePlutoForms: migratePlutoForms, migrateAkaForms:migrateAkaForms, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
     foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, battleXp: battleXp, prog: prog, done: done, addItems: addItems, akaFortune:akaFortune, dayNum: dayNum, thash: thash };
 })();
 if (typeof module !== 'undefined') module.exports = ACC;

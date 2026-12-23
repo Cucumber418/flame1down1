@@ -105,6 +105,10 @@
 .estate-panel-body .home-picker-confirm { margin-top: auto; }
 .estate-panel > .soc-foot { flex: 0 0 auto; margin: 0; padding: 8px 12px; border-top: 1px solid var(--rule); }
 #aka-chamber .aka-branches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#aka-chamber .aka-intake { display: grid; grid-template-columns: minmax(58px, 18%) minmax(0, 1fr); align-items: center; gap: 12px; }
+.aka-intake > img { width: 100%; height: clamp(62px, 12dvh, 100px); object-fit: contain; }
+.aka-intake h4 { margin: 0 0 4px; }
+.aka-intake p { margin: 0 0 7px; }
 #aka-chamber .dmon[aria-pressed="true"] {
   border-color: #2b70a2;
   background: #e3f3ff;

@@ -27,6 +27,7 @@
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (valid(raw)) acc = raw; } catch (e) {}
   if (acc) {   // 清理坏数据
     ACC.migratePlutoForms(acc);
+    ACC.migrateAkaForms(acc);
     acc.mons = acc.mons.filter(function (m) { return SPMAP[m.sid]; });
     while (acc.teams.length < TEAM_N + (acc.teamX | 0)) acc.teams.push([]);
     acc.teams = acc.teams.slice(0, Math.max(TEAM_N + (acc.teamX | 0), 2)).map(function (t) { return t.filter(function (u, i) { return mon(u) && t.indexOf(u) === i; }).slice(0, TEAM_SIZE); });
@@ -3491,19 +3492,20 @@
       '<div class="estate-panel-body"></div><footer class="soc-foot"><p class="hint" role="status" hidden></p><button type="button" class="btn primary" data-aka-submit>确认改装</button></footer></section>';
     var body = d.querySelector('.estate-panel-body'), submit = d.querySelector('[data-aka-submit]'), status = d.querySelector('[role=status]');
     function draw() {
-      var left = Math.max(0, AKA_LIMIT - (acc.akaReceived || 0)), units = GROW.akaRefitUnits(acc);
+      var claimable = (acc.akaReceived || 0) < AKA_LIMIT, units = GROW.akaRefitUnits(acc);
       var chosen = units.find(function (x) { return x.mon.u === unit && !x.reason; });
       var branch = AKA_REFIT[sid], canPay = branch && acc.items[branch.mat] >= AKA_REFIT_COST;
       var scroll = body.scrollTop;
-      body.innerHTML = '<section class="wk-sheet"><p>阿卡达到 LV' + AKA_REFIT_LEVEL + '后可以改装。改装后从 LV1 开始重新习得技能。</p>' +
-        (left ? '<button type="button" class="btn ghost" data-aka-claim' + (busy ? ' disabled' : '') + '>领取 LV1 阿卡（剩余 ' + left + ' 只）</button>' : '') + '</section>' +
-        '<section class="wk-sheet"><h4>选择阿卡</h4>' + (units.length ? '<div class="picker-grid">' + units.map(function (x) {
+      body.innerHTML = '<section class="wk-sheet aka-intake"><img src="' + SPRITES.aka + '" alt=""><div><h4>阿卡 · LV1</h4><p>' +
+        (claimable ? '可免费领取一只。领取后，飞船各场景偶尔会出现 LV8–12 的野生阿卡。' : '已领取。飞船各场景偶尔会出现 LV8–12 的野生阿卡，可上前捕捉。') +
+        '</p>' + (claimable ? '<button type="button" class="btn primary" data-aka-claim' + (busy ? ' disabled' : '') + '>领取阿卡</button>' : '') + '</div></section>' +
+        '<section class="wk-sheet"><h4>选择阿卡</h4><p class="hint">LV' + AKA_REFIT_LEVEL + '起可改装，改装后从 LV1 开始培养。</p>' + (units.length ? '<div class="picker-grid">' + units.map(function (x) {
           var m = x.mon;
           return '<button type="button" class="dmon' + (unit === m.u ? ' sel' : '') + '" data-aka-unit="' + m.u + '" aria-pressed="' + (unit === m.u) + '"' + (busy || x.reason ? ' disabled' : '') + '><img src="' + SPRITES.aka + '" alt=""><span class="nm">' + esc(form(m).name) + '</span><span class="lv">LV' + m.lv + '</span>' + (x.reason ? '<small>' + esc(x.reason) + '</small>' : '') + '</button>';
         }).join('') + '</div>' : '<p>目前没有可改装的阿卡。</p>') + '</section>' +
         '<section class="wk-sheet"><h4>选择分支</h4><div class="picker-grid aka-branches">' + Object.keys(AKA_REFIT).map(function (id) {
           var opt = AKA_REFIT[id], stock = acc.items[opt.mat] || 0;
-          return '<button type="button" class="dmon' + (sid === id ? ' sel' : '') + '" data-aka-sid="' + id + '" aria-pressed="' + (sid === id) + '"' + (busy ? ' disabled' : '') + '><span class="nm">' + esc(opt.name) + '</span><span class="tc">' + tchips(SPMAP[id].types) + '</span><small>' + esc(itemName(opt.mat)) + ' ' + fmt(stock) + ' / ' + AKA_REFIT_COST + '</small></button>';
+          return '<button type="button" class="dmon' + (sid === id ? ' sel' : '') + '" data-aka-sid="' + id + '" aria-pressed="' + (sid === id) + '"' + (busy ? ' disabled' : '') + '><img src="' + formImg(SPMAP[id], 0) + '" alt=""><span class="nm">' + esc(opt.name) + '</span><span class="tc">' + tchips(SPMAP[id].types) + '</span><small>' + esc(itemName(opt.mat)) + ' ' + fmt(stock) + ' / ' + AKA_REFIT_COST + '</small></button>';
         }).join('') + '</div></section>';
       body.scrollTop = scroll;
       submit.disabled = busy || !chosen || !canPay;
@@ -3537,6 +3539,22 @@
       if (focus) focus.focus({ preventScroll:true });
     });
     document.body.appendChild(d); draw(); d.querySelector('[data-aka-close]').focus();
+  }
+  function nearbyShipAka(scene) {
+    var now = shipGuestTime();
+    return now == null ? null : PVE.shipAkaAt(acc, scene, now);
+  }
+  function startShipAka(stage, time) {
+    if (ex.fighting || battlePending()) return;
+    var scene = stage.dataset.crewScene, spot = nearbyShipAka(scene);
+    if (!spot || spot.time !== time) { toast('这只阿卡已经离开了。'); return; }
+    if (!ACC.team(acc).length) { toast('先带上至少一只精灵吧。'); return; }
+    var deck = scene.indexOf('ship:') === 0 && DEPTS[scene.slice(5)];
+    var image = stage.querySelector('.ship-scene-art img, .port-bg img, .area-scene > img, .home-bg, .estate-room-bg');
+    var label = deck ? deck[0] : stage.getAttribute('aria-label') || '荆楚号';
+    var info = Object.assign({}, spot, { foe:'野生阿卡', where:label, back:label, bg:image ? image.currentSrc || image.src : BG[AREA_BG[scene.slice(5)]] });
+    if (srvMode()) startWildRemote({ shipAka:scene, shipAkaTime:time }, info);
+    else { PVE.takeShipAka(acc, spot); save(); startWildBattle(info); }
   }
   function teleport(n, step, after) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
@@ -7831,7 +7849,7 @@
     acc.coreFree = today; save(); return true;
   };
   function adoptAcc(js) {
-    try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; ACC.migratePlutoForms(a); acc = a; save(); return true; } catch (e) { return false; }
+    try { var a = typeof js === 'string' ? JSON.parse(js) : js; if (!valid(a)) return false; ACC.migratePlutoForms(a); ACC.migrateAkaForms(a); acc = a; save(); return true; } catch (e) { return false; }
   }
   var pveBusy = false;
   function battlePending() { return pveBusy || !!(window.HSBATTLE && HSBATTLE.loading()); }
@@ -12497,6 +12515,7 @@
     arenaReview:function () { return mapReviewButton(deptSites('孝感')); }, openMapReview:openMapReview,
     shipSceneHeading:shipSceneHeading, estateDeck:estateDeck, estateRail:estateRail, estateRailItem:estateRailItem, toggleEstateRail:toggleEstateRail,
     arenaGuests:function () { return shipGuestHTML('孝感'); },
+    nearbyShipAka:nearbyShipAka, startShipAka:startShipAka,
     arenaOpen: arenaOpen, syncDock:dockSync, exitEstateScene:exitEstateScene,
     goLadder:function () { enterArena('ladder'); },
     ladderReward:function (done, fail) { txRun('ladderTokens', {}, function (r) { renderRes(); if (done) done(r); }, fail); },
