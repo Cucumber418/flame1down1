@@ -366,6 +366,11 @@ var M = {
   寂灭幽映: { type: '暗影', cat: '变化', hidden: true, custom: 'retal', pp: 10, d: '3回合内受到攻击时降低对方1级物攻、特攻、命中' },
 
   // —— 至高之盾（机械）
+  重吸收: { type:'草', cat:'特攻', power:80, custom:'akaAbsorb', d:'威力80，对方处于寄生状态时，本回合额外结算1次寄生' },
+  液冷喷淋: { type:'水', cat:'特攻', power:80, custom:'akaCoolant', d:'威力80，对方处于溺水状态时，消除对方的回合类效果' },
+  升温灼烧: { type:'火', cat:'特攻', power:80, custom:'akaOverheat', d:'威力80，对方处于烧伤状态时，下回合受到的攻击必定暴击' },
+  钢铁之轮: { type:'机械', cat:'变化', pp:5, custom:'akaWheel', d:'持续3回合，每回合末获得40点护盾，并对对方造成50点固定伤害' },
+  大吉大利: { type:'普通', cat:'特攻', power:88, custom:'akaFortune', d:'威力88，战斗结算后获得888能量或8888经验。每天共可触发5次' },
   铁拳: { type: '机械', cat: '物攻', power: 50, d: '威力50' },
   盾墙: { type: '机械', cat: '变化', custom: 'halfPhys3', pp: 10, d: '3回合内受到物理伤害减半' },
   董马攻击: { type: '机械', cat: '物攻', power: 70, d: '威力70' },

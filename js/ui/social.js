@@ -860,6 +860,7 @@
           }, function () { A.toast(line); });
           else A.toast(line);
         }
+        if (M0.akaFortune) A.collectAkaFortune(true);
         if (M0.brawl) {
           var none = M0.quitSide === M0.side || M0.aborted === 'self';
           A.brawlReward(mine, none, M0.id, function (r) {
@@ -880,6 +881,7 @@
       else if (d.k === 'turn') {
         if (!HB.pvpActive()) { M0.pending.push(d); return; }
         if (d.quit != null) M0.quitSide = d.quit;
+        if (d.akaFortune) M0.akaFortune = true;
         if (d.S && d.S.over) closeMatchIntro();
         HB.pvpApply(d.evs || [], d.S, d.sec);
       }

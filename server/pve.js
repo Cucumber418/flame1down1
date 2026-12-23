@@ -145,6 +145,10 @@ function finish(name, sess) {
     if (!Array.isArray(m.hl)) m.hl = [];
     t.hqGot.forEach(function (n) { if (typeof n === 'string' && m.hl.indexOf(n) < 0) m.hl.push(n); });
   });
+  if (!S.quit && S.over !== 'flee' && sess.kind !== 'sandbox' && !S.training && (!S.worldBoss || end.rep && end.rep.counted)) {
+    var fortune = E.ACC.akaFortune(acc, S.sides[0].akaFortune, now, Math.random);
+    if (fortune && end.rep) end.rep.akaFortune = fortune;
+  }
   // 战斗里用掉的道具：存档里的数量不超过「开打时 − 用掉的」
   if (!acc.items) acc.items = {};
   Object.keys(sess.used).forEach(function (k) { var cap = Math.max(0, (sess.items0[k] || 0) - sess.used[k]); if ((acc.items[k] || 0) > cap) acc.items[k] = cap; });

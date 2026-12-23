@@ -206,6 +206,22 @@ var ACC = (function () {
   function prog(a, site) { if (!a.story) a.story = {}; if (!a.story[site]) a.story[site] = { at: 0, done: false, ch: null }; return a.story[site]; }
   function done(a, site) { return !!(a.story && a.story[site] && a.story[site].done); }
   function addItems(a, items) { if (!items) return; if (!a.items) a.items = {}; for (var k in items) if (items[k]) a.items[k] = (a.items[k] || 0) + items[k]; }
+  function akaFortune(a, count, now, rand, defer) {
+    if (!(count > 0)) return null;
+    var day = dayStr(now), rec = a.akaFortuneDay;
+    var used = rec && rec.day === day ? rec.used : 0;
+    var n = Math.max(0, Math.min(count, 5 - used)), reward = { energy:0, exp:0, n:n };
+    if (!n) return null;
+    for (var i = 0; i < n; i++) {
+      if (rand() < .5) reward.energy += 888;
+      else reward.exp += 8888;
+    }
+    a.akaFortuneDay = { day:day, used:used + n };
+    var wallet = defer ? (a.akaFortunePending || (a.akaFortunePending = {})) : a;
+    wallet.energy = (wallet.energy || 0) + reward.energy;
+    wallet.exp = (wallet.exp || 0) + reward.exp;
+    return reward;
+  }
   function dayNum(t) { return Math.floor((t + 8 * 3600e3) / 86400000); }
   function thash(h) { var x = (h * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0x5bd1e995) >>> 0; x ^= x >>> 15; return x >>> 0; }
 
@@ -218,6 +234,6 @@ var ACC = (function () {
     envOf: envOf, mon: mon, team: team, stageOf: stageOf, shinyV: shinyV, shownStage: shownStage, form: form, learnLv: learnLv, hidOk: hidOk, avail: avail,
     defaultMoves: defaultMoves, foeMoves: foeMoves, ivOk: ivOk, ivOf: ivOf, randIv: randIv, randNat: randNat, battleMon: battleMon, newMon: newMon, giveMon: giveMon,
     markForm: markForm, seeMon: seeMon, migratePlutoForms: migratePlutoForms, EXP_VERSION: EXP_VERSION, migrateExp: migrateExp, expK: expK, expTab: expTab, expAt: expAt, lvOf: lvOf, capLv: capLv, gainExp: gainExp, evSum: evSum, giveEv: giveEv,
-    foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, battleXp: battleXp, prog: prog, done: done, addItems: addItems, dayNum: dayNum, thash: thash };
+    foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, battleXp: battleXp, prog: prog, done: done, addItems: addItems, akaFortune:akaFortune, dayNum: dayNum, thash: thash };
 })();
 if (typeof module !== 'undefined') module.exports = ACC;

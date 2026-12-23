@@ -1249,6 +1249,7 @@
     易伤: '💔', 伤害: '📉', 孢子沼泽: '🍄', 白雾: '🌫️', 丛林法则: '🌳', 海妖之歌: '🎵',
     减伤: '🛡️', 必定暴击: '💥', 寂灭幽映: '👤', 坚不可摧: '🏰', 磁暴反冲: '🧲',
     元素亲和: '🔮', 双管体力: '❤️', 第二乐章: '🎵',
+    探索:'🔍', 木棉:'🌱', 水涌:'🌊', 火灼:'🔥', 钢铁之轮:'⚙️', 升温灼烧:'♨️',
     谛听: '👂', 灵耳谛听: '👂', 禁疗: '🚫', '？？？': '❔'
   };
   function fieldStatuses(box, chips) {
@@ -1632,12 +1633,14 @@
   }
   function showEnd() { showEnd0(); castEnd($('end-title').textContent, $('end-sub').textContent); }
   var rewardOwner;
-  function showRewards(lines) {
+  function showRewards(lines, append) {
     if ($('battle').hidden || $('endcard').hidden || !lines.length) return false;
     var list = $('end-rewards');
-    list.innerHTML = lines.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('');
+    if (!append) list.replaceChildren();
+    var start = list.children.length;
+    list.insertAdjacentHTML('beforeend', lines.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join(''));
     list.hidden = false;
-    HSREWARD.reveal(list, 'li', { combat:true });
+    HSREWARD.reveal(list, 'li:nth-child(n+' + (start + 1) + ')', { combat:true, startIndex:start });
     return true;
   }
   function showEnd0() {
@@ -1647,7 +1650,7 @@
     if (pvp) {
       var mine = r === 'draw' ? 'draw' : (r === 'win') === (PV === 0) ? 'win' : 'lose';
       $('end-title').textContent = mine === 'win' ? '胜利！' : mine === 'lose' ? '失败了' : '平局';
-      $('end-sub').textContent = '与 ' + pvp.foe + (pvp.brawl ? ' 的精灵大乱斗' : ' 的 ' + (pvp.label || pvp.mode + 'v' + pvp.mode) + (/争霸赛/.test(pvp.label || '') ? '' : ' 切磋')) + ' · 共 ' + (S.turn - 1) + ' 回合' + (pvp.endNote ? ' · ' + pvp.endNote : '') + (pvp.brawl ? '' : ' · 切磋不影响经验和段位');
+      $('end-sub').textContent = '与 ' + pvp.foe + (pvp.brawl ? ' 的精灵大乱斗' : ' 的 ' + (pvp.label || pvp.mode + 'v' + pvp.mode) + (/争霸赛/.test(pvp.label || '') ? '' : ' 切磋')) + ' · 共 ' + (S.turn - 1) + ' 回合' + (pvp.endNote ? ' · ' + pvp.endNote : '');
       $('btn-back').textContent = pvp.brawl ? '返回竞技对战' : '返回社交';
       $('end-rank').hidden = true; $('end-hid').hidden = true;
       $('btn-again').hidden = true;
@@ -1689,7 +1692,12 @@
     $('endcard').hidden = false;
     refreshCmd();
     // 剧情 / 野外 / 挑战 / BOSS这类对战（2026-10-18）：不再停在结束卡片上，直接结算，奖励面板马上弹出
-    if (S.story) { $('endcard').hidden = true; setTimeout(function () { if (app.S === S) $('btn-back').click(); }, 0); return; }
+    if (S.story) {
+      if (!S.remote && !S.quit && r !== 'flee' && (!S.worldBoss || r === 'win') && !S.akaFortuneSettled && S.sides[0].akaFortune && window.HSEV) {
+        S.akaFortuneSettled = true; HSEV('akaFortuneLocal', S.sides[0].akaFortune);
+      }
+      $('endcard').hidden = true; setTimeout(function () { if (app.S === S) $('btn-back').click(); }, 0); return;
+    }
     if (!S.evSent) {
       S.evSent = 1;
       var awards = [];

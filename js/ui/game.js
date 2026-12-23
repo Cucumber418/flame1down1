@@ -311,6 +311,7 @@
     navSync();
     syncBattle();
     deliverMail(); checkRankRewards(); daily();
+    if (acc.akaFortunePending) collectAkaFortune();
     setTimeout(function () { storyNewsCheck(); newsCheck(); }, 1500);
     ['holo', 'arena', 'log', 'christmas', 'bag', 'store', 'release', 'dex', 'items', 'social', 'explore'].forEach(function (p) { $('pg-' + p).hidden = p !== page && !(storyDock && p === 'explore'); });
     dockSync();
@@ -2049,7 +2050,8 @@
     return p ? '<img class="sil" src="' + p + '" alt="">' : '<img class="sil fb" src="' + formImg(SPMAP[sid], i || 0) + '" alt="">';
   }
   function owned(sid) { return acc.mons.some(function (m) { return m.sid === sid; }); }
-  function litCount() { return acc ? DEX_ALL.filter(function (s) { return owned(s.id); }).length : 0; }
+  function dexHas(sid) { return owned(sid) || !!((sid === 'aka' || AKA_REFIT[sid]) && formKnown(sid, 0)); }
+  function litCount() { return acc ? DEX_ALL.filter(function (s) { return dexHas(s.id); }).length : 0; }
   // 见过：剧情里出现过立绘、或在剧情对战中交过手（竞技对战不算）。只解锁名字，图仍是黑白的
   function seeMon(sid, lv) { if (acc && ACC.seeMon(acc, sid, lv)) save(); }
   function seeStep(st, mons) {
@@ -2085,16 +2087,16 @@
   function renderDex2() {
     syncSeen();
     var n = litCount(), T = TITLES[0], part = collectionPage('dex', dexOrder());
-    var ns = DEX_ALL.filter(function (s) { return !owned(s.id) && acc.seen && acc.seen[s.id] !== undefined; }).length;
-    if (dexSel && !owned(dexSel)) dexSel = null;
+    var ns = DEX_ALL.filter(function (s) { return !dexHas(s.id) && acc.seen && acc.seen[s.id] !== undefined; }).length;
+    if (dexSel && !dexHas(dexSel)) dexSel = null;
     var html = monsTabs('dex') + '<div class="collection-toolbar collection-progress" title="' + esc((acc.titles || []).indexOf(T.id) >= 0 ? '已获得称号「' + T.n + '」' : '再点亮 ' + Math.max(0, 3 - n) + ' 类，可获得称号「' + T.n + '」') + '"><span>已点亮 <b>' + n + '</b> / ' + DEX_ALL.length + (ns ? ' · 见过 ' + ns : '') + '</span><div class="pbar2"><i style="width:' + (n / DEX_ALL.length * 100) + '%"></i></div></div>' +
       '<div class="collection-grid dex-grid hg-grid" aria-label="精灵图鉴">' + part.list.map(function (s) {
-        var on = owned(s.id), best = 0;
+        var on = dexHas(s.id), best = 0;
         acc.mons.forEach(function (m) { if (m.sid === s.id) best = Math.max(best, stageOf(s, m.lv)); });
         var seen = !on && acc.seen && acc.seen[s.id] !== undefined, sf = seen ? seenForm(s) : null;
         // 完全没见过的精灵：只显示一阶形态的全黑剪影
         var img = on ? form({ sid: s.id, lv: s.evo[best].lv }).img : seen ? sf.img : null;
-        var no = s.evo && s.evo[0].no ? 'No.' + s.evo[0].no + '–' + s.evo[evoLast(s)].no : '';
+        var no = s.evo && s.evo[0].no ? 'No.' + s.evo[0].no + (s.evo.length > 1 ? '–' + s.evo[evoLast(s)].no : '') : '';
         return '<button type="button" class="card hg' + (on ? ' on' : seen ? ' off seen' : ' off unseen') + (dexSel === s.id ? ' sel' : '') + '" data-hg="' + s.id + '"' + (on ? '' : ' aria-disabled="true"') + '>' +
           (no ? '<span class="hgno">' + no + '</span>' : '') + (img ? '<img src="' + img + '" alt="">' : silTag(s.id, 0)) + '<span class="nm">' + (on ? esc(topName(s)) + '系' : seen ? esc(sf.name) : '？？？') + '</span>' +
           '<span class="meta">' + (on ? tchips(s.types) : '<span>' + (seen ? '见过 · 未获得' : '未获得') + '</span>') + '</span></button>';
@@ -2123,7 +2125,7 @@
     var mt = e.target.closest('[data-mtab]'); if (mt) { go(mt.dataset.mtab); return; }
     var bg = e.target.closest('[data-abig]'); if (bg) { var q = bg.dataset.abig.split('|'); H.big(q[0], +q[1], bg); return; }
     var c = e.target.closest('[data-hg]'); if (!c) return;
-    if (!owned(c.dataset.hg)) {
+    if (!dexHas(c.dataset.hg)) {
       var sd = SPMAP[c.dataset.hg];
       toast(acc.seen && acc.seen[sd.id] !== undefined ? '见过「' + seenForm(sd).name + '」，但还没有把它带回来，秘鉴里只记下了名字。' : '还没有带回过这一类精灵，秘鉴里这一页还是灰的。');
       return;
@@ -2804,7 +2806,7 @@
     if (n === '咸宁' && spaOpen()) out.push('温泉疗养');
     if (n === '恩施' && farmOpen()) out.push('太空种植园', '种植商店');
     if (n === '黄冈') {
-      out.push('背单词');
+      out.push('背单词', '精灵改装仓');
       if (medalOpen()) out.push('授勋馆');
     }
     if (n === '宜昌' && coreOpen()) out.push('星球采矿', '能量兑换');
@@ -3012,6 +3014,7 @@
       mk + (n === '天门' ? '<div id="ship-room-links">' + hallSpots() + '</div>' : '') + bossSpots(n) +
       (n === '武汉' ? '<button type="button" class="mk shop" data-starflight-open style="left:66%;top:54%"><span class="mk-dot">✦</span><span class="mk-lab"><b>星战训练</b><small>弹幕飞行模拟</small></span></button>' : '') +
       (n === '黄冈' ? '<button type="button" class="mk shop" data-vocab-open aria-haspopup="dialog" style="left:75%;top:30%"><span class="mk-dot" aria-hidden="true">词</span><span class="mk-lab"><b>背单词</b></span></button>' : '') +
+      (n === '黄冈' ? '<button type="button" class="mk shop" data-aka-chamber aria-haspopup="dialog" style="left:72%;top:57%"><span class="mk-dot" aria-hidden="true">改</span><span class="mk-lab"><b>精灵改装仓</b></span></button>' : '') +
       (n === '荆门' ? '<button type="button" class="mk shop' + (shopOpen() ? '' : ' locked') + '"' + (shopOpen() ? ' data-shop="1"' : ' disabled') + ' style="left:74%;top:40%"><span class="mk-dot">' + (shopOpen() ? '商' : '锁') + '</span><span class="mk-lab"><b>商城 · 物资兑换</b><small>' + (shopOpen() ? '普通捕捉装置和补药' : '读完「物资仓储」支线后开放') + '</small></span></button>' : '') +
       (n === '黄石' ? '<button type="button" class="mk shop" data-forge="1" style="left:50%;top:58%"><span class="mk-dot">炼</span><span class="mk-lab"><b>冶炼坊</b><small>合成捕捉装置、hp药水等</small></span></button>' : '') +
       (n === '咸宁' ? '<button type="button" class="mk shop' + (spaOpen() ? '' : ' locked') + '"' + (spaOpen() ? ' data-spa="1"' : ' disabled') + ' style="left:66%;top:52%"><span class="mk-dot">' + (spaOpen() ? '泉' : '锁') + '</span><span class="mk-lab"><b>温泉疗养</b><small>' + (spaOpen() ? spaSummary() : '读完支线「温泉疗养」后开放') + '</small></span></button>' : '') +
@@ -3479,7 +3482,63 @@
       renderTop(); HSVIEW.to(0, 0);
     });
   }
-  function teleport(n, step) {
+  function openAkaChamber(trigger) {
+    if (!ready() || !deptOpen('黄冈') || $('aka-chamber')) return;
+    var d = document.createElement('div'), unit = null, sid = '', busy = false, message = '';
+    d.id = 'aka-chamber'; d.className = 'soc-dlg bp-dlg';
+    d.innerHTML = '<section class="soc-box bp-box estate-panel system-panel" role="dialog" aria-modal="true" aria-labelledby="aka-chamber-title">' +
+      '<header class="system-panel-head"><h2 id="aka-chamber-title">精灵改装仓</h2><button type="button" class="system-panel-close" data-aka-close aria-label="关闭"></button></header>' +
+      '<div class="estate-panel-body"></div><footer class="soc-foot"><p class="hint" role="status" hidden></p><button type="button" class="btn primary" data-aka-submit>确认改装</button></footer></section>';
+    var body = d.querySelector('.estate-panel-body'), submit = d.querySelector('[data-aka-submit]'), status = d.querySelector('[role=status]');
+    function draw() {
+      var left = Math.max(0, AKA_LIMIT - (acc.akaReceived || 0)), units = GROW.akaRefitUnits(acc);
+      var chosen = units.find(function (x) { return x.mon.u === unit && !x.reason; });
+      var branch = AKA_REFIT[sid], canPay = branch && acc.items[branch.mat] >= AKA_REFIT_COST;
+      var scroll = body.scrollTop;
+      body.innerHTML = '<section class="wk-sheet"><p>阿卡达到 LV' + AKA_REFIT_LEVEL + '后可以改装。改装后从 LV1 开始重新习得技能。</p>' +
+        (left ? '<button type="button" class="btn ghost" data-aka-claim' + (busy ? ' disabled' : '') + '>领取 LV1 阿卡（剩余 ' + left + ' 只）</button>' : '') + '</section>' +
+        '<section class="wk-sheet"><h4>选择阿卡</h4>' + (units.length ? '<div class="picker-grid">' + units.map(function (x) {
+          var m = x.mon;
+          return '<button type="button" class="dmon' + (unit === m.u ? ' sel' : '') + '" data-aka-unit="' + m.u + '" aria-pressed="' + (unit === m.u) + '"' + (busy || x.reason ? ' disabled' : '') + '><img src="' + SPRITES.aka + '" alt=""><span class="nm">' + esc(form(m).name) + '</span><span class="lv">LV' + m.lv + '</span>' + (x.reason ? '<small>' + esc(x.reason) + '</small>' : '') + '</button>';
+        }).join('') + '</div>' : '<p>目前没有可改装的阿卡。</p>') + '</section>' +
+        '<section class="wk-sheet"><h4>选择分支</h4><div class="picker-grid aka-branches">' + Object.keys(AKA_REFIT).map(function (id) {
+          var opt = AKA_REFIT[id], stock = acc.items[opt.mat] || 0;
+          return '<button type="button" class="dmon' + (sid === id ? ' sel' : '') + '" data-aka-sid="' + id + '" aria-pressed="' + (sid === id) + '"' + (busy ? ' disabled' : '') + '><span class="nm">' + esc(opt.name) + '</span><span class="tc">' + tchips(SPMAP[id].types) + '</span><small>' + esc(itemName(opt.mat)) + ' ' + fmt(stock) + ' / ' + AKA_REFIT_COST + '</small></button>';
+        }).join('') + '</div></section>';
+      body.scrollTop = scroll;
+      submit.disabled = busy || !chosen || !canPay;
+      submit.textContent = busy ? '处理中…' : branch ? '改装为' + branch.name : '确认改装';
+      status.textContent = message || (chosen && branch && !canPay ? '改装材料不足。' : '');
+      status.hidden = !status.textContent;
+    }
+    function close() { if (!busy) { d.remove(); if (trigger && trigger.isConnected) trigger.focus(); } }
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('[data-aka-close]')) { close(); return; }
+      var b = e.target.closest('button'); if (!b || b.disabled || busy) return;
+      message = '';
+      var claim = b.hasAttribute('data-aka-claim');
+      if (b.dataset.akaUnit) unit = Number(b.dataset.akaUnit);
+      else if (b.dataset.akaSid) sid = b.dataset.akaSid;
+      else if (claim || b === submit) {
+        busy = true; draw();
+        txRun('akaChamber', claim ? { a:'claim' } : { a:'refit', u:unit, sid:sid }, function (r) {
+          busy = false;
+          if (!claim) { message = '改装完成，获得 LV1 ' + AKA_REFIT[r.sid].name + '。'; unit = null; sid = ''; }
+          renderRes();
+          close();
+          if (message) toast(message);
+        }, function (err) { busy = false; message = err; draw(); });
+        return;
+      }
+      draw();
+      var selected = b.dataset.akaUnit ? '[data-aka-unit="' + unit + '"]' : '[data-aka-sid="' + sid + '"]';
+      var focus = body.querySelector(selected);
+      if (focus) focus.focus({ preventScroll:true });
+    });
+    document.body.appendChild(d); draw(); d.querySelector('[data-aka-close]').focus();
+  }
+  function teleport(n, step, after) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
     if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
     var title = DEPTS[n][0], visitors = shipGuestsNow(n);
@@ -3490,7 +3549,8 @@
       if (step) {
         var arrow = $('pg-explore').querySelector('[data-ship-step="' + step + '"]');
         if (arrow && !arrow.disabled) arrow.focus({ preventScroll: true });
-      } else mysteryRoll('荆楚号 · ' + title);
+      } else if (after) after();
+      else mysteryRoll('荆楚号 · ' + title);
     });
   }
   function planetSvg(id) {
@@ -6738,6 +6798,16 @@
     if (!ready()) return;
     onlineSeen = true;
     deliverMail(true);
+    if (acc.akaFortunePending) collectAkaFortune();
+  }
+  function collectAkaFortune(duringBattle) {
+    txRun('akaFortuneCollect', {}, function (r) {
+      if (r.unchanged) return;
+      renderRes();
+      var rewards = [r.energy && '能量 +' + fmt(r.energy), r.exp && '经验 +' + fmt(r.exp)].filter(Boolean);
+      if (duringBattle && HSBATTLE.showRewards(rewards.map(function (line) { return '大吉大利 · ' + line; }), true)) igSeen();
+      else if (rewards.length) toast('大吉大利 · ' + rewards.join(' · '));
+    }, function () {});
   }
   // 关页面时 visibilitychange 和 pagehide 会连着触发：几秒内已经记过就不再改，免得存档在上传之后又变了（下次打开会误报存档冲突）
   function markOnline() { if (ready() && !(Date.now() - (acc.lastActive || 0) < 5000)) { acc.lastActive = Date.now(); save(); } }
@@ -6881,6 +6951,10 @@
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-daily-all]'); if (b && !b.disabled) claimDailyAll(); });
   window.HSEV = function (type, d) {
     if (!ready()) return;
+    if (type === 'akaFortuneLocal') {
+      if (!srvMode() && ACC.akaFortune(acc, d, Date.now(), Math.random)) { save(); renderRes(); }
+      return;
+    }
     if (type === 'hidden') {   // 战斗中领悟了隐藏技能
       d.forEach(function (g) { var m = mon(g.u); if (!m) return; if (!m.hl) m.hl = []; if (m.hl.indexOf(g.mv) < 0) m.hl.push(g.mv); });
       save(); return;
@@ -8380,6 +8454,7 @@
     if (kind === 'highland') return HIGHLAND.open(acc);
     if (kind === 'knight') return CHRISTMAS.knightOpen(acc);
     if (kind === 'rare-celebration') return true;
+    if (kind === 'aka-chamber') return deptOpen('黄冈');
     if (kind === 'christmas') return PVE.helenaOpen(acc) && (id === 'gifts' ? CHRISTMAS.sceneOpen(acc,1) : CHRISTMAS.sceneOpen(acc,2));
     if (kind === 'boss') return levelOpen(id, +q[2]) && !bossWon(id, +q[2]);
     if (kind === 'weekly') return WEEKLIES.some(function (w) { return w.boss === id && wkOpen(w); });
@@ -8446,6 +8521,10 @@
     if (kind === 'highland') { HSACC.goHighland(function () { HSCHRISTMAS.openHighland('shop'); }); return true; }
     if (kind === 'knight') { HSACC.goWonderland(HSCHRISTMAS.openKnight); return true; }
     if (kind === 'rare-celebration') { openRareCelebration(document.activeElement); return true; }
+    if (kind === 'aka-chamber') {
+      teleport('黄冈', null, function () { openAkaChamber(document.querySelector('[data-aka-chamber]')); });
+      return true;
+    }
     if (kind === 'christmas') { goChristmas(id); return true; }
     if (kind === 'quest') {
       var S = SITES[id];
@@ -8515,7 +8594,7 @@
       '</div><div class="wk-detail-stack">' +
       '<section class="wk-sheet"><div class="moves-head"><h4>全部技能</h4><span class="hint">普通技能按等级习得；带「隐藏」的要另外领悟</span></div>' + (s.id === 'odo' && fin ? odoTabs(odoF, 'data-wkof') : '') + '<div class="mlist">' +
       (s.moves || []).map(function (n, i) { return mv(n, i, false); }).join('') + (s.hidden || []).map(function (n) { return mv(n, 0, true); }).join('') + '</div></section>' +
-      '<section class="wk-sheet"><h4>培养道具</h4><p class="wk-lab">隐藏技能解锁</p>' + (jade.length ? jade.map(function (k) { return wikiItem(k, USE_ITEMS[k].cost + ' 个领悟一个'); }).join('') : '<p class="hint">' + (HL_GATED[s.id] ? '暂无' : '不需要道具，LV50 习得') + '</p>') +
+      '<section class="wk-sheet"><h4>培养道具</h4>' + (s.hidden.length ? '<p class="wk-lab">隐藏技能解锁</p>' + (jade.length ? jade.map(function (k) { return wikiItem(k, USE_ITEMS[k].cost + ' 个领悟一个'); }).join('') : '<p class="hint">' + (HL_GATED[s.id] ? '暂无' : '不需要道具，LV50 习得') + '</p>') : '') +
       '<p class="wk-lab">等级上限提升</p>' + (cap ? wikiItem(cap, CAP_STEPS.map(function (c0) { return 'LV' + c0.lv + ' 需 ' + c0.jade + ' 个'; }).join('，')) : '<p class="hint">暂无（上限 LV' + BASE_CAP + '）</p>') + '</section></div></div>' +
       '<section class="wk-sheet"><h4>生活技能</h4>' + lifeHTML({ sid:s.id }, v) + '</section>';
   }
@@ -11592,6 +11671,7 @@
     if (e.target.classList.contains('planet-helper-dialog')) { PM.helpers = false; renderField(); return; }
     if (e.target.classList.contains('planet-panel')) { PM.panel = null; PM.helpers = false; renderField(); return; }
     var b = e.target.closest('button, .dept.open, [data-deck-floor]'); if (!b) return;
+    if (b.hasAttribute('data-aka-chamber')) { openAkaChamber(b); return; }
     if (b.dataset.deckFloor) { teleport(b.dataset.deckFloor); return; }
     if (b.dataset.shipareas) { openShipAreas(b); return; }
     if (b.hasAttribute('data-terminal-rare')) { openRareCelebration(b); return; }
@@ -12439,6 +12519,7 @@
       return { kind:'page',id:page };
     },
     closePersonal: closePersonal, acc: function () { return acc; }, ready: ready, save: save, toast: toast, go: go, page: function () { return page; }, renderRes: renderRes, rewardShown:igSeen,
+    collectAkaFortune:collectAkaFortune,
     goHotpot: function (exchange) {
       var id = exchange ? 'edinburgh_princes_street' : 'edinburgh_hotpot';
       openEarthPlace('edinburgh', EARTH_PLACES.edinburgh.scenes.findIndex(function (s) { return s[0] === id; }));

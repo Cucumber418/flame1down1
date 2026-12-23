@@ -5,6 +5,10 @@
 
 // 精灵立绘（最终形态）  →  images/sprites/
 var SPRITES = {
+  aka: 'images/sprites/glen-pending.svg',
+  akaWood: 'images/sprites/glen-pending.svg',
+  akaWater: 'images/sprites/glen-pending.svg',
+  akaFire: 'images/sprites/glen-pending.svg',
   "fata": "images/sprites/fata_frame.svg",
   "glen": "images/sprites/glen.png",
   "barlow": "images/sprites/barlow.png",

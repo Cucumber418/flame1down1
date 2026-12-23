@@ -31,7 +31,11 @@ function mode(m) {
 }
 
 function send(m, data) {
-  m.socks.forEach(function (w, side) { out(w, { type: 'mm', id: m.id, data: m.S ? X().battlePublic(m.S, data, side) : data }); });
+  m.socks.forEach(function (w, side) {
+    var view = m.S ? X().battlePublic(m.S, data, side) : data;
+    if (m.akaAwards && m.akaAwards[side]) view.akaFortune = true;
+    out(w, { type:'mm', id:m.id, data:view });
+  });
 }
 
 /* ---------- 开打：kind = 'spec' 常规 / 争霸赛，'balSpec' 平衡模式，'brawlSpec' 大乱斗 ---------- */
@@ -125,11 +129,31 @@ function quit(m, i) {
 function finish(m) {
   var r = m.S.over;
   m.result = r === 'win' ? 0 : r === 'lose' ? 1 : -1;   // 赢的一方；-1 是平局
+  if (!m.akaAwards) m.akaAwards = reserveAkaFortune(m, m.quitSide);
   if (m.ladder) settleLadder(m, m.result, m.quitSide, true);
   require('./battle-announcements').pvp(m);
   if (m.ct) m.ct.res = m.result >= 0 ? m.result : null;   // 平局不计，重打这一局
   if (m.S.pvp && m.S.pvp.brawl) [0, 1].forEach(function (i) { brawlNote(m.users[i], m.id, m.result < 0 ? 'draw' : m.result === i ? 'win' : 'lose', m.quitSide === i); });
 }
+function reserveAkaFortune(m, quitter) {
+  var A = require('./accounts'), now = Date.now();
+  return m.S.sides.map(function (side, i) {
+    if (!side.akaFortune || i === quitter) return false;
+    var user = A.loadUser(m.users[i]), data = user && user.save && user.save.data;
+    if (!data) return false;
+    try {
+      var acc = JSON.parse(data['hs-account-v1'] || 'null');
+      if (!acc || !X().ACC.akaFortune(acc, side.akaFortune, now, Math.random, true)) return false;
+      // 预留奖励是服务器字段，玩家收下时再用交易同步余额和存档版本。
+      data['hs-account-v1'] = JSON.stringify(acc);
+      A.saveUser(user);
+      return true;
+    } catch (err) { console.error('保存大吉大利奖励失败', m.id, err.message); return false; }
+  });
+}
+require('./tx').hook('akaFortune', function (user, unused, acc) {
+  return acc.akaFortunePending ? Object.assign({ day:acc.akaFortuneDay }, acc.akaFortunePending) : null;
+});
 /* 大乱斗的结果：记下来，等双方浏览器来领奖励（交易 brawlRw，见 js/engine/grow.js）。只放内存，6 小时后作废 */
 var brawlRes = {};
 function brawlNote(user, id, r, none) {
@@ -142,6 +166,7 @@ function brawlNote(user, id, r, none) {
 function leave(m, leaverName) {
   if (!m.S || !m.S.pvp || m.phase === 'over') return;
   var i = m.users.indexOf(leaverName); if (i < 0) return;
+  if (!m.akaAwards) m.akaAwards = reserveAkaFortune(m, i);
   if (m.ladder) settleLadder(m, 1 - i, i, true);
   // 仅为播报提供退出结果；比赛系列的判负仍由 social.js 原有规则处理。
   var ended = Object.assign({}, m, { S: Object.assign({}, m.S, { over: i === 0 ? 'lose' : 'win' }), quitSide: i });

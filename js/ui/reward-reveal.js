@@ -2,7 +2,7 @@
 var HSREWARD = (function () {
   'use strict';
   function reveal(container, selector, options) {
-    var onReveal = options && options.onReveal, combat = options && options.combat;
+    var onReveal = options && options.onReveal, combat = options && options.combat, startIndex = options && options.startIndex || 0;
     var rows = Array.from(container.querySelectorAll(selector)), index = 0;
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!rows.length) return;
@@ -15,7 +15,7 @@ var HSREWARD = (function () {
       var active = !document.hidden && !container.closest('[hidden]');
       if (active && !reduced) row.classList.add('reward-arrived');
       if (onReveal) onReveal(row, active && !reduced);
-      if (active && window.HSAUDIO) HSAUDIO.rewardFx(index - 1, combat);
+      if (active && window.HSAUDIO) HSAUDIO.rewardFx(startIndex + index - 1, combat);
       if (index < rows.length) setTimeout(next, gap);
     }
     setTimeout(next, 80);

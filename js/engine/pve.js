@@ -522,7 +522,7 @@ var PVE = (function () {
   function chalLevelOpen(a, P, i) { return done(a, 'fl_chal') && (P !== 'kamble' || done(a, 'kb1')) && !!CHAL[P] && !!CHAL[P][i] && (i === 0 || chalStars(a, CHAL[P][i - 1].id) > 0); }   // 坎伯兰星的路线：读完第十二段（到达坎伯兰星）后开放
   function helperSpec(Hp) {
     var m = Hp.mon, hm = ACC.battleMon(null, { sid: m.sid, lv: m.lv, moves: m.moves || [], ev: m.ev || null, nat: m.nat || null, iv: m.iv || null, shiny: ACC.shinyV(m.shiny) });
-    hm.nick = hm.nick + '（' + Hp.owner + '）'; return hm;
+    hm.nick = hm.nick + '（' + Hp.owner + '）'; hm.helper = true; return hm;
   }
   MODES.chal = {
     // args = { P, i, line: [精灵编号, 或 'h' 表示助战] }；助战由服务器查好放在 args._helper（{ owner, mon }）

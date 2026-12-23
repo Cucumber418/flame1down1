@@ -3,6 +3,7 @@ var MON_SOURCES = (function () {
   'use strict';
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var SOURCES = {
+    aka: [{ text:'登上荆楚号后，可在黄冈 · 学院部的精灵改装仓免费领取 LV1 阿卡。每个账号可领3只。', go:'aka-chamber' }],
     fata: [{ text: '稀有精灵大拜年（12月20日—1月15日）。轮到法塔出没的小时，可以在指定场景捕捉 LV10 法塔。', go: 'rare-celebration' }],
     cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；圣诞堆雪人第三轮成功堆出库珀或库珀菲尔获得雪晶石，1个兑换雪精怪精元，孵化8小时获得LV1雪精怪', go: 'snowman' }],
     leaf: [{ text: '初始精灵（三选一）' }, SUM_RARE],
@@ -30,8 +31,9 @@ var MON_SOURCES = (function () {
     dragon: [{ text: '即将推出' }],
     inkarm: [{ text: '12月6日起，圣晶石召唤：当期UP邪恶水臂的精元（每抽5%，第50抽必出），保育仓孵化8小时', go: 'up|inkarm' }]
   };
-
   function special(sid, now) {
+    var branch = AKA_REFIT[sid];
+    if (branch) return [{ text:'在学院部 · 精灵改装仓，将 LV30 或以上的阿卡用 ' + AKA_REFIT_COST + ' 个' + GROW.USE_ITEMS[branch.mat].name + '改装为 LV1 ' + branch.name + '。', go:'aka-chamber' }];
     if (sid === 'phantom' && SUMMON.banner(now).up !== 'phantom') return [{ text:'叶粒魔种已暂时绝版；已持有的精元仍可孵化，魔化之叶继续在召唤代币商店兑换', go:'summon' }];
     return (SOURCES[sid] || []).slice();
   }
@@ -52,6 +54,7 @@ var MON_SOURCES = (function () {
 
   function category(sid) {
     var routes = (SOURCES[sid] || []).map(function (source) { return (source.go || '').split('|')[0]; });
+    if (sid === 'aka' || AKA_REFIT[sid]) return 'normal';
     if (routes.includes('boss') || routes.includes('highland')) return 'boss';
     if (routes.includes('up') || ['moon', 'bone', 'tiago'].includes(sid)) return 'limited';
     if (routes.includes('snowman') || routes.includes('mmgacha') || routes.includes('rare-celebration')) return 'event';

@@ -124,7 +124,7 @@ A.use(function (req, res, url) {
     };
     try { r = TX.run(acc, op, args, { now: now, rand: rand, data: u.save.data, user: u.name, fetch: fetch }); } catch (e) { console.error('交易出错', op, e); return A.reply(res, 500, { error: '服务器出错了，这次没有扣费。' }); }
     if (!r || !r.ok) return A.reply(res, 400, { error: (r && r.err) || '没能完成' });
-    if (op === 'nurseryGift' && r.unchanged) return A.reply(res, 200, { ok:true, rev:u.save.rev, now:now, rolls:[], ext:ext });
+    if ((op === 'nurseryGift' || op === 'akaFortuneCollect') && r.unchanged) return A.reply(res, 200, { ok:true, rev:u.save.rev, now:now, rolls:[], ext:ext });
     u.save.data['hs-account-v1'] = JSON.stringify(acc);
     u.save.rev = (u.save.rev || 0) + 1; u.save.savedAt = now;
     var change = diff(before, wallet(acc));

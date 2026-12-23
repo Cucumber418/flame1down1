@@ -104,3 +104,11 @@
 .estate-panel-body > .trade-stock { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
 .estate-panel-body .home-picker-confirm { margin-top: auto; }
 .estate-panel > .soc-foot { flex: 0 0 auto; margin: 0; padding: 8px 12px; border-top: 1px solid var(--rule); }
+#aka-chamber .aka-branches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#aka-chamber .dmon[aria-pressed="true"] {
+  border-color: #2b70a2;
+  background: #e3f3ff;
+  box-shadow: inset 0 0 0 1px #2b70a2;
+}
+#aka-chamber .dmon:disabled { opacity: .62; cursor: default; }
+#aka-chamber .soc-foot .hint { margin: 0; overflow-wrap: anywhere; }

@@ -136,6 +136,45 @@ var GROW = (function () {
 
   // 批量使用按次数计；隐藏技能每次消耗 cost 个，其余每次消耗 1 个。
   var MON_ITEM_BATCH_MAX = 999;
+  function akaRefitUnits(a) {
+    return a.mons.filter(function (m) { return m.sid === 'aka'; }).map(function (m) {
+      var busy = inHome(a, m.u) || inFarm(a, m.u) || inNursery(a, m.u) || inForge(a, m.u) ||
+        !!(a.spa && Array.isArray(a.spa.u) && a.spa.u.indexOf(m.u) >= 0);
+      return { mon:m, reason:m.lv < AKA_REFIT_LEVEL ? '需要达到 LV' + AKA_REFIT_LEVEL : busy ? '请先召回正在设施中的阿卡' : '' };
+    });
+  }
+  TX.add('akaChamber', function (a, args, env) {
+    if (!a.introDone || !ACC.done(a, 'board')) return no('登上荆楚号后，可在学院部使用精灵改装仓。');
+    if (args.a === 'claim') {
+      if ((a.akaReceived || 0) >= AKA_LIMIT) return no('本账号的阿卡已全部领取。');
+      var gift = ACC.giveMon(a, 'aka', 1, env);
+      a.akaReceived = (a.akaReceived || 0) + 1;
+      ACC.seeMon(a, 'aka', 1);
+      return { ok:true, u:gift.m.u, added:gift.added };
+    }
+    var branch = Object.prototype.hasOwnProperty.call(AKA_REFIT, args.sid) && AKA_REFIT[args.sid];
+    if (args.a !== 'refit' || !branch) return no('请选择改装分支。');
+    var row = akaRefitUnits(a).find(function (x) { return x.mon.u === args.u; });
+    if (!row || row.reason) return no(row ? row.reason : '请先选择一只阿卡。');
+    var I = items(a);
+    if (!(I[branch.mat] >= AKA_REFIT_COST)) return no('需要 ' + AKA_REFIT_COST + ' 个' + USE_ITEMS[branch.mat].name + '。');
+    I[branch.mat] -= AKA_REFIT_COST;
+    var m = row.mon;
+    m.sid = args.sid; m.lv = 1; m.exp = ACC.expAt(1);
+    m.moves = ACC.defaultMoves(m.sid, 1, []); m.hl = [];
+    delete m.fs; delete m.fu; delete m.lvCap;
+    ACC.markForm(a, m.sid, 0); ACC.seeMon(a, m.sid, 1);
+    return { ok:true, u:m.u, sid:m.sid };
+  });
+  TX.add('akaFortuneCollect', function (a, args, env) {
+    var r = env.fetch && env.fetch('akaFortune');
+    if (!r) return { ok:true, unchanged:true };
+    a.energy = (a.energy || 0) + r.energy;
+    a.exp = (a.exp || 0) + r.exp;
+    a.akaFortuneDay = r.day;
+    delete a.akaFortunePending;
+    return { ok:true, energy:r.energy, exp:r.exp };
+  });
   function expItemPreview(m, it, count) {
     var exp = m.exp, lv = m.lv, cap = ACC.expAt(ACC.capLv(m)), n = 0;
     while (n < count && exp < cap) { exp = Math.min(cap, exp + lv * it.rate); lv = ACC.lvOf(exp); n++; }
@@ -1166,6 +1205,6 @@ var GROW = (function () {
     farmOpen: farmOpen, farmNet: farmNet, farmView: farmView, farmReady: farmReady, farmMatures: farmMatures, farmNextWater: farmNextWater, farmJob:farmJob, farmCanSupply:farmCanSupply, farmHarvestTargets:farmHarvestTargets, FARM_JOBS:FARM_JOBS, farmHelperBlock: farmHelperBlock, inFarm: inFarm, farmEnergy: farmEnergy, WATER: WATER, FERTILIZER: FERTILIZER, FARM_STEAL_DAY: FARM_STEAL_DAY, farmStealLeft: farmStealLeft, farmStealView: farmStealView, farmStealFrom: farmStealFrom,
     FARM_BUYBACK:FARM_BUYBACK, FARM_BUYBACK_PRICE:FARM_BUYBACK_PRICE,
     FARM_N:FARM_N, FARM_MAX:FARM_MAX, FARM_EXTRA_MAX:FARM_EXTRA_MAX, PLOT_PRICE:PLOT_PRICE, PLOT_GEMS:PLOT_GEMS, SEED_PRICE: SEED_PRICE, SEED_SHOP: SEED_SHOP, SEED_SHOP_MAX: SEED_SHOP_MAX, farmN: farmN, SEEDS: SEEDS, HELP_RW: HELP_RW, BRAWL_WIN: BRAWL_WIN, BRAWL_LOSE: BRAWL_LOSE, BRAWL_CAP: BRAWL_CAP, SPA_GAP: SPA_GAP, spaMons: spaMons, HOME_CAP_H: HOME_CAP_H, STEAL_DAY: STEAL_DAY, homeNet: homeNet, homeWatch:homeWatch, stealLeft: stealLeft, stealView: stealView, stealFrom: stealFrom, retireHomeDevice: retireHomeDevice, HATCH: HATCH, HATCH_ENERGY:HATCH_ENERGY, nurseryLocked:nurseryLocked, hatchLeft:hatchLeft, hatchWork:hatchWork, nurseryRank:nurseryRank, nurseryBlock:nurseryBlock, inNursery:inNursery, STORY_GIFT: STORY_GIFT, RANK_GIFT: RANK_GIFT, USE_ITEMS: USE_ITEMS, CAP_STEPS: CAP_STEPS, GEM_OF: GEM_OF, CAP_SID: CAP_SID, capGem: capGem, capNext: capNext, formLabel: formLabel, natText: natText,
-    MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
+    akaRefitUnits:akaRefitUnits, MON_ITEM_BATCH_MAX: MON_ITEM_BATCH_MAX, monItemMax: monItemMax, monItemPreview: monItemPreview, itemFits: itemFits, jadeMoves: jadeMoves, formOpts: formOpts, evRoom: evRoom, applyMonItem: applyMonItem };
 })();
 if (typeof module !== 'undefined') module.exports = GROW;

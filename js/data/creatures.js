@@ -253,6 +253,31 @@ var EXTRA_SP = [
     moves: ['火球', '加温', '旋转冲撞', '火焰漩涡', '火焰车', '净化之焰', '回转之焰', '烈焰冲锋', '凝神'],
     hidden: ['淬命之焰', '余烬涅槃'], def: ['火焰车', '回转之焰', '火焰漩涡', '凝神'] }
 ];
+var AKA_MOVES = ['撞击', '盾墙', '铁拳', '加速', '狂乱斩击', '慈悲气波'];
+var AKA_REFIT = {
+  akaWood: { name:'木阿卡', mat:'floraJade' },
+  akaWater: { name:'水阿卡', mat:'kbDrop' },
+  akaFire: { name:'火阿卡', mat:'ppAsh' }
+};
+var AKA_REFIT_COST = 500, AKA_REFIT_LEVEL = 30, AKA_LIMIT = 3;
+EXTRA_SP.push(
+  { id:'aka', name:'阿卡', type:'机械', base:{ hp:80, atk:80, def:80, spa:80, spd:80, spe:80 },
+    evo:[{ lv:1, no:'101' }], ability:{ n:'探索', d:'同一对手对自己出招3次后，自身对其造成的伤害提高25%' },
+    moves:AKA_MOVES, hidden:[], def:['狂乱斩击', '盾墙', '铁拳', '慈悲气波'] },
+  { id:'akaWood', name:'木棉阿卡迪亚', types:['草', '机械'], base:{ hp:110, atk:80, def:90, spa:95, spd:90, spe:70 },
+    evo:[{ n:'木阿卡', lv:1, no:'102' }, { n:'木棉阿卡', lv:25, no:'103' }, { lv:50, no:'104' }], evoLvSure:true,
+    ability:{ n:'木棉', d:'存活时，对方每次被施加寄生，寄生延长1回合，当回合额外吸取对方20点体力' },
+    moves:AKA_MOVES.concat('寄生之种', '光合作用', '重吸收', '钢铁之轮', '大吉大利'), hidden:[], def:['寄生之种', '重吸收', '钢铁之轮', '大吉大利'] },
+  { id:'akaWater', name:'水涌阿卡迪亚', types:['水', '机械'], base:{ hp:85, atk:80, def:80, spa:105, spd:80, spe:105 },
+    evo:[{ n:'水阿卡', lv:1, no:'105' }, { n:'水涌阿卡', lv:25, no:'106' }, { lv:50, no:'107' }], evoLvSure:true,
+    ability:{ n:'水涌', d:'存活时，对方每次被施加溺水，溺水延长1回合，并随机降低对方1项能力1级' },
+    moves:AKA_MOVES.concat('淹没', '吸水', '液冷喷淋', '钢铁之轮', '大吉大利'), hidden:[], def:['淹没', '液冷喷淋', '钢铁之轮', '大吉大利'] },
+  { id:'akaFire', name:'火灼阿卡迪亚', types:['火', '机械'], base:{ hp:80, atk:80, def:80, spa:115, spd:80, spe:100 },
+    evo:[{ n:'火阿卡', lv:1, no:'108' }, { n:'火灼阿卡', lv:25, no:'109' }, { lv:50, no:'110' }], evoLvSure:true,
+    ability:{ n:'火灼', d:'存活时，对方每次被施加烧伤，烧伤延长1回合，当回合额外受到50点固定伤害' },
+    moves:AKA_MOVES.concat('火焰漩涡', '凝神', '升温灼烧', '钢铁之轮', '大吉大利'), hidden:[], def:['火焰漩涡', '升温灼烧', '钢铁之轮', '大吉大利'] }
+);
+
 // 保留 S1 时期的 SP / EXTRA_SP 分类供旧功能使用；S2 排位使用下方独立名单
 var ARENA_ROSTER = ['dragon', 'leaf', 'gorgon', 'squid', 'wind', 'pluto', 'pede', 'tagore', 'hauris', 'faraday', 'moon', 'frost',
   'wild', 'hephaestus', 'leigong', 'inkarm', 'barren', 'mush', 'kaleo', 'siren', 'bone', 'aegis', 'shroom', 'phantom'];   // S1 第二期：叶子喵移出，方头蘑菇（涅槃蘑菇）加入

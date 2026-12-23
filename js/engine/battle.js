@@ -73,6 +73,15 @@ function blankStages() { var o = {}; STG.forEach(function (k) { o[k] = 0; }); re
 function sp(m) { return m.id === 'dummy' ? (m.dummySpec || DUMMY) : SPMAP[m.id]; }
 function abilObj(m) { return m.abil || sp(m).ability; }   // 剧情里可以临时换特性（m.abil，如第十一段叶子喵的「脚伤」）
 function ability(m) { var a = abilObj(m); return a ? a.n : '无'; }
+var AKA_SUPPORT = { 寄生:'木棉', 溺水:'水涌', 烧伤:'火灼' };
+function akaSupport(side, name) {
+  function supports(m) { return m && !m.helper && !m.fainted && m.hp > 0 && !(m.boss && m.boss.broken) && ability(m) === name; }
+  var active = side.team[side.active];
+  return supports(active) ? active : side.team.find(supports);
+}
+function akaReads(m, foe) {
+  return (m.perm && m.perm.akaReads && foe && m.perm.akaReads[foe.akaSlot]) || 0;
+}
 function dragonRoarReduction(m, foe) {
   return foe && ability(m) === '龙啸' ? Math.min(100, Math.max(0, Math.floor((m.hp - foe.hp) / 10))) : 0;
 }
@@ -118,6 +127,7 @@ function mkFrom(t) {
   // breakable：剧情里可以被打破的木桩（如第八段的炸弹），体力不再无限，打到 0 就倒下；ability 可以换成剧情里的说明
   if (t.id === 'dummy' && t.breakable) { m.breakable = true; m.dummySpec = Object.assign({}, DUMMY, { name: t.nick || DUMMY.name, ability: t.ability || DUMMY.ability }); }
   if (t.ability && t.id !== 'dummy') m.abil = t.ability;
+  if (t.helper) m.helper = true;
   if (t.preferBomb) m.preferBomb = true;
   if (t.odoForm) m.perm.odoForm = t.odoForm;   // BOSS 奥多亚克：一开场就是某个形态
   if (t.lvq) m.lvq = 1;                         // 星球挑战：等级显示为「LV.??」
@@ -204,6 +214,9 @@ function stageText(k, v) {
   var what = k === 'acc' ? '命中率' : k === 'eva' ? '闪避率（对方命中率 ×' + (Math.round(100 * accMult(-v)) / 100) + '）' : STG_NAME[k];
   return (v > 0 ? '提升' : '降低') + Math.abs(v) + '级，' + (k === 'eva' ? what : what + ' ×' + (Math.round(mult * 100) / 100)) + '。能力等级上下限为 ±6，换下场后清除';
 }
+Object.assign(TM_NAME, { akaWheel:'钢铁之轮', akaOverheat:'升温灼烧' });
+Object.assign(TM_DESC, { akaWheel:'每回合获得40点护盾并造成50点固定伤害', akaOverheat:'效果生效时，受到的攻击必定暴击' });
+FOE_TM.akaOverheat = 1;
 // 状态栏里的特性：显示“此刻”具体生效了什么
 function pct(x) { return Math.round(x * 100) + '%'; }
 function moonStack(S, evs, i, why) {
@@ -224,6 +237,7 @@ function abilityLive(m, foe) {
   var ab = ability(m), t = m.fx.fieldT || 0, on, f = foe && !foe.fainted ? foe : null;
   var lowSelf = m.hp <= m.maxhp / 3;
   switch (ab) {
+    case '探索': return akaReads(m, f) >= 3 ? '已看穿当前对手，对其造成的伤害 +25%' : '当前对手出招 ' + akaReads(m, f) + ' / 3 次';
     case '孤傲': var gh = m.fx.glenHits || { phys: 0, spec: 0 }; return '孤傲 ' + (gh.phys + gh.spec + (gh.self || 0)) + '/3层（受物攻' + gh.phys + '、特攻' + gh.spec + '，主动用技能' + (gh.self || 0) + '）；满3层按本轮受击类型提升防御，未受击则随机提升物防或特防；受到连击逐击计算，主动技能每次只叠1层';
     case '幻蜃': return '伤害池 ' + ((m.perm && m.perm.fataDodgePool) || 0) + '/' + FATA_DODGE_POOL_LIMIT + '。' + abilObj(m).d;
     case '无常': return (abilObj(m).d || '') + ' ' + (abilObj(m).extra || '');
@@ -319,13 +333,18 @@ function classifyMarks(c, m) {
   return c;
 }
 function chipsOf(m, foe, S) {
+  var side = S && S.sides.find(function (sd) { return sd.team[sd.active] === m; });
   var c = [];
   Object.keys(RHYTHMS).forEach(function (t) { if (m.tm[t] > 0) c.push({ t: TM_NAME[t] + ' ' + m.tm[t], k: 'fx', h: TM_NAME[t] + ' · 剩 ' + m.tm[t] + ' 回合', d: TM_DESC[t] }); });
   if (fateCount(m, 'luck')) c.push({ t: '幸运 ×' + fateCount(m, 'luck'), k: 'fx', h: '幸运 · ' + fateCount(m, 'luck') + ' 层', d: '直接获得每层恢复1/8最大体力；每3层转化为1层厄运并损失1/4最大体力' });
   if (fateCount(m, 'doom')) c.push({ t: '厄运 ×' + fateCount(m, 'doom'), k: 'st', h: '厄运 · ' + fateCount(m, 'doom') + ' 层', d: '直接获得每层损失1/8最大体力；每3层转化为1层幸运并恢复1/4最大体力' });
   if (S && S.fateTurns > 0) c.push({ t: '命运 ' + S.fateTurns, k: 'fx', h: '无常命运 · 剩 ' + S.fateTurns + ' 回合', d: '每回合结束时，双方在场精灵获得同种命运标记：幸运或厄运，各50%概率。切换精灵不会结束领域' });
   var abo = abilObj(m);
-  if (abo && abo.n !== '无' && !(m.id === 'rosette' && abo.n === '星云')) c.push({ t: '特性 · ' + abo.n, k: 'ab' + (/^生效中/.test(abilityLive(m, foe)) ? ' on' : ''), d: abilityLive(m, foe), h: abo.n + ' · 当前效果' });
+  var isAkaSupport = abo && (abo.n === '木棉' || abo.n === '水涌' || abo.n === '火灼');
+  if (abo && !isAkaSupport && abo.n !== '无' && !(m.id === 'rosette' && abo.n === '星云')) {
+    var abilityText = abilityLive(m, foe), abilityBadge = abo.n === '探索' ? '探索 ' + akaReads(m, foe) + '/3' : '特性 · ' + abo.n;
+    c.push({ t:abilityBadge, k:'ab' + (/^生效中/.test(abilityText) ? ' on' : ''), d:abilityText, h:abo.n + ' · 当前效果' });
+  }
   STG.forEach(function (k) { var v = m.stages[k]; if (v) c.push({ t: STG_NAME[k] + (v > 0 ? '+' : '') + v, k: v > 0 ? 'up' : 'down', h: STG_NAME[k] + (v > 0 ? ' 提升' : ' 下降'), d: stageText(k, v) }); });
   for (var s in m.st) if (m.st[s] > 0) {
     var pz = s === '中毒' ? (m.fx.poison || 1) : s === '流血' ? (m.fx.bleed || 1) : 0;
@@ -383,6 +402,10 @@ function chipsOf(m, foe, S) {
     var left = m.tm[t] - (S && m.fx[t + 'From'] > S.turn ? 1 : 0);
     c.push({ t: (TM_NAME[t] || t) + ' ' + left, k: FOE_TM[t] ? 'st' : 'fx', h: (TM_NAME[t] || t) + ' · 剩 ' + left + ' 回合', d: TM_DESC[t] || '' });
   }
+  if (side) Object.keys(AKA_SUPPORT).forEach(function (k) {
+    var name = AKA_SUPPORT[k], source = akaSupport(side, name);
+    if (source) c.push({ t:name, k:'ab on', h:name, d:abilObj(source).d });
+  });
   return classifyMarks(c, m);
 }
 // 当前全部具体能力值（含能力等级、特性、场上效果）
@@ -704,6 +727,18 @@ function heal(S, evs, i, amount, recipient) {
   if (m === active && ability(m) === '暗潮' && RNG() < 0.3) { log(S, evs, nm(m) + '的「暗潮」发动了', 'fxl'); changeStages(S, evs, i, { eva: 1 }); }
   return a;
 }
+function settleParasite(S, evs, i) {
+  var target = act(S, i), damage = Math.max(1, Math.floor(target.maxhp / 10));
+  var amount = loseHp(S, evs, i, damage, nm(target) + '被寄生之种吸取了体力');
+  heal(S, evs, 1 - i, amount);
+}
+function akaStatusBonus(S, evs, j, k, source) {
+  var i = 1 - j, target = act(S, j), name = ability(source);
+  log(S, evs, nm(source) + '的「' + name + '」发动，' + nm(target) + '的' + k + '延长了1回合', 'fxl');
+  if (k === '寄生') heal(S, evs, i, loseHp(S, evs, j, 20, '木棉额外吸取了' + nm(target) + '的体力'), source);
+  if (k === '溺水') { var lowered = {}; lowered[STG[rint(0, STG.length - 1)]] = -1; changeStages(S, evs, j, lowered, i); }
+  if (k === '烧伤') loseHp(S, evs, j, 50, '火灼对' + nm(target) + '造成50点固定伤害');
+}
 // src：施加者（降低对方能力时用来触发特性）
 function pureFieldActive(S) {
   return S.sides.some(function (sd) { var m = sd.team[sd.active]; return m && !m.fainted && !(m.boss && m.boss.broken) && m.tm.pureField > 0; });
@@ -754,6 +789,7 @@ function addStatus(S, evs, j, k, turns, src, noReflect, refresh) {
   if (t.tm.immune > 0) { hqR(t).blk = 1; log(S, evs, nm(t) + '免疫了「' + k + '」'); return; }
   if (k === '流血' && typesOf(t).indexOf('机械') >= 0) { log(S, evs, nm(t) + '是机械系精灵，不会流血'); return; }
   if (t.boss && t.boss.eSt) { turns = Math.max(1, Math.ceil(turns * (1 - t.boss.eSt))); RV(t, 'eSt'); }   // 无尽作战「异常抗性」：持续回合减少
+  var aka = src === 1 - j && AKA_SUPPORT[k] && akaSupport(S.sides[src], AKA_SUPPORT[k]);
   if (k === '中毒' || k === '流血') {
     var counter = k === '中毒' ? 'poison' : 'bleed';
     if (t.st[k] > 0) {
@@ -767,16 +803,18 @@ function addStatus(S, evs, j, k, turns, src, noReflect, refresh) {
   // 2026-10-18：对已经处于这个状态的精灵再施加时，剩余回合刷新为更久的那一个（所有异常状态通用）
   if (t.st[k] > 0) {
     var nt = turns + (CONTROL[k] && S.turnActed[j] ? 1 : 0);
-    if (nt > t.st[k]) { t.st[k] = nt; E(S, evs, 'stage', { side: j }); log(S, evs, nm(t) + '的「' + k + '」刷新为 ' + nt + ' 回合', 'bad'); }
+    if (aka) { t.st[k] = Math.max(nt, t.st[k]) + 1; E(S, evs, 'stage', { side: j }); akaStatusBonus(S, evs, j, k, aka); }
+    else if (nt > t.st[k]) { t.st[k] = nt; E(S, evs, 'stage', { side: j }); log(S, evs, nm(t) + '的「' + k + '」刷新为 ' + nt + ' 回合', 'bad'); }
     else log(S, evs, nm(t) + '已经处于' + k + '状态');
     return;
   }
   // 控制类状态：如果对方本回合已经行动过，额外+1回合，保证真的能控住
-  t.st[k] = turns + (CONTROL[k] && S.turnActed[j] ? 1 : 0);
+  t.st[k] = turns + (CONTROL[k] && S.turnActed[j] ? 1 : 0) + (aka ? 1 : 0);
   if (j === 1 && src === 0) { var cst = CS(S).st; cst[k] = (cst[k] || 0) + 1; }
   if (src != null && src !== j) hqStatus(S, evs, t, k, act(S, src));
   E(S, evs, 'stage', { side: j });
   log(S, evs, nm(t) + '陷入了「' + k + '」状态（' + turns + '回合）', 'bad');
+  if (aka) akaStatusBonus(S, evs, j, k, aka);
   if (k === '冰冻' && src != null && ability(act(S, src)) === '冰刺') { log(S, evs, nm(act(S, src)) + '的「冰刺」发动了', 'fxl'); clearUps(S, evs, j); }
 }
 function statusRoll(me, chance) { return RNG() < chance * (me.tm.swamp > 0 ? 1.5 : 1); }
@@ -829,7 +867,7 @@ function calcDamage(me, foe, mv, firstMover, est, preview) {
   if (est) mod *= 236 / 255;
   else {
     var cr = (mv.crit === 'high' ? 0.25 : 1 / 16) * (ab === '虚空' ? 2 : 1);
-    if (mv.alwaysCrit) crit = true;   // 淬命之焰：必定致命一击（不消耗「下次必暴」）
+    if (mv.alwaysCrit || (foe.tm.akaOverheat > 0 && (foe.tm.akaOverheat === 1 || foe.fx.akaOverheatThis))) crit = true;
     else if (me.fx.sureCrit) { crit = true; me.fx.sureCrit = 0; }
     else if (me.tm.crit2 > 0 || me.tm.enCrit > 0) crit = true;
     else crit = RNG() < cr;
@@ -844,6 +882,7 @@ function calcDamage(me, foe, mv, firstMover, est, preview) {
   if (ab === '熔炼') mod *= 1 + 0.06 * Math.min(5, (me.fx.fieldT || 0) + 1);
   if (ab === '追猎' && foe.hp <= foe.maxhp / 3) mod *= 1.25;
   if (ab === '熔岩' && foe.st['烧伤'] > 0) mod *= 1.25;
+  if (ab === '探索' && akaReads(me, foe) >= 3) mod *= 1.25;
   if (ab === '爆燃') mod *= 1 + 0.1 * (est ? (me.fx.charge || 0) : (me.fx.chargeNow || 0));
   if (me.fx.moonNext) mod *= 1.15;
   if (me.perm.moonFull) mod *= 1.15;
@@ -1535,6 +1574,11 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     S.concertoAction = { side: i, boost: me.fx.concertoNext }; delete me.fx.concertoNext;
   }
   S.curMove = i === 0 ? mv.name : null;
+  if (ability(foe) === '探索' && (mv.cat !== '变化' || targetsFoe(mv))) {
+    me.akaSlot = S.sides[i].active;
+    var reads = foe.perm.akaReads || (foe.perm.akaReads = {});
+    if ((reads[me.akaSlot] || 0) < 3) reads[me.akaSlot] = (reads[me.akaSlot] || 0) + 1;
+  }
   E(S, evs, 'use', { side: i, move: mv.name, type: mt });
   if (!extra) glenStack(S, evs, i, 'self');
   S.hqMv = mv.name; if (!extra) hqUse(me, mv.name);
@@ -1706,6 +1750,10 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
       heal(S, evs, i, 20);
     } else if (me.hp < halfHp) heal(S, evs, i, 50);
   }
+  if (mv.custom === 'akaFortune' && !extra && (me.u != null || S.pvp && !S.pvp.bal && !S.pvp.brawl)) {
+    var side = S.sides[i];
+    side.akaFortune = Math.min(5, (side.akaFortune || 0) + 1);
+  }
   if (mv.custom === 'originBlade' && !foe.fainted && foe.stages.spe <= -6) { log(S, evs, '起源巨刃斩断了速度降到最低的敌人！', 'crit'); applyDamage(S, evs, j, foe.hp + (foe.fx.shield || 0), i, {}); }
   if (mv.custom === 'starMagic' && total > 0 && !foe.fainted && 25 * (me.perm.star || 0) >= STAR_MAX && RNG() < 0.5) { log(S, evs, '星光缠住了' + nm(foe) + '的脚步', 'fxl'); changeStages(S, evs, j, { spe: -1 }, i); }   // 达到最高威力后：50% 降速
   if (total > 0) {
@@ -1755,6 +1803,18 @@ function useMoveCore0(S, evs, i, mv, slotIdx, extra, splitToken) {
     if (mv.status && (!mv.status.first || firstMover) && statusRoll(me, mv.status.chance)) addStatus(S, evs, j, mv.status.k, rint(mv.status.min, mv.status.max), i, false, mv.status.refresh);
     if (mv.clearTgtUp && RNG() < (mv.clearTgtChance || 1)) clearUps(S, evs, j);
     switch (mv.custom) {
+      case 'akaAbsorb': if (foe.st['寄生'] > 0) settleParasite(S, evs, j); break;
+      case 'akaCoolant':
+        if (foe.st['溺水'] > 0 && clearTurnEffects(S, evs, j)) {
+          E(S, evs, 'stage', { side:j }); log(S, evs, '液冷喷淋消除了' + nm(foe) + '的回合类效果', 'fxl');
+        }
+        break;
+      case 'akaOverheat':
+        if (foe.st['烧伤'] > 0) {
+          if (foe.tm.akaOverheat === 1) foe.fx.akaOverheatThis = true;
+          foe.tm.akaOverheat = 2; foe.fx.akaOverheatFrom = S.turn + 1; E(S, evs, 'stage', { side:j });
+        }
+        break;
       case 'shieldBlast':
         if (!stageBlocked(S, evs)) {
           var defBefore = { def: Math.max(0, me.stages.def), spd: Math.max(0, me.stages.spd) }, consume = {}, weaken = {};
@@ -1862,6 +1922,14 @@ function turnEffects(mon, turn) {
     mon.fx.prideShield && mon.fx.prideShield.until >= turn ? ['prideShield'] : []
   );
 }
+function clearTurnEffects(S, evs, i) {
+  var m = act(S, i), turns = turnEffects(m, S.turn);
+  turns.forEach(function (k) { delete m.tm[k]; delete m.fx[k]; });
+  if (turns.indexOf('darkside') >= 0) moonSwitch(S, evs, i);
+  if (turns.indexOf('tide') >= 0) delete m.fx.tideWait;
+  if (turns.indexOf('akaOverheat') >= 0) delete m.fx.akaOverheatThis;
+  return turns.length;
+}
 var FOE_CUSTOM = { coldMark: 1, noSwitch: 1, stealDef: 1, stealAtk: 1, hail: 0, noBoostFoe: 1, melt: 1, burnout: 1, wither: 1, weak2: 1, seal: 1, silentSea: 1, selfDestruct: 0, bunker: 0, dielectric: 1, chaosWater: 1, typhonMist: 1, typhonPress: 1 };
 function targetsFoe(mv) { return !!(mv.tgtStage || mv.status || mv.clearTgtUp || FOE_CUSTOM[mv.custom]); }
 
@@ -1917,11 +1985,7 @@ function doStatus(S, evs, i, mv) {
   function flag(text) { E(S, evs, 'stage', { side: i }); log(S, evs, text, 'fxl'); }
   switch (c) {
     case 'typhonMist':
-      var turns = turnEffects(foe, S.turn);
-      if (turns.length) {
-        turns.forEach(function (k) { delete foe.tm[k]; delete foe.fx[k]; });
-        if (turns.indexOf('darkside') >= 0) moonSwitch(S, evs, j);
-        if (turns.indexOf('tide') >= 0) delete foe.fx.tideWait;
+      if (clearTurnEffects(S, evs, j)) {
         foe.fx.typhonMistFrom = S.turn + 1;
         foeTimer('typhonMist', 2, nm(foe) + '的回合类效果被清除，下回合命中率降低100%');
       } else changeStages(S, evs, i, { spe: -1 });
@@ -2081,6 +2145,7 @@ function doStatus(S, evs, i, mv) {
     case 'sureHitNext': me.fx.sureHit = 1; flag(nm(me) + '的下一次攻击必定命中'); break;
     case 'retal': timer('retal', 3, nm(me) + '展开寂灭幽映（3回合）'); break;
     case 'block100': me.fx.shield = Math.max(me.fx.shield || 0, 100); timer('block', 3, nm(me) + '坚不可摧：3回合内每回合抵挡100点伤害'); break;
+    case 'akaWheel': timer('akaWheel', 3, nm(me) + '展开了钢铁之轮'); break;
     case 'recoilQ': timer('recoil', 4, nm(me) + '充能磁暴反冲（4回合）'); break;
     case 'rice': eatRice(S, evs, i); break;
     case 'rice3': log(S, evs, '米饭太香了！'); var rn = RNG() < 0.25 ? 3 : 2; for (var rk = 0; rk < rn && !me.fainted; rk++) eatRice(S, evs, i); if (rn === 3) log(S, evs, '实在太香了，忍不住又吃了一口！', 'fxl'); break;   // 2026-10-21：吃 2 口，25% 再吃一口
@@ -2590,7 +2655,7 @@ function endOfTurn(S, evs) {
     var m = act(S, i); if (m.fainted) return;
     var o = act(S, 1 - i);
     var e8 = Math.max(1, Math.floor(m.maxhp / 8)), e10 = Math.max(1, Math.floor(m.maxhp / 10));
-    if (m.st['寄生'] > 0) { var got = loseHp(S, evs, i, e10, nm(m) + '被寄生之种吸取了体力'); if (!o.fainted) heal(S, evs, 1 - i, got); }
+    if (m.st['寄生'] > 0) settleParasite(S, evs, i);
     if (!m.fainted && m.st['溺水'] > 0) loseHp(S, evs, i, e10, nm(m) + '因溺水受到伤害');   // 2026-10-27：1/8 → 1/10
     if (!m.fainted && ability(m) === '脚伤') m.st['流血'] = 99;   // 第十一段 · 叶子喵的脚伤：永久流血，解不掉
     if (!m.fainted && m.st['流血'] > 0) loseHp(S, evs, i, 40 * (m.fx.bleed || 1), nm(m) + '因流血受到伤害（' + (m.fx.bleed || 1) + '层）');
@@ -2608,6 +2673,11 @@ function endOfTurn(S, evs) {
     if (!m.fainted && m.tm.tide > 0 && m.fx.tideWait) delete m.fx.tideWait;   // 使用当回合不触发，从下回合末开始
     else if (!m.fainted && m.tm.tide > 0 && !o.fainted && !S.over) useMove(S, evs, i, M['黑雾潮汐'], -1, true);
     if (!m.fainted && m.tm.block > 0) m.fx.shield = Math.max(m.fx.shield || 0, 100);
+    if (!m.fainted && m.tm.akaWheel > 0) {
+      m.fx.shield = (m.fx.shield || 0) + 40;
+      E(S, evs, 'stage', { side:i });
+      if (!o.fainted) loseHp(S, evs, 1 - i, 50, '钢铁之轮对' + nm(o) + '造成50点固定伤害');
+    }
     if (!m.fainted && m.tm.sirenOn === 1) {   // m 身上的海妖之歌唱完了；唱歌的 o 还在场才生效
       if (!o.fainted && S.sides[1 - i].active === m.fx.sirenBy) { log(S, evs, '海妖之歌唱完了，' + nm(m) + '失去了全部体力！', 'crit'); S.dotSrc = '海妖之歌'; applyDamage(S, evs, i, m.hp + (m.fx.shield || 0), null, { percent: true }); S.dotSrc = null; }
       else log(S, evs, '海妖之歌唱完了，但唱歌的精灵已经不在场上');
@@ -2631,6 +2701,7 @@ function endOfTurn(S, evs) {
   S.sides.forEach(function (sd) { sd.team.forEach(function (m) { delete m.fx.rainbowPP; }); });
   [0, 1].forEach(function (i) {
     var m = act(S, i); if (m.fainted) return;
+    delete m.fx.akaOverheatThis;
     if (m.fx.prideShield && m.fx.prideShield.until <= S.turn) { delete m.fx.prideShield; log(S, evs, nm(m) + '的孤王之傲护盾消失了'); }
     for (var s in m.st) { if (m.st[s] > 0 && --m.st[s] <= 0) { delete m.st[s]; if (s === '中毒') delete m.fx.poison; if (s === '流血') delete m.fx.bleed; log(S, evs, nm(m) + '的「' + s + '」状态解除了'); } }
     for (var t in m.tm) {
