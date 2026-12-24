@@ -282,6 +282,7 @@ function sceneKey(value, E) {
   if (!E || typeof value !== 'string' || value.length > 64) return null;
   var parts = value.split(':'), kind = parts[0], id = parts[1];
   if (parts.length === 2) {
+    if (kind === 'tower' && /^[1-9]\d?$/.test(id) && +id <= E.PVE.TOWER.top) return value;
     if (kind === 'ship' && E.SHIP_ROUTE.indexOf(id) >= 0 ||
         kind === 'earth' && Object.hasOwn(E.BG, id) ||
         kind === 'room' && ['b','v','t','y','h','nursery','forge','spa'].indexOf(id) >= 0) return value;

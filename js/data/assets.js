@@ -160,6 +160,7 @@ var BG = {
   "desert": "images/backgrounds/desert.jpg",
   "jslc": "images/backgrounds/jslc.jpg",
   "tower": "images/backgrounds/tower.jpg",
+  "pioneerTower": "images/backgrounds/pioneer_tower.webp",
   "launch": "images/backgrounds/launch.jpg",
   "orbit": "images/backgrounds/orbit.jpg",
   "xiaogan": "images/backgrounds/xiaogan_arena.webp?v=20261218",

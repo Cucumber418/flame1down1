@@ -2353,18 +2353,17 @@
   var PM = { panel: null, helpers: false, challenge: null, story: null, storyScroll: 0, atlasMiasma: false, last: {} };
   var ex = { view: 'area', starMap: 'mayar', planet: 'jingchu', area: '鄂州', site: null, mode: null, host: null, i: 0, typing: false, auto: false, skip: false, timer: null, tick: null, full: '', log: [], pickSel: null };
   var dockWorld = { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
-  var dockLabels = { ship:'飞船终端', explore:'星际探索', tower:'先驱之塔', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
+  var dockLabels = { ship:'飞船终端', explore:'星际探索', log:'航行日志', bag:'精灵一览', items:'储存箱', social:'社交', christmas:'圣诞活动' };
   var dockMounted = null, dockFocus = null, dockArchiveFromMap = false, dockVisitOrigin = null;
   var storyDock = null;
   var dockLocationKeys = ['view','starMap','planet','area','region','room','earthPlace','earthScene','earthMiniMap','fpart','shipBack','site','bpanel','fpanel','nurseryReturnFarm'];
-  var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa'];
+  var dockSceneViews = ['area','field','earthPlace','home','farm','forge','nursery','room','spa','tower'];
   function dockPanel() {
     if (page === 'explore') {
       if (ex.view === 'planets' || ex.view === 'archive' && dockArchiveFromMap) return 'explore';
       if (ex.view === 'sites' && ex.planet === 'jingchu') return 'ship';
-      if (ex.view === 'sites' && ex.planet === 'tower') return 'tower';
       var open = $('dock-shell').dataset.dockPanel;
-      if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open === 'tower' ? 'explore' : open;
+      if (!ex.mode && dockMounted === $('pg-explore') && ex.view !== 'vn' && dockSceneViews.indexOf(ex.view) < 0) return open;
       return null;
     }
     if (page === 'store' || page === 'release' || page === 'dex') return 'bag';
@@ -2384,9 +2383,9 @@
     var panel = available && dockPanel(), target = panel ? $('pg-' + page) : null;
     var visiting = page === 'social' && window.HSSOCIAL && HSSOCIAL.inEstate();
     var scene = page === 'arena' || visiting || page === 'explore' && dockSceneViews.indexOf(ex.view) >= 0;
-    var map = available && !panel && scene;
-    document.body.classList.toggle('dock-scene-ready', !!map);
-    dock.hidden = !map; $('dock-toggle').hidden = !map; $('map-tools').hidden = !map;
+    var map = available && !panel && scene, showNav = map && !(page === 'explore' && ex.view === 'tower');
+    document.body.classList.toggle('dock-scene-ready', !!showNav);
+    dock.hidden = !showNav; $('dock-toggle').hidden = !showNav; $('map-tools').hidden = !showNav;
     // 探索和终端共用探索容器。打开面板前把原场景的节点移到下层，继续用原来的画面和交互物件。
     if (panel && !storyDock) parkDockScene();
     if (dockMounted !== target) {
@@ -2419,7 +2418,7 @@
     }
   }
   function openDock(p) {
-    if (!ready() || ex.fighting || ex.mode || battlePending()) return;
+    if (!ready() || ex.fighting || ex.mode || battlePending() || dockInScene('tower')) return;
     if (p === dockPanel()) { closeDock(); return; }
     if (p === 'home' && (!homeOpen() || dockInScene('home'))) {
       if (!homeOpen()) HSACC.goHome();
@@ -2440,7 +2439,7 @@
     if (storyDock) { closeStoryDock(); return; }
     if (ex.twEditing && dockPanel() === 'bag') {
       switchPage('explore');
-      $('tw-tab-climb').focus({ preventScroll: true });
+      document.querySelector('.tw-scene [data-twteam]')?.focus({ preventScroll:true });
       return;
     }
     arcStop(); cancelDestinationLoad(); stopTimers();
@@ -2484,7 +2483,7 @@
     dockToggle.setAttribute('aria-label', collapsed ? '展开导航栏' : '收起导航栏');
   }
   dockToggle.addEventListener('click', function (e) {
-    if (!dockSwiped || e.detail === 0) setDockCollapsed(!dockCollapsed);
+    if (!dockToggle.hidden && (!dockSwiped || e.detail === 0)) setDockCollapsed(!dockCollapsed);
   });
   dockToggle.addEventListener('pointerdown', function (e) {
     if (e.button !== 0 || !e.isPrimary) return;
@@ -2643,6 +2642,7 @@
     if (ex.view === 'vn') { renderVN(); return; }
     if (ex.view === 'sites' && ex.planet === 'earth') { ex.view = 'planets'; ex.starMap = 'earth'; el.innerHTML = starMapHTML(); openEarthStoryPlace(ex.site); return; }
     if (ex.view === 'earthPlace') { el.innerHTML = earthPlaceHTML(); return; }
+    if (ex.view === 'tower') { el.innerHTML = towerScene(); return; }
     if (ex.view === 'sites' && planetOf(ex.planet) && planetOf(ex.planet).wild) {
       var wanted = ex.fpart; ex.fpart = null; ex.view = 'planets'; ex.starMap = 'mayar'; el.innerHTML = starMapHTML();
       planetMapEnter(ex.planet, null, null, ['story', 'challenge', 'task', 'map'].indexOf(wanted) >= 0 ? wanted : null); return;
@@ -2680,7 +2680,6 @@
   function planetSitesHTML(P) {
     var html = '';
     if (P.ship) return shipMap();
-    if (P.tower) return towerPage();
     html += '<div class="crumb"><button type="button" class="btn ghost" id="ex-back">‹ ' + (P.inStation ? '返回空间站' : SHIP_SIDE[P.id] ? '返回飞船终端' : '返回星图') + '</button><b>' + (P.inStation ? '空间站 · ' : MAYAR_PLANETS.indexOf(P.id) >= 0 ? '马亚尔星系 · ' : '') + P.name + '</b>' + mapReviewButton(planetSideIds(P.id)) + '</div>';
     if (P.wild) return html + (P.id === 'flora' ? floraPage() : wildPage(P));
     if (P.station) return '<div class="station-page">' + html + '<div class="planets">' + planetCard(planetOf('tower')) + '<button type="button" class="planet" data-endless="1"><span class="mm-ic">♾</span><span class="pn">无尽作战</span><span class="hint">挑战关卡、构筑阵容与无尽代币商店</span><span class="pc">已解锁难度 ' + EN.rec(acc).maxD + ' / ' + EN.D_MAX + '</span></button>' + (prog('flora7').done && mmLive() ? '<button type="button" class="planet' + (mmOpen() ? '' : ' locked') + '"' + (mmOpen() ? ' data-mmarena="1"' : ' disabled') + '><span class="tape l"></span><span class="mm-ic" aria-hidden="true">🛰</span><span class="pn">全息作战场地<span class="chip ptype">限时</span></span><span class="hint">明明教官安置的全息作战场地。活动「明明教官的试炼」期间开放。</span><span class="pc">' + (mmOpen() ? '明明代币 ' + fmt(acc.items.mmTok || 0) + ' · ' + mmLeftText() : '先完成活动任务「明明教官的试炼」') + '</span></button>' : '') + '</div></div>';
@@ -6452,7 +6451,65 @@
       [40, 54, 68, 82, 96].map(function (y) { return '<rect x="55" y="' + y + '" width="10" height="7" rx="2" fill="#f2c46b" stroke="#23222b" stroke-width="2"/>'; }).join('') +
       '<path d="M34 108 H86" stroke="#23222b" stroke-width="4" stroke-linecap="round"/></svg>';
   }
-  var TOWER_TABS = [['climb', '挑战'], ['shop', '代币商店'], ['rank', '排行榜']];
+  var TOWER_TABS = [['climb', '塔层信息'], ['shop', '代币商店'], ['rank', '排行榜']];
+  function enterTower(tab) {
+    if (!planetOpen(planetOf('tower')) || ex.fighting || battlePending()) return;
+    if (page === 'explore' && ex.view === 'tower') { if (tab) openTowerInfo(tab); return; }
+    var foes = twFloor(twRec().f).foes;
+    loadDestination('正在进入先驱之塔～', [BG.pioneerTower].concat(foes.map(function (x) { return form(x).img; })), function () {
+      $('mys')?.remove();
+      ex.twOrigin = dockWorld;
+      ex.planet = 'tower'; ex.view = 'tower'; ex.twTab = 'climb';
+      switchPage('explore');
+      if (tab) openTowerInfo(tab);
+      else document.querySelector('[data-twinfo]').focus({ preventScroll:true });
+    }, { failed:'先驱之塔的图片还没加载好' });
+  }
+  function exitTower() {
+    var origin = ex.twOrigin || { page:'explore', view:'area', planet:'jingchu', area:'鄂州', starMap:'mayar' };
+    ex.twOrigin = null;
+    dockLocationKeys.forEach(function (key) { ex[key] = origin[key]; });
+    Object.assign(PM, origin.map || { panel:null });
+    switchPage(origin.page);
+    openDock('explore');
+    ex.view = 'sites'; ex.planet = 'station';
+    renderExplore();
+    document.querySelector('[data-planet="tower"]')?.focus({ preventScroll:true });
+  }
+  function towerScene() {
+    var T = twRec(), F = twFloor(T.f);
+    var spots = F.foes.length === 1 ? [[50,75]] : F.foes.length === 2 ? [[37,77],[64,76]] : [[30,78],[50,73],[70,78]];
+    var foes = F.foes.map(function (x, i) {
+      var m = { sid:x.sid, lv:x.lv }, f = form(m), spot = spots[i];
+      return '<button type="button" class="tw-enemy' + (F.boss ? ' tw-enemy-boss' : '') + '" data-twgo="1" aria-label="挑战第 ' + T.f +
+        ' 层 · ' + esc(f.name) + '" style="--tw-x:' + spot[0] + '%;--tw-y:' + spot[1] + '%;' + sceneMonSize(x.sid, stageOf(SPMAP[x.sid], x.lv)) + '">' +
+        '<span class="tw-enemy-art"><img src="' + esc(f.img) + '" alt="" draggable="false"></span><span class="tw-enemy-label">' + esc(f.name) + ' <small>LV' + x.lv + '</small></span></button>';
+    }).join('');
+    return '<section class="tw-stage" aria-label="先驱之塔"><div class="tw-scene" data-crew-scene="tower:' + T.f + '">' +
+      '<img class="tw-scene-art" src="' + BG.pioneerTower + '" alt="" draggable="false">' +
+      '<button type="button" class="tw-floor-display" data-twinfo aria-haspopup="dialog"><strong>第 ' + T.f + ' 层</strong><span>塔层信息</span></button>' +
+      foes + '<button type="button" class="tw-scene-control tw-scene-bag" data-twteam><span>精灵背包</span></button>' +
+      '<button type="button" class="tw-scene-control tw-scene-leave" data-twleave><span>离开</span></button></div></section>';
+  }
+  function openTowerInfo(tab, trigger) {
+    if ($('tower-info') || battlePending()) return;
+    ex.twTab = tab;
+    var dlg = document.createElement('div');
+    dlg.className = 'soc-dlg'; dlg.id = 'tower-info';
+    dlg.innerHTML = '<section class="soc-box tw-info-box system-panel" role="dialog" aria-modal="true" aria-labelledby="tower-info-title">' +
+      '<header class="system-panel-head"><h2 id="tower-info-title">先驱之塔</h2><button type="button" class="system-panel-close" data-twinfo-close aria-label="关闭"></button></header>' +
+      towerPage() + '</section>';
+    function close() {
+      dlg.remove();
+      (trigger?.isConnected ? trigger : document.querySelector('[data-twinfo]'))?.focus({ preventScroll:true });
+    }
+    dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-twinfo-close]')) close(); });
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab' || e.key === 'Escape') personalKeys(e, dlg, close);
+    });
+    $('pg-explore').appendChild(dlg);
+    dlg.querySelector('[data-twinfo-close]').focus({ preventScroll:true });
+  }
   function towerPage() {
     var T = twRec(), tab = TOWER_TABS.some(function (t) { return t[0] === ex.twTab; }) ? ex.twTab : 'climb';
     var tabs = TOWER_TABS.map(function (t) {
@@ -6461,12 +6518,10 @@
     }).join('');
     var team = tpTeam(), F = tab === 'climb' ? twFloor(T.f) : null;
     var content = F ? towerClimb(T, F, team) : tab === 'shop' ? towerShop(T) : cbHTML('tower');
-    return '<section class="tower-page" aria-label="先驱之塔"><div class="tw-nav">' +
-      '<button type="button" class="btn ghost tw-back" id="ex-back" aria-label="返回空间站">‹ 空间站</button>' +
+    return '<section class="tower-page"><div class="tw-nav">' +
       '<nav role="tablist" aria-label="先驱之塔功能">' + tabs + '</nav></div>' +
       '<div id="tw-content" class="tw-scroll tw-view-' + tab + '" role="tabpanel" aria-labelledby="tw-tab-' + tab + '" tabindex="0">' + content + '</div>' +
-      (F ? '<footer class="tw-actions"><p>失败或退出回到第 <b>' + T.cp + '</b> 层</p>' +
-        '<button type="button" class="btn primary" data-twgo="1"' + (team.length ? '' : ' disabled') + '>' + (team.length ? '挑战第 ' + T.f + ' 层' : '请先编入出战精灵') + '</button></footer>' : '') + '</section>';
+      (F ? '<footer class="tw-actions"><p>战斗失败或主动退出战斗后，回到第 <b>' + T.cp + '</b> 层。</p></footer>' : '') + '</section>';
   }
   function towerProgress(T) {
     var groups = TOWER.cps.map(function (start, i) {
@@ -6491,7 +6546,7 @@
   function towerClimb(T, F, team) {
     if (F.boss && !team.some(function (m) { return m.u === ex.twPick; })) ex.twPick = team.length ? team[0].u : null;
     var kinds = F.boss ? '塔顶' : F.gate ? '守层者' : '攀登挑战';
-    var hero = '<section class="tw-hero"><img src="' + BG.tower + '" alt=""><div class="tw-hero-inner"><div><span>' + kinds + '</span><h3>第 ' + T.f + ' 层</h3></div>' +
+    var hero = '<section class="tw-hero"><img src="' + BG.pioneerTower + '" alt=""><div class="tw-hero-inner"><div><span>' + kinds + '</span><h3>第 ' + T.f + ' 层</h3></div>' +
       '<dl><div><dt>存档点</dt><dd>第 ' + T.cp + ' 层</dd></div><div><dt>历史最高</dt><dd>' + (T.best ? '第 ' + T.best + ' 层' : '—') + '</dd></div><div><dt>通关</dt><dd>' + fmt(T.clears) + ' 次</dd></div></dl></div></section>';
     var foes = F.foes.map(function (x, i) {
       var fm = form({ sid: x.sid, lv: x.lv }), data = { boss: x.fx, hp: x.hp };
@@ -6547,20 +6602,33 @@
       close();
       if (b.dataset.twdialog === 'go') startTower(); else towerEditTeam();
     });
+    d.addEventListener('change', function (e) { if (e.target.name === 'tw-solo') ex.twPick = +e.target.value; });
     d.addEventListener('keydown', function (e) { personalKeys(e, d, close); });
     document.body.appendChild(d); d.querySelector('[data-twdialog="close"]').focus({ preventScroll: true });
   }
   function twConfirm(trigger) {
-    var T = twRec(), F = twFloor(T.f), team = tpTeam(); if (!team.length) return;
-    if (F.boss) team = [team.find(function (m) { return m.u === ex.twPick; }) || team[0]];
-    towerDialog('确认出战阵容', '<p class="hint">' + (F.boss ? '派出 1 只精灵单挑。' : '按队伍顺序出场。') + '</p>' + towerTeam(team, false),
+    var team = tpTeam();
+    if (!team.length) { towerEditTeam(); toast('请先把精灵编入出战配队。'); return; }
+    if (!twFloor(twRec().f).boss) { startTower(); return; }
+    if (!team.some(function (m) { return m.u === ex.twPick; })) ex.twPick = team[0].u;
+    var options = team.map(function (m) {
+      var f = form(m);
+      return '<label><input type="radio" name="tw-solo" value="' + m.u + '"' + (m.u === ex.twPick ? ' checked' : '') + '><img src="' + esc(f.img) +
+        '" alt=""><b>' + esc(f.name) + '</b><small>LV' + m.lv + '</small></label>';
+    }).join('');
+    towerDialog('选一只精灵挑战塔顶', '<div class="tw-solo" role="group" aria-label="选择出战精灵">' + options + '</div>',
       '<footer class="soc-foot"><button type="button" class="btn ghost" data-twdialog="team">调整配队</button><button type="button" class="btn primary" data-twdialog="go">开战</button></footer>', trigger);
   }
-  function towerEditTeam() { ex.twEditing = true; go('bag'); }
+  function towerEditTeam() {
+    $('tower-info')?.remove();
+    ex.twEditing = true; go('bag');
+    $('dock-close').focus({ preventScroll:true });
+  }
   // 用服务器网址玩时，先驱之塔由服务器开打和结算（server/pve.js）；本地双击打开时在本机结算（下面的 startTower）
   function startTower() {
+    if (battlePending() || ex.fighting || !tpTeam().length) return;
     if (!srvMode()) return startTowerLocal();
-    pveRemote('tower', { pick: ex.twPick }, { back: '先驱之塔' }, function (e, res) {
+    pveRemote('tower', { pick: ex.twPick }, { bg:BG.pioneerTower, back:'先驱之塔' }, function (e, res) {
       var msg = [];
       if (e) {
         var r = e.rep, f = r.f;
@@ -6573,20 +6641,19 @@
         msg = msg.concat(xpMsg(r.xp));
         save();
       } else if (res === 'void') msg.push('这场对战作废了，塔的进度没有变化。');
-      bossBack('sites', function () { ex.planet = 'tower'; ex.twTab = 'climb'; });
-      renderExplore();
+      bossBack('tower', function () { ex.planet = 'tower'; });
       if (msg.length) toast(msg.join(''));
     });
   }
   function startTowerLocal() {
     var T = twRec(), f = T.f, F = twFloor(f);
     var team = tpTeam(); if (!team.length) return;
-    team = F.boss ? [mon(ex.twPick) || team[0]] : team.slice(0, TEAM_SIZE);
+    team = F.boss ? [team.find(function (m) { return m.u === ex.twPick; }) || team[0]] : team.slice(0, TEAM_SIZE);
     var p = team.map(storyMon);
     var a = F.foes.map(function (x) { seeMon(x.sid, x.lv); var fm = form({ sid: x.sid, lv: x.lv }); return { id: x.sid, lv: x.lv, moves: F.boss ? defaultMoves(x.sid, x.lv) : foeMoves(x.sid, x.lv), nick: (F.boss ? '死神 · ' : '') + fm.name, img: fm.img, maxhp: x.hp, boss: JSON.parse(JSON.stringify(x.fx)) }; });
     stopTimers(); ex.fighting = true; document.body.classList.add('story-fight'); syncBattle();
     $('pg-explore').hidden = true; $('pg-arena').hidden = false;
-    window.HSBATTLE.start({ kind: 'tower', p: p, a: a, foe: '先驱之塔', diff: F.boss ? '第 60 层 · 死神' : '第 ' + f + ' 层', bgm: F.boss ? 'boss3' : 'stage', items: invCopy(), onItem: useInv, back: '先驱之塔',
+    window.HSBATTLE.start({ kind: 'tower', p: p, a: a, foe: '先驱之塔', diff: F.boss ? '第 60 层 · 死神' : '第 ' + f + ' 层', bg:BG.pioneerTower, bgm: F.boss ? 'boss3' : 'stage', items: invCopy(), onItem: useInv, back: '先驱之塔',
       onEnd: function (res, seen, downs, quit) {
         var msg = [];
         dailyHit('pve');
@@ -6602,17 +6669,16 @@
         } else { T.f = T.cp; msg.push((quit ? '退出了挑战' : '挑战失败了') + '……回到存档点第 ' + T.cp + ' 层。'); }
         msg = msg.concat(battleRewards(team, seen, downs));
         save();
-        ex.fighting = false; document.body.classList.remove('story-fight');
-        ex.view = 'sites'; ex.planet = 'tower'; ex.twTab = 'climb';
-        $('pg-arena').hidden = page !== 'arena'; $('pg-explore').hidden = page !== 'explore';
-        renderTop(); syncBattle(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
+        bossBack('tower', function () { ex.planet = 'tower'; });
         if (msg.length) toast(msg.join(''));
       } });
   }
   function towerClick(b) {
+    if (b.hasAttribute('data-twleave')) { exitTower(); return true; }
+    if (b.hasAttribute('data-twinfo')) { openTowerInfo('climb', b); return true; }
     if (b.dataset.twtab) {
       ex.twTab = b.dataset.twtab;
-      renderExplore();
+      b.closest('.tower-page').outerHTML = towerPage();
       $('tw-tab-' + ex.twTab).focus({ preventScroll: true });
       return true;
     }
@@ -6811,6 +6877,7 @@
     mysteryShow(where, Math.random() < MYSTERY.shiny, null);
   }
   function mysteryShow(where, sh, sid) {
+    if (ex.view === 'tower') return;
     var d = document.createElement('div'); d.id = 'mys'; d.className = 'mys'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '神秘精灵');
     d.dataset.where = where || '星际探索';
     if (sh) d.dataset.shiny = '1'; if (sid) d.dataset.sid = sid;
@@ -7951,6 +8018,7 @@
           var ui = saved.ui || {}, route = ui.route || {};
           Object.keys(route).forEach(function (k) { if (['view','planet','region','site','i','mode','area','boss','bossFrom','twPick','room'].indexOf(k) >= 0) ex[k] = route[k]; });
           ex.mode = route.mode || null; page = 'explore';
+          if (saved.kind === 'tower') { ex.view = 'tower'; ex.planet = 'tower'; ui.bg = BG.pioneerTower; }
           if (ex.view === 'field') {
             var R = regionById(ex.region);
             if (R) {
@@ -8631,9 +8699,9 @@
     if (kind === 'ewk') { ex.view = 'ewk'; ex.ewkT = id; go('explore'); return true; }
     if (['field', 'rice', 'horn', 'ice', 'fmgift'].indexOf(kind) >= 0) { var R = regionById(id), i = q[2] ? fieldBgs(R).indexOf(q[2]) : 0; enterField(id, Math.max(0, i)); return true; }
     if (kind === 'boss' || kind === 'weekly') { ex.boss = ex.bossK = id; if (kind === 'weekly') { ex.wk = WEEKLIES.findIndex(function (w) { return w.boss === id && wkOpen(w); }); ex.view = 'weekly'; } else { ex.view = 'boss'; ex.bossFrom = null; ex.bossD = +q[2]; } go('explore'); return true; }
-    ex.planet = kind === 'tower' ? 'tower' : 'jingchu';
-    ex.view = kind === 'tower' ? 'sites' : kind === 'mmgacha' ? 'mmGacha' : kind === 'up' ? 'summon' : kind;
-    if (kind === 'tower') ex.twTab = id || 'shop';
+    if (kind === 'tower') { enterTower(id || 'shop'); return true; }
+    ex.planet = 'jingchu';
+    ex.view = kind === 'mmgacha' ? 'mmGacha' : kind === 'up' ? 'summon' : kind;
     if (kind === 'summon' || kind === 'up') ex.sumTab = kind === 'up' ? 'saint' : id || 'saint';
     if (kind === 'forge' && id) { var r = forgeOf(id); if (r) ex.fgCat = forgeCatOf(r); }
     go('explore'); return true;
@@ -9204,7 +9272,7 @@
       else if(kind==='gx') { ex.gxFrom=args.from; ex.gxTo=args.to; }
       else if (kind === 'tower' && $('tw-content') && ex.twTab === 'shop') {
         var scroll = $('tw-content').scrollTop;
-        renderExplore();
+        $('tw-content').innerHTML = towerShop(twRec());
         $('tw-content').scrollTop = scroll;
       }
       else if(kind==='summon'){if(args.ins)ex.sumIns=args.ins;renderSummon();}
@@ -11576,7 +11644,7 @@
       else if (levelOpen('tiger', 1)) questPathGo('boss:tiger:1');
       else if (bossWon('tiger', 0)) guideGo('tiger2', 'story');
       else questPathGo('boss:tiger:0');
-    } else if (q[0] === 'tower') { ex.view = 'sites'; ex.planet = 'tower'; go('explore'); }
+    } else if (q[0] === 'tower') enterTower();
     else if (q[0] === 'task') planetMapEnter(q[1], null, null, 'task');
     else if (q[0] === 'signin' && window.HSCHECKIN) HSCHECKIN.open();
     else if (q[0] === 'home') HSACC.goHome();
@@ -11985,7 +12053,8 @@
     }
     if (b.dataset.planet && !b.disabled) {
       var dest = planetOf(b.dataset.planet);
-      if (dest.wild) planetMapEnter(dest.id, null, null, null, { after: function () { mysteryRoll(dest.name); } });
+      if (dest.tower) enterTower();
+      else if (dest.wild) planetMapEnter(dest.id, null, null, null, { after: function () { mysteryRoll(dest.name); } });
       else if (dest.sarena) goContest();
       else loadDestination('正在前往' + dest.name + '～', htmlImages(planetSitesHTML(dest)), function () {
         ex.planet = dest.id; ex.view = 'sites'; renderExplore(); mysteryRoll(dest.name);

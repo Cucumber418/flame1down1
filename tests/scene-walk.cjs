@@ -115,7 +115,15 @@ function checkVisitors() {
   assert.equal(moves(bob).length, 2);
   move(secondTab, other, .5, .2);
   assert.deepEqual(moves(third).at(-1).pos, { x: .5, y: .2 });
-  console.log('PASS scene-only movement, position retention, account socket ownership, visitor walking, travel, roster and cards');
+
+  enter(secondTab, 'tower:12');
+  enter(bob, 'tower:12');
+  enter(third, 'tower:13');
+  assert(roster(secondTab, 'tower:12').some(p => p.user === 'bobtrail'));
+  assert(!roster(third, 'tower:13').some(p => p.user === 'bobtrail'));
+  enter(third, 'tower:61');
+  assert.equal(third.ws.sceneKey, 'tower:13');
+  console.log('PASS scene-only movement, position retention, account socket ownership, visitor walking, travel, tower floor rosters and cards');
 })().catch(err => { console.error(err); process.exitCode = 1; }).finally(() => {
   sockets.forEach(ws => S.onClose(ws));
   server.close(); server.closeAllConnections();

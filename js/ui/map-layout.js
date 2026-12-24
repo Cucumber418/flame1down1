@@ -11,14 +11,15 @@
     var visitingEstate = !social.hidden && social.querySelector('.visit-farm-page, .visit-home-page');
     var star = page.querySelector('.star-map-page'), home = visitingEstate || (!world.hidden && world.querySelector('.home-page')) || page.querySelector('.home-page'), ship = page.querySelector('.ship-map-page');
     var planet = (!world.hidden && world.querySelector('.planet-map-page')) || page.querySelector('.planet-map-page');
+    var tower = (!world.hidden && world.querySelector('.tw-stage')) || page.querySelector('.tw-stage');
     var challenges = page.querySelector('.challenge-page'), interior = page.querySelector('.ship-interior, .trade-page');
     var arena = document.getElementById('pg-arena'), competitive = arena && !arena.hidden;
     var activity = !!christmas && !christmas.hidden;
     var items = !inventory.hidden, journal = !log.hidden, socialMain = !social.hidden && !visitingEstate, exploring = !page.hidden;
     var target = !world.hidden ? world : competitive ? arena : activity ? christmas : journal ? log : !social.hidden ? social : items ? inventory : page;
-    var on = !body.classList.contains('no-acc') && (!world.hidden || competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || challenges || interior))) && !body.classList.contains('battle-active');
+    var on = !body.classList.contains('no-acc') && (!world.hidden || competitive || activity || journal || socialMain || items || !!visitingEstate || (exploring && !!(star || home || ship || planet || challenges || interior || tower))) && !body.classList.contains('battle-active');
     var map = on && (competitive || visitingEstate && target === social ||
-      !target.closest('#dock-content') && !!target.querySelector('.ship-interior, .planet-map-stage, .star-map-page, .home-page'));
+      !target.closest('#dock-content') && !!target.querySelector('.ship-interior, .planet-map-stage, .star-map-page, .home-page, .tw-stage'));
     flag('scene-page-active', on);
     flag('map-dock-active', !!map);
     flag('arena-page-active', on && competitive);

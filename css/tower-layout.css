@@ -1,9 +1,68 @@
-/* 先驱之塔沿用终端的蓝色上沿，标签和操作区固定，内容区独立滚动。 */
-.dock-shell[data-dock-panel="tower"] #dock-content { padding: 0; overflow: hidden; }
+/* 先驱之塔的楼层屏幕、站位和角落按钮都以同一张画的坐标定位。 */
+.tw-stage { position: relative; width: 100%; height: 100%; min-height: 0; container-type: size; background: #102830; overflow: hidden; }
+.tw-scene {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(100cqw, 177.7778cqh); aspect-ratio: 16 / 9; isolation: isolate;
+}
+.tw-scene-art {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: fill; user-select: none; -webkit-user-drag: none; pointer-events: none;
+}
+.tw-scene > .scene-crew { inset: 0; }
+.tw-scene button { -webkit-tap-highlight-color: transparent; }
+.tw-scene :is(.tw-floor-display, .tw-enemy, .tw-scene-control):focus-visible { outline: 3px solid #f1db75; outline-offset: 3px; }
+.tw-floor-display {
+  position: absolute; z-index: 14; left: 34%; top: 12%; width: 34%; height: 28%;
+  display: grid; place-content: center; gap: 2px; text-align: center;
+  padding: 0; border: 0; border-radius: 7px; background: transparent; color: #153a42; cursor: pointer;
+}
+.tw-floor-display strong {
+  font: 800 clamp(22px, 9cqh, 68px)/1.12 var(--f-body);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tw-floor-display span { font-size: clamp(10px, 2.1cqh, 16px); color: #45646c; }
+.tw-floor-display:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
+.tw-enemy {
+  position: absolute; z-index: 12; left: var(--tw-x); top: var(--tw-y); translate: -50% -100%;
+  display: grid; align-items: end; justify-items: center; width: 16%;
+  height: clamp(44px, calc(23cqh * var(--scene-form-size, 1)), 163px);
+  padding: 0; border: 0; border-radius: 12px; background: transparent; color: white; cursor: pointer;
+}
+.tw-enemy-boss { width: 23%; height: clamp(80px, 31cqh, 215px); }
+.tw-enemy-art { position: relative; display: grid; place-items: end center; width: 100%; height: 100%; }
+.tw-enemy-art::before {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: -1%; height: 9%;
+  border-radius: 50%; background: #12354474;
+}
+.tw-enemy-art img {
+  position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: center bottom; pointer-events: none;
+}
+.tw-enemy:is(:hover, :focus-visible) img { filter: drop-shadow(0 0 7px #fffebf); }
+.tw-enemy-label, .tw-scene-control span {
+  position: absolute; left: 50%; translate: -50%; padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+  background: #102a35ed; color: #fff; border: 1px solid #b1d8d8c4; font-weight: 700;
+  font-size: clamp(10px, 2.1cqh, 15px);
+}
+.tw-enemy-label { top: calc(100% + 4px); pointer-events: none; }
+.tw-enemy-label small { color: #cae8ec; font-size: .85em; }
+.tw-scene-control {
+  position: absolute; z-index: 16; bottom: 0; width: 23%; height: 21%;
+  background: transparent; padding: 0; border: 0; border-radius: 42% 42% 0 0; cursor: pointer;
+}
+.tw-scene-bag { left: 8%; }
+.tw-scene-leave { right: 6%; }
+.tw-scene-control span { bottom: 100%; }
+.tw-scene-control:is(:hover, :focus-visible) { background: #c2f6f12b; }
+.tw-scene-control:focus-visible { outline-offset: -4px !important; }
+.soc-dlg > .tw-info-box {
+  display: flex; flex-direction: column; padding: 0; gap: 0;
+  width: min(92%, 950px); max-width: none; height: min(690px, var(--dialog-height, 90dvh)); overflow: hidden;
+}
 .tower-page {
   --tw-ink: #172f45; --tw-muted: #456079; --tw-line: #cadbe7; --tw-blue: #205678;
   --tw-surface: #f0f6fb;
-  width: 100%; height: 100%; min-height: 0; min-width: 0;
+  width: 100%; flex: 1 1 0; min-height: 0; min-width: 0;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--tw-surface); color: var(--tw-ink);
 }
@@ -12,7 +71,6 @@
   background: #fff; padding: 7px 12px; border-bottom: 1px solid var(--tw-line);
 }
 .tw-nav nav { min-width: 0; display: flex; gap: 3px; padding: 3px; border-radius: 8px; background: #eaf2f8; }
-.tw-nav .tw-back { white-space: nowrap; color: var(--tw-blue); }
 .tw-nav [role="tab"] {
   min-height: 34px; padding: 4px 12px; border: 1px solid transparent; border-radius: 6px;
   background: transparent; color: var(--tw-muted); font: 650 13px/1.3 var(--f-body); cursor: pointer;
@@ -24,7 +82,6 @@
 .tw-scroll { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 12px; }
 .tw-actions { border-top: 1px solid var(--tw-line); border-bottom: 0; }
 .tw-actions p { margin: 0; color: var(--tw-muted); font-size: 12px; }
-.tw-actions button { min-height: 42px; }
 .tower-page .btn.primary, .tw-dialog-box .btn.primary {
   background: #205678; border-color: #164763; color: #fff; box-shadow: none;
 }
@@ -138,6 +195,15 @@
 .tw-dialog-body > p { margin: 0 0 8px; }
 .tw-effect-copy { white-space: pre-line; font-size: 14px; line-height: 1.65; }
 .tw-dialog-box > .soc-foot { margin: 0; padding: 8px 12px; border-top: 1px solid #cadbe7; }
+.tw-solo { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; }
+.tw-solo label {
+  display: grid; place-items: center; gap: 3px; padding: 6px;
+  border: 1px solid #d4e1e9; border-radius: 6px; background: #f6f9fb; text-align: center; cursor: pointer;
+}
+.tw-solo label:has(:checked) { border-color: #205678; background: #e0eef9; }
+.tw-solo img { width: 100%; height: 55px; object-fit: contain; }
+.tw-solo b { font-size: 12px; }
+.tw-solo small { font-size: 11px; color: #456079; }
 @media (max-width: 640px) {
   .tw-nav, .tw-actions { gap: 5px; padding-inline: 7px; }
   .tw-nav [role="tab"] { padding-inline: 7px; font-size: 12px; }
@@ -156,7 +222,6 @@
   .tw-view-rank .cb-bars li { grid-template-columns: 78px minmax(0, 1fr) 39px; }
 }
 @media (max-width: 360px) {
-  .tw-nav .tw-back { padding-inline: 5px; font-size: 11px; }
   .tw-nav [role="tab"] { padding-inline: 5px; }
   .tw-hero h3 { font-size: 24px; }
 }

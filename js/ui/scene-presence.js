@@ -9,7 +9,7 @@
   var actions = null, actionFrame = 0;
   var approach = null, approachTimer, replayActor = null;
   var interactiveActors = '.ship-guest, .npc-stand, .wf-mon, .xmas-scene-npc, [data-highland-friend], .hm-poke';
-  var solidActors = interactiveActors + ', .xmas-scene-friends .xmas-friends > span, .spa-float';
+  var solidActors = interactiveActors + ', .xmas-scene-friends .xmas-friends > span, .spa-float, .tw-enemy';
   var choices = [
     ['openCard', '查看名片', 'M3 5h18v14H3zM13 10h5m-5 4h5M5.5 16v-1a3 3 0 0 1 5 0v1M8 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'],
     ['openDM', '私信', 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 6h10m-10 3h6'],
@@ -41,7 +41,7 @@
   }
 
   function artworkView(stage, layer) {
-    var image = stage.querySelector('.wf-bg, .earth-place-art, .ship-scene-art img, .area-scene > img, .home-bg');
+    var image = stage.querySelector('.wf-bg, .earth-place-art, .ship-scene-art img, .area-scene > img, .home-bg, .tw-scene-art');
     var map = image && image.naturalWidth ? image : layer.parentElement;
     var r = map.getBoundingClientRect();
     var a = localPoint(layer, r.left, r.top), b = localPoint(layer, r.right, r.bottom);
