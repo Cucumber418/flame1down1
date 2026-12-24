@@ -60,7 +60,6 @@
     var width = layer.clientWidth, height = layer.clientHeight, art = artworkView(stage, layer);
     var key = stage.dataset.crewScene, room = stage.querySelector('[data-terrain-room]');
     if (key.indexOf('home:') === 0 && room) key = 'home:' + room.dataset.terrainRoom;
-    if ((key === 'ship:鄂州' || key === 'ship:孝感') && art.iw < art.ih) key += ':portrait';
     function band(x) {
       var ix = (x * width - art.left) / art.w * 100;
       return SCENE_MOTION.walkBand(key, stage.dataset.crewBg, ix, art).map(function (y) {
@@ -74,16 +73,13 @@
     return { width:width, height:height, band:hasGround ? band : function () { return [height * .86,height]; } };
   }
 
-  function rotated() { return document.body.classList.contains('estate-rotated'); }
   function localPoint(layer, clientX, clientY) {
     var r = layer.getBoundingClientRect();
-    return rotated()
-      ? { x:(clientY - r.top) * layer.clientWidth / r.height, y:(r.right - clientX) * layer.clientHeight / r.width }
-      : { x:(clientX - r.left) * layer.clientWidth / r.width, y:(clientY - r.top) * layer.clientHeight / r.height };
+    return { x:(clientX - r.left) * layer.clientWidth / r.width, y:(clientY - r.top) * layer.clientHeight / r.height };
   }
   function feet(el, layer) {
     var r = el.getBoundingClientRect();
-    return rotated() ? localPoint(layer, r.left, (r.top + r.bottom) / 2) : localPoint(layer, (r.left + r.right) / 2, r.bottom);
+    return localPoint(layer, (r.left + r.right) / 2, r.bottom);
   }
   function pixels(point, view) {
     var x = walkableX(view, point.x);
@@ -254,7 +250,7 @@
     var a = localPoint(layer, stage.left, stage.top), b = localPoint(layer, stage.right, stage.bottom);
     var left = Math.max(0, Math.min(a.x, b.x)), right = Math.min(layer.clientWidth, Math.max(a.x, b.x));
     var top = Math.max(0, Math.min(a.y, b.y)), bottom = Math.min(layer.clientHeight, Math.max(a.y, b.y));
-    var anchor = rotated() ? localPoint(layer, r.right, (r.top + r.bottom) / 2) : localPoint(layer, (r.left + r.right) / 2, r.top);
+    var anchor = localPoint(layer, (r.left + r.right) / 2, r.top);
     var x = clamp(anchor.x - wheel.offsetWidth / 2, left + 6, right - wheel.offsetWidth - 6);
     var y = clamp(anchor.y - wheel.offsetHeight - 21, top + 6, bottom - wheel.offsetHeight - 6);
     wheel.style.left = x + 'px'; wheel.style.top = y + 'px';

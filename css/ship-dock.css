@@ -75,7 +75,7 @@ body.christmas-theme .sheet > .topbar::before { display: none; }
 .topbar #who-btn .lab { color: #b7d7e5; }
 .topbar #who-btn .av { flex: 0 0 28px; width: 28px; height: 28px; }
 .topbar #who-btn b { max-width: min(21vw, 135px); }
-body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight, .estate-landscape) .sheet > .topbar { display: none; }
+body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) .sheet > .topbar { display: none; }
 body:not(.dock-scene-ready) .topbar > :is(#who, #client-btn) { display: none; }
 #map-tools {
   position: fixed; z-index: 240; bottom: max(8px, calc(var(--map-dock-clearance) - var(--dock-tab-height)), env(safe-area-inset-bottom, 0px));
@@ -93,10 +93,9 @@ body:not(.dock-scene-ready) .topbar > :is(#who, #client-btn) { display: none; }
 body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) :is(.area-scene, .planet-map-stage, .base-stage, #arena-home, .spa-hall) { border-end-start-radius: 0; border-end-end-radius: 0; }
 body.map-dock-active #mainnav::before { background: linear-gradient(180deg, #193649ed, #0b1e2cf5); }
 .earth-place :is(.hotpot-scene-action, .graduation-entry, .tenerife-market) { bottom: max(12%, var(--map-dock-clearance, 0px)); }
-body.estate-landscape:not(.map-dock-active) :is(#dock-world, #pg-explore, #pg-social):not(#dock-content *) { height: calc(var(--estate-height) - var(--map-dock-clearance)); }
 body:is(.no-acc, .cloud-auth, .battle-active, .story-fight) :is(#mainnav, #dock-toggle, #dock-shell),
 body.story-active :is(#mainnav, #dock-toggle, #dock-shell:not([data-story-panel])) { display: none; }
-body:not(.no-acc, .battle-active, .story-active, .estate-rotated) #toast { bottom: calc(var(--map-dock-clearance) + 9px); }
+body:not(.no-acc, .battle-active, .story-active) #toast { bottom: calc(var(--map-dock-clearance) + 9px); }
 
 #dock-world { position: relative; isolation: isolate; }
 #pg-arena[inert] { isolation: isolate; }
@@ -199,16 +198,6 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 .ship-area-page .area-scene:not(.port-scene) .mk { z-index: 12; }
 .portrait-placeholder, .ship-guest small { display: block; font-size: 9px; color: #ffdba6; }
 .vn-tag .portrait-placeholder { margin-top: 2px; }
-@media (max-width: 700px) and (orientation: portrait) {
-  .port-scene { --ship-art-ratio: calc(3 / 4); }
-  .teleport-pod { --pod-width: 34%; --pod-height: 23%; }
-  .teleport-pod[data-ship-port="explore"] { --pod-x: 28%; --pod-y: 19.5%; }
-  .teleport-pod[data-ship-port="arena"] { --pod-x: 73%; --pod-y: 19.5%; }
-  .teleport-pod[data-ship-port="home"] { --pod-x: 26%; --pod-y: 44.5%; }
-  .teleport-pod[data-ship-port="helena"] { --pod-x: 74.5%; --pod-y: 44.5%; }
-  .port-scene .ship-guest { left: 21%; }
-  .port-scene .ship-guest-1 { left: 79%; }
-}
 @media (max-width: 520px) {
   :root { --dock-height: 68px; --dock-orb: 61px; }
   #mainnav { width: calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))); padding-inline: 3px; gap: 1px; }
@@ -231,7 +220,6 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
   #dock-content { padding: 3px; }
   .ship-spa-page .spa-hud { top: 46px; padding-block: 4px; }
 }
-body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; gap: 0; padding: 0; }
 
 @media (max-width: 760px) and (orientation: portrait) {
   .home-page .base-stage:not(.estate-stage) > .ship-scene-heading { min-height: 44px; padding: 9px 92px 6px; }
@@ -262,10 +250,6 @@ body.estate-rotated :is(#dock-world, #pg-explore) > .home-page { height: 100%; g
 .scene-player button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #82c4f019; }
 .scene-player button:is(:focus-visible, [aria-expanded="true"]) { outline: 2px solid #b3e4ff; }
 .scene-actions-layer { position: fixed; z-index: 280; inset: 0; pointer-events: none; }
-body.estate-rotated > .scene-actions-layer {
-  inset: 0 auto auto var(--estate-physical-width); width: var(--estate-width); height: var(--estate-height);
-  transform-origin: 0 0; transform: rotate(90deg);
-}
 .scene-action-wheel {
   position: absolute; display: block; width: clamp(154px, 25vw, 170px); aspect-ratio: 1; pointer-events: auto;
   border: 1px solid #76b9c8; border-radius: 50%; color: #e4fbff;
@@ -290,12 +274,6 @@ body.estate-rotated > .scene-actions-layer {
 .scene-action-wheel button:focus-visible { outline: 2px solid #acf4fa; outline-offset: 2px; }
 .scene-action-wheel button:active { background: #427a8e; }
 .scene-action-wheel svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-body.estate-rotated > .dm-win {
-  --dm-rot-width: min(360px, calc(var(--estate-width) - 32px));
-  --dm-rot-height: min(500px, calc(var(--estate-height) - 32px));
-  inset: calc(var(--estate-width) - var(--dm-rot-width) - 16px) auto auto calc(var(--dm-rot-height) + 16px);
-  width: var(--dm-rot-width); height: var(--dm-rot-height); transform-origin: 0 0; rotate: 90deg;
-}
 .scene-player.walking .wardrobe-figure { animation: crew-step .23s ease-in-out infinite alternate; }
 @keyframes crew-step { to { transform: translateY(-3px); } }
 .port-scene .scene-crew { --crew-front: max(8%, calc(var(--map-dock-clearance, 0px) + 8px)); }
@@ -335,10 +313,7 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .map-dock-active .estate-stage > .ship-scene-heading > button,
 .map-dock-active .estate-stage .ship-scene-tools { top: var(--estate-header-y); }
 .map-dock-active .estate-stage > .ship-scene-heading > button { left: 8px; right: auto; }
-.estate-stage:has(> .estate-toggle:not([hidden])) > .ship-scene-heading > .ship-scene-tools { right: 82px; }
 .estate-stage .ship-scene-heading:has(.home-edit) { inset-block-start: var(--estate-header-y); padding-inline: 46px 8px; }
-.estate-stage:has(.home-edit) > .estate-toggle { display: none; }
-.estate-stage > .estate-toggle { top: var(--estate-header-y); min-height: 32px; }
 .estate-deck, .estate-playfield, .estate-playfield .home-room {
   position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto;
   border: 0; border-radius: 0;
@@ -368,15 +343,15 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
   z-index: 100; bottom: 23%; width: max-content; max-width: min(48%, 330px);
 }
 @media (max-width: 900px) and (orientation: portrait) {
-  body:not(.estate-landscape) .estate-playfield .base-room:not(.editing) .base-room-content {
+  .estate-playfield .base-room:not(.editing) .base-room-content {
     width: max(100%, calc(76cqh * 12 / 7));
   }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  body:not(.estate-landscape) .estate-playfield .base-room:not(.editing) .base-room-content {
+  .estate-playfield .base-room:not(.editing) .base-room-content {
     width: max(100%, calc(100cqh * 12 / 7));
   }
-  body:not(.estate-landscape) .estate-playfield .base-room-content .home-empty { max-width: min(64vw, 290px); }
+  .estate-playfield .base-room-content .home-empty { max-width: min(64vw, 290px); }
 }
 .estate-playfield .fp-bub { z-index: 9; }
 .estate-playfield .fp-lab { pointer-events: none; }
@@ -451,7 +426,6 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-rail .bs-it[data-fatigue="empty"] small { color: #ffb6bf; }
 .home-page > .estate-stage.editing { --estate-controls-top: 42px; --estate-world-bottom: 5px; }
 body:has(.estate-stage.editing:not([hidden] *)) .topbar > :is(#who, #client-btn) { display: none; }
-body.estate-landscape .estate-stage:not(.editing) { --estate-header-y: 39px; --estate-controls-top: 78px; }
 @media (max-width: 1019px) {
   .home-page > .estate-stage { --estate-footer-y: calc(var(--map-dock-clearance) + 25px); }
 }
@@ -483,7 +457,6 @@ body.estate-landscape .estate-stage:not(.editing) { --estate-header-y: 39px; --e
 @media (max-height: 500px) {
   .home-page > .estate-stage { --estate-figure-h: 36px; --estate-rail-row: 35px; }
 }
-body.estate-rotated .estate-stage:not(.editing) { --estate-figure-h: 36px; --estate-rail-row: 35px; }
 @container (min-width: 610px) and (max-height: 500px) {
   .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-block-start: 39px; }
   .estate-playfield .fp-bub { width: clamp(13px, calc(var(--plot-w) * .24), 21px); }

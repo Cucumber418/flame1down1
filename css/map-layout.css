@@ -206,7 +206,7 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 }
 .home-page :is(.base-room, .farm-room) > .home-bg { object-fit: cover; object-position: center bottom; }
 .farm-plot-layer { position: absolute; inset: 0 0 var(--map-dock-clearance, 0px); }
-.base-stage > .scene-go:not(.estate-toggle) { bottom: max(8px, var(--map-dock-clearance, 0px)); }
+.base-stage > .scene-go { bottom: max(8px, var(--map-dock-clearance, 0px)); }
 .home-page .home-crumb > .hint { flex: 0 0 auto; font-size: 11px; }
 .farm-page .fp-soil:disabled, .farm-page .fp-bub:disabled { cursor: default; }
 .farm-page .fp-bub:disabled { filter: saturate(.5); }
@@ -371,7 +371,7 @@ body.scene-page-active #pg-explore:has(> .station-page) {
   width: max(100%, min(120%, calc(100cqh * var(--ship-art-ratio))));
   height: max(100%, min(120%, calc(100cqw / var(--ship-art-ratio))));
 }
-.ship-scene-art > :is(picture, img), .ship-scene-art > picture > img { display: block; width: 100%; height: 100%; }
+.ship-scene-art > img { display: block; width: 100%; height: 100%; }
 .ship-room-page .npc-bar { flex: 0 1 auto; min-height: 0; max-height: 27%; margin: 0; overflow-y: auto; }
 .ship-spa-page { position: relative; }
 .ship-spa-page .ship-spa-controls {

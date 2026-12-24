@@ -2032,7 +2032,6 @@
     homeBoard: function (owner, kind) { return hbSlot(owner || meUser(), kind); },
     homeNew: function () { return hb.newN || 0; }, friendBases: friendBases, friendFarms: function () { return friendBases('farm'); }, online: function () { return !!online; },
     farmBoard: farmBoard, farmNew: function () { return fl.newN; },
-    estatePending: function () { return A.page() === 'social' && !!st.view && !st.view.data && !st.view.err; },
     // 做题大王争霸赛：约对手对战、观看直播、看回放
     ctAsk: ctAsk, ctRematch: ctRematch, watch: function (user) { watchStart(user); }, replay: replayStart, wsOk: function () { return !!st.wsOk; } };
   if (A.homeRefresh) A.homeRefresh();   // 如果已经停在自己的基地页面，补上信息栏

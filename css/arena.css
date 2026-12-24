@@ -40,15 +40,6 @@ body.arena-page-active #builder { flex: 1 1 0; min-height: 0; }
 .arena-hall-guide:is(:hover, :focus-visible) { border-color: #ffcd69; }
 .arena-hall-arrows { position:absolute; inset:0; pointer-events:none; }
 .arena-hall-arrows .ship-walk-arrow { pointer-events:auto; }
-@media (max-width: 820px) and (orientation: portrait) {
-  #arena-home { --ship-art-ratio: calc(3 / 4); }
-  .arena-device { --device-top: 34%; --device-width: 38%; --device-height: 18.5%; }
-  .arena-device[data-arena-device="sandbox"] { --device-x: 28.4%; }
-  .arena-device[data-arena-device="rank"] { --device-x: 71%; }
-  .arena-device[data-arena-device="brawl"] { --device-x: 25%; --device-top: 53%; --device-height: 25.5%; }
-  .arena-device[data-arena-device="contest"] { --device-x: 75%; --device-top: 53%; --device-height: 25.5%; }
-  .arena-device b { font-size: clamp(11px, 3.2cqw, 18px); }
-}
 @media (prefers-reduced-motion: reduce) { .arena-device { transition: none; } }
 
 /* 模式面板的内容区独立滚动，厅内地图和外层页面保持静止。 */
@@ -210,14 +201,6 @@ body:has(#arena-work:not([hidden])) .ctd-box { max-height: var(--dialog-height, 
 .ladder-board li b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ladder-board li strong { font-variant-numeric:tabular-nums; }
 .ladder-pop { z-index:430; bottom:max(78px, calc(var(--map-dock-clearance,0px) + 16px)); }
-@media (max-width: 820px) and (orientation:portrait) {
-  .arena-device { --device-width:34%; --device-top:43%; --device-height:12%; }
-  .arena-device[data-arena-device="sandbox"] { --device-x:22%; }
-  .arena-device[data-arena-device="rank"] { --device-x:78%; }
-  .arena-device[data-arena-device="ladder"] { --device-x:50%; --device-top:35%; }
-  .arena-device[data-arena-device="brawl"] { --device-x:22%; --device-top:58%; --device-height:12%; }
-  .arena-device[data-arena-device="contest"] { --device-x:78%; --device-top:58%; --device-height:12%; }
-}
 @media (max-width: 660px) { .ladder-panel { grid-template-columns:minmax(0,1fr); gap:8px; } .ladder-board ol { max-height:28dvh; } }
 
 /* 携带名单独滚动，正式 BP 的双方阵容和操作栏使用固定位置。 */

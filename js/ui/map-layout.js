@@ -36,11 +36,9 @@
     if (!on) { was = false; return; }
     if (!was) HSVIEW.to(0, 0);
     was = true;
-    var estate = window.HSESTATE && HSESTATE.dimensions();
-    var full = estate ? estate.height : window.visualViewport ? visualViewport.height : root.clientHeight;
+    var full = window.visualViewport ? visualViewport.height : root.clientHeight;
     prop('--scene-full-height', full + 'px');
-    var height = map ? Math.max(0, full - (estate ? 0 : target.getBoundingClientRect().top)) :
-      estate ? Math.max(0, full - document.getElementById('mainnav').offsetHeight) : HSVIEW.available(target, full);
+    var height = map ? Math.max(0, full - target.getBoundingClientRect().top) : HSVIEW.available(target, full);
     if (!target.closest('#dock-content')) prop('--scene-view-height', height + 'px');
     if (dock.firstElementChild) {
       var value = HSVIEW.available(dock.firstElementChild, full) + 'px';

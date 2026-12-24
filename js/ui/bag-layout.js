@@ -1,11 +1,11 @@
-/* 背包占用顶栏以下的画面；旋转横屏也按缩放前的逻辑尺寸计算。 */
+/* 背包占用顶栏以下的画面。 */
 (function () {
   'use strict';
   var body = document.body, root = document.documentElement, bag = document.getElementById('pg-bag');
   var frame = 0, was = false;
   function prop(key, value) { if (body.style.getPropertyValue(key) !== value) body.style.setProperty(key, value); }
   function fitProfile(profile) {
-    var touch = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+    var touch = matchMedia('(max-width: 700px)').matches;
     profile.querySelectorAll('.bag-skill .md').forEach(function (detail) {
       var card = detail.closest('.bag-skill'), size = touch ? 11 : 12, min = touch ? 7.5 : 9;
       detail.style.fontSize = size + 'px';

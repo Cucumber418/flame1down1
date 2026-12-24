@@ -3,12 +3,9 @@
   'use strict';
   var builder = document.getElementById('builder'), bar = builder.querySelector('.modebar'), current = null, active = null, device = null;
   var $ = function (id) { return document.getElementById(id); }, esc = HSUI.esc;
-  var portrait = '(max-width: 820px) and (orientation: portrait)';
-  function cover() { return matchMedia(portrait).matches ? BG.xiaoganPortrait : BG.xiaogan; }
   var home = document.createElement('section'); home.id = 'arena-home';
   home.dataset.shipDeck = '孝感'; home.dataset.crewScene = 'ship:孝感'; home.setAttribute('aria-label', '孝感大厅');
-  home.innerHTML = '<div class="arena-hall-stage"><div class="ship-scene-art"><picture><source media="' + portrait + '" srcset="' + BG.xiaoganPortrait +
-    '"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></picture></div><div class="arena-hall-review"></div><div class="arena-hall-guests"></div>' +
+  home.innerHTML = '<div class="arena-hall-stage"><div class="ship-scene-art"><img class="arena-hall-image" src="' + BG.xiaogan + '" alt=""></div><div class="arena-hall-review"></div><div class="arena-hall-guests"></div>' +
     HSACC.shipSceneHeading('孝感大厅') + '<button type="button" class="arena-hall-guide" data-arena-story-menu aria-haspopup="dialog"><b>大厅支线</b></button></div><div class="arena-hall-arrows"></div>';
   builder.prepend(home);
   home.querySelector('.ship-scene-art').appendChild(bar);
@@ -280,6 +277,6 @@
   }
   setInterval(notice, 2500);
   new MutationObserver(function () { if (!$('battle').hidden && active) active.close(); }).observe($('battle'), { attributes:true, attributeFilter:['hidden'] });
-  window.HSARENA = { open:open, home:back, cover:cover, refresh:refresh, current:function(){return current;}, sync:sync, skills:skills, renderLadder:renderLadder, loadLadder:loadLadder };
+  window.HSARENA = { open:open, home:back, refresh:refresh, current:function(){return current;}, sync:sync, skills:skills, renderLadder:renderLadder, loadLadder:loadLadder };
   refresh();
 })();

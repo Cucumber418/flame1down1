@@ -25,7 +25,6 @@ body.bag-active .sheet { height: var(--bag-full-height, var(--game-view-height))
   display: grid; grid-template-columns: minmax(240px, 28%) minmax(0, 1fr); grid-template-areas: "team detail"; direction: ltr; gap: 12px;
 }
 #pg-bag .bag-workspace > * { min-width: 0; min-height: 0; }
-body.battle-touch #pg-bag .bag-workspace { grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }
 #pg-bag .current-team {
   grid-area: team;
   display: flex; flex-direction: column; gap: 8px; padding: 10px;
@@ -347,7 +346,7 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
   :is(#pg-bag, .store-profile-dialog) .bag-detail-body .d-art { height: 110px; }
 }
 /* 手机基础信息把立绘放在资料上方，矮屏改用较大的左右分栏。 */
-@media (max-width: 680px), (pointer: coarse) {
+@media (max-width: 680px) {
   :is(#pg-bag, .store-profile-dialog) .bag-basic { gap: 8px; }
   :is(#pg-bag, .store-profile-dialog) .bag-basic .d-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   :is(#pg-bag, .store-profile-dialog) .bag-basic .d-art { width: 100%; height: clamp(130px, calc(var(--bag-view-height) * .32), 220px); }
@@ -385,7 +384,7 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
 }
 
 /* 所有设备直接展示完整效果；手机将名称与 PP 并排，为说明留出高度。 */
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 700px) {
   :is(#pg-bag, .store-profile-dialog) .bag-skill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 3px; padding: 4px; }
   :is(#pg-bag, .store-profile-dialog) .bag-skill .mn { grid-column: 1; grid-row: 1; font-size: 12px; }
   :is(#pg-bag, .store-profile-dialog) .bag-skill .pp { grid-column: 2; grid-row: 1; align-self: start; font-size: 9px; white-space: nowrap; }
@@ -397,13 +396,13 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
   :is(body.bag-active.bag-short.bag-wide, .profile-short.profile-wide) :is(#pg-bag, .store-profile-dialog) .bag-skill .pp,
   :is(body.bag-active.bag-short.bag-wide, .profile-short.profile-wide) :is(#pg-bag, .store-profile-dialog) .bag-skill .t2 { font-size: 9px; }
 }
-@media (hover: hover) and (pointer: fine) {
+@media (min-width: 701px), (hover: hover) and (pointer: fine) {
   :is(#pg-bag, .store-profile-dialog) .bag-current-skills { min-height: 300px; }
   :is(#pg-bag, .store-profile-dialog) .bag-skill-grid { min-height: 220px; }
 }
 
 /* 六个主导航在手机上使用两个字，固定在同一排。 */
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 700px) {
   #mainnav.mainnav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
   #mainnav .nav { min-height: 30px; padding: 4px 2px; gap: 3px; font-size: 12px; }
   #mainnav .nav-icon { font-size: 13px; }
@@ -417,7 +416,7 @@ body.battle-touch .bag-skill { touch-action: manipulation; }
 }
 
 /* 手机顶栏只保留玩家名和五个图标入口，菜单中的文字照常显示。 */
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 700px) {
   #who.acct { flex-wrap: nowrap; gap: 4px; overflow: visible; }
   #who > .who-btn { flex: 1 1 auto; min-width: 0; max-width: min(42%, 200px); padding: 3px 6px 3px 3px; }
   #who .who-btn > span:last-child { min-width: 0; overflow: hidden; }

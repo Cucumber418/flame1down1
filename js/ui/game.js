@@ -2973,7 +2973,7 @@
       ex.fighting = false; document.body.classList.remove('story-fight');
       renderTop(); syncBattle();
     }
-    var bg = portCover();
+    var bg = BG.hangar_p;
     if (srvMode()) { pveRemote('portCumber', {}, { bg:bg, back:'鄂州港' }, finish); return; }
     var route = PVE.MODES.portCumber, battle = route.start(acc, {}, { now:Date.now(), rand:Math.random });
     if (battle.err) { toast(battle.err); return; }
@@ -3045,12 +3045,10 @@
         if (!quit) toast(res === 'win' ? '切磋胜利。' : '切磋结束。');
       } });
   }
-  var PORT_PORTRAIT = '(max-width: 700px) and (orientation: portrait)';
-  function portCover() { return matchMedia(PORT_PORTRAIT).matches ? BG.portPortrait : BG.hangar_p; }
   function teleportBay() {
     var ports = [ ['explore','星际探索'], ['arena','竞技大厅'], ['home','我的基地'] ];
     if (CHRISTMAS.RANK_EVENT.enabled) ports.push(['helena','海伦娜星']);
-    return '<div class="teleport-bay"><div class="teleport-artframe ship-scene-art"><picture><source media="' + PORT_PORTRAIT + '" srcset="' + BG.portPortrait + '"><img src="' + BG.hangar_p + '" alt="鄂州港传送舱"></picture><div class="teleport-buttons" aria-label="传送舱位">' + ports.map(function (p) {
+    return '<div class="teleport-bay"><div class="teleport-artframe ship-scene-art"><img src="' + BG.hangar_p + '" alt="鄂州港传送舱"><div class="teleport-buttons" aria-label="传送舱位">' + ports.map(function (p) {
       return '<button type="button" class="teleport-pod" data-ship-port="' + p[0] + '"' + (p[0] === 'arena' ? ' aria-label="竞技大厅（孝感大厅）"' : '') + '><b>' + p[1] + '</b>' + (p[0] === 'helena' ? '<small>活动限定</small>' : '') + '</button>';
     }).join('') + '</div></div></div>';
   }
@@ -3542,7 +3540,7 @@
       if (after) after();
     }
     if (page === 'arena') enter();
-    else loadDestination('正在前往孝感大厅～', [window.HSARENA ? HSARENA.cover() : BG.xiaogan].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), enter,
+    else loadDestination('正在前往孝感大厅～', [BG.xiaogan].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), enter,
       { delay:0, failed:'孝感大厅的图片还没加载好' });
   }
   function arenaStories() {
@@ -3633,7 +3631,7 @@
     if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
     var title = DEPTS[n][0], visitors = shipGuestsNow(n).map(function (key) { return CHARS[CAST[key].img]; });
     if (n === '鄂州' && ACC.done(acc, 'board')) visitors.push(CHARS.cumber);
-    loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors), function () {
+    loadDestination('正在前往' + title + '～', [BG[AREA_BG[n]]].concat(visitors), function () {
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
       if (page !== 'explore') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
@@ -10973,7 +10971,7 @@
     var sel = E0.deco[E0.sel];
     var myRooms = Object.keys(TX.D.BASE_ROOMS).filter(roomOwned), myDeco = Object.keys(TX.D.BASE_DECO).filter(function (k) { return !TX.D.BASE_DECO[k].retired && decoOwn(k) > 0; });
     return '<div class="base-edit be-sheet' + (ex.beMin ? ' min' : '') + '"><div class="be-head"><button type="button" class="btn ghost be-min" data-bemin="1" aria-label="' + (ex.beMin ? '展开' : '收起') + '">' + (ex.beMin ? '▲' : '▼') + '</button><b>编辑基地</b><span class="hint">拖动摆件调整位置，最多摆 ' + TX.D.BASE_DECO_MAX + ' 个。<span class="be-lg"><i class="zf"></i>地板（放地板摆件）<i class="zw"></i>墙壁（挂墙壁摆件）<i class="zb"></i>不能放</span></span>' +
-      '<span class="be-portrait">横屏后继续编辑基地</span><span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
+      '<span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
       (sel ? '<div class="be-sel"><b>已选中：' + esc(TX.D.BASE_DECO[sel.k].n) + '</b><button type="button" class="btn" data-beflip="1">↔ 左右转向</button><button type="button" class="btn ghost" data-bedel="1">收进摆件库</button></div>' : '') +
       '<div class="be-body"><h4>房型</h4><div class="be-rooms">' + myRooms.map(function (k) {
         var on = E0.room === k;
@@ -11026,19 +11024,16 @@
     if (b.dataset.bemin) { ex.beMin = !ex.beMin; var bar0 = document.querySelector('.base-edit'); if (bar0) bar0.outerHTML = baseEditBar(); return; }
     if (b.dataset.bshop) { if (ex.baseEdit && !confirmLeaveEdit()) return; ex.baseEdit = null; ex.view = 'baseshop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
     if (b.dataset.bedit) {
-      if (!baseEditAllowed()) return;
       ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return baseClamp({ k:d.k, x:d.x, y:d.y, f:d.f ? 1 : 0 }, L0.room); }), sel: -1 }; renderHome(); return;
     }
     var E0 = ex.baseEdit; if (!E0) return;
     if (b.dataset.becancel) { ex.baseEdit = null; renderHome(); return; }
-    if (!baseEditAllowed()) return;
     if (b.dataset.besave) { var H = home(); H.layout = { room: E0.room, deco: E0.deco.map(function (d) { return baseClamp({ k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }, E0.room); }) }; ex.baseEdit = null; save(); renderHome(); toast('基地布置已保存。'); return; }
     if (b.dataset.beroom) { var k = b.dataset.beroom; if (!roomOwned(k)) { toast(baseRoomSource(k)); return; } E0.room = k; E0.deco.forEach(function (d) { baseClamp(d, k); }); renderHome(); return; }
     if (b.dataset.beadd) { var dk = b.dataset.beadd, pos = basePickDeco(E0.room, dk, E0.deco); E0.deco.push({ k:dk, x:pos[0], y:pos[1], f:0 }); E0.sel = E0.deco.length - 1; renderHome(); return; }
     if (b.dataset.beflip && E0.deco[E0.sel]) { E0.deco[E0.sel].f = E0.deco[E0.sel].f ? 0 : 1; renderHome(); return; }
     if (b.dataset.bedel && E0.deco[E0.sel]) { E0.deco.splice(E0.sel, 1); E0.sel = -1; renderHome(); return; }
   });
-  function baseEditAllowed() { return !window.HSESTATE || !HSESTATE.phonePortrait(); }
   function confirmLeaveEdit() { return true; }   // 编辑中离开：直接放弃没保存的改动
   // 点摆件（不在编辑模式时）打开对应的说明或面板
   document.addEventListener('click', function (e) {
@@ -11077,21 +11072,20 @@
   (function () {
     var drag = null;
     $('pg-explore').addEventListener('pointerdown', function (e) {
-      var E0 = ex.baseEdit; if (!E0 || !baseEditAllowed()) return;
+      var E0 = ex.baseEdit; if (!E0) return;
       var el = e.target.closest('#base-room .bdeco'); if (!el) { if (e.target.closest('#base-room') && E0.sel >= 0) { E0.sel = -1; renderHome(); } return; }
       e.preventDefault();
       var i = +el.dataset.bi, room = el.closest('.base-room-content').getBoundingClientRect();
       if (E0.sel !== i) { E0.sel = i; Array.prototype.forEach.call(document.querySelectorAll('#base-room .bdeco'), function (x) { var j = +x.dataset.bi, on = j === i; x.classList.toggle('sel', on); if (E0.deco[j]) x.style.zIndex = on ? 150 : decoLayer(E0.deco[j].k) === 'wall' ? 2 : Math.round(E0.deco[j].y); }); var bar = document.querySelector('.base-edit'); if (bar) bar.outerHTML = baseEditBar(); }
-      drag = { i: i, el: $('base-room').querySelector('.bdeco[data-bi="' + i + '"]'), rect: room, x0: e.clientX, y0: e.clientY, dx: E0.deco[i].x, dy: E0.deco[i].y, rotated: document.body.classList.contains('estate-rotated') };
+      drag = { i: i, el: $('base-room').querySelector('.bdeco[data-bi="' + i + '"]'), rect: room, x0: e.clientX, y0: e.clientY, dx: E0.deco[i].x, dy: E0.deco[i].y };
       try { $('base-room').setPointerCapture(e.pointerId); } catch (er) {}
     });
     $('pg-explore').addEventListener('pointermove', function (e) {
       if (!drag || !ex.baseEdit) return;
-      if (!baseEditAllowed()) { drag = null; return; }
       var E0 = ex.baseEdit, d = E0.deco[drag.i]; if (!d) return;
       if (!drag.el || !drag.el.isConnected) { drag.el = document.querySelector('#base-room .bdeco[data-bi="' + drag.i + '"]'); if (!drag.el) return; }   // 拖动途中基地被重画过：重新找一下这个摆件
-      d.x = drag.dx + (drag.rotated ? (e.clientY - drag.y0) / drag.rect.height : (e.clientX - drag.x0) / drag.rect.width) * 100;
-      d.y = drag.dy + (drag.rotated ? (drag.x0 - e.clientX) / drag.rect.width : (e.clientY - drag.y0) / drag.rect.height) * 100;
+      d.x = drag.dx + (e.clientX - drag.x0) / drag.rect.width * 100;
+      d.y = drag.dy + (e.clientY - drag.y0) / drag.rect.height * 100;
       baseClamp(d, E0.room);
       drag.el.style.left = d.x + '%'; drag.el.style.top = d.y + '%';
       drag.el.style.width = baseDecoWidth(E0.room, d.k, d.y).toFixed(2) + '%';

@@ -50,7 +50,7 @@
     var coarse = matchMedia('(pointer: coarse)').matches;
     // 平板按屏幕短边识别，避免 Safari 工具栏压低可用高度后误判为手机。
     var tablet = (coarse || (navigator.maxTouchPoints || 0) > 0) && Math.min(screen.width, screen.height) >= 700;
-    desktopLayout((width >= 760 && !coarse) || (tablet && width >= 700));
+    desktopLayout(width >= 760 || (tablet && width >= 700));
     var field = document.getElementById('field');
     property('--battle-toast-top', (field.offsetTop + 8) + 'px');
     property('--battle-toast-left', (field.offsetLeft + field.offsetWidth / 2) + 'px');

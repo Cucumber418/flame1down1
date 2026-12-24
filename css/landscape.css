@@ -1,0 +1,19 @@
+html, body { height: 100%; margin: 0; overflow: hidden; background: #0f1d29; }
+#landscape-stage {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#landscape-game {
+  position: absolute; left: 50%; top: 50%; border: 0; background: #fbfaf3;
+  transform: translate(-50%, -50%) scale(var(--game-scale, 0));
+}
+.awaiting-rotation #landscape-game { visibility: hidden; pointer-events: none; }
+#rotate-device {
+  padding: 20px; color: #edf7fd; text-align: center;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+#rotate-device h1 { margin: 0 0 8px; font-size: clamp(22px, 6vw, 32px); }
+#rotate-device p { margin: 0; color: #b7cad9; }

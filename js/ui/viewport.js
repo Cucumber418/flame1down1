@@ -1,4 +1,4 @@
-/* 使用浏览器原生视口滚动；横竖屏均不旋转或缩放页面。 */
+/* 游戏页面在逻辑视口内滚动，触控屏保留游戏手势。 */
 (function () {
   'use strict';
   var root = document.documentElement, meta = document.querySelector('meta[name="viewport"]');

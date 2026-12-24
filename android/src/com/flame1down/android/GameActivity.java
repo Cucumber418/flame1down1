@@ -193,7 +193,7 @@ public final class GameActivity extends Activity {
     @Override
     protected void onPause() {
         if (game != null) {
-            game.evaluateJavascript("if (window.CLOUD && CLOUD.flush) CLOUD.flush()", null);
+            game.evaluateJavascript("(document.getElementById('landscape-game')?.contentWindow || window).CLOUD?.flush()", null);
             game.onPause();
         }
         super.onPause();
