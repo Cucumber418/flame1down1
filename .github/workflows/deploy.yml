@@ -6,17 +6,10 @@
 name: 部署到服务器
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      admin_envelope:
-        description: '管理员初始化凭证（只接收加密的数据）'
-        required: false
-        type: string
 
 concurrency:
-  group: deploy
+  group: publish-android-apk
   cancel-in-progress: false
 
 jobs:
@@ -76,56 +69,10 @@ jobs:
           fi
           echo "已连上服务器"
 
-      - name: 检查部署空间
-        if: steps.cfg.outputs.ok == 'yes' && !inputs.admin_envelope
-        run: |
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" 'bash -s' <<'REMOTE'
-          set -e
-          deploy_dir=/opt/flame1down1
-          free_kb=$(df -Pk "$deploy_dir" | awk 'END {print $4}')
-          if [ "$free_kb" -lt 65536 ]; then
-            echo "部署分区剩余空间较低，清理中断的传输文件与可重新下载的软件包缓存。"
-            sudo find "$deploy_dir" -xdev -type d -name '.~tmp~' -prune -exec rm -rf -- {} +
-            sudo apt-get clean
-            df -h "$deploy_dir"
-            sudo du -xsh /opt/flame1down1 /opt/flame1down-data /opt/flame1down-backups /var/log 2>/dev/null || true
-          fi
-          REMOTE
-
-      - name: 上传新版本
-        if: steps.cfg.outputs.ok == 'yes' && !inputs.admin_envelope
-        run: |
-          for i in 1 2 3; do
-            # 全部文件传完后再集中替换，避免大图上传期间新入口读到旧脚本
-            rsync -az --checksum --delay-updates --delete-delay --partial-dir=.~tmp~ \
-              --timeout=180 --info=progress2,stats2,name0 --exclude '.git' --exclude '.github' \
-              -e "ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15 -o ConnectTimeout=30" \
-              --rsync-path="sudo rsync" ./ "ubuntu@$HOST:/opt/flame1down1/" && break
-            echo "第 $i 次上传失败，10 秒后重试"; sleep 10
-            [ "$i" = 3 ] && { echo "::error title=上传失败::上传新版本到服务器失败了三次，请把这个页面截图发给 Claude。"; exit 1; }
-          done
-
-      - name: 初始化管理员账号
+      - name: 上传签名后的安卓安装包
         if: steps.cfg.outputs.ok == 'yes'
-        env:
-          ADMIN_ENVELOPE: ${{ inputs.admin_envelope }}
         run: |
-          printf '%s' "$ADMIN_ENVELOPE" | ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" '
-            DIR=$(systemctl show flame1down --property=Environment --value | tr " " "\n" | sed -n "s/^DATA_DIR=//p" | head -n 1)
-            if [ -n "$DIR" ]; then
-              sudo env DATA_DIR="$DIR" node /opt/flame1down1/server/admin-bootstrap.js
-            else
-              sudo node /opt/flame1down1/server/admin-bootstrap.js
-            fi'
-
-      - name: 备份存档、重启游戏服务并自检
-        if: steps.cfg.outputs.ok == 'yes' && !inputs.admin_envelope
-        run: |
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" 'sudo bash /opt/flame1down1/server/install-backup.sh >/dev/null 2>&1 || true; sudo bash /opt/flame1down1/server/backup.sh deploy || echo "存档备份失败（不影响这次部署）"; sudo systemctl restart flame1down && sleep 2 && P=$(sed -n "s/^Environment=PORT=//p" /etc/systemd/system/flame1down.service); curl -fsS "http://127.0.0.1:${P:-80}/ping" && echo " 服务器已更新到 '"${GITHUB_SHA::7}"'"'
-
-      - name: 核对管理员入口
-        if: steps.cfg.outputs.ok == 'yes' && inputs.admin_envelope
-        run: |
-          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" '
-            CODE=$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8788/api/admin/players)
-            test "$CODE" = 401 && echo "管理员入口已上线，玩家列表需要登录"'
+          set -e
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" 'sudo install -d /opt/flame1down-data/client/.android-upload'
+          rsync -a --timeout=60 --rsync-path='sudo rsync' -e 'ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30' payload/ "ubuntu@$HOST:/opt/flame1down-data/client/.android-upload/"
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 "ubuntu@$HOST" 'cd /opt/flame1down-data/client/.android-upload && sha256sum -c android.sha256 && sudo mv JingChu-Android-1.0.2.apk .. && sudo mv android.json ..'
