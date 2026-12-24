@@ -5,7 +5,7 @@ const E = require('../server/tx').engine();
 const copy = value => JSON.parse(JSON.stringify(value));
 const env = { now:Date.UTC(2026, 11, 23, 15, 59), rand:() => .5 };
 const profile = E.ACC.newProfile('阿卡测试', 'f', env.now);
-const claim = () => E.TX.run(profile, 'akaChamber', { a:'claim' }, env);
+const claim = () => E.TX.run(profile, 'portCumberGift', {}, env);
 const refit = (u, sid) => E.TX.run(profile, 'akaChamber', { a:'refit', u, sid }, env);
 const baseMoves = ['撞击', '盾墙', '铁拳', '加速', '狂乱斩击', '慈悲气波'];
 assert.deepEqual(copy(E.SPMAP.aka.moves), baseMoves);
@@ -14,6 +14,9 @@ profile.introDone = true;
 profile.story.board = { done:true };
 const first = claim();
 assert(first.ok);
+assert.equal(profile.mons[0].lv, 10);
+assert.equal(profile.akaReceived, 1);
+assert.equal(profile.portCumberGift, true);
 assert.equal(claim().ok, false);
 const units = [first, E.ACC.giveMon(profile, 'aka', 8, env).m, E.ACC.giveMon(profile, 'aka', 12, env).m];
 for (const [index, [sid, mat, first, last]] of [
@@ -59,7 +62,8 @@ for (const [index, [sid, mat, first, last]] of [
   const acct = E.ACC.newProfile('舰内遇敌测试', 'f', env.now);
   acct.introDone = true; acct.story.board = { done:true };
   assert.equal(E.PVE.shipAkaAt(acct, 'ship:鄂州', env.now), null);
-  E.TX.run(acct, 'akaChamber', { a:'claim' }, env);
+  assert.equal(E.TX.run(acct, 'akaChamber', { a:'claim' }, env).ok, false);
+  assert.equal(E.TX.run(acct, 'portCumberGift', {}, env).ok, true);
   const times = Array.from({ length:250 }, (_, i) => env.now + i * 300000);
   const route = E.SHIP_ROUTE.map(name => 'ship:' + name).concat('room:forge', 'room:nursery');
   for (const scene of route) {
@@ -83,6 +87,32 @@ for (const [index, [sid, mat, first, last]] of [
   const reward = E.PVE.MODES.wild.end(acct, wild.ctx, { res:'caught', seen:[true], downs:[] }, { ...env, now });
   const caught = E.ACC.mon(acct, reward.caught.u);
   assert.deepEqual([caught.sid,caught.lv], ['aka',spot.lv]);
+}
+{
+  const acct = E.ACC.newProfile('港口切磋测试', 'm', env.now), route = E.PVE.MODES.portCumber;
+  acct.introDone = true; acct.story.board = { done:true }; acct.akaReceived = 1;
+  E.ACC.giveMon(acct, 'aka', 1, env);
+  assert(route.start(acct, {}, env).err);
+  assert.equal(E.TX.run(acct, 'portCumberIntro', {}, env).ok, false);
+  assert.equal(E.TX.run(acct, 'portCumberGift', {}, env).ok, true);
+  assert.deepEqual(copy(acct.mons.map(m => m.lv)), [1, 10]);
+  assert(route.start(acct, {}, env).err);
+  assert.equal(E.TX.run(acct, 'portCumberIntro', {}, env).ok, true);
+  const battle = route.start(acct, {}, env);
+  assert.equal(battle.opt.foe, 'Cumber');
+  assert.equal(battle.a.length, 2);
+  assert.deepEqual(copy(battle.a.map(m => m.id)), ['gorgon', 'siren']);
+  assert.equal(route.end(acct, null, { res:'lose' }, env).exp, undefined);
+  assert.equal(route.end(acct, null, { res:'win', quit:true }, env).exp, undefined);
+  assert(!route.start(acct, {}, env).err);
+  assert.equal(route.end(acct, null, { res:'win' }, env).exp, 30000);
+  assert.equal(route.end(acct, null, { res:'win' }, env).exp, undefined);
+  assert.equal(acct.exp, 30000);
+  assert(route.start(acct, {}, env).err);
+  const tomorrow = { ...env, now:env.now + 60000 };
+  assert(!route.start(acct, {}, tomorrow).err);
+  assert.equal(route.end(acct, null, { res:'win' }, tomorrow).exp, 30000);
+  assert.equal(acct.exp, 60000);
 }
 
 const fighter = (id, moves = [], extra = {}) => ({ id, lv:60, moves, ...extra });

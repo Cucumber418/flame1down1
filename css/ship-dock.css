@@ -172,6 +172,12 @@ body.dock-panel-active #dock-content .ship-map-page { min-height: 0; }
 .port-scene .ship-guest { left: 27%; }
 .port-scene .ship-guest-1 { left: 75%; }
 .port-scene .ship-guest-2 { left: 50%; }
+.port-scene .ship-guest.ship-cumber { left: 52%; top: min(89%, calc(100% - var(--map-dock-clearance, 0px) - 4px)); }
+.ship-cumber .ship-cumber-quest {
+  position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 2px); translate: -50%;
+  color: #ffda45; font: 900 clamp(21px, 4dvh, 33px)/1 system-ui, sans-serif;
+  text-shadow: 0 2px 1px #321907, 0 0 8px #f3bb4bbf; pointer-events: none;
+}
 .arena-hall-stage .ship-guest { left: 23%; }
 .arena-hall-stage .ship-guest-1 { left: 77%; }
 .arena-hall-stage .ship-guest-2 { left: 39%; }

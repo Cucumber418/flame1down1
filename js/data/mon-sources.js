@@ -3,7 +3,7 @@ var MON_SOURCES = (function () {
   'use strict';
   var SUM_RARE = { text: '圣晶石召唤：随机获得稀有精灵精元，在精灵保育仓孵化', go: 'summon|saint' };
   var SOURCES = {
-    aka: [{ text:'登上荆楚号后，到黄冈 · 学院部的精灵改装仓免费领取一只 LV1 阿卡。', go:'aka-chamber' },
+    aka: [{ text:'登上荆楚号后，到鄂州港找 Cumber，收下她送的 LV10 阿卡。每个账号可领一次。', go:'port-cumber' },
       { text:'首次领取后，荆楚号各个场景偶尔会出现可捕捉的 LV8–12 野生阿卡。' }],
     fata: [{ text: '稀有精灵大拜年（12月20日—1月15日）。轮到法塔出没的小时，可以在指定场景捕捉 LV10 法塔。', go: 'rare-celebration' }],
     cooper: [{ text: '高地之王试炼历史累计结算伤害达到5000后，邀请莫格伦同行并完成命运线索续章；圣诞堆雪人第三轮成功堆出库珀或库珀菲尔获得雪晶石，1个兑换雪精怪精元，孵化8小时获得LV1雪精怪', go: 'snowman' }],

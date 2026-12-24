@@ -42,6 +42,11 @@
     if (active && !active.el.isConnected) { var closed = active; active = null; closed.close(true); }
     if (queue.length && !active && !frame) frame = requestAnimationFrame(flush);
   }
+  function after(u, onClose) {
+    var entry = queue.find(function (entry) { return !entry.before && entry.u === u; });
+    if (entry) entry.onClose = onClose;
+    else onClose();
+  }
   function flush() {
     frame = 0;
     if (active || !queue.length || blocked(queue[0])) return;
@@ -52,9 +57,9 @@
     }
     var A = HSACC, m = A.mon(next.u) || next.m;
     if (!m || !SPMAP[m.sid]) { schedule(); return; }
-    show(m);
+    show(m, next.onClose);
   }
-  function show(m) {
+  function show(m, onClose) {
     var a = HSACC.acc(), f = ACC.form(m), s = SPMAP[m.sid], tab = 'base', prev = document.activeElement;
     var d = document.createElement('div'); d.className = 'soc-dlg mon-get-dialog'; d.id = 'mon-get-dlg';
     var tabs = [['base', '信息'], ['stats', '能力'], ['moves', '技能'], ['life', '生活技能'], ['ins', '刻印']];
@@ -62,6 +67,7 @@
       if (!d.isConnected) return;
       d.remove(); active = null;
       if (!reset && prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true });
+      if (!reset && onClose) onClose();
       schedule();
     }
     active = { close:close, el:d };
@@ -99,5 +105,5 @@
   }
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   document.addEventListener('visibilitychange', schedule);
-  window.HSACQUIRE = { seed: seed, observe: observe };
+  window.HSACQUIRE = { seed: seed, observe: observe, after: after };
 })();

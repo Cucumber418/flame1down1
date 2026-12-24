@@ -143,15 +143,22 @@ var GROW = (function () {
       return { mon:m, reason:m.lv < AKA_REFIT_LEVEL ? '需要达到 LV' + AKA_REFIT_LEVEL : busy ? '请先召回正在设施中的阿卡' : '' };
     });
   }
-  TX.add('akaChamber', function (a, args, env) {
+  TX.add('portCumberGift', function (a, args, env) {
+    if (!a.introDone || !ACC.done(a, 'board')) return no('登上荆楚号后，到鄂州港找 Cumber。');
+    if (a.portCumberGift) return no('已经收过 Cumber 的新年礼物了。');
+    var gift = ACC.giveMon(a, 'aka', 10, env);
+    a.portCumberGift = true;
+    a.akaReceived = Math.max(a.akaReceived || 0, 1);
+    ACC.seeMon(a, 'aka', 10);
+    return { ok:true, u:gift.m.u, added:gift.added };
+  });
+  TX.add('portCumberIntro', function (a) {
+    if (!a.introDone || !ACC.done(a, 'board') || !a.portCumberGift) return no('先收下 Cumber 的新年礼物。');
+    a.portCumberReady = true;
+    return { ok:true };
+  });
+  TX.add('akaChamber', function (a, args) {
     if (!a.introDone || !ACC.done(a, 'board')) return no('登上荆楚号后，可在学院部使用精灵改装仓。');
-    if (args.a === 'claim') {
-      if ((a.akaReceived || 0) >= AKA_LIMIT) return no('本账号的阿卡已全部领取。');
-      var gift = ACC.giveMon(a, 'aka', 1, env);
-      a.akaReceived = (a.akaReceived || 0) + 1;
-      ACC.seeMon(a, 'aka', 1);
-      return { ok:true, u:gift.m.u, added:gift.added };
-    }
     var branch = Object.prototype.hasOwnProperty.call(AKA_REFIT, args.sid) && AKA_REFIT[args.sid];
     if (args.a !== 'refit' || !branch) return no('请选择改装分支。');
     var row = akaRefitUnits(a).find(function (x) { return x.mon.u === args.u; });

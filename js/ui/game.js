@@ -2905,14 +2905,91 @@
     });
   }
   function shipGuestHTML(deck) {
-    return shipGuestsNow(deck).map(function (key, i) {
+    var visitors = shipGuestsNow(deck).map(function (key, i) {
       var c = CAST[key], name = esc(c.name());
       return '<button type="button" class="ship-guest ship-guest-' + i + (key === 'yn' ? ' ship-stowaway' : '') + '" data-ship-guest="' + key + '" aria-haspopup="dialog" aria-label="和' + name + '交谈"><span class="scene-npc-figure" style="--scene-npc-size:' + ((c.heightUnits || 7) / 7) + '"><img src="' + CHARS[c.img] + '" alt=""></span><span>' + name + (c.placeholder ? '<small>占位立绘</small>' : '') + '</span></button>';
     }).join('');
+    return visitors + (deck === '鄂州' && ready() && ACC.done(acc, 'board') ? portCumberHTML() : '');
+  }
+  function portCumberHTML() {
+    var gift = !acc.portCumberGift;
+    var talking = !acc.portCumberReady, label = gift ? '与 Cumber 交谈，领取新年礼物' :
+      talking ? '继续与 Cumber 交谈' : '与 Cumber 切磋，首胜获得 ' + fmt(PVE.PORT_CUMBER_EXP) + ' 经验';
+    return '<button type="button" class="ship-guest ship-cumber" data-ship-guest="port-cumber"' +
+      (talking ? ' aria-haspopup="dialog"' : '') + ' aria-label="' + label + '">' +
+      '<span class="scene-npc-figure">' + (talking ? '<span class="ship-cumber-quest" aria-hidden="true">!</span>' : '') +
+      '<img src="' + CHARS.cumber + '" alt=""></span><span>Cumber</span></button>';
+  }
+  var portCumberPending = null;
+  function portCumberTalk(trigger) {
+    if (portCumberPending === acc) return;
+    if (acc.portCumberReady) { portCumberFight(); return; }
+    var player = playerArt(), owner = acc, giftLine = 2, dialogue = [
+      ['Cumber', CHARS.cumber, '你好，我的伙伴。'],
+      [acc.name, CHARS[player + '_shock'] || CHARS[player], '是Cumber？！你怎么到飞船上来了？'],
+      ['Cumber', CHARS.cumber_smile, '见到我，很意外吗？我为你准备了新年的礼物……拿去吧。'],
+      [acc.name, CHARS[player + '_laugh'] || CHARS[player], '好耶～～'],
+      ['Cumber', CHARS.cumber, '另外……这只精灵需要用特别的装置去升级哦。'],
+      [acc.name, CHARS[player + '_shock'] || CHARS[player], '哦？！'],
+      ['Cumber', CHARS.cumber, '去学院部吧，那里有我安排的特殊装置。'],
+      ['Cumber', CHARS.cumber_smile, '我的朋友，新年快乐。']
+    ];
+    function show(i) {
+      var row = dialogue[i], action = i === giftLine ? ['收下阿卡', claim] :
+        i === dialogue.length - 1 ? ['结束对话', finish] : ['继续', function () { show(i + 1); }];
+      npcDlg({ name:row[0], sub:'鄂州港', img:row[1], trigger:trigger,
+        lines:[row[2]], btns:[action] });
+    }
+    function clear(err) {
+      if (portCumberPending === owner) portCumberPending = null;
+      if (err) toast(err);
+    }
+    function claim() {
+      portCumberPending = owner;
+      txRun('portCumberGift', {}, function (r) {
+        HSACQUIRE.after(r.u, function () {
+          clear();
+          if (acc === owner && page === 'explore' && ex.view === 'area' && ex.area === '鄂州') show(giftLine + 1);
+        });
+      }, clear);
+    }
+    function finish() {
+      portCumberPending = owner;
+      txRun('portCumberIntro', {}, function () {
+        clear();
+        var guests = $('ship-area-guests');
+        if (guests && ex.view === 'area' && ex.area === '鄂州') {
+          guests.innerHTML = shipGuestHTML('鄂州');
+          guests.querySelector('.ship-cumber')?.focus({ preventScroll:true });
+        }
+      }, clear);
+    }
+    show(acc.portCumberGift ? giftLine + 1 : 0);
+  }
+  function portCumberFight() {
+    if (ex.fighting || battlePending()) return;
+    if (acc.portCumberWin >= ACC.dayNum(shipGuestTime() ?? Date.now())) { toast('今天已经战胜 Cumber，明天再来切磋吧。'); return; }
+    function finish() {
+      ex.fighting = false; document.body.classList.remove('story-fight');
+      renderTop(); syncBattle();
+    }
+    var bg = portCover();
+    if (srvMode()) { pveRemote('portCumber', {}, { bg:bg, back:'鄂州港' }, finish); return; }
+    var route = PVE.MODES.portCumber, battle = route.start(acc, {}, { now:Date.now(), rand:Math.random });
+    if (battle.err) { toast(battle.err); return; }
+    ex.fighting = true; document.body.classList.add('story-fight');
+    $('pg-explore').hidden = true; $('pg-arena').hidden = false; syncBattle();
+    HSBATTLE.start({ kind:'portCumber', p:battle.p, a:battle.a, foe:battle.opt.foe, ai:battle.S.ai, bg:bg, back:'鄂州港',
+      onEnd:function (res, seen, downs, quit) {
+        if (route.end(acc, null, { res:res, quit:quit }, { now:Date.now() }).exp) save();
+        finish();
+      } });
   }
   function shipGuestTalk(key, trigger) {
     var n = SHIP_GUESTS[key], c = CAST[key], deck = page === 'arena' ? '孝感' : ex.area;
-    if (!deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || shipGuestsNow(deck).indexOf(key) < 0 || ex.fighting || battlePending()) return;
+    if (!deck || (page !== 'arena' && (page !== 'explore' || ex.view !== 'area')) || ex.fighting || battlePending()) return;
+    if (key === 'port-cumber' && deck === '鄂州' && ready() && ACC.done(acc, 'board')) { portCumberTalk(trigger); return; }
+    if (shipGuestsNow(deck).indexOf(key) < 0) return;
     if (key === 'yn') { yiniaoTalk(trigger); return; }
     if (!n) return;
     var line = Math.floor(Math.random() * n.lines.length), portrait = n.faces && n.faces[line] || c.img;
@@ -3492,17 +3569,14 @@
       '<div class="estate-panel-body"></div><footer class="soc-foot"><p class="hint" role="status" hidden></p><button type="button" class="btn primary" data-aka-submit>确认改装</button></footer></section>';
     var body = d.querySelector('.estate-panel-body'), submit = d.querySelector('[data-aka-submit]'), status = d.querySelector('[role=status]');
     function draw() {
-      var claimable = (acc.akaReceived || 0) < AKA_LIMIT, units = GROW.akaRefitUnits(acc);
+      var units = GROW.akaRefitUnits(acc);
       var chosen = units.find(function (x) { return x.mon.u === unit && !x.reason; });
       var branch = AKA_REFIT[sid], canPay = branch && acc.items[branch.mat] >= AKA_REFIT_COST;
       var scroll = body.scrollTop;
-      body.innerHTML = '<section class="wk-sheet aka-intake"><img src="' + SPRITES.aka + '" alt=""><div><h4>阿卡 · LV1</h4><p>' +
-        (claimable ? '可免费领取一只。领取后，飞船各场景偶尔会出现 LV8–12 的野生阿卡。' : '已领取。飞船各场景偶尔会出现 LV8–12 的野生阿卡，可上前捕捉。') +
-        '</p>' + (claimable ? '<button type="button" class="btn primary" data-aka-claim' + (busy ? ' disabled' : '') + '>领取阿卡</button>' : '') + '</div></section>' +
-        '<section class="wk-sheet"><h4>选择阿卡</h4><p class="hint">LV' + AKA_REFIT_LEVEL + '起可改装，改装后从 LV1 开始培养。</p>' + (units.length ? '<div class="picker-grid">' + units.map(function (x) {
+      body.innerHTML = '<section class="wk-sheet"><h4>选择阿卡</h4><p class="hint">LV' + AKA_REFIT_LEVEL + '起可改装，改装后从 LV1 开始培养。</p>' + (units.length ? '<div class="picker-grid">' + units.map(function (x) {
           var m = x.mon;
           return '<button type="button" class="dmon' + (unit === m.u ? ' sel' : '') + '" data-aka-unit="' + m.u + '" aria-pressed="' + (unit === m.u) + '"' + (busy || x.reason ? ' disabled' : '') + '><img src="' + SPRITES.aka + '" alt=""><span class="nm">' + esc(form(m).name) + '</span><span class="lv">LV' + m.lv + '</span>' + (x.reason ? '<small>' + esc(x.reason) + '</small>' : '') + '</button>';
-        }).join('') + '</div>' : '<p>目前没有可改装的阿卡。</p>') + '</section>' +
+        }).join('') + '</div>' : '<p>' + (acc.portCumberGift ? '飞船各场景偶尔会出现可捕捉的野生阿卡。' : '去鄂州港找 Cumber，她给你准备了一只阿卡。') + '</p>') + '</section>' +
         '<section class="wk-sheet"><h4>选择分支</h4><div class="picker-grid aka-branches">' + Object.keys(AKA_REFIT).map(function (id) {
           var opt = AKA_REFIT[id], stock = acc.items[opt.mat] || 0;
           return '<button type="button" class="dmon' + (sid === id ? ' sel' : '') + '" data-aka-sid="' + id + '" aria-pressed="' + (sid === id) + '"' + (busy ? ' disabled' : '') + '><img src="' + formImg(SPMAP[id], 0) + '" alt=""><span class="nm">' + esc(opt.name) + '</span><span class="tc">' + tchips(SPMAP[id].types) + '</span><small>' + esc(itemName(opt.mat)) + ' ' + fmt(stock) + ' / ' + AKA_REFIT_COST + '</small></button>';
@@ -3519,17 +3593,15 @@
       if (e.target === d || e.target.closest('[data-aka-close]')) { close(); return; }
       var b = e.target.closest('button'); if (!b || b.disabled || busy) return;
       message = '';
-      var claim = b.hasAttribute('data-aka-claim');
       if (b.dataset.akaUnit) unit = Number(b.dataset.akaUnit);
       else if (b.dataset.akaSid) sid = b.dataset.akaSid;
-      else if (claim || b === submit) {
+      else if (b === submit) {
         busy = true; draw();
-        txRun('akaChamber', claim ? { a:'claim' } : { a:'refit', u:unit, sid:sid }, function (r) {
+        txRun('akaChamber', { a:'refit', u:unit, sid:sid }, function (r) {
           busy = false;
-          if (!claim) { message = '改装完成，获得 LV1 ' + AKA_REFIT[r.sid].name + '。'; unit = null; sid = ''; }
           renderRes();
           close();
-          if (message) toast(message);
+          toast('改装完成，获得 LV1 ' + AKA_REFIT[r.sid].name + '。');
         }, function (err) { busy = false; message = err; draw(); });
         return;
       }
@@ -3559,8 +3631,9 @@
   function teleport(n, step, after) {
     if (SHIP_ROUTE.indexOf(n) < 0 || !deptOpen(n) || ex.fighting) return;
     if (n === '孝感') { enterArena(null, step, step ? null : function () { mysteryRoll('荆楚号 · 孝感大厅'); }); return; }
-    var title = DEPTS[n][0], visitors = shipGuestsNow(n);
-    loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors.map(function (key) { return CHARS[CAST[key].img]; })), function () {
+    var title = DEPTS[n][0], visitors = shipGuestsNow(n).map(function (key) { return CHARS[CAST[key].img]; });
+    if (n === '鄂州' && ACC.done(acc, 'board')) visitors.push(CHARS.cumber);
+    loadDestination('正在前往' + title + '～', [n === '鄂州' ? portCover() : BG[AREA_BG[n]]].concat(visitors), function () {
       ex.planet = 'jingchu'; ex.view = 'area'; ex.area = n; ex.tp = !step;
       if (page !== 'explore') switchPage('explore'); else renderExplore();
       HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
@@ -8473,6 +8546,7 @@
     if (kind === 'knight') return CHRISTMAS.knightOpen(acc);
     if (kind === 'rare-celebration') return true;
     if (kind === 'aka-chamber') return deptOpen('黄冈');
+    if (kind === 'port-cumber') return deptOpen('黄冈') && !acc.portCumberGift;
     if (kind === 'christmas') return PVE.helenaOpen(acc) && (id === 'gifts' ? CHRISTMAS.sceneOpen(acc,1) : CHRISTMAS.sceneOpen(acc,2));
     if (kind === 'boss') return levelOpen(id, +q[2]) && !bossWon(id, +q[2]);
     if (kind === 'weekly') return WEEKLIES.some(function (w) { return w.boss === id && wkOpen(w); });
@@ -8543,6 +8617,7 @@
       teleport('黄冈', null, function () { openAkaChamber(document.querySelector('[data-aka-chamber]')); });
       return true;
     }
+    if (kind === 'port-cumber') { teleport('鄂州'); return true; }
     if (kind === 'christmas') { goChristmas(id); return true; }
     if (kind === 'quest') {
       var S = SITES[id];

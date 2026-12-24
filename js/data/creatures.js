@@ -259,7 +259,7 @@ var AKA_REFIT = {
   akaWater: { name:'水阿卡', mat:'kbDrop' },
   akaFire: { name:'火阿卡', mat:'ppAsh' }
 };
-var AKA_REFIT_COST = 500, AKA_REFIT_LEVEL = 30, AKA_LIMIT = 1;
+var AKA_REFIT_COST = 500, AKA_REFIT_LEVEL = 30;
 EXTRA_SP.push(
   { id:'aka', name:'阿卡', type:'机械', base:{ hp:80, atk:80, def:80, spa:80, spd:80, spe:80 },
     evo:[{ lv:1, no:'101' }], ability:{ n:'探索', d:'同一对手对自己出招3次后，自身对其造成的伤害提高25%' },

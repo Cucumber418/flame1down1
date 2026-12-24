@@ -639,6 +639,27 @@ var PVE = (function () {
       return rep;
     }
   };
+  var PORT_CUMBER_EXP = 30000;
+  MODES.portCumber = {
+    start: function (a, args, env) {
+      if (!a.introDone || !done(a, 'board') || !a.portCumberReady) return { err:'先在鄂州港和 Cumber 聊完新年礼物的事吧。' };
+      if (a.portCumberWin >= ACC.dayNum(env.now)) return { err:'今天已经战胜 Cumber，明天再来切磋吧。' };
+      var T = myTeam(a);
+      if (!T.p.length) return { err:'请先安排出战配队。' };
+      var lv = teamAvgLv(a), foes = CUMBER.team.slice(0, T.p.length).map(function (x) {
+        return ACC.battleMon(null, { sid:x.sid, lv:lv, moves:ACC.foeMoves(x.sid, lv, undefined, env.rand) });
+      });
+      return { p:T.p, a:foes, noItems:true, S:{ ai:rankAI(NPC_AI_RANK) }, opt:{ foe:'Cumber', back:'鄂州港' } };
+    },
+    end: function (a, c, B, env) {
+      var rep = { res:B.res }, day = ACC.dayNum(env.now);
+      if (B.res !== 'win' || B.quit || a.portCumberWin >= day) return rep;
+      a.portCumberWin = day;
+      a.exp = (a.exp || 0) + PORT_CUMBER_EXP;
+      rep.exp = PORT_CUMBER_EXP;
+      return rep;
+    }
+  };
 
   /* ---------- 朋友们的房间（天门）：轮换到房间时可以对战；每天第一次赢有奖励 ---------- */
   var NPC_WIN_EXP = 3000, NPC_AI_RANK = 2, YINIAO_WIN_ENERGY = 10000;
@@ -1281,7 +1302,7 @@ var PVE = (function () {
     shipAkaAt:shipAkaAt, takeShipAka:takeShipAka,
     RARE_CELEBRATION: RARE_CELEBRATION, rareFleeTurn: rareFleeTurn, rareCelebrationPool: rareCelebrationPool, rareCelebrationAt: rareCelebrationAt, rareCelebrationDone: rareCelebrationDone, rareCelebrationFoe: rareCelebrationFoe, rareCelebrationResolve: rareCelebrationResolve,
     MM_CORE: MM_CORE, MYSTERY: MYSTERY, mysteryTime: mysteryTime, RICE: RICE, HORN: HORN, TRAVEL: TRAVEL, travelAt: travelAt, KBW: KBW, kbwAt: kbwAt, kbwOpen: kbwOpen, kbwFought: kbwFought, PURGE: PURGE, purgeRec: purgeRec, purgeActive: purgeActive, SPARE_N: SPARE_N, spareActive: spareActive, PW: PW, wildRoll: wildRoll, LEAF_ALLY: LEAF_ALLY, FIGHTS: FIGHTS, fightTeam: fightTeam, resolveFoeEntry: resolveFoeEntry, CUMBER: CUMBER, NPC_WIN_EXP: NPC_WIN_EXP, NPC_AI_RANK: NPC_AI_RANK, NPC: NPC, NPC_SECRET: NPC_SECRET, NPC_POOL: NPC_POOL, npcPlan: npcPlan, bjDay: bjDay, TEA_DAILY: TEA_DAILY, TEA_EXP: TEA_EXP, MM: MM, MM_NICK: MM_NICK, MM_TEAM: MM_TEAM, MM_TEAM_HARD: MM_TEAM_HARD, MM_DIFF: MM_DIFF, MM_FINAL: MM_FINAL, mmFoes: mmFoes, mmDay: mmDay, CHAL: CHAL, starOk: starOk, chalLevelOpen: chalLevelOpen, chalTotal: chalTotal, MM_HELPER: MM_HELPER, ONLY3: ONLY3, BOSSES: BOSSES, BOSS_CRY: BOSS_CRY, WEEKLIES: WEEKLIES, EWK: EWK, PERMIT: PERMIT, SECRET_FX: SECRET_FX,
-    YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
+    YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, PORT_CUMBER_EXP:PORT_CUMBER_EXP, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,
     storyBattleState: storyBattleState, storyBattleResult: storyBattleResult,
     TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,

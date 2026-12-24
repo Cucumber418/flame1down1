@@ -613,11 +613,12 @@
   var battleLoad = null, battleRequest = false;
   var PVE_VS_LABELS = { story: '剧情对战', wild: '野外对战', boss: 'BOSS挑战', weekly: '日常挑战', ewk: '日常挑战',
     chal: '星球关卡', tower: '先驱之塔', endless: '无尽作战', mm: '明明教官的试炼', cumber: '坎伯兰星保卫战',
-    npc: '剧情角色切磋', shipSpar: '舰内切磋', yiniao: '食堂夜间挑战', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
+    npc: '剧情角色切磋', shipSpar: '舰内切磋', portCumber:'鄂州港切磋', yiniao: '食堂夜间挑战', tea: '茶室挑战', christmasKnight: '圣诞仙境', highland: '高地之王', rank: '平衡排位', sandbox: '沙盒对战' };
   var PVE_VS_CHARACTERS = {
     'Threego': { img: CHARS.threego, facesLeft: true },
     '辰爷': { img: CHARS.cy },
     '一鸟': { img: CHARS.yiniao },
+    'Cumber': { img:CHARS.cumber },
     'Dr.黄': { img: CHARS.drh, facesLeft: true },
     'Bttp': { img: CHARS.bttp },
     'Vanber': { img: CHARS.vanber, facesLeft:true },
