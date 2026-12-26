@@ -302,7 +302,10 @@
       '<label class="snd-row"><input type="checkbox" id="snd-controls" data-no-control-sound' + (cfg.controls ? ' checked' : '') + '> 操作音效</label>' +
       '<label class="snd-row snd-vol' + (any ? '' : ' off') + '">音量 <input type="range" id="snd-vol" min="0" max="100" step="5" value="' + cfg.vol + '"' + (any ? '' : ' disabled') + '><output id="snd-out">' + cfg.vol + '</output></label>' +
       '<label class="snd-track">主界面音乐<select id="snd-uitrack"><option value="christmas"' + (cfg.uiTrack === 'christmas' ? ' selected' : '') + '>Christmas Day（圣诞活动）</option><option value="new"' + (cfg.uiTrack === 'new' ? ' selected' : '') + '>' + NAMES.ui + '</option><option value="old"' + (cfg.uiTrack === 'old' ? ' selected' : '') + '>' + NAMES.uiOld + '</option></select></label></section>' +
-      '<section class="settings-section"><h3>界面</h3><label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label></section>' +
+      '<section class="settings-section"><h3>界面</h3><label class="snd-row settings-text-size">字体大小 <input type="range" id="set-text-size" min="90" max="130" step="5" value="' +
+      HSTEXT.percent() + '"><output id="set-text-size-value" for="set-text-size">' + HSTEXT.percent() + '%</output></label>' +
+      (window.HSHOMESCREEN ? '<button type="button" class="btn" data-set-home-screen>添加到主屏幕</button>' : '') +
+      '<label class="snd-row"><input type="checkbox" id="set-christmas-theme"' + (window.HSSEASON && HSSEASON.on() ? ' checked' : '') + '> 圣诞主题</label></section>' +
       '<section class="settings-section"><h3>对战</h3><label class="snd-row"><input type="checkbox" id="set-fx"' + (fxOn ? ' checked' : '') + '> 技能特效</label><label class="snd-row"><input type="checkbox" id="set-shake"' + (window.HSFX && !HSFX.shake() ? '' : ' checked') + '> 普通命中抖动</label></section>' +
       '<section class="settings-section settings-crew"><h3>人机玩家设置</h3><div class="settings-crew-options">' + Object.keys(crewOptions).map(function (key) {
         return '<label class="snd-row"><input type="checkbox" id="set-crew-' + key + '" data-crew-setting="' + key + '"' + (HSCREW.hidden(key) ? ' checked' : '') + '> ' + crewOptions[key] + '</label>';
@@ -327,6 +330,7 @@
     menu.addEventListener('click', function (e) {
       e.stopPropagation();
       if (e.target === menu || e.target.closest('[data-settings-close]')) { closeSettings(); return; }
+      if (e.target.closest('[data-set-home-screen]')) { HSHOMESCREEN(); return; }
       var account = e.target.closest('[data-set-account]'), about = e.target.closest('[data-set-about]');
       if (!account && !about) return;
       closeSettings();
@@ -334,6 +338,11 @@
       if (about && window.HSBOARD) HSBOARD.about();
     });
     menu.addEventListener('input', function (e) {
+      if (e.target.id === 'set-text-size') {
+        HSTEXT.set(+e.target.value);
+        document.getElementById('set-text-size-value').textContent = HSTEXT.percent() + '%';
+        if (window.HSBAGVIEW) HSBAGVIEW.sync();
+      }
       if (e.target.id === 'snd-vol') { cfg.vol = +e.target.value; document.getElementById('snd-out').textContent = cfg.vol; saveCfg(); drawBtn(); updateEffectGains(); if (cur) fadeTo(target(), 150); }
     });
     menu.addEventListener('change', function (e) {

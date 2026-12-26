@@ -12,6 +12,9 @@
 .settings-crew-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 #snd-menu .snd-row { font-size:13px; min-width:0; }
 #snd-menu .snd-row input[type=checkbox] { accent-color:var(--red); flex:0 0 auto; }
+.settings-text-size { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(3.35em,auto); gap:8px; align-items:center; }
+.settings-text-size input[type=range] { width:100%; min-width:0; accent-color:var(--red); }
+.settings-text-size output { width:auto; text-align:right; font-variant-numeric:tabular-nums; }
 .snd-track { display:flex; flex-direction:column; gap:8px; min-width:0; font-size:13px; }
 .snd-track select { font:inherit; min-width:0; max-width:100%; width:100%; padding:6px; border:1px solid var(--ink); border-radius:7px; background:var(--paper-2); color:var(--ink); }
 .settings-actions { display:flex; flex-wrap:wrap; gap:8px; }

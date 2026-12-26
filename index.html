@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flame1Down - 1</title>
-<script src="js/ui/land.js?v=20261224-1"></script>
+<script src="js/ui/land.js?v=20261224-4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 手写字体来自 Google Fonts，国内经常连不上；用 media=print 技巧异步加载，连不上也不会卡住页面，会自动用楷体代替 -->
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="css/estate-view.css?v=20261224-2">
 <link rel="stylesheet" href="css/shop-ui.css?v=20261208-1">
 <link rel="stylesheet" href="css/arena.css?v=20261224-2">
-<link rel="stylesheet" href="css/settings.css?v=20261218-4">
+<link rel="stylesheet" href="css/settings.css?v=20261224-4">
 <link rel="stylesheet" href="css/personal-info.css?v=20261205-1">
 <link rel="stylesheet" href="css/account-auth.css?v=20261205-3">
 <link rel="stylesheet" href="css/challenges.css?v=20261219-6">
@@ -258,6 +258,7 @@
 
 <!-- 脚本按顺序加载：数据 → 对战引擎 → 界面。顺序不能乱 -->
 <!-- cloud.js 先加载：用服务器打开时先登录、取回存档，再按下面的顺序加载游戏脚本（数据 → 引擎 → 界面，顺序不能调换） -->
+<script src="js/ui/text-size.js?v=20261224-4"></script>
 <script src="js/ui/season-theme.js?v=20261122-1"></script>
 <script src="js/ui/viewport.js?v=20261224-2"></script>
 <script src="js/ui/skill-inspect.js?v=20261118-1"></script>
@@ -275,7 +276,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261224-3',
+  'js/data/changelog.js?v=20261226-1',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -314,7 +315,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/engine/endless.js',
   'js/ui/battle-sound.js?v=20261214-3',
   'js/ui/crew-settings.js',
-  'js/ui/audio.js?v=20261218-4',
+  'js/ui/audio.js?v=20261224-4',
   'js/ui/reward-reveal.js?v=20261223-5',
   'js/ui/versus.js?v=20261211-5',
   'js/ui/battle-ui.js?v=20261223-8',
@@ -339,7 +340,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/ui/scene-presence.js?v=20261224-3',
   'js/ui/board.js?v=20261213-9',
   'js/ui/battle-layout.js?v=20261224-2',
-  'js/ui/bag-layout.js?v=20261224-2',
+  'js/ui/bag-layout.js?v=20261224-4',
   'js/ui/collection-layout.js?v=20261213-3',
   'js/ui/map-layout.js?v=20261224-3',
   'js/ui/summon-layout.js?v=20261202-1',

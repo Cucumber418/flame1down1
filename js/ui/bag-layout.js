@@ -8,9 +8,10 @@
     var touch = matchMedia('(max-width: 700px)').matches;
     profile.querySelectorAll('.bag-skill .md').forEach(function (detail) {
       var card = detail.closest('.bag-skill'), size = touch ? 11 : 12, min = touch ? 7.5 : 9;
-      detail.style.fontSize = size + 'px';
+      var scale = HSTEXT.scale();
+      detail.style.fontSize = size * scale + 'px';
       while (size > min && card.scrollHeight > card.clientHeight + 1) {
-        size -= .5; detail.style.fontSize = size + 'px';
+        size -= .5; detail.style.fontSize = size * scale + 'px';
       }
     });
   }

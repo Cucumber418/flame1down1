@@ -3,9 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="荆楚号">
+  <meta name="theme-color" content="#0f1d29">
   <title>荆楚号</title>
-  <link rel="stylesheet" href="css/landscape.css?v=20261224-1">
-  <script defer src="js/ui/land.js?v=20261224-1"></script>
+  <link rel="apple-touch-icon" href="images/characters/jingchu-app-icon.png">
+  <link rel="manifest" href="landscape.webmanifest">
+  <link rel="stylesheet" href="css/landscape.css?v=20261224-4">
+  <script defer src="js/ui/land.js?v=20261224-4"></script>
 </head>
 <body>
   <main id="landscape-stage" class="awaiting-rotation">
@@ -14,6 +19,17 @@
       <h1>请横向握持设备</h1>
       <p>若画面无法转动，请关闭设备的竖屏锁定。</p>
     </div>
+    <aside id="ios-install" aria-label="主屏幕快捷入口" hidden>
+      <span>建议把荆楚号添加到主屏幕</span>
+      <button type="button" id="ios-install-open">添加到主屏幕</button>
+      <button type="button" id="ios-install-dismiss" aria-label="关闭提示">×</button>
+    </aside>
   </main>
+  <dialog id="ios-install-guide" aria-labelledby="ios-install-title">
+    <h2 id="ios-install-title">添加到主屏幕</h2>
+    <p>在 Safari 中打开荆楚号，然后按下面的步骤操作。</p>
+    <ol><li>点击 Safari 工具栏里的「分享」。</li><li>选择「添加到主屏幕」。</li><li>点击「添加」。</li></ol>
+    <form method="dialog"><button autofocus>知道了</button></form>
+  </dialog>
 </body>
 </html>

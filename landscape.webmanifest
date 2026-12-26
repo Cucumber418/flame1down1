@@ -1,0 +1,15 @@
+{
+  "id": "/landscape.html",
+  "name": "荆楚号",
+  "short_name": "荆楚号",
+  "lang": "zh-CN",
+  "start_url": "/landscape.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0f1d29",
+  "theme_color": "#0f1d29",
+  "icons": [
+    { "src": "images/characters/jingchu-app-icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
