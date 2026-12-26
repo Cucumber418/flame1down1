@@ -8,7 +8,7 @@ body:is(.dock-scene-ready, .dock-panel-active) {
 body:has(:is(
   .soc-dlg, .cloud-dlg, .ld-wrap, .lightbox, .en-modal, .xmas-story-layer, .ctd, .mys,
   [aria-modal="true"], dialog[open], .estate-stage.editing, .earth-city-map
-):not([hidden], [hidden] *, [inert], [inert] *)) :is(#mainnav, #dock-toggle, #map-tools :is(#wiki-btn, #snd-btn)) { display:none; }
+):not([hidden], [hidden] *, [inert], [inert] *)) :is(#mainnav, #dock-toggle, #map-tools :is(#wiki-btn, #forum-btn, #snd-btn)) { display:none; }
 #mainnav {
   position: fixed; z-index: 270; bottom: env(safe-area-inset-bottom, 0px); left: 50%; translate: -50% 0;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 5px;
@@ -81,11 +81,11 @@ body:not(.dock-scene-ready) .topbar > :is(#who, #client-btn) { display: none; }
   position: fixed; z-index: 240; bottom: max(8px, calc(var(--map-dock-clearance) - var(--dock-tab-height)), env(safe-area-inset-bottom, 0px));
   right: max(12px, env(safe-area-inset-right, 0px), calc((100% - var(--page-width)) / 2 + var(--page-gutter))); display: flex; align-items: center; gap: 4px;
 }
-#map-tools button:is(#wiki-btn, #snd-btn) {
+#map-tools button:is(#wiki-btn, #forum-btn, #snd-btn) {
   display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 28px; padding: 2px 6px;
   color: #e7f6fb; border: 1px solid #7295a7; border-radius: 6px; background: #102535de; font-size: 11px; cursor: pointer;
 }
-#map-tools button:is(#wiki-btn, #snd-btn):hover { background: #315774; }
+#map-tools button:is(#wiki-btn, #forum-btn, #snd-btn):hover { background: #315774; }
 #map-tools:has(.soc-dlg:not([hidden])) { z-index: 330; }
 @media (min-width: 1020px) {
   #map-tools { bottom: max(8px, env(safe-area-inset-bottom, 0px)); }

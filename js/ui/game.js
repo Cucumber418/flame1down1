@@ -7250,11 +7250,10 @@
     return '<div class="log-home"><section class="log-home-card"><h3>船员 QQ 群</h3><b class="qq-no">' + QQ_GROUP +
       '</b><button type="button" class="btn" data-copyqq>复制群号</button></section><section class="log-home-card"><h3>每日签到</h3><p>' +
       (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section>' +
-      '<section class="log-home-card"><h3>讨论区</h3><p>和其他船员交流</p><button type="button" class="btn" id="board-btn">打开讨论区<i class="red-dot" id="board-badge" hidden></i></button></section></div>';
+      '<section class="log-home-card"><h3>船员论坛</h3><p>查看攻略和船员帖子</p><button type="button" class="btn" data-open-forum>打开论坛<i class="red-dot" data-forum-badge hidden></i></button></section></div>';
   }
   $('pg-log').addEventListener('click', function (e) {
     if (e.target.closest('#checkin-btn') && window.HSCHECKIN) { HSCHECKIN.open(); return; }
-    if (e.target.closest('#board-btn') && window.HSBOARD) { HSBOARD.board(); return; }
     var gb = e.target.closest('[data-gift]'); if (gb && !gb.disabled && ready()) { gb.disabled = true; txRun('compGift', { id: gb.dataset.gift }, function () { toast(gb.dataset.gift === 'sum1' ? '领取了召唤上线纪念：圣晶石 ×30！去荆楚号的「召唤」试试手气吧。' : gb.dataset.gift === 'base1' ? '领取了基地改版纪念礼包！三个纪念摆件已经放进基地的摆件库。' : '领取了补偿大礼包！经验已放进经验背包，道具已放入储存箱。'); renderRes(); renderLog(); }, function () { gb.disabled = false; }); return; }
     if (!e.target.closest('[data-copyqq]')) return;
     var done = function () { toast('群号 ' + QQ_GROUP + ' 已复制，打开 QQ 搜索加群即可。'); };
@@ -7527,7 +7526,7 @@
     $('pg-log').innerHTML = '<div class="log-split"><nav class="log-nav" role="tablist" aria-label="航行日志">' + E.map(function (x) { var p = x.t.split('-'), ty = p.length > 1 ? p.shift() : '', nm = p.join('-'), on = x.t === sel, heading = group === x.group ? '' : '<div class="log-group" role="presentation">' + esc(x.group) + '</div>'; group = x.group; return heading + '<button type="button" role="tab" class="log-nv' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-logsel="' + esc(x.t) + '">' + (ty ? '<small>' + esc(ty) + '</small>' : '') + '<b>' + esc(nm) + '</b>' + (!logRead()[logKeyOf(x.t)] && x.t !== sel ? '<i class="red-dot" aria-label="未读"></i>' : '') + '</button>'; }).join('') + '</nav>' +
       '<div class="log-view" tabindex="0" role="region" aria-label="日志内容">' + E.map(function (x) { return '<section class="log-sec" data-logsec="' + esc(x.t) + '"' + (x.t === sel ? '' : ' hidden') + '>' + x.h + '</section>'; }).join('') + '</div></div>';
     wireLogPromos(host);
-    if (window.HSBOARD) HSBOARD.syncBadge();
+    if (window.HSFORUM) HSFORUM.syncBadge();
     host.querySelector('.log-nav').scrollTop = oldTab && oldTab.dataset.logsel === sel ? navScroll : 0;
     if (oldTab && oldTab.dataset.logsel === sel) host.querySelector('.log-view').scrollTop = viewScroll;
   }

@@ -45,11 +45,12 @@
 <link rel="stylesheet" href="css/life-skills.css?v=20261219-4">
 <link rel="stylesheet" href="css/summon-layout.css?v=20261219-4">
 <link rel="stylesheet" href="css/story-layout.css?v=20261220-1">
-<link rel="stylesheet" href="css/ship-dock.css?v=20261224-2">
+<link rel="stylesheet" href="css/ship-dock.css?v=20261226-1">
 <link rel="stylesheet" href="css/helena-fate.css?v=20261203-4">
 <link rel="stylesheet" href="css/scene-actors.css?v=20261223-7">
 <link rel="stylesheet" href="css/panel-chrome.css?v=20261223-8">
 <link rel="stylesheet" href="css/tower-layout.css?v=20261224-3">
+<link rel="stylesheet" href="css/forum.css?v=20261226-1">
 </head>
 <body>
 
@@ -225,6 +226,7 @@
   <button type="button" id="dock-toggle" aria-label="收起导航栏" aria-controls="mainnav" aria-expanded="true" hidden><svg aria-hidden="true" viewBox="0 0 16 12"><path d="m3 4 5 5 5-5"/></svg></button>
   <div id="map-tools" aria-label="游戏工具" hidden>
     <button type="button" id="wiki-btn" aria-label="Wiki：精灵和技能资料"><span aria-hidden="true">▤</span><b>Wiki</b></button>
+    <button type="button" id="forum-btn" aria-haspopup="dialog" aria-controls="forum-page"><span aria-hidden="true">☰</span><b>论坛</b><i class="red-dot" data-forum-badge hidden></i></button>
     <div class="snd-wrap"><button type="button" id="snd-btn" aria-haspopup="dialog" aria-controls="snd-menu" aria-expanded="false"><span aria-hidden="true">⚙</span><b>设置</b></button><div class="snd-menu" id="snd-menu" hidden></div></div>
   </div>
   <div class="dock-shell" id="dock-shell" hidden>
@@ -256,6 +258,16 @@
   </div>
 </dialog>
 
+<dialog id="forum-page" aria-labelledby="forum-title">
+  <header class="system-panel-head">
+    <h2 id="forum-title">船员论坛</h2>
+    <form method="dialog"><button type="submit" class="system-panel-close" aria-label="关闭论坛"></button></form>
+  </header>
+  <div class="forum-toolbar" data-forum-bar></div>
+  <p class="forum-status" role="status"></p>
+  <main class="forum-view" data-forum-view></main>
+</dialog>
+
 <!-- 脚本按顺序加载：数据 → 对战引擎 → 界面。顺序不能乱 -->
 <!-- cloud.js 先加载：用服务器打开时先登录、取回存档，再按下面的顺序加载游戏脚本（数据 → 引擎 → 界面，顺序不能调换） -->
 <script src="js/ui/text-size.js?v=20261224-4"></script>
@@ -276,7 +288,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261226-1',
+  'js/data/changelog.js?v=20261226-2',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -326,7 +338,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/ui/mon-growth.js',
   'js/ui/mon-acquire.js?v=20261223-8',
   'js/ui/wardrobe.js?v=20261213-8',
-  'js/ui/game.js?v=20261224-3',
+  'js/ui/game.js?v=20261226-2',
   'js/ui/nursery-gifts.js?v=20261212-5',
   'js/ui/vocabulary.js?v=20261212-7',
   'js/ui/graduation.js?v=20261211-8',
@@ -338,7 +350,8 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/ui/broadcast.js?v=20261218-4',
   'js/ui/social.js?v=20261224-2',
   'js/ui/scene-presence.js?v=20261224-3',
-  'js/ui/board.js?v=20261213-9',
+  'js/ui/board.js?v=20261226-1',
+  'js/ui/forum.js?v=20261226-1',
   'js/ui/battle-layout.js?v=20261224-2',
   'js/ui/bag-layout.js?v=20261224-4',
   'js/ui/collection-layout.js?v=20261213-3',
