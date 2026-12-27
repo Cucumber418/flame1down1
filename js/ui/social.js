@@ -1637,8 +1637,15 @@
         var effects = window.HSFX;
         var quick = f.quick === true || W.speed === 2;
         var tide = effects && effects.tideMove(f.m);
+        var moon = effects && effects.moonMove(f.m);
+        var other = $('wt-m' + (f.i ? 0 : 1));
+        if (effects && (f.a === 'use' || f.a === 'miss')) effects.moonCancel(mon.parentNode);
+        if (moon && (f.a === 'hit' || f.a === 'guard')) {
+          await effects.moonStrike(mon.parentNode, other, quick);
+          if (st.watch !== W) return;
+        }
         if ((f.a === 'hit' || f.a === 'guard') && effects && effects.swordMove(f.m)) {
-          await effects.dragonSword(mon.parentNode, $('wt-m' + (f.i ? 0 : 1)), mon, quick);
+          await effects.dragonSword(mon.parentNode, other, mon, quick);
           if (st.watch !== W) return;
         }
         if (f.a === 'use' || f.a === 'bomb' || f.a === 'banner') {
@@ -1646,8 +1653,9 @@
             if (st.watch === W && window.HSAUDIO && HSAUDIO.battleFx) HSAUDIO.battleFx(f);
           }, f.quick === true);
           else if (f.a === 'use') {
-            if (tide && effects.on()) effects.tide(mon.parentNode, $('wt-m' + (f.i ? 0 : 1)), false, quick);
-            else if (!(effects && effects.on() && (effects.plutoMove(f.m) || effects.swordMove(f.m)))) wtAnim(mon, 'lunge' + (f.i ? 1 : 0));
+            var charging = moon && effects.moonCharge(mon.parentNode, mon, other, quick);
+            if (tide && effects.on()) effects.tide(mon.parentNode, other, false, quick);
+            else if (!charging && !(effects && effects.on() && (effects.plutoMove(f.m) || effects.swordMove(f.m)))) wtAnim(mon, 'lunge' + (f.i ? 1 : 0));
           }
           var b = $('wt-banner'); b.textContent = (f.m || '') + (f.a === 'bomb' ? '引爆' : ''); b.style.color = (typeof TYPE_COLOR !== 'undefined' && TYPE_COLOR[f.ty]) || 'var(--ink)'; wtAnim(b, 'show');
         }

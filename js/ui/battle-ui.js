@@ -1063,15 +1063,103 @@
   };
   var TIDE_ASSETS = Object.values(TIDE_ART);
   var DRAGON_SWORD = 'images/battle/dragon-nether-sword.webp';
+  // 上传的光束和光轮共用一张 4970 × 3376 画布，裁切后保留原坐标。
+  var MOON_ART = [
+    ['ring-1', 154, 140, 839, 866], ['ring-2', 719, 776, 1076, 1048],
+    ['ring-3', 1346, 1389, 1247, 1348], ['beam', 0, 0, 4698, 3376], ['rims', 154, 140, 2439, 2597]
+  ];
+  var MOON_ASSETS = MOON_ART.map(function (part) { return 'images/battle/moon-flash-' + part[0] + '.webp'; });
+  var moonCasts = new WeakMap();
   HSFX.swordMove = function (move) { return move === '斩冥魔龙剑'; };
   HSFX.plutoMove = function (move) { return move === '黑暗收割' || move === '饮血刀光'; };
   HSFX.tideMove = function (move) { return move === TIDE_MOVE; };
-  HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : HSFX.swordMove(move) ? [DRAGON_SWORD] : null; };
-  HSFX.skillAssets = PLUTO_ASSETS.concat(TIDE_ASSETS, DRAGON_SWORD);
+  HSFX.moonMove = function (move) { return move === '翔月极闪'; };
+  HSFX.moveAssets = function (move) { return HSFX.plutoMove(move) ? PLUTO_ASSETS : HSFX.tideMove(move) ? TIDE_ASSETS : HSFX.swordMove(move) ? [DRAGON_SWORD] : HSFX.moonMove(move) ? MOON_ASSETS : null; };
+  HSFX.skillAssets = PLUTO_ASSETS.concat(TIDE_ASSETS, DRAGON_SWORD, MOON_ASSETS);
   function fxImage(source) {
     return 'url("' + new URL(window.HSASSETS ? HSASSETS.url(source) : source, document.baseURI).href + '")';
   }
   function animatedFx() { return HSFX.on() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function moonArt(parent, index) {
+    var p = MOON_ART[index], el = document.createElement('span');
+    el.className = 'moon-' + (index < 3 ? 'ring' : p[0]);
+    el.style.left = (p[1] / 49.7) + '%'; el.style.top = (p[2] / 33.76) + '%';
+    el.style.width = (p[3] / 49.7) + '%'; el.style.height = (p[4] / 33.76) + '%';
+    el.style.backgroundImage = fxImage(MOON_ASSETS[index]); parent.appendChild(el);
+    return el;
+  }
+  HSFX.moonCancel = function (field) {
+    var cast = moonCasts.get(field);
+    if (cast && !cast.striking) cast.clear();
+  };
+  HSFX.moonCharge = function (field, attacker, target, quick) {
+    if (!animatedFx() || !attacker || attacker.classList.contains('battle-entry-empty')) return false;
+    var face = attacker.querySelector('.face'), from = fieldFxPos(field, attacker), to = fieldFxPos(field, target);
+    if (!face || !face.animate || !from || !to || !from.height || !to.height) return false;
+    var previous = moonCasts.get(field); if (previous) previous.clear();
+    var w = field.clientWidth, h = field.clientHeight, dir = target.classList.contains('p0') ? -1 : 1;
+    var skyX = w * (dir > 0 ? .23 : .77), skyY = h * .15;
+    var hitX = Math.max(w * .1, Math.min(w * .9, to.x));
+    var hitY = Math.max(h * .55, Math.min(h * .75, to.y + to.height * .16));
+    var sx = Math.abs(hitX - skyX) / (2700 - 360), sy = (hitY - skyY) / (2660 - 330);
+    var stage = document.createElement('span'); stage.className = 'moon-flash'; stage.setAttribute('aria-hidden', 'true');
+    var art = document.createElement('span'); art.className = 'moon-art'; stage.appendChild(art);
+    art.style.width = (4970 * sx) + 'px'; art.style.height = (3376 * sy) + 'px';
+    art.style.left = (skyX - (dir > 0 ? 360 : 4970 - 360) * sx) + 'px';
+    art.style.top = (skyY - 330 * sy) + 'px'; art.style.scale = dir + ' 1';
+    var chargeMs = quick ? 480 : 940, ringMs = quick ? 110 : 220;
+    for (var i = 0; i < 3; i++) {
+      var ring = moonArt(art, i);
+      ring.style.setProperty('--moon-ring-ms', ringMs + 'ms');
+      ring.style.animationDelay = (chargeMs - ringMs - (2 - i) * (quick ? 80 : 155)) + 'ms';
+    }
+    field.appendChild(stage); attacker.classList.add('moon-caster');
+    var rise = face.animate([
+      { translate: '0px 0px', scale: '1' },
+      { translate: (skyX - from.x) + 'px ' + (skyY - from.y) + 'px', scale: '.38' }
+    ], { duration: quick ? 310 : 580, easing: 'cubic-bezier(.22,.65,.32,1)', fill: 'forwards' });
+    var cast = { attacker: attacker, face: face, art: art, rise: rise, from: from,
+      arrival: (hitX + dir * Math.min(to.width * .20, w * .075) - from.x) + 'px ' + (hitY - h * .18 - from.y) + 'px',
+      ready: performance.now() + chargeMs };
+    cast.clear = function () {
+      clearTimeout(cast.timer); rise.cancel(); if (cast.returning) cast.returning.cancel();
+      attacker.classList.remove('moon-caster'); stage.remove(); moonCasts.delete(field);
+    };
+    cast.timer = setTimeout(cast.clear, chargeMs + (quick ? 2000 : 3700));
+    moonCasts.set(field, cast);
+    return true;
+  };
+  HSFX.moonStrike = async function (field, attacker, quick) {
+    var cast = moonCasts.get(field);
+    if (!cast || cast.attacker !== attacker || cast.striking) return;
+    cast.striking = true; clearTimeout(cast.timer);
+    await new Promise(function (done) { setTimeout(done, Math.max(0, cast.ready - performance.now())); });
+    if (!cast.art.isConnected) { cast.clear(); return; }
+    var beam = document.createElement('span'); beam.className = 'moon-reveal';
+    moonArt(beam, 3); moonArt(beam, 4); cast.art.appendChild(beam);
+    // 前缘在光束层上方，完整光轮留在下方，因此光束只盖住后半圈。
+    var travel = quick ? 90 : 165;
+    var flight = beam.animate([
+      { clipPath: 'polygon(0 0, 11% 0, 0 17%, 0 0, 0 0)' },
+      { clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 100%)' }
+    ], { duration: travel, easing: 'cubic-bezier(.48,.05,.57,1)', fill: 'backwards' });
+    var vanish = cast.face.animate([{ opacity: 0 }, { opacity: 0 }], { duration: travel, fill: 'forwards' });
+    await flight.finished.catch(function () {});
+    if (moonCasts.get(field) !== cast) { vanish.cancel(); return; }
+    var tail = quick ? 220 : 410;
+    cast.returning = cast.face.animate([
+      { translate: cast.arrival, scale: '.64', opacity: 0 },
+      { translate: cast.arrival, scale: '.72', opacity: 1, offset: .22 },
+      { translate: cast.arrival, scale: '.72', opacity: 1, offset: .55 },
+      { translate: cast.arrival, scale: '.64', opacity: 0, offset: .68, easing: 'steps(1,end)' },
+      { translate: '0px 0px', scale: '1', opacity: 0, offset: .69 },
+      { translate: '0px 0px', scale: '1', opacity: 1 }
+    ], { duration: tail });
+    cast.rise.cancel(); vanish.cancel();
+    fxSpawn('moon-return', '', cast.from.x, cast.from.y, { '--moon-tail': tail + 'ms' }, tail, field);
+    cast.art.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: tail, fill: 'forwards' });
+    cast.timer = setTimeout(cast.clear, tail);
+  };
   HSFX.dragonSword = function (field, attacker, mon, quick) {
     if (!animatedFx()) return;
     var p = fieldFxPos(field, mon); if (!p || !p.width || !p.height) return;
@@ -1193,6 +1281,7 @@
   // 出招：攻击技能从自己飞向对方；变化技能里作用在对方身上的飞过去，作用在自己身上的在自己身边冒出来
   function fxUse(e) {
     if (!HSFX.on()) return;
+    if (HSFX.moonMove(e.move)) return HSFX.moonCharge($('field'), $('mon' + V(e.side)), $('mon' + (1 - V(e.side))), app.fast);
     if (HSFX.tideMove(e.move)) return HSFX.tide($('field'), $('mon' + (1 - V(e.side))), false, app.fast);
     if (HSFX.plutoMove(e.move) || HSFX.swordMove(e.move)) return true;
     var mv = M[e.move] || (e.move === '挣扎' ? STRUGGLE : e.move === '月之亮面' ? LIGHTSIDE : {}), emo = FX_EMO[e.type || mv.type] || '✦', me = V(e.side), foe = 1 - me;
@@ -1213,7 +1302,7 @@
     if (e.impact && HSFX.tideMove(e.impact.move) && (e.amount > 0 || e.guarded)) {
       HSFX.tide($('field'), $('mon' + V(e.side)), true, app.fast); return;
     }
-    if (e.impact && HSFX.swordMove(e.impact.move)) return;
+    if (e.impact && (HSFX.swordMove(e.impact.move) || HSFX.moonMove(e.impact.move))) return;
     if (!(e.amount > 0)) return;
     if (e.impact && HSFX.plutoMove(e.impact.move)) {
       HSFX.plutoSlash($('field'), $('mon' + V(e.side)), false, app.fast); return;
@@ -1399,6 +1488,7 @@
       switch (e.t) {
         case 'text': addLog(e.text, e.cls); renderSnap(e.snap); flashAbility(e.text, flipSnap(e.snap)); await wait(e.cls === 'turn' ? 120 : 300); break;
         case 'use':
+          HSFX.moonCancel($('field'));
           renderSnap(e.snap);
           if (e.bomb) {
             var target = V(e.target === 0 || e.target === 1 ? e.target : 1 - e.side);
@@ -1424,6 +1514,9 @@
           if (HSFX.swordMove(impact.move) && (e.amount > 0 || e.guarded)) {
             await HSFX.dragonSword($('field'), $('mon' + (1 - side)), $('mon' + side), app.fast);
           }
+          if (HSFX.moonMove(impact.move) && (e.amount > 0 || e.guarded)) {
+            await HSFX.moonStrike($('field'), $('mon' + (1 - side)), app.fast);
+          }
           renderSnap(e.snap);
           fxHit(e);
           var label = e.kind === 'fixed' ? '固伤' : e.kind || hitLabel(e);
@@ -1442,7 +1535,7 @@
         case 'cant': renderSnap(e.snap); floatNum(V(e.side), e.st + '无法行动', 'cant', CANT_COLOR[e.st]); await wait(420); break;
         case 'banner': renderSnap(e.snap); banner(e.text, e.type); castFx({ a: 'banner', i: V(e.side), m: e.text, ty: e.type }); await wait(650); break;
         case 'bossfx': renderSnap(e.snap); if (window.HSEV) window.HSEV('bossfx', { k: e.k }); await wait(120); break;   // BOSS特性第一次发动：揭晓
-        case 'miss': renderSnap(e.snap); fxMiss(e); castFx({ a: 'miss', i: V(e.side) }); floatNum(V(e.side), '未命中', 'miss'); await wait(380); break;
+        case 'miss': HSFX.moonCancel($('field')); renderSnap(e.snap); fxMiss(e); castFx({ a: 'miss', i: V(e.side) }); floatNum(V(e.side), '未命中', 'miss'); await wait(380); break;
         case 'heal': renderSnap(e.snap); fxHeal(e); castFx({ a: 'heal', i: V(e.side), n: e.amount }); restartAnim($('mon' + V(e.side)), 'heal'); floatNum(V(e.side), '+' + e.amount, 'heal'); await wait(380); break;
         case 'withdraw':
           renderSnap(e.snap);
@@ -1465,6 +1558,7 @@
       }
       } catch (err) { try { console.error('[battle] 播放出错', e && e.t, err); } catch (e2) {} }
     }
+    HSFX.moonCancel($('field'));
   }
 
   // 对战中的小剧情（比如困难泰戈尔复活时）：在战场上盖一层对话框，点一下翻到下一句（不点也会自己往下走）

@@ -182,6 +182,34 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   23% { opacity: .86; }
   68%, 100% { opacity: 0; transform: translateX(-50%) scale(1.55); }
 }
+.field > .moon-flash { position: absolute; inset: 0; overflow: hidden; z-index: 51; pointer-events: none; }
+.moon-art, .moon-reveal, .moon-ring, .moon-beam, .moon-rims { position: absolute; }
+.moon-reveal { inset: 0; }
+.moon-ring, .moon-beam, .moon-rims { background: center / 100% 100% no-repeat; }
+.moon-ring {
+  filter: drop-shadow(0 0 4px #66e9ffaf);
+  animation: moonRing var(--moon-ring-ms) cubic-bezier(.24,.72,.35,1) both;
+}
+.moon-beam {
+  filter: drop-shadow(0 0 6px #fff2b9) drop-shadow(0 0 14px #ffd56eac);
+  mask-image: linear-gradient(to bottom, #000 85%, transparent);
+}
+.field .moon-caster { z-index: 53; }
+.bfx.moon-return {
+  width: clamp(52px, 14%, 135px); height: 34%; z-index: 54;
+  background: radial-gradient(ellipse, #fffde9, #ffe6a9b3 25%, #8cdcff64 46%, transparent 68%);
+  animation: moonReturn var(--moon-tail) ease-out both;
+}
+@keyframes moonRing {
+  0% { opacity: 0; scale: .45; }
+  67% { opacity: 1; scale: 1.08; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes moonReturn {
+  0%, 60% { opacity: 0; scale: .6; }
+  74% { opacity: .9; scale: 1; }
+  100% { opacity: 0; scale: 1.45; }
+}
 :is(#battle, .watch-battle) .endcard { z-index: 70; }
 /* 浮层挂在 body，保留原有深色说明样式。 */
 body.battle-active #battle .plate .tip, .watch-battle .plate .tip { display: none !important; }
