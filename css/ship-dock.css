@@ -320,7 +320,8 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 }
 .estate-playfield .farm-room > .home-bg { object-fit: cover; object-position: center; }
 .estate-playfield :is(.farm-plot-layer, .farm-helpers) {
-  position: absolute; inset: var(--estate-controls-top) var(--estate-world-gutter) var(--estate-world-bottom);
+  position: absolute;
+  inset: 35cqh var(--estate-world-gutter) max(48px, calc(var(--estate-world-bottom) - 48px));
 }
 .estate-playfield > .base-room {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -356,6 +357,7 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-playfield .fp-bub { z-index: 9; }
 .estate-playfield .fp-lab { pointer-events: none; }
 .estate-playfield .fp-care { z-index: 10; }
+.estate-playfield .farm-helpers { z-index: 11; }
 .estate-playfield > .scene-crew { z-index: 2; --crew-front: calc(var(--estate-crew-y) + 24px); }
 .estate-playfield:has(> .base-room) > .scene-crew {
   --estate-figure-h: clamp(48px, 17cqh, 138px);
@@ -458,6 +460,5 @@ body:has(.estate-stage.editing:not([hidden] *)) .topbar > :is(#who, #client-btn)
   .home-page > .estate-stage { --estate-figure-h: 36px; --estate-rail-row: 35px; }
 }
 @container (min-width: 610px) and (max-height: 500px) {
-  .estate-playfield :is(.farm-plot-layer, .farm-helpers) { inset-block-start: 39px; }
-  .estate-playfield .fp-bub { width: clamp(13px, calc(var(--plot-w) * .24), 21px); }
+  .estate-playfield .fp-bub { width: clamp(16px, calc(var(--plot-w) * .24), 23px); }
 }

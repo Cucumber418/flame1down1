@@ -9877,17 +9877,17 @@
     var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     return (h ? h + ' 小时 ' : '') + (h || m ? m + ' 分 ' : '') + s + ' 秒';
   }
-  var FARM_BG = 'images/base/farm-expanded.webp';
+  var FARM_BG = 'images/base/farm-greenhouse.webp';
   // 田块索引按从左到右、由远及近对应存档，行宽与行距随景深增大。
   var FARM_ROWS = [
-    { y:45, step:8.7, w:7.1, h:6.1 }, { y:55.5, step:10.4, w:8.6, h:7.5 },
-    { y:68.5, step:12.5, w:10.2, h:9.2 }, { y:84.5, step:15.1, w:12.5, h:11.5 }
+    { y:15, step:16.1, w:13.0, h:17 }, { y:37, step:17.3, w:14.5, h:18.5 },
+    { y:60, step:18.2, w:15.6, h:19.5 }, { y:84, step:19.0, w:16.5, h:21 }
   ];
   var FARM_POS = Array.from({ length:GROW.FARM_MAX }, function (_, i) {
     var row = FARM_ROWS[Math.floor(i / 5)], x = 50 + (i % 5 - 2) * row.step;
-    return { t:[x,row.y], b:[x + row.w * .23,row.y - row.h * .13], w:row.w, h:row.h };
+    return { t:[x,row.y], b:[x + row.w * .26,row.y - row.h * .09], w:row.w, h:row.h };
   });
-  var SPROUT_SVG = '<svg class="it-ic" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#23422b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 58V30" fill="none"/><path d="M32 38c-2-10-10-14-20-13 1 10 8 15 20 13z" fill="#7cc95a"/><path d="M32 31c2-11 11-16 22-15-1 11-10 16-22 15z" fill="#5fb548"/></g></svg>';
+  var SPROUT_SVG = '<svg class="it-ic" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#284421" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M31 55V29M14 43V32M47 45V34" fill="none"/><path d="M31 40C26 26 17 26 11 23c0 9 8 17 20 17zm0-5c3-14 12-19 21-19-1 10-10 17-21 19z" fill="var(--farm-leaf, #79b94a)"/><path d="M14 37C7 33 6 26 7 24c5 2 8 7 7 13zm33 2c2-8 7-13 13-13-1 7-7 13-13 13z" fill="#a3c956"/></g></svg>';
   function farmReadyN() { if (!acc || !farmOpen()) return 0; return farm().plots.filter(farmReady).length; }
   function farmClock(p, now) {   // 气泡下面的短倒计时：2:05:33
     var sec = Math.max(0, Math.ceil((GROW.farmMatures(p) - (now || Date.now())) / 1000)), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
@@ -9902,18 +9902,18 @@
   }
   function farmBubbles(p, i, state) {
     if (!p) return '';
-    var pos = FARM_POS[i].t;
+    var plot = FARM_POS[i], pos = plot.t;
     if (state == null) state = farmBubbleState(p);
     function bubble(action, icon, label) {
       return '<button type="button" data-fcare="' + action + '" data-fplot="' + i + '" data-fplanted="' + p.t +
         '" title="' + label + '" aria-label="田 ' + (i + 1) + ' · ' + label + '">' + icon + '</button>';
     }
-    return '<div class="fp-care" data-fcare-state="' + state + '" style="left:' + (pos[0] - 2.7) + '%;top:' + (pos[1] - 3) + '%">' +
+    return '<div class="fp-care" data-fcare-state="' + state + '" style="left:' + (pos[0] - plot.w * .22) + '%;top:' + (pos[1] - plot.h * .45) + '%">' +
       (state & 1 ? bubble('water','💧','浇水') : '') + (state & 2 ? bubble('fertilize','🌾','施肥') : '') + '</div>';
   }
   function farmSoil(i, state, crop, attrs, tip) {
     var P = FARM_POS[i], grown = state === 'grow' || state === 'ready';
-    return '<button type="button" class="fp-soil"' + attrs + ' tabindex="-1" style="left:' + P.t[0] + '%;top:' + P.t[1] +
+    return '<button type="button" class="fp-soil"' + attrs + (crop ? ' data-fplot-crop="' + crop + '"' : '') + ' tabindex="-1" style="left:' + P.t[0] + '%;top:' + P.t[1] +
       '%" aria-label="' + esc(tip) + '"><span class="fp-no" aria-hidden="true">' + (i + 1) + '</span>' +
       (grown ? '<span class="fp-crop' + (state === 'ready' ? ' ripe' : '') + '">' + (state === 'ready' ? H.itemIcon(crop) : SPROUT_SVG) + '</span>' : '') + '</button>';
   }
@@ -9925,7 +9925,8 @@
     var ic = locked ? '<span class="fp-sym">🔒</span>' : st === 'empty' ? '<span class="fp-sym">＋</span>' : H.itemIcon(st === 'ready' ? S.crop : p.seed);
     var lab = st === 'future' ? '未开放' : st === 'lock' ? (i === farmN() ? '扩建' : '待解锁') : st === 'empty' ? '种植' : st === 'ready' ? '成熟' : farmClock(p);
     var tip = '田 ' + (i + 1) + (locked || !S ? ' · ' + lab : ' · ' + itemName(S.crop) + ' · ' + (st === 'ready' ? '已成熟，点击查看收获和施肥' : '还要 ' + farmLeftText(p) + '，点击照料'));
-    return '<div class="fp fp-' + st + '" data-fp="' + i + '"' + farmPlotDepth(P) + '>' + farmSoil(i, st, S && S.crop, attrs, tip) +
+    var next = st === 'lock' && i === farmN() ? ' fp-expand' : '';
+    return '<div class="fp fp-' + st + next + '" data-fp="' + i + '"' + farmPlotDepth(P) + '>' + farmSoil(i, st, S && S.crop, attrs, tip) +
       '<button type="button" class="fp-bub"' + attrs + ' style="left:' + P.b[0] + '%;top:' + P.b[1] + '%" title="' + esc(tip) +
       '" aria-label="' + esc(tip) + '"><span class="fp-ic">' + ic + '</span><span class="fp-lab" data-fpclock="' + i + '">' + lab +
       '</span></button>' + farmBubbles(p, i) + '</div>';
@@ -9945,7 +9946,7 @@
   function estateWorkerContent(art, energy, max, attr) {
     return '<button type="button" class="hm-poke" data-estate-tip aria-expanded="false" aria-label="查看' + esc(art.name) + '的精力">' +
       '<img src="' + esc(art.img) + '" alt="" draggable="false"></button><span class="hm-tip">' + esc(art.name) +
-      (energy == null ? '' : '<small>精力 <span data-estate-energy ' + (attr || '') + '>' + energy + '</span>/' + max + '</small>') +
+      (energy == null ? '' : '<small>精力 <span data-estate-energy data-estate-energy-max="' + max + '" ' + (attr || '') + '>' + energy + '</span>/' + max + '</small>') +
       '</span><span class="estate-tired" role="img" aria-label="筋疲力竭" title="筋疲力竭"' + (energy === 0 ? '' : ' hidden') + '>😓</span>';
   }
   function estateHop(el) {
@@ -9987,6 +9988,16 @@
   function farmRoomHTML(plots, helpers) {
     return '<div class="home-room farm-room" id="farm-room"><img class="home-bg" src="' + FARM_BG + '" alt="太空种植园"><div class="farm-plot-layer">' + plots + '</div>' +
       '<div class="farm-helpers">' + GROW.FARM_JOBS.map(helpers).join('') + '</div></div>';
+  }
+  function enterFarm() {
+    if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; }
+    var helpers = GROW.FARM_JOBS.map(function (job) { return farmHelper(acc.farm, job); }).filter(Boolean);
+    loadDestination('正在前往太空种植园～', [FARM_BG].concat(helpers.map(function (m) { return m.img; })), function () {
+      ex.bpanel = null; ex.fpanel = null; ex.baseEdit = null;
+      ex.view = 'farm'; ex.area = '恩施'; ex.planet = 'jingchu';
+      if (page === 'explore') renderExplore(); else go('explore');
+      HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8);
+    });
   }
   function farmVisitorRoom(d) {
     var now = Date.now() + (d.offset || 0), helpers = d.helpers || { water:d.helper };
@@ -10688,7 +10699,7 @@
     if (job === 'nurse') {
       return nursery().slots.some(function (slot) { return slot && GROW.hatchLeft(acc, slot, now) > 0; }) ? job : 'nurseIdle';
     }
-    return 'gardenIdle';
+    return job;
   }
   function estateSpeak(el, kind) {
     var now = Date.now();
@@ -10697,7 +10708,8 @@
     if (!value) return;
     var energy = +value.textContent;
     kind = energy === 0 ? 'tired' : energy < 20 ? 'low' : kind;
-    var lines = ESTATE_CHATTER[kind], index = Math.floor(Math.random() * lines.length);
+    var lines = el.dataset.farmAgent ? farmChatter(energy, +value.dataset.estateEnergyMax) : ESTATE_CHATTER[kind];
+    var index = Math.floor(Math.random() * lines.length);
     if (el.dataset.estateLine === lines[index]) index = (index + 1) % lines.length;
     el.dataset.estateLine = lines[index];
     estateNextTalk = now + 7000;
@@ -11959,8 +11971,8 @@
     if (b.dataset.promote) { promote(); return; }
     if (b.dataset.mdtype) { ex.mdType = b.dataset.mdtype; renderMedal(); return; }
     if (b.id === 'nursery-back') {
-      var returnToFarm = ex.nurseryReturnFarm && farmOpen();
-      ex.view = returnToFarm ? 'farm' : 'area'; ex.area = returnToFarm ? '恩施' : '神农架'; ex.planet = 'jingchu';
+      if (ex.nurseryReturnFarm && farmOpen()) { enterFarm(); return; }
+      ex.view = 'area'; ex.area = '神农架'; ex.planet = 'jingchu';
       renderExplore(); return;
     }
     if (b.dataset.incub) { nurseryPut(+b.dataset.incub.split('|')[0], b.dataset.incub.split('|')[1]); return; }
@@ -11973,7 +11985,7 @@
     if (b.hasAttribute('data-forge-collect')) { forgeAction(b, 'collect'); return; }
     if (b.hasAttribute('data-forge-staff')) { forgeStaff(b); return; }
     if (b.id === 'forge-back') { ex.view = 'area'; ex.area = '黄石'; ex.planet = 'jingchu'; renderExplore(); return; }
-    if (b.dataset.farm) { if (!farmOpen()) return; ex.view = 'farm'; ex.area = '恩施'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
+    if (b.dataset.farm) { enterFarm(); return; }
     if (b.dataset.fpi != null && b.dataset.fpi !== '') { farmPlotClick(+b.dataset.fpi); return; }
     if (b.hasAttribute('data-fplot-expand')) { farmExpand(b); return; }
     if (b.dataset.seedshopTab) {
@@ -12008,7 +12020,7 @@
     if (b.dataset.fharvest) { farmBatch(); return; }
     if (b.dataset.fsow) { var fq = b.dataset.fsow.split('|'); farmPanel(null); farmPlant(+fq[0], fq[1]); return; }
     if (b.dataset.fsowall) { farmBatch(b.dataset.fsowall); return; }
-    if (b.dataset.gofarm) { if (!farmOpen()) return; ex.bpanel = null; ex.fpanel = null; ex.baseEdit = null; ex.view = 'farm'; ex.area = '恩施'; ex.planet = 'jingchu'; renderExplore(); return; }
+    if (b.dataset.gofarm) { enterFarm(); return; }
     if (b.dataset.gohome) { if (!homeOpen()) return; ex.bpanel = null; ex.fpanel = null; ex.view = 'home'; ex.area = '天门'; ex.planet = 'jingchu'; renderExplore(); return; }
     if (b.dataset.sow != null && b.dataset.sow !== '') { var si = +b.dataset.sow, sel = document.querySelector('[data-sowsel="' + si + '"]'); if (sel) farmPlant(si, sel.value); return; }
     if (b.dataset.seedshop) { if (!farmOpen()) return; ex.view = 'seedshop'; ex.area = '恩施'; ex.planet = 'jingchu'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
@@ -12699,7 +12711,7 @@
       txRun('nurseryGift', args, function (r) { if (args.a === 'claim') igSeen(); renderRes(); nurseryRefresh(); done(r); }, fail);
     },
     farmOpen: farmOpen, farmVisitorRoom: farmVisitorRoom, farmRules: farmRulesHTML, itemName: itemName,
-    goFarm: function () { if (!farmOpen()) { toast('读完「伟大的种植园」支线后开放。'); return; } ex.planet = 'jingchu'; ex.area = '恩施'; ex.view = 'farm'; ex.fpanel = null; go('explore'); },
+    goFarm: enterFarm,
     farmRefresh: function () { if (page === 'explore' && ex.view === 'farm') farmRefresh(); },
     farmStolen: function (m) {
       var p = acc && acc.farm && acc.farm.plots && acc.farm.plots[m.i];
