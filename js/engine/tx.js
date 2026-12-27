@@ -28,10 +28,11 @@ var TX = (function () {
       { k: 'evReset', price: 80 },
       { k: 'ivReroll', price: 200 }
     ], TOKEN_MAX: 20,
-    // 先驱之塔的代币商店（先驱代币；death 表示还要死神代币）
+    // 先驱之塔的代币商店（cost 为先驱代币，death 为死神代币，count 为每份数量）
     TW_SHOP: [
       { k: 'floraJade', cost: 10 }, { k: 'kbDrop', cost: 10 }, { k: 'ppAsh', cost: 10 }, { k: 'ltOrb', cost: 10 }, { k: 'whFrost', cost: 10 }, { k: 'fruit2', cost: 60 }, { k: 'cap3', cost: 80 }, { k: 'evAny', cost: 150 }, { k: 'evReset', cost: 200 },
-      { k: 'ivReroll', cost: 400 }, { k: 'natAny', cost: 2000 }, { k: 'e_pluto', cost: 3000, death: 1 }
+      { k: 'ivReroll', cost: 400 }, { k: 'natAny', cost: 1000 }, { k: 'e_pluto', cost: 3000, death: 1 },
+      { k: 'deathEssence', cost: 0, death: 1, count: 500 }
     ], TOWER_MAX: 999,
     // 陆羽茶室大厅的茶室商店
     CAP_PRICE: [2000, 5000, 10000, 20000],
@@ -138,14 +139,16 @@ var TX = (function () {
       acc.tokens = num(acc.tokens) - cost; var o = {}; o[T.k] = n; give(acc, o);
       return { ok: true, k: T.k, n: n, cost: cost };
     },
-    // 先驱之塔代币商店：{ i } 第几件商品
+    // 先驱之塔代币商店：{ i, n } 商品序号和份数
     tower: function (acc, a, env) {
-      var x = D.TW_SHOP[a.i | 0], T = twRec(acc, env.now), I = items(acc), n = cnt(a.n === undefined ? 1 : a.n, D.TOWER_MAX);
+      var x = D.TW_SHOP[a.i | 0], n = cnt(a.n === undefined ? 1 : a.n, D.TOWER_MAX);
       if (!x || !n || a.i !== (a.i | 0)) return no('没有这件商品');
-      if (num(T.tok) < x.cost * n || (x.death && (I.deathTok || 0) < x.death * n)) return no('代币不够。');
-      T.tok = num(T.tok) - x.cost * n; if (x.death) I.deathTok -= x.death * n;
-      var o = {}; o[x.k] = n; give(acc, o);
-      return { ok: true, k: x.k, n: n };
+      var balance = num(acc.tower && acc.tower.tok), I = acc.items || {}, cost = x.cost * n, death = (x.death || 0) * n;
+      if (balance < cost || num(I.deathTok) < death) return no('代币不够。');
+      if (cost) twRec(acc, env.now).tok = balance - cost;
+      if (death) I.deathTok -= death;
+      var o = {}; o[x.k] = n * (x.count || 1); give(acc, o);
+      return { ok: true, k: x.k, n: n, count: o[x.k] };
     },
     // 茶室商店：{ k: 'cap', n } 增加基地精灵容量
     tea: function (acc, a) {

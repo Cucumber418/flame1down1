@@ -226,7 +226,7 @@
     return 'LV50 习得';
   }
   function hidOk(lv, hl, n) { return ACC.hidOk(lv, hl, n); }   // 战斗中领悟的隐藏技能也要 LV40 以上才能用（HIDDEN_MIN_LV 在 battle.js）
-  /* 2026-10-18：这些精灵的隐藏技能改成只能用道具解锁（星球特产、BOSS专属道具、死神代币、三主宠的地球元素），不再在战斗中领悟。
+  /* 2026-10-18：这些精灵的隐藏技能改成只能用道具解锁（星球特产、BOSS专属道具等），不再在战斗中领悟。
    * 2026-10-24 起解锁按个体记（m.hl）：道具用在哪一只身上，只有那一只能用（LV40 以上才能装备）。 */
   // HL_GATED 定义在文件开头（读存档时就要用到）
   function spHL(sid) { return (acc && acc.hlSp && acc.hlSp[sid]) || []; }
@@ -988,7 +988,7 @@
    * 一般道具：捕捉装置、补药（对战中用）、改名卡、挑战许可
    * 储存箱（主菜单，黄冈秘鉴和社交中间）列出所有道具 */
   var USE_ITEMS = GROW.USE_ITEMS;   // 精灵道具的数据和用法在 js/engine/grow.js（服务器和浏览器共用，2026-10-25）
-  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'iceAncient', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathTok', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
+  var MON_ORDER = ['shipToken', 'cooperStone', 'gneiss', 'crossEssence', 'nameTag', 'formDev', 'earthShard', 'floraJade', 'kbDrop', 'ppAsh', 'ltOrb', 'whFrost', 'iceAncient', 'moonStone', 'boneDust', 'tgPearl', 'brTwig', 'odoFin', 'fireNote', 'hrDisk', 'evilTouch', 'phLeaf', 'fencArc', 'deathEssence', 'ivMoon', 'ivBone', 'ivGlen', 'ivReroll', 'ev50', 'evAny', 'evTagore', 'natAny', 'natRand', 'natTagore', 'evReset', 'fruit1', 'fruit2'], GEN_ORDER = ['trans', 'helmet', 'rename', 'cap1', 'cap2', 'cap3', 'pot1', 'pot2', 'pot200'];
   // 剧情道具：主线里拿到的，不能使用也不会消耗
   var KEY_ITEMS = {
     trans: { name: '精灵翻译器', d: '汉街总部国际A座的情报显示，这个翻译器能凭一己之力考到雅思 6.5 分。这样一来，翻译精灵的语言也一定能行吧……', img: 'translator' },
@@ -1019,6 +1019,7 @@
   MATS.vocabCoin = { name:'单词币', d:'在荆楚号学院部每掌握 10 个新单词，随经验奖励一起获得 10 个。' };
   MATS.fertilizer = { name:'肥料', d:'在种植园对一株作物施用一次，收获量增加 50%。种植商店用 1,000 能量购买 10 个。' };
   MATS.e_pluto = { name: '帕努托尔的精元', d: '在先驱之塔的代币商店兑换的精元。放进神农架 · 精灵保育仓，孵化 12 小时后会诞生一只帕努。', hatch: { sid: 'pluto', lv: 1, min: 720 } };
+  MATS.deathTok = { name: '死神代币', d: '每次击败先驱之塔第 60 层的死神获得 1 枚。可在先驱之塔的代币商店兑换死神精粹或帕努托尔的精元。' };
   MATS.m_psac = { name: '蘑菇毒囊', d: '玛西一族身上的毒囊，鼓鼓的，别捏破。1 个加 5 个药草，可以在黄石 · 冶炼坊合成「解毒药剂」。' };   // 2026-10-27
   MATS.m_hfhorn = { name: '赫菲角片', d: '赫菲一系身上掉下来的角片，还带着一点余温。60 片可以在黄石 · 冶炼坊合成「奇声号角」。' };
   MATS.m_sj = { name: '沙姜', d: '长在坎伯兰星深海礁石缝里的沙姜。辰爷说，捣碎了能消肿止痛。' };
@@ -1079,7 +1080,7 @@
     natRand: ['随机重组精灵性格的合剂。', '用在任意一只精灵身上，随机换成另一种性格；连续使用保留最后一次结果。', '圣晶石召唤；Threego的苏格兰杂货铺（10个圣诞铃铛）。'],
     ivMoon: ['小月亮专用的天赋药剂。', '只能用在小月亮一系：六项天赋重新随机，每项掷两次取较高的一次。', '竞技代币商店（100 竞技代币）。'],
     ivBone: ['凶骨专用的天赋药剂。', '只能用在骨刃一系：六项天赋重新随机，每项掷两次取较高的一次。', '竞技代币商店（100 竞技代币）。'],
-    natAny: ['一粒能改变精灵脾气的胶囊。', '用在任意一只精灵身上，把性格改成你指定的性格。', '先驱之塔的代币商店（2,000 先驱代币）。'],
+    natAny: ['一粒能改变精灵脾气的胶囊。', USE_ITEMS.natAny.d, '先驱之塔的代币商店（1,000 先驱代币）。'],
     natTagore: ['泰戈尔专用的性格药剂。', '用在泰戈尔一系（小胖虎、胖虎也可以），把性格改成你指定的性格。', '首次击败困难难度的泰戈尔得 3 个；泰戈尔日常挑战（普通、困难）有机会掉落。'],
     ev50: ['一管小份的学习力合剂。', '给精灵增加 50 点可分配学习力，可在精灵资料中分配，最多补至学习力上限。', '友情点召唤；明明代币抽奖。'],
     evAny: ['一管学习力合剂。', '用在任意一只精灵身上，增加 100 点可分配学习力，再在精灵资料里自己分配（学习力总量有上限）。', '竞技代币商店（100 竞技代币）；先驱之塔的代币商店（150 先驱代币）；BOSS 日常挑战、明明代币抽奖（每逢 4 的倍数的奖池）、排位赛季段位奖励。'],
@@ -1112,7 +1113,8 @@
     fireNote: ['凝聚烈焰的音符', '每100个让克莱一系领悟一个隐藏技能，也用于突破等级上限', '普通 / 困难难度首次击败分别获得40 / 80个；日常挑战每次15 / 30 / 50个（简单 / 普通 / 困难）'],
     odoFin: ['从深海的奥多亚克身上脱落的古老鳍甲。', '每 100 个让奥多亚克一系领悟一个隐藏技能；到 LV70 后也用它解锁 LV75（500 个）、LV80（500 个）的等级上限。', '首次击败普通难度的奥多亚克得 40 个、困难难度得 80 个；奥多亚克日常挑战每次 15 / 30 / 50 个（简单 / 普通 / 困难）。'],
     hrDisk: ['盘面上的星点会自己转动的小星盘。', '每 100 个让幽灵鱼一系（幽灵鱼、哈蒙德、哈尔达蒙）领悟一个隐藏技能。', '击败野外随机出现的幽灵鱼，每只掉落 50–70 个。'],
-    deathTok: ['先驱之塔死神留下的代币。', '1 颗让帕努托尔一系领悟一个隐藏技能；在先驱之塔的代币商店兑换「帕努托尔的精元」也要 1 颗。', '击败先驱之塔第 60 层的死神「帕努托尔」获得，一个账号最多 3 颗。'],
+    deathTok: ['先驱之塔死神留下的代币。', '在代币商店用 1 枚换 500 个死神精粹，也可与 3,000 先驱代币一起兑换帕努托尔的精元。', '每次击败先驱之塔第 60 层的死神获得 1 枚。'],
+    deathEssence: ['帕努一系的专属培养素材。', USE_ITEMS.deathEssence.d, '先驱之塔的代币商店（1 枚死神代币换 500 个）。'],
     fencArc: ['剑尖划过的弧线，在空气里凝成了实体。', '每 100 个让尖盔虫或蒂亚戈领悟一个隐藏技能。', '使用做题大王争霸赛的精灵兑换券时获得；收到参赛选手分享的精灵礼物也会附赠。'],
     iceAncient: ['从白之星冰层深处凿下来的古老冰块。', '每 100 个让亚哆一系领悟一个隐藏技能，也可用于突破这一系的等级上限。', '解救冰层里的亚哆时获得 80–120 个；击败白之星野生精灵有 10% 概率掉落 10–20 个。'],
     mmEye: ['雷明灯一系的专属结晶。', '每 100 个让雷明灯一系领悟一个隐藏技能。', '明明代币抽奖：从第 5 个奖池起，每逢 5 的倍数的奖池里有 50 个。'],
@@ -1288,7 +1290,7 @@
       { id: 'battle', n: '战斗道具', subs: [['捕捉装置', ['cap1', 'cap2', 'cap3']], ['hp药水', ['pot100', 'pot200']], ['PP 药水', ['pp10', 'pp20', 'pp5', 'pp15']], ['解毒药剂', ['antidote']]] },
       { id: 'mat', n: '材料', subs: [['采集物', GATHER_ORDER], ['种子', SEED_ORDER], ['作物', CROP_ORDER], ['精灵素材与精元', listed], ['活动道具', evt]] },
       { id: 'ins', n: '刻印', subs: [['常规刻印', SUMMON.INS_NORMAL1.concat(SUMMON.INS_NORMAL2)], ['限定刻印', INS_KEYS.filter(function (k) { return SUMMON.INS[k].lim; })], ['刻印激活晶片', ['insChip']]] },
-      { id: 'other', n: '其他', subs: [['召唤', ['sumTok', 'fPt']], ['功能道具', ['rename'].concat(wk ? ['permit'] : [])], ['剧情道具', Object.keys(KEY_ITEMS).concat('m_sj', 'm_xml')]] }
+      { id: 'other', n: '其他', subs: [['召唤', ['sumTok', 'fPt']], ['代币', ['deathTok']], ['功能道具', ['rename'].concat(wk ? ['permit'] : [])], ['剧情道具', Object.keys(KEY_ITEMS).concat('m_sj', 'm_xml')]] }
     ];
   }
   function storageIcon(k) {
@@ -6435,8 +6437,7 @@
    * 星球列表里排在荆楚号后面，读完第五段「降临芙罗拉」后开放。共 60 层，从下往上一层一层打。
    * 第 1、11、21、31、41、51 层自动存档；挑战失败（或中途退出）回到最近的存档点。
    * 第 1~59 层：玩家能获得的各种精灵，LV40 → LV80，每层 1~3 只，体力偏高，各带 1~2 个特性（逢 10 的层是 1 只更强的守层者）。
-   * 第 60 层：死神「帕努托尔」LV80、体力 10000，【不朽】【肃穆】【死神】。击败后：称号「死神」、死神代币（一个账号最多 3 颗）、大量经验和代币，回到第 1 层。
-   * 每天从塔里最多拿 150000 经验、1000 先驱代币（正好是通关两次的量）。
+   * 第 60 层：击败死神「帕努托尔」可获得称号「死神」与 1 枚死神代币，然后回到第 1 层。
    * 存档：acc.tower = { f 当前层, cp 存档点, best 最高通过层, clears 通关次数, death 已获得的死神代币, tok 先驱代币, day: { d, exp, tok } } */
   // 先驱之塔的规则（层数、对手、奖励）在 js/engine/pve.js，服务器和本机共用（2026-10-24）
   var TOWER = PVE.TOWER, twLv = PVE.twLv, twExp = PVE.twExp, twTok = PVE.twTok, twFloor = PVE.twFloor;
@@ -6556,12 +6557,11 @@
       return '<li class="tw-foe"><img src="' + esc(fm.img) + '" alt=""><div><b>' + (F.boss ? '死神 · ' : '') + esc(fm.name) + '</b>' +
         '<small>LV' + x.lv + ' · 体力 ' + fmt(x.hp) + '</small><div class="tw-fx">' + fx + '</div></div></li>';
     }).join('');
-    var ge = Math.min(twExp(T.f), Math.max(0, TOWER.dayExp - T.day.exp));
-    var gt = Math.min(twTok(T.f), Math.max(0, TOWER.dayTok - T.day.tok));
+    var reward = PVE.twRewards(T, T.f), ge = reward.exp, gt = reward.tok;
     var capped = ge < twExp(T.f) || gt < twTok(T.f);
     var rewards = '<section class="tw-block"><h3>通关奖励</h3><ul class="tw-rewards">' +
       '<li>' + H.itemIcon('exp') + '<span>累积经验 <b>×' + fmt(ge) + '</b></span></li><li>' + H.itemIcon('twTok') + '<span>先驱代币 <b>×' + fmt(gt) + '</b></span></li>' +
-      (F.boss ? '<li>' + H.itemIcon('deathTok') + '<span>死神代币 <b>' + (T.death < TOWER.deathMax ? '×1' : '已达上限') + '</b></span></li><li>称号「死神」</li>' : '') + '</ul>' +
+      (F.boss ? '<li>' + H.itemIcon('deathTok') + '<span>死神代币 <b>×1</b></span></li><li>称号「死神」</li>' : '') + '</ul>' +
       (capped ? '<p class="hint">按今日剩余额度发放。</p>' : '') + (F.boss ? '<p class="hint">击败死神后回到第 1 层。</p>' : '') + '</section>';
     var lineup = '<section class="tw-block"><h3>出战阵容</h3>' +
       (team.length ? (F.boss ? '<p class="hint">塔顶只能派 1 只精灵，请选择出战精灵。</p>' : '<p class="hint">' + esc(tName(acc.active)) + ' · 按下列顺序出场</p>') + towerTeam(team, F.boss) : '<p class="hint">出战配队为空。</p><button type="button" class="btn ghost" data-twteam>调整配队</button>') + '</section>';
@@ -6582,8 +6582,8 @@
       '<div class="tw-shop">' + TW_SHOP.map(function (x, i) {
         var it = USE_ITEMS[x.k] || MATS[x.k] || ITEMS[x.k], ok = T.tok >= x.cost && (!x.death || death >= x.death);
         return '<article class="tw-item' + (x.death ? ' special' : '') + '"><header>' + storageIcon(x.k) + '<div><h3>' + esc(itemName(x.k)) +
-          '</h3><small>持有 ' + fmt(acc.items[x.k] || 0) + '</small></div></header><p>' + esc(it ? it.sd || it.d : '') + '</p>' +
-          '<footer><ul class="tw-cost" aria-label="兑换所需代币"><li>' + H.itemIcon('twTok') + ' ' + fmt(x.cost) + ' 先驱代币</li>' +
+          (x.count ? ' ×' + fmt(x.count) : '') + '</h3><small>持有 ' + fmt(acc.items[x.k] || 0) + '</small></div></header><p>' + esc(it ? it.sd || it.d : '') + '</p>' +
+          '<footer><ul class="tw-cost" aria-label="兑换所需代币">' + (x.cost ? '<li>' + H.itemIcon('twTok') + ' ' + fmt(x.cost) + ' 先驱代币</li>' : '') +
           (x.death ? '<li>' + H.itemIcon('deathTok') + ' ' + x.death + ' 死神代币</li>' : '') +
           '</ul><button type="button" class="btn' + (ok ? ' primary' : ' ghost') + '" data-shop-product="tower" data-shop-key="' + i + '" aria-haspopup="dialog" aria-label="' + esc((ok ? '兑换' : '查看') + itemName(x.k)) + '">' +
           (ok ? '兑换' : '查看详情') + '</button></footer></article>';
@@ -6635,7 +6635,7 @@
         dailyHit('pve');
         if (r.res === 'win') {
           msg.push('先驱之塔第 ' + f + ' 层通过！' + (r.ge || r.gt ? '获得累积经验 ×' + fmt(r.ge) + '、先驱代币 ×' + r.gt + (r.ge < twExp(f) || r.gt < twTok(f) ? '（已到今天的塔内奖励上限）' : '') + '。' : '今天从先驱之塔获得的奖励已经到上限了。'));
-          if (r.boss) { msg.push(r.death ? '获得「死神代币」×1（' + r.T.death + ' / ' + TOWER.deathMax + '）。' : '死神代币已经拿满 ' + TOWER.deathMax + ' 颗了。'); msg.push('塔顶的光芒把你送回了第 1 层。'); }
+          if (r.boss) { if (r.death) msg.push('获得「死神代币」×1。'); msg.push('塔顶的光芒把你送回了第 1 层。'); }
           else if (r.cp) msg.push('到达第 ' + r.T.f + ' 层，进度已自动存档。');
         } else msg.push((r.quit ? '退出了挑战' : '挑战失败了') + '……回到存档点第 ' + r.T.cp + ' 层。');
         msg = msg.concat(xpMsg(r.xp));
@@ -6658,12 +6658,13 @@
         var msg = [];
         dailyHit('pve');
         if (res === 'win') {
-          var ge = Math.min(twExp(f), Math.max(0, TOWER.dayExp - T.day.exp)), gt = Math.min(twTok(f), Math.max(0, TOWER.dayTok - T.day.tok));
+          var reward = PVE.twRewards(T, f), ge = reward.exp, gt = reward.tok;
           T.day.exp += ge; T.day.tok += gt; earn('tower', f, { exp: ge, twTok: gt }); T.best = Math.max(T.best, f);
           msg.push('先驱之塔第 ' + f + ' 层通过！' + (ge || gt ? '获得累积经验 ×' + fmt(ge) + '、先驱代币 ×' + gt + (ge < twExp(f) || gt < twTok(f) ? '（已到今天的塔内奖励上限）' : '') + '。' : '今天从先驱之塔获得的奖励已经到上限了。'));
           if (F.boss) {
             T.clears++;
-            if (T.death < TOWER.deathMax) { T.death++; earn('towerDeath', T.death, { items: { deathTok: 1 } }); msg.push('获得「死神代币」×1（' + T.death + ' / ' + TOWER.deathMax + '）。'); } else msg.push('死神代币已经拿满 ' + TOWER.deathMax + ' 颗了。');
+            T.death = (T.death || 0) + 1;
+            earn('towerDeath', T.death, { items: { deathTok: 1 } }); msg.push('获得「死神代币」×1。');
             T.f = 1; T.cp = 1; msg.push('塔顶的光芒把你送回了第 1 层。');
           } else { T.f = f + 1; if (TOWER.cps.indexOf(T.f) >= 0) { T.cp = T.f; msg.push('到达第 ' + T.f + ' 层，进度已自动存档。'); } }
         } else { T.f = T.cp; msg.push((quit ? '退出了挑战' : '挑战失败了') + '……回到存档点第 ' + T.cp + ' 层。'); }
@@ -9171,7 +9172,14 @@
       if (product.scene) args.scene = product.scene;
     }
     else if (kind === 'token') { var x=D.TOKEN_SHOP.find(function(x){return x.k===k;});if(!x)return null;item(k);pay('tokens',x.price,tokens(),'竞技代币');offer.limit=D.TOKEN_MAX;op='token';args.k=k; }
-    else if (kind === 'tower') { var x=D.TW_SHOP[+k];if(!x)return null;item(x.k);pay('twTok',x.cost,twRec().tok,'先驱代币');if(x.death)pay('deathTok',x.death,I.deathTok);offer.limit=D.TOWER_MAX;op='tower';args.i=+k; }
+    else if (kind === 'tower') {
+      var x = D.TW_SHOP[+k]; if (!x) return null;
+      item(x.k);
+      if (x.count) { offer.name += ' ×' + fmt(x.count); offer.give[x.k] = x.count; offer.unit = '份'; }
+      if (x.cost) pay('twTok', x.cost, twRec().tok, '先驱代币');
+      if (x.death) pay('deathTok', x.death, I.deathTok);
+      offer.limit = D.TOWER_MAX; op = 'tower'; args.i = +k;
+    }
     else if (kind === 'highland') { var x=HIGHLAND.SHOP.find(function(x){return x.id===k;});if(!x)return null;item(x.k);offer.give[x.k]=x.count||1;if(x.count){offer.unit='份';offer.note='每份'+x.count+'个，1个高地的认可兑换'+x.count+'个'+itemName(x.k);}Object.keys(x.costs).forEach(function(c){pay(c,x.costs[c],I[c]);});offer.limit=HIGHLAND.open(acc)?999:0;op='highland';args={a:'buy',id:k}; }
     else if (kind === 'christmas') {
       var x = CHRISTMAS.SHOP.find(function (s) { return s.id === k; });

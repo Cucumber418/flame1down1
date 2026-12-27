@@ -11,7 +11,7 @@ var PVE = (function () {
   'use strict';
 
   /* ---------- 先驱之塔 ---------- */
-  var TOWER = { top: 60, cps: [1, 11, 21, 31, 41, 51], dayExp: 450000, dayTok: 5000, deathMax: 3 };   // 2026-10-21：每层经验 ×10、代币 ×5，每日经验上限 ×3
+  var TOWER = { top: 60, cps: [1, 11, 21, 31, 41, 51], dayExp: 3000000, dayTok: 5000 };
   var TW_POOL = ['leaf', 'squid', 'shroom', 'wind', 'mush', 'kaleo', 'faraday', 'firemouse', 'frost', 'gorgon', 'hephaestus', 'leigong', 'pede', 'siren', 'turkey', 'wild', 'tagore', 'leafcat', 'moon', 'bone', 'aegis'];
   var TW_FX = ['armor', 'regen', 'thorn', 'rage', 'swift', 'guard', 'noStatus', 'focus'];   // 只用塔里通用的特性
   function seeded(str) {   // 和 game.js 的 seeded 一样：同一个字符串永远得到同一串随机数
@@ -20,8 +20,12 @@ var PVE = (function () {
     return function () { h = (h + 0x6D2B79F5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   function twLv(f) { return f >= TOWER.top ? 80 : 40 + Math.round((f - 1) * 40 / 58); }
-  function twExp(f) { return 10 * (f >= TOWER.top ? 16000 : 400 + 20 * f); }
+  // 第 1–59 层合计 767,000，打完第 60 层正好获得 1,000,000 经验。
+  function twExp(f) { return f >= TOWER.top ? 233000 : 5500 + 250 * f; }
   function twTok(f) { return 5 * (f >= TOWER.top ? 232 : 2 + Math.floor(f / 10)); }
+  function twRewards(T, f) {
+    return { exp: Math.min(twExp(f), Math.max(0, TOWER.dayExp - T.day.exp)), tok: Math.min(twTok(f), Math.max(0, TOWER.dayTok - T.day.tok)) };
+  }
   // 第 f 层的对手（每一层固定，所有人一样）
   function twFloor(f) {
     if (f >= TOWER.top) return { boss: true, foes: [{ sid: 'pluto', lv: 80, hp: 10000, fx: { stRes: .6, solemn: 1, reaper: 1 } }] };
@@ -106,22 +110,26 @@ var PVE = (function () {
     });
     return { team: team.map(function (m) { return m.u; }), p: p, a: a, F: F, f: f, opt: { foe: '先驱之塔', diff: F.boss ? '第 60 层 · 死神' : '第 ' + f + ' 层', bgm: F.boss ? 'boss3' : 'stage', back: '先驱之塔' } };
   }
-  // 打完：推进层数、发奖励（直接改 acc），返回发生了什么（浏览器照着更新本机存档、显示消息）
-  function towerEnd(acc, f, F, res, quit, teamUs, seen, downs, now) {
+  function settleTowerFloor(acc, f, F, res, quit, now) {
     var T = twRec(acc, now), out = { res: res, quit: !!quit, f: f, boss: !!F.boss, ge: 0, gt: 0, death: false, cp: false, back: false };
     if (res === 'win') {
-      var ge = Math.min(twExp(f), Math.max(0, TOWER.dayExp - T.day.exp)), gt = Math.min(twTok(f), Math.max(0, TOWER.dayTok - T.day.tok));
+      var reward = twRewards(T, f), ge = reward.exp, gt = reward.tok;
       T.day.exp += ge; T.day.tok += gt; acc.exp = (acc.exp || 0) + ge; T.tok = (T.tok || 0) + gt; T.best = Math.max(T.best, f);
       out.ge = ge; out.gt = gt;
       if (F.boss) {
         T.clears++;
-        if (T.death < TOWER.deathMax) { T.death++; if (!acc.items) acc.items = {}; acc.items.deathTok = (acc.items.deathTok || 0) + 1; out.death = true; }
+        T.death = (T.death || 0) + 1;
+        ACC.addItems(acc, { deathTok: 1 }); out.death = true;
         T.f = 1; T.cp = 1;
       } else { T.f = f + 1; if (TOWER.cps.indexOf(T.f) >= 0) { T.cp = T.f; out.cp = true; } }
     } else { T.f = T.cp; out.back = true; }
-    var x = xpSplit(acc, teamUs, seen, downs, now);
+    return out;
+  }
+  // 旧入口沿用原有的战斗经验分配，塔层奖励与新版共用。
+  function towerEnd(acc, f, F, res, quit, teamUs, seen, downs, now) {
+    var out = settleTowerFloor(acc, f, F, res, quit, now), x = xpSplit(acc, teamUs, seen, downs, now);
     acc.exp = (acc.exp || 0) + x.pool;
-    out.xp = x; out.T = JSON.parse(JSON.stringify(T));
+    out.xp = x; out.T = JSON.parse(JSON.stringify(acc.tower));
     return out;
   }
   // 浏览器：照服务器结算的结果更新本机存档（经验背包、先驱代币、死神代币、塔的进度、今天的战斗经验）
@@ -148,19 +156,9 @@ var PVE = (function () {
       return { p: st.p, a: st.a, ctx: { f: st.f, F: st.F, team: st.team }, opt: st.opt };
     },
     end: function (a, c, B, env) {
-      var T = twRec(a, env.now), f = c.f, F = c.F, rep = { res: B.res, quit: B.quit, f: f, boss: !!F.boss, ge: 0, gt: 0, death: false, cp: false };
-      if (B.res === 'win') {
-        var ge = Math.min(twExp(f), Math.max(0, TOWER.dayExp - T.day.exp)), gt = Math.min(twTok(f), Math.max(0, TOWER.dayTok - T.day.tok));
-        T.day.exp += ge; T.day.tok += gt; a.exp = (a.exp || 0) + ge; T.tok = (T.tok || 0) + gt; T.best = Math.max(T.best, f);
-        rep.ge = ge; rep.gt = gt;
-        if (F.boss) {
-          T.clears++;
-          if (T.death < TOWER.deathMax) { T.death++; if (!a.items) a.items = {}; a.items.deathTok = (a.items.deathTok || 0) + 1; rep.death = true; }
-          T.f = 1; T.cp = 1;
-        } else { T.f = f + 1; if (TOWER.cps.indexOf(T.f) >= 0) { T.cp = T.f; rep.cp = true; } }
-      } else T.f = T.cp;
+      var rep = settleTowerFloor(a, c.f, c.F, B.res, B.quit, env.now);
       rep.xp = ACC.battleXp(a, c.team, B.seen, B.downs, env);
-      rep.T = JSON.parse(JSON.stringify(T));
+      rep.T = JSON.parse(JSON.stringify(a.tower));
       return rep;
     }
   };
@@ -1305,7 +1303,7 @@ var PVE = (function () {
     YINIAO_WIN_ENERGY:YINIAO_WIN_ENERGY, PORT_CUMBER_EXP:PORT_CUMBER_EXP, wkKey: wkKey, recKey: recKey, bossRec: bossRec, bossWon: bossWon, bossVisible: bossVisible, levelOpen: levelOpen, wkOpen: wkOpen, weeklyOpen: weeklyOpen, wkNum: wkNum, ewkPool: ewkPool, ewkType: ewkType, ewkSid: ewkSid, ewkFoes: ewkFoes, ewkDrop: ewkDrop,
     permits: permits, seedSeenFx: seedSeenFx, chalStars: chalStars, myTeam: myTeam,
     storyBattleState: storyBattleState, storyBattleResult: storyBattleResult,
-    TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,
+    TOWER: TOWER, twLv: twLv, twExp: twExp, twTok: twTok, twRewards: twRewards, twFloor: twFloor, seeded: seeded, foeMoves: foeMoves, storyMon: storyMon,
     PVE_XP_CAP: PVE_XP_CAP, foeExp: foeExp, foeEv: foeEv, dayStr: dayStr, xpSplit: xpSplit, towerStart: towerStart, towerEnd: towerEnd, towerApply: towerApply };
 })();
 if (typeof module !== 'undefined') module.exports = PVE;
