@@ -7380,7 +7380,7 @@
     return (only ? [only] : ['base1', 'comp1']).map(function (id) {
       var G = TX.D.GIFTS[id]; if (!G || (acc.gifts && acc.gifts[id])) return '';
       var list = rwList({ exp: G.exp, energy: G.energy, items: G.items }).concat(Object.keys(G.deco || {}).map(function (k) { return '摆件「' + TX.D.BASE_DECO[k].n + '」×' + G.deco[k]; }));
-      var intro = id === 'base1' ? '茶室升级成了「基地」！为了庆祝基地改版，送每位船员一套纪念摆件——三只初始精灵的小形态，镀了一层淡淡的金属光泽。领取后在基地点「编辑基地」就能摆出来；基地商城里也可以用 3,000 能量继续购买。' : '感谢各位船员的耐心！这份补偿每个账号都能领一次：';
+      var intro = id === 'base1' ? '茶室升级成了「基地」！为了庆祝基地改版，送每位船员一套纪念摆件——三只初始精灵的小形态，镀了一层淡淡的金属光泽。领取后在基地点「基地布置」就能摆出来；基地商城里也可以用 3,000 能量继续购买。' : '感谢各位船员的耐心！这份补偿每个账号都能领一次：';
       var art = id === 'base1' ? '<div class="gift-art">' + Object.keys(G.deco).map(function (k) { return '<img src="' + DECO_IMG[k] + '" alt="">'; }).join('') + '</div>' : '';
       return '<article class="log-card wide gift-card"><span class="tape l"></span><span class="tape r"></span><span class="chip log-tag">限时领取</span><h3>🎁 ' + G.name + '</h3>' + art +
         '<p>' + intro + '</p><ul class="gift-list">' + list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
@@ -7406,8 +7406,8 @@
     return '<article class="log-card wide base-log"><span class="tape l"></span><span class="tape r"></span><span class="chip log-tag">版本更新</span><h3>基地全面翻新！</h3>' +
       '<div class="bl-main"><img src="' + BASE_UI[cur].img + '" alt="' + esc(R[cur].n) + '"><span class="bl-cap">' + esc(R[cur].n) + ' · ' + esc(baseRoomSource(cur)) + '</span></div>' +
       '<div class="bl-thumbs">' + ks.map(function (k) { return '<button type="button" class="bl-th' + (k === cur ? ' on' : '') + '" data-logroom="' + k + '"><img src="' + BASE_UI[k].img + '" alt=""><span>' + esc(R[k].n) + '</span></button>'; }).join('') + '</div>' +
-      '<p>原来的茶室升级成了<b>基地</b>！目前收录 ' + ks.length + ' 种房型，拥有后可在编辑基地中随时切换。藤蔓树屋、星河观景舱各需 30,000 能量；圣诞冰屋在圣诞活动的Threego杂货铺用 5 个圣诞铃铛兑换；极寒冰宫、生态树舱暂不可获得。</p>' +
-      '<p>点「编辑基地」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。留言板能收到好友的留言，展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
+      '<p>原来的茶室升级成了<b>基地</b>！目前收录 ' + ks.length + ' 种房型，拥有后可在基地布置中随时切换。藤蔓树屋、星河观景舱各需 30,000 能量；圣诞冰屋在圣诞活动的Threego杂货铺用 5 个圣诞铃铛兑换；极寒冰宫、生态树舱暂不可获得。</p>' +
+      '<p>点「基地布置」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。留言板能收到好友的留言，展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
       '<p><b>精灵展示已更新</b>：点击「添加精灵」或「切换精灵」，在列表内滑动查看等级和监督技能。切换时结算原精灵的展示经验，其他槽位保持原位。</p>' +
       '<p>好友可以来拜访你的基地，在「社交」里点「基地」就能去看看大家布置得怎么样。</p>' + gift +
       (op ? '<button type="button" class="btn primary" data-golog="myhome">前往我的基地</button>' : '<p class="hint">读完荆楚号 · 天门支线「陆羽茶室」后开放基地。</p>') + '</article>';
@@ -8824,8 +8824,9 @@
     var old = $('wiki-dlg'); if (old) { if (old.wikiClose) old.wikiClose(); else old.remove(); }
     var list = SP.concat(EXTRA_SP).filter(function (s) { return s && s.id && s.id !== 'dummy' && !s.placeholder && SPRITES[s.id]; }).sort(function (a, b) { var x = wikiNo(a), y = wikiNo(b); return (x === 9999) - (y === 9999) || y - x; });
     var types = []; list.forEach(function (s) { s.types.forEach(function (t) { if (types.indexOf(t) < 0) types.push(t); }); });
-    var d = document.createElement('div'); d.className = 'soc-dlg'; d.id = 'wiki-dlg';
-    d.innerHTML = '<div class="soc-box wiki-box" role="dialog" aria-modal="true" aria-label="Wiki"><header class="wk-top"><h2>Wiki</h2><button type="button" class="btn ghost" data-wkx="1">关闭</button></header><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
+    var d = document.createElement('dialog'); d.className = 'soc-dlg'; d.id = 'wiki-dlg';
+    d.setAttribute('aria-labelledby', 'wiki-title');
+    d.innerHTML = '<div class="soc-box wiki-box"><header class="wk-top"><h2 id="wiki-title">Wiki</h2><button type="button" class="btn ghost" data-wkx="1">关闭</button></header><div class="wk-parts" role="tablist" aria-label="Wiki分类">' +
       [['mon', '精灵资料'], ['st', '异常状态'], ['mark', '印记'], ['type', '属性克制']].map(function (x) { return '<button type="button" role="tab" data-wkpart="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="wk-content">' +
       '<div class="wk-reference wk-st" hidden></div><div class="wk-reference wk-marks" hidden></div><div class="wk-types" hidden></div><div class="wk-mon-list"><div class="wk-filter" role="group" aria-label="按精灵属性筛选"></div><div class="wk-mon-grid" id="wk-grid"></div></div>' +
       '<div class="wk-detail-view" hidden><div class="wk-detail-tools"><button type="button" class="btn ghost" data-wkback>‹ 返回精灵列表</button></div><article id="wk-detail"></article></div></div></div>';
@@ -8834,7 +8835,7 @@
     var detailView = d.querySelector('.wk-detail-view'), back = detailView.querySelector('[data-wkback]'), view = null, scrolls = {}, typeFrame = 0;
     function scheduleTypeLines() { cancelAnimationFrame(typeFrame); typeFrame = requestAnimationFrame(function () { if (d.isConnected) wikiTypeLines(d); }); }
     var typeObserver = new ResizeObserver(scheduleTypeLines); typeObserver.observe(d.querySelector('.wk-types'));
-    function closeWiki() { typeObserver.disconnect(); cancelAnimationFrame(typeFrame); d.remove(); $('wiki-btn').focus({ preventScroll:true }); }
+    function closeWiki() { typeObserver.disconnect(); cancelAnimationFrame(typeFrame); d.close(); d.remove(); $('wiki-btn').focus({ preventScroll:true }); }
     d.wikiClose = closeWiki;
     function drawList() {
       filter.querySelectorAll('[data-wkt]').forEach(function (b) {
@@ -8876,10 +8877,13 @@
     filter.innerHTML = '<button type="button" data-wkt="">全部</button>' + types.map(function (t) {
       return '<button type="button" data-wkt="' + esc(t) + '"' + wikiTypeStyle(t) + '>' + esc(t) + '</button>';
     }).join('');
+    d.showModal();
     drawList(); draw();
     d.querySelector('[data-wkpart].on').focus({ preventScroll:true });
+    d.addEventListener('cancel', function (e) { e.preventDefault(); closeWiki(); });
     d.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      e.preventDefault();
       e.stopPropagation();
       if (activePart() === 'mon' && view) backToList(); else closeWiki();
     });
@@ -8925,11 +8929,12 @@
     var o = $('wk-zoom'); if (o) o.remove();
     var z = document.createElement('div'); z.id = 'wk-zoom'; z.className = 'wk-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', '精灵大图');
     z.innerHTML = '<figure><img src="' + src + '" alt="' + esc(name || '') + '"><figcaption>' + esc(name || '') + '</figcaption></figure><button type="button" class="lb-close" aria-label="关闭">×</button>';
-    document.body.appendChild(z);
-    var close = function () { z.remove(); document.removeEventListener('keydown', key, true); };
-    var key = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', key, true);
+    $('wiki-dlg').appendChild(z);
+    var trigger = document.activeElement;
+    function close(e) { e.stopPropagation(); z.remove(); if (trigger) trigger.focus({ preventScroll:true }); }
+    z.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(e); } });
     z.addEventListener('click', close);
+    z.querySelector('button').focus({ preventScroll:true });
   }
   document.addEventListener('click', function (e) {   // 奥多亚克：背包 / 仓库资料里切换查看的形态
     var b = e.target.closest && e.target.closest('[data-odof]'); if (!b) return;
@@ -9186,11 +9191,11 @@
       if (!x) return null;
       if (x.room) {
         offer.name = D.BASE_ROOMS[x.k].n; offer.icon = '<img src="' + BASE_UI[x.k].img + '" alt="">';
-        offer.desc = '圣诞活动限定基地房型，兑换后可在编辑基地中切换';
+        offer.desc = '圣诞活动限定基地房型，兑换后可在基地布置中切换';
         offer.owned = roomOwned(x.k) ? 1 : 0; offer.reason = offer.owned ? '已拥有此房型' : '';
       } else if (x.deco) {
         offer.name = D.BASE_DECO[x.k].n; offer.icon = '<img src="' + DECO_IMG[x.k] + '" alt="">';
-        offer.desc = (D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。') + '兑换后可在基地编辑中摆放。';
+        offer.desc = (D.BASE_DECO[x.k].desc || '圣诞节限定地板家具。') + '兑换后可在基地布置中摆放。';
         offer.owned = decoOwn(x.k);
       } else {
         item(x.k);
@@ -9209,7 +9214,7 @@
       var price = HOTPOT.SHOP[k], deco = D.BASE_DECO[k];
       if (typeof price !== 'number' || !deco) return null;
       offer.name = deco.n; offer.icon = '<img src="' + DECO_IMG[k] + '" alt="">';
-      offer.desc = deco.desc; offer.note = '兑换后可在编辑基地中摆放。'; offer.owned = decoOwn(k);
+      offer.desc = deco.desc; offer.note = '兑换后可在基地布置中摆放。'; offer.owned = decoOwn(k);
       pay('hotpotApproval', price, I.hotpotApproval); offer.limit = HOTPOT.SHOP_MAX;
       op = 'hotpot'; args = { a:'redeem', k:k };
     }
@@ -9253,7 +9258,7 @@
       if(k==='ins'){offer.name='限定刻印 · '+SUMMON.INS[ins].name;offer.desc=SUMMON.insDesc(ins);choice('ins','选择刻印',B.ins.map(function(v){return {k:v,n:SUMMON.INS[v].name};}),ins);}
       if(x.month)offer.note='本月剩余 '+offer.limit+' 次';op='sumShop';args={k:k,ins:ins};
     }
-    else if (kind === 'base') { var q=k.split('|'),type=q[0],id=q[1];if(type==='room'){var x=D.BASE_ROOMS[id];if(!x)return null;offer.name=x.n;offer.icon='<img src="'+BASE_UI[id].img+'" alt="">';offer.desc='基地房型，拥有后可在编辑基地中切换。'+baseRoomSource(id);offer.owned=roomOwned(id)?1:0;offer.limit=roomOwned(id)||!x.price||x.noShop?0:1;offer.reason=roomOwned(id)?'已拥有此房型':baseRoomSource(id);if(x.price&&!x.noShop)energy(x.price);}else{var x=D.BASE_DECO[id];if(!x||x.noShop)return null;offer.name=x.n;offer.icon='<img src="'+DECO_IMG[id]+'" alt="">';offer.desc=(x.layer==='wall'?'墙壁摆件':'地板摆件')+'，在编辑基地中摆放'+(x.desc?'。'+x.desc:'');offer.owned=decoOwn(id);offer.limit=20;energy(x.price);}op='baseBuy';args={t:type,k:id}; }
+    else if (kind === 'base') { var q=k.split('|'),type=q[0],id=q[1];if(type==='room'){var x=D.BASE_ROOMS[id];if(!x)return null;offer.name=x.n;offer.icon='<img src="'+BASE_UI[id].img+'" alt="">';offer.desc='基地房型，拥有后可在基地布置中切换。'+baseRoomSource(id);offer.owned=roomOwned(id)?1:0;offer.limit=roomOwned(id)||!x.price||x.noShop?0:1;offer.reason=roomOwned(id)?'已拥有此房型':baseRoomSource(id);if(x.price&&!x.noShop)energy(x.price);}else{var x=D.BASE_DECO[id];if(!x||x.noShop)return null;offer.name=x.n;offer.icon='<img src="'+DECO_IMG[id]+'" alt="">';offer.desc=(x.layer==='wall'?'墙壁摆件':'地板摆件')+'，在基地布置中摆放'+(x.desc?'。'+x.desc:'');offer.owned=decoOwn(id);offer.limit=20;energy(x.price);}op='baseBuy';args={t:type,k:id}; }
     else if (kind === 'tea') {
       if (k !== 'cap') return null;
       var steps = D.CAP_PRICE.slice(Math.min(4, (acc.home && acc.home.cap) || 0));
@@ -10761,14 +10766,16 @@
       : '';
     var dl0 = document.querySelector('.bp-dlg .estate-panel-body'), dlTop = dl0 ? dl0.scrollTop : 0, pan = ex.bpanel ? basePanelHTML(ex.bpanel) : '';
     if (!pan) ex.bpanel = null;
-    var room = baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">在「精灵展示」里放出精灵，或在「基地编辑」里摆放家具。</p>'), E0);
+    var room = baseRoomHTML(LY, figs + (H.mons.length || E0 ? '' : '<p class="home-empty">在「精灵展示」里放出精灵，或在「基地布置」里摆放家具。</p>'), E0);
     var right = estateRailItem('data-bpanel="mons" aria-haspopup="dialog"', '🐾', '精灵展示', H.mons.length + ' / ' + homeMax() + ' 只');
     var friends = '<button type="button" class="scene-go home-friends-btn" data-bpanel="friends" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>';
     var deck = E0 ? estateDeck(room) : estateDeck(room, baseSideHTML() + estateRight('hs-base-display-hide', '基地展示菜单', right), sceneGoHTML('farm') + friends);
-    $('pg-explore').innerHTML = '<div class="home-page"><div class="base-stage estate-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + '>' +
-        shipSceneHeading(E0 ? '编辑基地' : H.name || '我的基地', { back:E0 ? null : 'home-back', backLabel:'返回陆羽茶室大厅', editor:editor, tools:E0 || editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button>' }) +
-        deck + '</div>' +
-      (E0 ? baseEditBar() : '') + '</div>' + pan;
+    var before = E0 && document.querySelector('.base-edit .be-body'), editScroll = before ? before.scrollTop : 0;
+    var heading = E0 ? '' : shipSceneHeading(H.name || '我的基地', { back:'home-back', backLabel:'返回陆羽茶室大厅', editor:editor,
+      tools:editor ? '' : '<button type="button" class="btn ghost" id="home-rn">改名</button><button type="button" class="btn primary" data-bedit="1">基地布置</button>' });
+    $('pg-explore').innerHTML = '<div class="home-page' + (E0 ? ' base-editing-page' : '') + '"><div class="base-stage estate-stage' + (E0 ? ' editing' : '') + '"' + sceneAttribute(estateScene('home')) + '>' +
+      heading + deck + '</div>' + (E0 ? baseEditBar() : '') + '</div>' + pan;
+    if (editScroll) document.querySelector('.base-edit .be-body').scrollTop = editScroll;
     var dl1 = document.querySelector('.bp-dlg .estate-panel-body');
     if (dl1 && dl0 && dl1.parentElement.getAttribute('aria-label') === dl0.parentElement.getAttribute('aria-label')) dl1.scrollTop = dlTop;
   }
@@ -10782,7 +10789,6 @@
       (baseOnline() ? it('data-bpanel="log"', '📰', '基地动态', nNew ? nNew + ' 条新动态' : '谁来过', nNew) + it('data-bpanel="msg"', '💬', '留言板', '船员的留言') : '') +
       it('data-bgmopen="1"', '♪', '基地音乐', bgmName(homeBgm())) +
       it('data-hreapall="1"', '🧺', '一键收获经验', nReady ? nReady + ' 只可收获' : '还没有可收获的经验', nReady) +
-      it('data-bedit="1"', '✎', '基地编辑', '房型和摆件') +
       it('data-bpanel="shop"', '🛍', '基地商城', '能量 ' + fmt(acc.energy)));
   }
   function basePanelHTML(k) {
@@ -10863,75 +10869,84 @@
   /* ---------- 基地（2026-10-31，取代原来的茶室）：2.5D 房间，可以换房型、摆放摆件 ----------
    * 房型、摆件在基地商城用能量买（js/engine/tx.js 的 baseBuy，记在 acc.baseInv）；摆放记在 acc.home.layout = { room, deco: [{ k, x, y, f }] }
    * x、y 是摆件脚底在房间里的位置（百分比）；f = 1 左右翻转。地板摆件只能放在地板区域，墙壁摆件只能挂在墙壁区域（见下面的 BASE_UI） */
-  /* 2026-10-31：地板、墙壁按每个房型的画面描出来（多边形，百分比坐标）：floor 能走、能放地板摆件的地面；wall 能挂墙壁摆件的墙面；block 地面上不能放东西的地方（地洞、控制台；海底穹顶的水池和右边白色平台都能走）；mons 精灵展示的站位 */
+  // 坐标相对于完整房型图。优先列出主地板，其余多边形对应独立平台；block 用于挖去地面的障碍。
   var BASE_UI = {
     r1: {
       img: 'images/base/room1.jpg',
-      floor: [[[5,97],[14,69],[22,49],[28,37],[34,28],[65,28],[72,34],[78,33],[87,44],[94,55],[96,70],[91,81],[82,89],[79,99],[5,99]]],
-      wall: [[[1,3],[15,0],[18,22],[1,31]],[[41,2],[59,2],[58,14],[42,14]],[[84,10],[99,12],[99,39],[82,29]]],
-      block: [[[9,33],[15,31],[22,39],[21,54],[17,59],[8,49]]],
+      floor: [[[7,99],[13,74],[19,57],[25,46],[31,34],[40,29],[64,28],[70,32],[77,32],[85,39],[91,48],[94,59],[98,70],[95,81],[87,91],[79,99]]],
+      wall: [[[1,4],[16,1],[18,22],[1,30]],[[42,3],[57,3],[56,12],[43,12]],[[85,10],[99,13],[99,39],[82,27]]],
+      block: [[[8,32],[15,30],[22,38],[23,47],[18,55],[10,51],[6,44]]],
       mons: [[43,82],[57,74],[49,61],[29,72],[71,64],[76,85],[17,89]]
     },
     r2: {
       img: 'images/base/room2.jpg',
-      floor: [[[3,63],[13,49],[22,41],[32,39],[49,41],[60,43],[68,48],[75,56],[87,65],[97,61],[99,99],[1,99]],
-        [[54,30],[58,22],[69,19],[84,21],[93,28],[97,39],[97,50],[93,56],[85,60],[77,54],[73,45],[68,39],[58,36]]],
-      wall: [[[3,6],[31,0],[30,30],[18,37],[9,49],[4,51]],[[33,2],[50,2],[54,20],[35,22]],[[58,0],[98,0],[98,27],[90,22],[65,18],[56,15]]],
+      floor: [[[2,60],[12,51],[22,41],[32,38],[37,45],[50,42],[56,39],[64,42],[72,50],[77,58],[86,64],[97,62],[99,99],[1,99]],
+        [[54,30],[58,22],[69,18],[83,20],[93,27],[98,37],[98,50],[94,56],[86,60],[78,55],[74,47],[69,40],[61,37],[56,36]]],
+      wall: [[[4,9],[13,6],[12,24],[10,31],[7,44],[3,52]],[[12,29],[22,21],[29,19],[31,23],[30,28],[17,36],[11,43]],
+        [[56,1],[68,1],[67,17],[56,24],[54,18]],[[69,1],[96,1],[98,28],[91,24],[79,20],[68,17]]],
       block: [],
       mons: [[43,82],[58,74],[49,58],[25,65],[80,48],[83,85],[13,87]]
     },
     r3: {
       img: 'images/base/room3.jpg',
-      floor: [[[17,54],[22,48],[35,47],[72,46],[81,50],[86,62],[91,81],[94,99],[6,99],[8,84],[12,68]]],
-      wall: [[[7,40],[17,20],[24,12],[20,39],[15,50],[9,67],[4,65]],[[77,11],[88,21],[95,43],[98,68],[92,72],[85,47],[82,36]]],
-      block: [[[44,47],[56,47],[56,57],[44,57]]],
+      floor: [[[16,57],[22,48],[39,46],[62,47],[78,47],[83,51],[88,65],[91,82],[93,99],[7,99],[9,83],[12,68]]],
+      wall: [[[5,49],[11,35],[22,15],[22,31],[17,51],[12,63],[10,80],[7,87],[4,77],[3,64]],
+        [[77,11],[86,22],[94,43],[98,63],[97,77],[93,89],[90,70],[85,55],[83,39]]],
+      block: [[[47,46],[54,46],[55,52],[54,57],[45,57],[45,51]]],
       mons: [[43,82],[58,74],[49,63],[26,79],[74,64],[78,86],[15,89]]
     },
     r4: {
       img: 'images/base/room4.jpg',
-      floor: [[[24,40],[35,32],[51,29],[64,32],[75,37],[85,47],[91,61],[90,76],[84,87],[72,93],[65,99],[21,99],[17,86],[11,73],[11,62],[18,56],[24,53]]],
-      wall: [[[21,14],[32,11],[40,2],[59,1],[82,3],[88,15],[88,33],[84,41],[74,35],[63,28],[48,28],[30,33],[22,39]]],
-      block: [[[31,61],[36,54],[44,50],[56,50],[63,55],[67,65],[66,76],[60,83],[44,87],[34,81],[30,73]]],
+      floor: [[[22,43],[31,36],[44,31],[57,30],[69,33],[78,37],[86,46],[91,61],[90,73],[84,84],[73,93],[65,99],[19,99],[16,88],[11,76],[7,63],[13,58],[21,56]]],
+      wall: [[[19,16],[31,10],[40,2],[60,1],[60,24],[55,28],[44,28],[31,32],[24,36]],
+        [[66,26],[77,27],[82,24],[87,16],[89,34],[91,45],[88,47],[81,39],[74,34],[67,32]]],
+      block: [[[30,61],[36,54],[43,50],[55,49],[62,53],[66,59],[68,67],[67,75],[62,83],[54,87],[42,87],[34,82],[30,74]]],
       mons: [[42,45],[58,46],[50,90],[22,73],[75,62],[78,79],[27,89]]
     },
     r5: {
       img: 'images/base/room5.jpg',
-      floor: [[[12,58],[17,47],[26,43],[46,40],[60,40],[68,43],[77,42],[86,46],[92,56],[92,81],[85,96],[79,99],[21,99],[13,86],[8,67]],
-        [[24,30],[29,23],[43,20],[63,20],[64,31],[60,38],[38,36],[30,40]]],
-      wall: [[[3,10],[11,0],[17,3],[15,19],[12,36],[8,47],[2,45]],[[75,6],[84,5],[91,15],[96,14],[98,40],[93,47],[84,44],[77,34]]],
-      block: [[[8,40],[15,32],[21,36],[23,47],[17,53],[9,51]],[[57,40],[64,38],[66,47],[64,50],[58,49]]],
+      floor: [[[10,60],[16,53],[24,46],[34,41],[49,40],[61,43],[74,42],[84,47],[92,56],[94,70],[92,84],[85,96],[81,99],[18,99],[12,88],[8,73]],
+        [[25,27],[31,23],[43,20],[62,20],[65,24],[65,33],[62,37],[55,34],[46,38],[37,36],[32,39],[28,33]]],
+      wall: [[[3,10],[12,1],[18,3],[15,19],[12,29],[7,35],[5,45],[2,45]],
+        [[74,6],[81,4],[87,9],[91,17],[96,14],[98,32],[94,43],[87,42],[79,35],[76,26]]],
+      block: [[[7,39],[13,33],[17,33],[21,37],[23,48],[18,54],[10,52]],[[56,39],[64,38],[66,44],[65,48],[60,49],[57,47]]],
       mons: [[43,82],[58,75],[49,63],[24,72],[73,61],[78,87],[16,83]]
     },
     r6: {
       img: 'images/base/room6.jpg',
-      floor: [[[22,52],[30,45],[43,41],[62,41],[74,46],[85,55],[91,67],[90,80],[84,91],[76,99],[21,99],[15,89],[11,77],[13,64]]],
-      wall: [[[16,4],[29,0],[26,24],[24,41],[17,53],[10,61],[8,54],[12,27]],[[31,4],[43,3],[42,26],[46,32],[46,39],[27,41],[28,22]],
-        [[56,4],[68,3],[74,12],[76,30],[80,47],[70,43],[63,38],[53,37],[52,30]],[[76,1],[83,6],[90,25],[96,53],[92,62],[85,56],[81,42]]],
+      floor: [[[21,53],[29,45],[42,41],[61,41],[72,44],[83,51],[91,62],[94,73],[89,85],[82,92],[76,99],[25,99],[18,91],[13,82],[11,72],[15,62]]],
+      wall: [[[15,3],[28,0],[26,25],[22,43],[17,53],[10,60],[8,54],[11,27]],
+        [[30,6],[42,9],[44,16],[41,27],[45,31],[44,36],[36,36],[28,41],[28,25]],
+        [[56,12],[62,5],[72,4],[76,17],[78,34],[81,42],[72,39],[66,35],[55,35],[54,29],[58,24]],
+        [[77,1],[83,7],[90,25],[95,48],[94,59],[89,59],[84,49],[81,35]]],
       block: [],
       mons: [[43,83],[58,74],[50,58],[28,69],[73,60],[78,84],[20,82]]
     },
     r7: {
       img: 'images/base/room7.jpg',
-      floor: [[[20,55],[81,55],[89,70],[94,83],[96,93],[4,93],[7,84],[11,70]]],
-      wall: [[[8,9],[18,12],[19,45],[15,53],[7,57]],[[22,11],[78,11],[79,49],[21,49]],[[82,12],[92,7],[95,55],[87,52],[82,46]]],
-      block: [[[13,78],[21,77],[26,82],[25,89],[17,90],[13,85]],[[44,72],[54,69],[58,76],[55,80],[45,78]]],
+      floor: [[[20,54],[81,54],[86,62],[91,74],[95,87],[93,94],[7,94],[5,88],[11,70]]],
+      wall: [[[8,9],[17,12],[18,45],[15,52],[7,55]],[[22,11],[78,11],[79,49],[21,49]],[[83,12],[93,8],[95,55],[88,52],[83,46]]],
+      block: [[[13,78],[21,77],[26,81],[25,88],[20,90],[14,88],[12,84]],[[46,70],[53,70],[55,75],[55,78],[46,78],[44,75]]],
       mons: [[40,83],[59,82],[50,64],[28,72],[72,68],[81,88],[12,89]]
     },
     r8: {
       img: 'images/base/room8.jpg',
-      floor: [[[41,59],[52,49],[62,46],[73,46],[84,53],[91,64],[91,76],[83,84],[75,86],[66,93],[61,99],[24,99],[16,88],[10,77],[23,69],[31,65]],
-        [[12,24],[23,18],[34,23],[39,29],[34,34],[26,37],[19,32]]],
-      wall: [[[53,6],[62,1],[62,36],[55,40],[51,36]],[[65,1],[76,3],[81,17],[81,32],[89,45],[86,51],[76,45],[66,39]]],
-      block: [[[29,57],[35,56],[41,64],[35,69],[27,66]]],
+      floor: [[[40,59],[51,50],[61,47],[70,46],[81,49],[88,56],[92,65],[90,75],[82,82],[73,85],[64,93],[60,99],[23,99],[15,89],[10,78],[18,72],[28,67]],
+        [[11,25],[22,18],[31,20],[39,27],[36,33],[28,37],[22,34],[16,32]]],
+      wall: [[[53,6],[61,1],[62,12],[58,15],[57,24],[61,27],[61,37],[55,41],[51,37]],
+        [[65,1],[75,3],[80,16],[81,32],[89,45],[86,50],[76,44],[65,39],[65,24],[70,18],[69,12],[64,9]]],
+      block: [[[28,57],[34,54],[41,59],[43,65],[36,70],[28,68],[25,64]]],
       mons: [[43,82],[59,75],[53,62],[26,80],[74,65],[72,84],[20,88]]
     },
     r9: {
       img: 'images/base/room9.jpg',
-      floor: [[[24,69],[32,60],[42,54],[55,54],[64,61],[67,71],[65,83],[58,91],[49,94],[35,93],[27,87]],
-        [[5,62],[15,60],[23,64],[25,72],[26,83],[23,93],[16,99],[2,99]],[[6,43],[9,30],[18,25],[26,28],[32,35],[33,44],[27,52],[19,55],[10,52]],
-        [[67,37],[73,36],[78,28],[88,28],[93,35],[96,50],[95,74],[91,85],[82,98],[62,98],[68,90],[72,79],[71,67],[65,57],[59,50]]],
-      wall: [[[31,3],[68,2],[68,19],[61,28],[54,27],[39,34],[32,28]]],
-      block: [[[81,38],[90,37],[96,43],[93,51],[86,53],[80,48]]],
+      floor: [[[25,69],[32,60],[42,53],[54,53],[63,57],[67,64],[69,75],[64,85],[58,92],[50,96],[39,96],[31,92],[27,85]],
+        [[5,62],[14,59],[21,61],[25,70],[26,82],[24,91],[19,99],[2,99]],[[6,43],[9,31],[17,25],[24,25],[32,29],[35,36],[34,44],[28,50],[19,54],[10,51]],
+        [[67,37],[73,35],[76,28],[85,25],[92,31],[96,42],[97,54],[96,74],[91,86],[83,99],[62,99],[69,89],[72,78],[72,67],[68,57],[59,50],[59,44]]],
+      wall: [[[33,30],[42,27],[51,27],[58,28],[62,32],[61,42],[57,46],[47,43],[37,45],[34,40]],
+        [[57,1],[67,1],[72,10],[75,31],[73,35],[65,34],[63,26],[66,20],[62,16],[57,16],[54,10]]],
+      block: [[[85,37],[90,34],[95,39],[96,46],[92,52],[87,52],[83,47]],
+        [[27,50],[32,46],[37,52],[36,57],[32,61],[28,55]],[[59,51],[62,46],[67,49],[66,55],[63,61],[58,57]]],
       mons: [[41,81],[57,77],[49,64],[17,47],[75,54],[80,87],[15,82]]
     }
   };
@@ -10989,14 +11004,20 @@
   }
   function baseFits(room, layer, x, y, k) {
     var R = BASE_UI[room] || BASE_UI.r1;
-    if (!baseOk(R, layer, x, y)) return false;
-    if (!k || !DECO_SIZE[k]) return true;
+    if (!k || !DECO_SIZE[k]) return baseOk(R, layer, x, y);
     var w = baseDecoWidth(room, k, y), h = w * DECO_SIZE[k][1] * 12 / 7;
     if (x < w / 2 + 1 || x > 99 - w / 2 || y < h + 1 || y > 98) return false;
-    if (layer === 'wall') return baseOk(R, layer, x, y - Math.min(h * .35, 5));
+    if (layer === 'wall') {
+      // 摆件按底边定位，承重点和左右两边要落在同一片墙面上。
+      var left = x - w * .32, right = x + w * .32, mount = y - h * .4;
+      return R.wall.some(function (P) {
+        return inPoly(x, y, P) && inPoly(x, y - h * .67, P) && inPoly(left, mount, P) && inPoly(right, mount, P);
+      });
+    }
     // 只有接地部分参与碰撞。摆件上半部分可以出现在地板后方的背景上。
     var rx = w * .33, ry = w * .20;
-    return baseOk(R, layer, x - rx, y - ry / 2) && baseOk(R, layer, x + rx, y - ry / 2) && baseOk(R, layer, x, y - ry);
+    return baseOk(R, layer, x, y) && baseOk(R, layer, x - rx, y - ry / 2) &&
+      baseOk(R, layer, x + rx, y - ry / 2) && baseOk(R, layer, x, y - ry);
   }
   function basePoints(room, layer, k) {
     var key = room + ':' + layer + ':' + (k || ''), G = baseGrid[key];
@@ -11055,19 +11076,22 @@
   }
   function baseEditBar() {
     var E0 = ex.baseEdit, used = {}; E0.deco.forEach(function (d) { used[d.k] = (used[d.k] | 0) + 1; });
-    var sel = E0.deco[E0.sel];
+    var sel = E0.deco[E0.sel], showRooms = E0.tab === 'room';
     var myRooms = Object.keys(TX.D.BASE_ROOMS).filter(roomOwned), myDeco = Object.keys(TX.D.BASE_DECO).filter(function (k) { return !TX.D.BASE_DECO[k].retired && decoOwn(k) > 0; });
-    return '<div class="base-edit be-sheet' + (ex.beMin ? ' min' : '') + '"><div class="be-head"><button type="button" class="btn ghost be-min" data-bemin="1" aria-label="' + (ex.beMin ? '展开' : '收起') + '">' + (ex.beMin ? '▲' : '▼') + '</button><b>编辑基地</b><span class="hint">拖动摆件调整位置，最多摆 ' + TX.D.BASE_DECO_MAX + ' 个。<span class="be-lg"><i class="zf"></i>地板（放地板摆件）<i class="zw"></i>墙壁（挂墙壁摆件）<i class="zb"></i>不能放</span></span>' +
-      '<span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></div>' +
-      (sel ? '<div class="be-sel"><b>已选中：' + esc(TX.D.BASE_DECO[sel.k].n) + '</b><button type="button" class="btn" data-beflip="1">↔ 左右转向</button><button type="button" class="btn ghost" data-bedel="1">收进摆件库</button></div>' : '') +
-      '<div class="be-body"><h4>房型</h4><div class="be-rooms">' + myRooms.map(function (k) {
+    return '<section class="base-edit" aria-labelledby="base-edit-title"><header class="be-head"><h2 id="base-edit-title">基地布置</h2>' +
+      '<span class="be-save"><button type="button" class="btn ghost" data-becancel="1">取消</button><button type="button" class="btn primary" data-besave="1">保存</button></span></header>' +
+      '<div class="be-guide"><span class="be-lg"><i class="zf"></i>地板<i class="zw"></i>墙面<i class="zb"></i>障碍</span><small>拖动摆件调整位置</small></div>' +
+      '<div class="be-tabs" aria-label="布置分类"><button type="button" class="btn" data-betab="room" aria-pressed="' + showRooms + '">房型</button>' +
+      '<button type="button" class="btn" data-betab="deco" aria-pressed="' + !showRooms + '">摆件 ' + E0.deco.length + '/' + TX.D.BASE_DECO_MAX + '</button></div>' +
+      '<div class="be-sel">' + (sel ? '<b title="' + esc(TX.D.BASE_DECO[sel.k].n) + '">' + esc(TX.D.BASE_DECO[sel.k].n) + '</b>' : '<b>未选中摆件</b>') +
+      '<button type="button" class="btn" data-beflip="1"' + (sel ? '' : ' disabled') + '>翻转</button><button type="button" class="btn ghost" data-bedel="1"' + (sel ? '' : ' disabled') + '>收回</button></div>' +
+      '<div class="be-body">' + (showRooms ? '<div class="be-rooms">' + myRooms.map(function (k) {
         var on = E0.room === k;
-        return '<button type="button" class="be-room' + (on ? ' on' : '') + '" data-beroom="' + k + '"><img src="' + BASE_UI[k].img + '" alt=""><b>' + esc(TX.D.BASE_ROOMS[k].n) + '</b><small>' + (on ? '使用中' : '点击换上') + '</small></button>';
-      }).join('') + '</div>' +
-      '<h4>摆件库 <span class="hint">点一下放进基地</span></h4>' + (myDeco.length ? '<div class="be-decos">' + myDeco.map(function (k) {
+        return '<button type="button" class="be-room' + (on ? ' on' : '') + '" data-beroom="' + k + '" aria-pressed="' + on + '"><img src="' + BASE_UI[k].img + '" alt=""><b>' + esc(TX.D.BASE_ROOMS[k].n) + '</b><small>' + (on ? '使用中' : '点击换上') + '</small></button>';
+      }).join('') + '</div>' : myDeco.length ? '<div class="be-decos">' + myDeco.map(function (k) {
         var left = decoOwn(k) - (used[k] | 0), X = TX.D.BASE_DECO[k];
         return '<button type="button" class="be-deco" data-beadd="' + k + '"' + (left > 0 && E0.deco.length < TX.D.BASE_DECO_MAX ? '' : ' disabled') + '><img src="' + DECO_IMG[k] + '" alt=""><b>' + esc(X.n) + '</b><small>' + (X.layer === 'wall' ? '墙壁' : '地板') + ' · ' + (left > 0 ? '还能放 ' + left + ' 个' : '已全部摆出') + '</small></button>';
-      }).join('') + '</div>' : '<p class="hint">还没有摆件，去<button type="button" class="linkbtn" data-bshop="1">基地商城</button>买几个吧。</p>') + '</div></div>';
+      }).join('') + '</div>' : '<p class="hint">还没有摆件，去<button type="button" class="linkbtn" data-bshop="1">基地商城</button>看看吧。</p>') + '</div></section>';
   }
   function baseClamp(d, room) {
     var x = Math.round(Math.max(1, Math.min(99, +d.x || 50)) * 10) / 10;
@@ -11108,14 +11132,27 @@
       var fg = document.querySelector('#base-room .hm-fig[data-hu="' + b.dataset.hpoke2 + '"]'), im = document.querySelector('.bp-dlg .bpm-img');
       [fg, im].forEach(function (z) { if (z) estateHop(z); }); return;
     }
-    if (b.dataset.bemin) { ex.beMin = !ex.beMin; var bar0 = document.querySelector('.base-edit'); if (bar0) bar0.outerHTML = baseEditBar(); return; }
     if (b.dataset.bshop) { if (ex.baseEdit && !confirmLeaveEdit()) return; ex.baseEdit = null; ex.view = 'baseshop'; ex.area = '天门'; renderExplore(); HSVIEW.to(0, HSVIEW.top($('pg-explore')) - 8); return; }
-    if (b.dataset.bedit) {
-      ex.bpanel = null; var L0 = baseLayout(); ex.baseEdit = { room: L0.room, deco: L0.deco.map(function (d) { return baseClamp({ k:d.k, x:d.x, y:d.y, f:d.f ? 1 : 0 }, L0.room); }), sel: -1 }; renderHome(); return;
+    if (b.dataset.bedit && ex.view === 'home') {
+      ex.bpanel = null;
+      var L0 = baseLayout();
+      ex.baseEdit = { room:L0.room, deco:L0.deco.map(function (d) { return baseClamp({ k:d.k, x:d.x, y:d.y, f:d.f ? 1 : 0 }, L0.room); }),
+        tab:Object.keys(TX.D.BASE_DECO).some(function (k) { return !TX.D.BASE_DECO[k].retired && decoOwn(k); }) ? 'deco' : 'room', sel:-1 };
+      renderHome();
+      document.querySelector('.be-tabs [aria-pressed="true"]').focus({ preventScroll:true }); return;
     }
     var E0 = ex.baseEdit; if (!E0) return;
-    if (b.dataset.becancel) { ex.baseEdit = null; renderHome(); return; }
-    if (b.dataset.besave) { var H = home(); H.layout = { room: E0.room, deco: E0.deco.map(function (d) { return baseClamp({ k: d.k, x: d.x, y: d.y, f: d.f ? 1 : 0 }, E0.room); }) }; ex.baseEdit = null; save(); renderHome(); toast('基地布置已保存。'); return; }
+    if (b.dataset.becancel || b.dataset.besave) {
+      if (b.dataset.besave) {
+        home().layout = { room:E0.room, deco:E0.deco };
+        save(); toast('基地布置已保存。');
+      }
+      ex.baseEdit = null; renderHome(); document.querySelector('[data-bedit]').focus({ preventScroll:true }); return;
+    }
+    if (b.dataset.betab && E0.tab !== b.dataset.betab) {
+      E0.tab = b.dataset.betab; b.closest('.base-edit').outerHTML = baseEditBar();
+      document.querySelector('.be-tabs [aria-pressed="true"]').focus({ preventScroll:true }); return;
+    }
     if (b.dataset.beroom) { var k = b.dataset.beroom; if (!roomOwned(k)) { toast(baseRoomSource(k)); return; } E0.room = k; E0.deco.forEach(function (d) { baseClamp(d, k); }); renderHome(); return; }
     if (b.dataset.beadd) { var dk = b.dataset.beadd, pos = basePickDeco(E0.room, dk, E0.deco); E0.deco.push({ k:dk, x:pos[0], y:pos[1], f:0 }); E0.sel = E0.deco.length - 1; renderHome(); return; }
     if (b.dataset.beflip && E0.deco[E0.sel]) { E0.deco[E0.sel].f = E0.deco[E0.sel].f ? 0 : 1; renderHome(); return; }
@@ -11159,16 +11196,26 @@
   (function () {
     var drag = null;
     $('pg-explore').addEventListener('pointerdown', function (e) {
-      var E0 = ex.baseEdit; if (!E0) return;
+      var E0 = ex.baseEdit; if (!E0 || e.button !== 0 || !e.isPrimary) return;
       var el = e.target.closest('#base-room .bdeco'); if (!el) { if (e.target.closest('#base-room') && E0.sel >= 0) { E0.sel = -1; renderHome(); } return; }
       e.preventDefault();
       var i = +el.dataset.bi, room = el.closest('.base-room-content').getBoundingClientRect();
-      if (E0.sel !== i) { E0.sel = i; Array.prototype.forEach.call(document.querySelectorAll('#base-room .bdeco'), function (x) { var j = +x.dataset.bi, on = j === i; x.classList.toggle('sel', on); if (E0.deco[j]) x.style.zIndex = on ? 150 : decoLayer(E0.deco[j].k) === 'wall' ? 2 : Math.round(E0.deco[j].y); }); var bar = document.querySelector('.base-edit'); if (bar) bar.outerHTML = baseEditBar(); }
-      drag = { i: i, el: $('base-room').querySelector('.bdeco[data-bi="' + i + '"]'), rect: room, x0: e.clientX, y0: e.clientY, dx: E0.deco[i].x, dy: E0.deco[i].y };
+      if (E0.sel !== i) {
+        E0.sel = i;
+        Array.prototype.forEach.call($('base-room').querySelectorAll('.bdeco'), function (x) {
+          var j = +x.dataset.bi, on = j === i;
+          x.classList.toggle('sel', on);
+          x.style.zIndex = on ? 150 : decoLayer(E0.deco[j].k) === 'wall' ? 2 : Math.round(E0.deco[j].y);
+        });
+        var bar = document.querySelector('.base-edit'), top = bar.querySelector('.be-body').scrollTop;
+        bar.outerHTML = baseEditBar();
+        document.querySelector('.base-edit .be-body').scrollTop = top;
+      }
+      drag = { i:i, id:e.pointerId, el:el, rect:room, x0:e.clientX, y0:e.clientY, dx:E0.deco[i].x, dy:E0.deco[i].y };
       try { $('base-room').setPointerCapture(e.pointerId); } catch (er) {}
     });
     $('pg-explore').addEventListener('pointermove', function (e) {
-      if (!drag || !ex.baseEdit) return;
+      if (!drag || drag.id !== e.pointerId || !ex.baseEdit) return;
       var E0 = ex.baseEdit, d = E0.deco[drag.i]; if (!d) return;
       if (!drag.el || !drag.el.isConnected) { drag.el = document.querySelector('#base-room .bdeco[data-bi="' + drag.i + '"]'); if (!drag.el) return; }   // 拖动途中基地被重画过：重新找一下这个摆件
       d.x = drag.dx + (e.clientX - drag.x0) / drag.rect.width * 100;
@@ -11177,8 +11224,8 @@
       drag.el.style.left = d.x + '%'; drag.el.style.top = d.y + '%';
       drag.el.style.width = baseDecoWidth(E0.room, d.k, d.y).toFixed(2) + '%';
     });
-    var end = function () { drag = null; };
-    $('pg-explore').addEventListener('pointerup', end); $('pg-explore').addEventListener('pointercancel', end);
+    var end = function (e) { if (drag && drag.id === e.pointerId) drag = null; };
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function (event) { $('pg-explore').addEventListener(event, end); });
   })();
   /* 基地商城：房型（买一次）、摆件（可以买很多个） */
   function renderBaseShop() {
@@ -11210,7 +11257,7 @@
       b.disabled = true;
       txRun('baseBuy', { t: t, k: k, n: n }, function (r) {
         shopQty['bd-' + k] = 1; renderRes(); baseShopRefresh();
-        toast(t === 'room' ? '买到了房型「' + TX.D.BASE_ROOMS[k].n + '」！在基地点「编辑基地」就能换上。' : '买到了「' + TX.D.BASE_DECO[k].n + '」×' + r.n + '，消耗 ' + fmt(r.cost) + ' 能量。在基地点「编辑基地」摆出来吧。');
+        toast(t === 'room' ? '买到了房型「' + TX.D.BASE_ROOMS[k].n + '」！在基地点「基地布置」就能换上。' : '买到了「' + TX.D.BASE_DECO[k].n + '」×' + r.n + '，消耗 ' + fmt(r.cost) + ' 能量。在基地点「基地布置」摆出来吧。');
       }, function () { b.disabled = false; });
     }
   });

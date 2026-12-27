@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),E=require('../server/tx').engine(),source=fs.readFileSync(require('node:path').join(__dirname,'../js/ui/game.js'),'utf8');
 const data=source.slice(source.indexOf('  var ITEM_INFO = '),source.indexOf('  Object.keys(SPEC_OF).forEach'));
-const ctx={BOSSES:E.PVE.BOSSES,capGem:E.GROW.capGem,itemName:k=>E.GROW.USE_ITEMS[k]?E.GROW.USE_ITEMS[k].name:k,SPEC_EWK:{},WILD_REGIONS:[],SITES:{},NAME_MAX:20,PVE:E.PVE};
+const ctx={BOSSES:E.PVE.BOSSES,capGem:E.GROW.capGem,USE_ITEMS:E.GROW.USE_ITEMS,itemName:k=>E.GROW.USE_ITEMS[k]?E.GROW.USE_ITEMS[k].name:k,SPEC_EWK:{},WILD_REGIONS:[],SITES:{},NAME_MAX:20,PVE:E.PVE};
 // Load the real item descriptions so changes in punctuation or wording reproduce the UI path.
 vm.createContext(ctx);vm.runInContext(data,ctx);ctx.itemInfo=k=>ctx.ITEM_INFO[k]?{get:ctx.ITEM_INFO[k][2]}:null;
 vm.runInContext(source.slice(source.indexOf('  function wikiItemGet(k) {'),source.indexOf('  function wikiItem(k, tail)')),ctx);

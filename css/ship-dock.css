@@ -426,7 +426,20 @@ body:has(.estate-stage:not([hidden] *, [inert] *)) > #toast button { pointer-eve
 .estate-rail .bs-it[data-fatigue="low"] small { color: #ffdcab; }
 .estate-rail .bs-it[data-fatigue="empty"] { border-color: #dc8c95; }
 .estate-rail .bs-it[data-fatigue="empty"] small { color: #ffb6bf; }
-.home-page > .estate-stage.editing { --estate-controls-top: 42px; --estate-world-bottom: 5px; }
+.home-page.base-editing-page {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 29%, 318px);
+  grid-template-rows: minmax(0, 1fr); gap: 6px; overflow: hidden;
+}
+.base-editing-page .base-room { touch-action: none; user-select: none; }
+.home-page .ship-scene-tools:has([data-bedit]) { display: flex; gap: 4px; }
+.home-page .ship-scene-tools:has([data-bedit]) .btn { min-height: 31px; white-space: nowrap; padding: 3px 7px; font-size: 12px; }
+.home-page .ship-scene-tools > [data-bedit] { background: #d3ecf8; border-color: #b7daea; color: #173a53; }
+.home-page .ship-scene-tools > [data-bedit]:is(:hover, :focus-visible) { background: #fff; }
+@media (orientation: portrait), (max-width: 560px) {
+  .home-page.base-editing-page {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 44%);
+  }
+}
 body:has(.estate-stage.editing:not([hidden] *)) .topbar > :is(#who, #client-btn) { display: none; }
 @media (max-width: 1019px) {
   .home-page > .estate-stage { --estate-footer-y: calc(var(--map-dock-clearance) + 25px); }

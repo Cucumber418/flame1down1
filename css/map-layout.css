@@ -212,15 +212,6 @@ body.social-page-active .soc-tabs { flex: 0 0 auto; margin-bottom: 8px; }
 .farm-page .fp-bub:disabled { filter: saturate(.5); }
 .scene-go:disabled { opacity: .5; cursor: not-allowed; }
 .home-page .home-friends-btn { left: auto; right: 10px; }
-.home-page .base-edit { flex: 0 1 auto; min-height: 48px; max-height: 42%; overflow: auto; margin: 0; padding: 6px 8px; box-shadow: none; }
-.home-page .base-edit .be-head { position: sticky; top: -6px; z-index: 2; padding-block: 4px; background: var(--paper-2); }
-.home-page .base-edit .be-save { gap: 4px; }
-.home-page .base-edit .be-save .btn { padding: 4px 8px; }
-.home-page .base-edit .be-head > .hint { flex-basis: 100%; order: 2; font-size: 11px; }
-.home-page .base-edit .be-body { padding-bottom: 3px; }
-.home-page .base-edit h4 { margin-top: 6px; }
-.home-page .base-edit .be-room { width: 100px; }
-.home-page .base-edit .be-deco { width: 86px; }
 .bp-box.bp-friends { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .bp-friends #base-friends, .bp-friends #farm-friends { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
 .bp-friends > h2, .bp-friends > .soc-foot { flex: 0 0 auto; }

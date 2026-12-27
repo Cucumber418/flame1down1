@@ -45,6 +45,23 @@ for (const room of Object.keys(ui)) {
 }
 assert(!design.baseFits('r4', 'floor', 50, 68, 'd12'));
 assert(!design.baseFits('r1', 'floor', 3, 78, 'd20'));
+for (const [room, layer, x, y] of [
+  ['r1', 'floor', 15, 44],
+  ['r2', 'wall', 44, 19],
+  ['r3', 'floor', 50, 52],
+  ['r4', 'wall', 70, 18],
+  ['r5', 'floor', 61, 43],
+  ['r6', 'wall', 50, 23],
+  ['r7', 'floor', 19, 84],
+  ['r8', 'floor', 34, 63],
+  ['r9', 'floor', 89, 46]
+]) {
+  const furniture = layer === 'wall' ? 'd10' : 'd20';
+  assert.equal(ctx.baseOk(ui[room], layer, x, y), false, room + ' obstacle at ' + [x, y]);
+  const snapped = design.baseSnap(room, layer, x, y, furniture);
+  assert(design.baseFits(room, layer, ...snapped, furniture), room + ' snaps the furniture off the obstacle');
+}
+assert(design.baseFits('r2', 'floor', 85, 45, 'd20'), 'the upper platform in the underwater base accepts furniture');
 const [x, y] = design.basePickDeco('r1', 'd12', []);
 const [nextX, nextY] = design.basePickDeco('r1', 'd12', [{k:'d12', x, y}]);
 assert(Math.hypot(nextX - x, nextY - y) > 6);
