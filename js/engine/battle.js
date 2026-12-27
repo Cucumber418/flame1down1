@@ -237,7 +237,7 @@ function abilityLive(m, foe, S) {
   var ab = ability(m), t = m.fx.fieldT || 0, on, f = foe && !foe.fainted ? foe : null;
   var lowSelf = m.hp <= m.maxhp / 3;
   switch (ab) {
-    case '稳健': return S ? '生效中：' + (steadyDown(S, m) ? '本回合能力等级无法被降低' : '本回合免疫异常状态') + '。技能自身的代价仍会结算。' : abilObj(m).d;
+    case '稳健': return S ? '生效中：' + (steadyDown(S, m) ? '本回合能力等级无法被降低' : '本回合免疫异常状态') + '，也适用于自身技能的代价。' : abilObj(m).d;
     case '探索': return akaReads(m, f) >= 3 ? '已看穿当前对手，对其造成的伤害 +25%' : '当前对手出招 ' + akaReads(m, f) + ' / 3 次';
     case '孤傲': var gh = m.fx.glenHits || { phys: 0, spec: 0 }; return '孤傲 ' + (gh.phys + gh.spec + (gh.self || 0)) + '/3层（受物攻' + gh.phys + '、特攻' + gh.spec + '，主动用技能' + (gh.self || 0) + '）；满3层按本轮受击类型提升防御，未受击则随机提升物防或特防；受到连击逐击计算，主动技能每次只叠1层';
     case '幻蜃': return '伤害池 ' + ((m.perm && m.perm.fataDodgePool) || 0) + '/' + FATA_DODGE_POOL_LIMIT + '。' + abilObj(m).d;
@@ -753,7 +753,7 @@ function stageBlocked(S, evs) {
 }
 function steadyDown(S, m) { return ability(m) === '稳健' && S.turn % 2 === 0; }
 function steadyStatus(S, m) { return ability(m) === '稳健' && S.turn % 2 === 1; }
-function changeStages(S, evs, i, obj, src, cost) {
+function changeStages(S, evs, i, obj, src) {
   var m = act(S, i); if (m.fainted) return;
   if (stageBlocked(S, evs)) return;
   var parts = [], lowered = false, tried = false;
@@ -761,7 +761,7 @@ function changeStages(S, evs, i, obj, src, cost) {
     var v = obj[k];
     if (v > 0 && (m.tm.noBoost > 0 || m.tm.seal > 0)) { tried = true; continue; }
     if (v < 0 && m.boss && m.boss.immortal) { RV(m, 'immortal'); parts.push(STG_NAME[k] + '被「不朽」免疫'); continue; }
-    if (v < 0 && !cost && steadyDown(S, m)) { parts.push(STG_NAME[k] + '受到「稳健」保护'); continue; }
+    if (v < 0 && steadyDown(S, m)) { parts.push(STG_NAME[k] + '受到「稳健」保护'); continue; }
     if (v < 0 && m.tm.highland > 0) { parts.push(STG_NAME[k] + '被高地之王保护'); continue; }
     if (v < 0 && m.tm.mist > 0) { parts.push(STG_NAME[k] + '被白雾保护'); continue; }
     var old = m.stages[k], nv = Math.max(-6, Math.min(6, old + v));
@@ -785,7 +785,7 @@ var ST_IMMUNE = { 寄生: '草', 烧伤: '火', 溺水: '水', 冻伤: '冰', �
 function addStatus(S, evs, j, k, turns, src, noReflect, refresh, cost) {
   var t = act(S, j); if (t.fainted) return;
   if (t.boss && (t.boss.noStatus || t.boss.immortal)) { RV(t, 'noStatus'); RV(t, 'immortal'); log(S, evs, nm(t) + '免疫异常状态，「' + k + '」没有效果'); return; }
-  if (!cost && steadyStatus(S, t)) { log(S, evs, nm(t) + '的「稳健」免疫了「' + k + '」', 'fxl'); return; }
+  if (steadyStatus(S, t)) { log(S, evs, nm(t) + '的「稳健」免疫了「' + k + '」', 'fxl'); return; }
   if (ST_IMMUNE[k] && typesOf(t).indexOf(ST_IMMUNE[k]) >= 0) { log(S, evs, nm(t) + '是' + ST_IMMUNE[k] + '系精灵，不会' + (k === '寄生' ? '被寄生' : k === '冰冻' ? '被冰冻' : '陷入' + k)); return; }
   if (!cost && t.tm.reflect > 0) {
     if (!noReflect && src != null && !act(S, src).fainted) {
@@ -2730,8 +2730,8 @@ function endOfTurn(S, evs) {
       if (pending.length) { m.fx.earPower = pending; m.tm.earPower = Math.max(1, Math.min.apply(null, pending) - S.turn - 1); }
       else { delete m.fx.earPower; delete m.tm.earPower; }
       if (expired) {
-        log(S, evs, nm(m) + '的黄耳之力消退了', 'fxl');
-        changeStages(S, evs, i, { atk: -2 * expired, spa: -2 * expired }, i, true);
+        log(S, evs, nm(m) + '的黄耳之力到期了', 'fxl');
+        changeStages(S, evs, i, { atk: -2 * expired, spa: -2 * expired }, i);
       }
     }
     for (var t in m.tm) {

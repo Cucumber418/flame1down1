@@ -88,12 +88,16 @@ assert(!m.st['禁疗']);
 assert.equal(foe.st['禁疗'], 2);
 m.tm.reflect = 0;
 
-S.turn = 3;
-use(S, '黄耳之疗');
-assert.equal(m.hp, m.maxhp);
-assert.equal(m.st['禁疗'], 3, '自己使用技能的禁疗代价正常结算');
-for (let round = 3; round <= 5; round++) { S.turn = round; E.endOfTurn(S, []); }
-assert(!E.healBlocked(m));
+for (const turn of [3, 4]) {
+  S = battle(); m = E.act(S, 0);
+  m.hp = 100;
+  S.turn = turn;
+  use(S, '黄耳之疗');
+  assert.equal(m.hp, m.maxhp);
+  assert.equal(m.st['禁疗'], turn === 3 ? undefined : 3);
+  for (let round = turn; round < turn + 3; round++) { S.turn = round; E.endOfTurn(S, []); }
+  assert(!E.healBlocked(m));
+}
 
 S = battle(); m = E.act(S, 0);
 E.RNG = () => .99;
@@ -106,7 +110,16 @@ assert.equal(m.stages.spa, 4);
 for (const turn of [2, 3]) { S.turn = turn; E.endOfTurn(S, []); assert.equal(m.stages.atk, 4); }
 S.turn = 4;
 E.endOfTurn(S, []);
+assert.equal(m.stages.atk, 4);
+assert.equal(m.stages.spa, 4);
+assert(!m.tm.earPower);
+
+S = battle(); m = E.act(S, 0);
+S.turn = 2;
+E.RNG = () => .99;
+use(S, '黄耳之力');
+for (const turn of [2, 3, 4, 5]) { S.turn = turn; E.endOfTurn(S, []); }
 assert.equal(m.stages.atk, 0);
 assert.equal(m.stages.spa, 0);
 assert(!m.tm.earPower);
-console.log('PASS Yellow Ear species, shared world encounters, Earth-element training, Steady, four signature moves and healing-lock status');
+console.log('PASS Yellow Ear, Earth-element training, rare encounters, both Steady parities and immunity to its own move drawbacks');
