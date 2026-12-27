@@ -1063,7 +1063,8 @@
   };
   var TIDE_ASSETS = Object.values(TIDE_ART);
   var DRAGON_SWORD = 'images/battle/dragon-nether-sword.webp';
-  // 上传的光束和光轮共用一张 4970 × 3376 画布，裁切后保留原坐标。
+  // 光束和光轮共用 4698 × 3376 的有效画面，裁切后的各层保留原坐标。
+  var MOON_WIDTH = 4698, MOON_HEIGHT = 3376;
   var MOON_ART = [
     ['ring-1', 154, 140, 839, 866], ['ring-2', 719, 776, 1076, 1048],
     ['ring-3', 1346, 1389, 1247, 1348], ['beam', 0, 0, 4698, 3376], ['rims', 154, 140, 2439, 2597]
@@ -1083,8 +1084,8 @@
   function moonArt(parent, index) {
     var p = MOON_ART[index], el = document.createElement('span');
     el.className = 'moon-' + (index < 3 ? 'ring' : p[0]);
-    el.style.left = (p[1] / 49.7) + '%'; el.style.top = (p[2] / 33.76) + '%';
-    el.style.width = (p[3] / 49.7) + '%'; el.style.height = (p[4] / 33.76) + '%';
+    el.style.left = (p[1] * 100 / MOON_WIDTH) + '%'; el.style.top = (p[2] * 100 / MOON_HEIGHT) + '%';
+    el.style.width = (p[3] * 100 / MOON_WIDTH) + '%'; el.style.height = (p[4] * 100 / MOON_HEIGHT) + '%';
     el.style.backgroundImage = fxImage(MOON_ASSETS[index]); parent.appendChild(el);
     return el;
   }
@@ -1098,15 +1099,16 @@
     if (!face || !face.animate || !from || !to || !from.height || !to.height) return false;
     var previous = moonCasts.get(field); if (previous) previous.clear();
     var w = field.clientWidth, h = field.clientHeight, dir = target.classList.contains('p0') ? -1 : 1;
-    var skyX = w * (dir > 0 ? .23 : .77), skyY = h * .15;
     var hitX = Math.max(w * .1, Math.min(w * .9, to.x));
-    var hitY = Math.max(h * .55, Math.min(h * .75, to.y + to.height * .16));
-    var sx = Math.abs(hitX - skyX) / (2700 - 360), sy = (hitY - skyY) / (2660 - 330);
+    var hitY = Math.min(h * .93, to.y + to.height * .42);
+    var artWidth = w * .92, toward = dir > 0 ? hitX : w - hitX;
+    var offset = Math.max(0, Math.min(w - artWidth, toward - artWidth * .77));
+    var start = offset + artWidth * .075, skyX = dir > 0 ? start : w - start, skyY = h * .16;
     var stage = document.createElement('span'); stage.className = 'moon-flash'; stage.setAttribute('aria-hidden', 'true');
     var art = document.createElement('span'); art.className = 'moon-art'; stage.appendChild(art);
-    art.style.width = (4970 * sx) + 'px'; art.style.height = (3376 * sy) + 'px';
-    art.style.left = (skyX - (dir > 0 ? 360 : 4970 - 360) * sx) + 'px';
-    art.style.top = (skyY - 330 * sy) + 'px'; art.style.scale = dir + ' 1';
+    art.style.width = artWidth + 'px'; art.style.height = '100%';
+    art.style.left = (dir > 0 ? offset : w - offset - artWidth) + 'px';
+    art.style.top = '0'; art.style.scale = dir + ' 1';
     var chargeMs = quick ? 480 : 940, ringMs = quick ? 110 : 220;
     for (var i = 0; i < 3; i++) {
       var ring = moonArt(art, i);
@@ -1118,8 +1120,8 @@
       { translate: '0px 0px', scale: '1' },
       { translate: (skyX - from.x) + 'px ' + (skyY - from.y) + 'px', scale: '.38' }
     ], { duration: quick ? 310 : 580, easing: 'cubic-bezier(.22,.65,.32,1)', fill: 'forwards' });
-    var cast = { attacker: attacker, face: face, art: art, rise: rise, from: from,
-      arrival: (hitX + dir * Math.min(to.width * .20, w * .075) - from.x) + 'px ' + (hitY - h * .18 - from.y) + 'px',
+    var cast = { attacker: attacker, face: face, art: art, rise: rise, from: from, hitX: hitX, hitY: hitY,
+      arrival: (hitX + dir * Math.min(to.width * .20, w * .075) - from.x) + 'px ' + (hitY - h * .37 - from.y) + 'px',
       ready: performance.now() + chargeMs };
     cast.clear = function () {
       clearTimeout(cast.timer); rise.cancel(); if (cast.returning) cast.returning.cancel();
@@ -1129,7 +1131,7 @@
     moonCasts.set(field, cast);
     return true;
   };
-  HSFX.moonStrike = async function (field, attacker, quick) {
+  HSFX.moonStrike = async function (field, attacker, quick, crit) {
     var cast = moonCasts.get(field);
     if (!cast || cast.attacker !== attacker || cast.striking) return;
     cast.striking = true; clearTimeout(cast.timer);
@@ -1146,7 +1148,13 @@
     var vanish = cast.face.animate([{ opacity: 0 }, { opacity: 0 }], { duration: travel, fill: 'forwards' });
     await flight.finished.catch(function () {});
     if (moonCasts.get(field) !== cast) { vanish.cancel(); return; }
-    var tail = quick ? 220 : 410;
+    var tail = quick ? 270 : 520;
+    fxSpawn('moon-crash', '', cast.hitX, cast.hitY, { '--moon-tail': tail + 'ms' }, tail, field);
+    if (HSFX.shake() || crit) field.animate([
+      { transform: 'translate(0,0)' }, { transform: 'translate(-9px,6px)', offset: .10 },
+      { transform: 'translate(6px,-4px)', offset: .23 }, { transform: 'translate(-4px,2px)', offset: .38 },
+      { transform: 'translate(2px,-1px)', offset: .55 }, { transform: 'translate(0,0)' }
+    ], { duration: quick ? 180 : 340 });
     cast.returning = cast.face.animate([
       { translate: cast.arrival, scale: '.64', opacity: 0 },
       { translate: cast.arrival, scale: '.72', opacity: 1, offset: .22 },
@@ -1159,6 +1167,7 @@
     fxSpawn('moon-return', '', cast.from.x, cast.from.y, { '--moon-tail': tail + 'ms' }, tail, field);
     cast.art.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: tail, fill: 'forwards' });
     cast.timer = setTimeout(cast.clear, tail);
+    return true;
   };
   HSFX.dragonSword = function (field, attacker, mon, quick) {
     if (!animatedFx()) return;
@@ -1340,7 +1349,7 @@
     减伤: '🛡️', 必定暴击: '💥', 寂灭幽映: '👤', 坚不可摧: '🏰', 磁暴反冲: '🧲',
     元素亲和: '🔮', 双管体力: '❤️', 第二乐章: '🎵',
     探索:'🔍', 木棉:'🌱', 水涌:'🌊', 火灼:'🔥', 钢铁之轮:'⚙️', 升温灼烧:'♨️',
-    谛听: '👂', 灵耳谛听: '👂', 禁疗: '🚫', '？？？': '❔'
+    谛听: '👂', 灵耳谛听: '👂', 稳健: '🛡️', 黄耳之力: '💪', 禁疗: '🚫', '？？？': '❔'
   };
   function fieldStatuses(box, chips) {
     var old = Array.from(box.children);
@@ -1510,12 +1519,12 @@
           castFx({ a: 'land', i: landed, m: e.move, ty: e.type });
           await wait(180); break;
         case 'hit':
-          var impact = e.impact || {}, side = V(e.side);
+          var impact = e.impact || {}, side = V(e.side), moonImpact = false;
           if (HSFX.swordMove(impact.move) && (e.amount > 0 || e.guarded)) {
             await HSFX.dragonSword($('field'), $('mon' + (1 - side)), $('mon' + side), app.fast);
           }
           if (HSFX.moonMove(impact.move) && (e.amount > 0 || e.guarded)) {
-            await HSFX.moonStrike($('field'), $('mon' + (1 - side)), app.fast);
+            moonImpact = await HSFX.moonStrike($('field'), $('mon' + (1 - side)), app.fast, e.crit);
           }
           renderSnap(e.snap);
           fxHit(e);
@@ -1525,7 +1534,7 @@
             restartAnim($('mon' + side), 'hit');
             var style = e.kind === 'fixed' ? 'fixed' : e.kind ? 'dot' : e.crit ? 'crit' : e.eff > 1 ? 'super' : e.eff > 0 && e.eff < 1 ? 'resist' : '';
             floatNum(side, label + '-' + e.amount, style, DOT_COLOR[e.kind]);
-            if (!e.kind) shakeField(!e.crit);
+            if (!e.kind && !moonImpact) shakeField(!e.crit);
             castFx({ a: 'hit', i: side, n: e.amount, c: !!e.crit, kind: e.kind, lb: label, m: impact.move, ty: impact.type, bomb: impact.bomb, quick: app.fast || undefined });
           } else if (e.guarded) {
             HSFX.statusLand($('field'), $('mon' + side), e.impact && e.impact.type, true);

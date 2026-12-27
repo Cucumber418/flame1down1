@@ -1637,11 +1637,11 @@
         var effects = window.HSFX;
         var quick = f.quick === true || W.speed === 2;
         var tide = effects && effects.tideMove(f.m);
-        var moon = effects && effects.moonMove(f.m);
+        var moon = effects && effects.moonMove(f.m), moonImpact = false;
         var other = $('wt-m' + (f.i ? 0 : 1));
         if (effects && (f.a === 'use' || f.a === 'miss')) effects.moonCancel(mon.parentNode);
         if (moon && (f.a === 'hit' || f.a === 'guard')) {
-          await effects.moonStrike(mon.parentNode, other, quick);
+          moonImpact = await effects.moonStrike(mon.parentNode, other, quick, f.c);
           if (st.watch !== W) return;
         }
         if ((f.a === 'hit' || f.a === 'guard') && effects && effects.swordMove(f.m)) {
@@ -1664,7 +1664,7 @@
           if (f.a === 'hit' && effects && effects.plutoMove(f.m)) effects.plutoSlash(mon.parentNode, mon, false, quick);
           wtAnim(mon, f.a === 'hit' ? 'hit' : 'heal');
           H.battleFloat(mon.parentNode, mon, f.a === 'heal' ? '+' + f.n : f.lb != null ? f.lb + '-' + f.n : '-' + f.n + (f.c ? '!' : ''), f.a === 'heal' ? 'heal' : f.c ? 'crit' : '');
-          if (f.a === 'hit' && f.c) { var wf = mon.parentNode; if (wf) wtAnim(wf, 'bshake'); }
+          if (f.a === 'hit' && f.c && !moonImpact) { var wf = mon.parentNode; if (wf) wtAnim(wf, 'bshake'); }
         } else if (f.a === 'harvest' && effects) effects.plutoSlash(mon.parentNode, mon, true, quick);
         else if ((f.a === 'land' || f.a === 'guard') && effects && effects.statusLand) {
           if (f.a === 'guard' && tide) effects.tide(mon.parentNode, mon, true, quick);

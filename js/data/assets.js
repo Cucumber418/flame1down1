@@ -26,6 +26,7 @@ var SPRITES = {
   "hauris": "images/sprites/hauris.webp",
   "faraday": "images/sprites/faraday.webp",
   "moon": "images/sprites/moon_v2.webp",
+  "yellowear": "images/sprites/yellowear.webp",
   "frost": "images/sprites/frost.png",
   "wild": "images/sprites/wild_v2.webp",
   "hephaestus": "images/sprites/hephaestus.webp",
@@ -333,6 +334,7 @@ var AVATAR_SOURCE = {
 
 // 没见过的精灵 / 形态：灰色实心剪影（键为 精灵id_阶段，0 是一阶）  →  images/silhouettes/
 var SILHOUETTES = {
+  "yellowear_0": "images/silhouettes/yellowear_0.png",
   aka_0: 'images/silhouettes/aka.png',
   akaWood_0: 'images/silhouettes/aka_wood.png',
   akaWood_1: 'images/silhouettes/aka_wood_arcadia.png',

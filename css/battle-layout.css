@@ -190,11 +190,34 @@ body.battle-touch.battle-short:not(.battle-desktop) #battle .status-emoji { font
   filter: drop-shadow(0 0 4px #66e9ffaf);
   animation: moonRing var(--moon-ring-ms) cubic-bezier(.24,.72,.35,1) both;
 }
-.moon-beam {
-  filter: drop-shadow(0 0 6px #fff2b9) drop-shadow(0 0 14px #ffd56eac);
-  mask-image: linear-gradient(to bottom, #000 85%, transparent);
-}
 .field .moon-caster { z-index: 53; }
+.bfx.moon-crash {
+  width: clamp(110px, 31%, 405px); height: 35%; z-index: 54;
+  filter: none; transform: translate(-50%, -50%);
+}
+.moon-crash::before, .moon-crash::after {
+  content: ''; position: absolute; inset: 24% 0;
+  animation: moonCrash var(--moon-tail) cubic-bezier(.12,.72,.28,1) both;
+}
+.moon-crash::before {
+  border-radius: 50%; border: 3px solid #fff2ac;
+  box-shadow: 0 0 9px #f8c368, inset 0 0 7px #fff2ad;
+}
+.moon-crash::after {
+  inset: -53% -8% 30%; transform-origin: 50% 100%;
+  background: conic-gradient(from 250deg at 50% 100%, transparent 8deg, #ffec96 12deg, transparent 15deg 36deg, #fff9d9 39deg, transparent 44deg 59deg, #ffd777 65deg, transparent 69deg 86deg, #fff1a6 89deg, transparent 93deg 111deg, #fff9d9 114deg, transparent 119deg 148deg, #ffec96 151deg, transparent 155deg);
+  animation-name: moonCrashRays;
+}
+@keyframes moonCrash {
+  0% { opacity: 1; scale: .18 .2; }
+  45% { opacity: .9; }
+  100% { opacity: 0; scale: 1.28 .74; }
+}
+@keyframes moonCrashRays {
+  0% { opacity: .9; scale: .25 .12; }
+  24% { opacity: .9; scale: .78 .78; }
+  100% { opacity: 0; scale: 1.06 1.1; }
+}
 .bfx.moon-return {
   width: clamp(52px, 14%, 135px); height: 34%; z-index: 54;
   background: radial-gradient(ellipse, #fffde9, #ffe6a9b3 25%, #8cdcff64 46%, transparent 68%);

@@ -59,6 +59,11 @@ var WILD_POOLS = {
 };
 // 只在某个场景出现的精灵（按背景键）：和所在区域的野外表合在一起抽。w 按区域表总权重 100 来算，11.1 ≈ 这个场景里 10%
 WILD_POOLS.fl_record = WILD_POOLS.forest.concat(WILD_POOLS.grass).filter(function (w) { return !w.rare; });
+Object.keys(WILD_POOLS).filter(function (pool) { return pool !== 'fl_record'; }).forEach(function (pool) {
+  var entries = WILD_POOLS[pool];
+  entries[0] = Object.assign({}, entries[0], { w: entries[0].w - 0.5 });
+  entries.push({ sid: 'yellowear', lv: [5, 5], w: 0.5, rate: 0.45, tag: '中等', rare: true });
+});
 var WILD_SCENE = {
   pp_core: [{ sid: 'firemouse', lv: [14, 18], w: 11.1, rate: 0.5, tag: '中等', shiny: 0.03 }]   // 火月鼠：只在饮火城 · 炙热核心
 };

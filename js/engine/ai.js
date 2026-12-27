@@ -35,7 +35,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.fixedOnly === 'selfBlast') return d >= foe.hp && hpR < 0.5 ? 210 : (hpR < 0.25 ? d / foe.maxhp * 100 : -50);
     if (d >= foe.hp) return 200 + mv.pri * 60 + hitChance(me, foe, mv) * 20;
     s = d / foe.maxhp * 100;
-    if (mv.drain && hpR < 0.6) s += 12;
+    if (mv.drain && hpR < 0.6 && !healBlocked(me)) s += 12;
     if (mv.custom === 'transferDown' && STG.some(function (k) { return me.stages[k] < 0; })) s += 15;
     if (mv.custom === 'baliBeam' && missingPP(foe) < foe.moves.reduce(function (n, sl) { return n + sl.max; }, 0)) s += ability(me) === '绫彩' ? 12 : 5;
     if (mv.custom === 'baliAbsorb' && !locked) s += 5;
@@ -51,7 +51,7 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'typhonSword') {
       var growth = hpR > .5 ? 20 : 0;
       var recovery = hpR < .5 ? Math.min(50, me.maxhp - me.hp) : growth;
-      s += (growth + (me.tm.noHeal > 0 ? 0 : recovery)) / me.maxhp * 100;
+      s += (growth + (healBlocked(me) ? 0 : recovery)) / me.maxhp * 100;
     }
     if (mv.custom === 'vuln' && !foe.fx.devilTouch) s += 10;
     if (mv.custom === 'weak3' && !foe.tm.weak) s += 10;
@@ -60,25 +60,25 @@ function scoreMove(S, me, foe, mv) {
     if (mv.custom === 'fataDance' && !locked && !me.tm.noBoost && !me.tm.seal) s += me.stages.spe < FATA_DANCE_SPEED_STAGE ? 10 : me.stages.atk < 6 ? 14 : 0;
     if (mv.custom === 'glenStone' && !foe.fx.stoneMark) s += 8;
     if (mv.custom === 'shieldBlast' && !locked && !me.tm.highland && !me.tm.mist && !foe.tm.highland && !foe.tm.mist) s += 7 * (Math.max(0, me.stages.def) + Math.max(0, me.stages.spd));
-    if (mv.custom === 'glenHeal' && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
+    if (mv.custom === 'glenHeal' && !healBlocked(me)) s += Math.min(me.maxhp - me.hp, Math.floor(glenDefense(me) * .1)) / me.maxhp * 100;
     if (mv.custom === 'barlowPurify' && !locked && !(foe.tm.highland > 0)) s += Math.min(45, posSum(foe) * (hpR < 0.8 ? 12 : 6));
-    if (mv.tgtStage && !locked) s += 4;
-    if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
+    if (mv.tgtStage && !locked && !steadyDown(S, foe)) s += 4;
+    if (mv.status && !steadyStatus(S, foe) && (!mv.status.first || aiFirst(me, foe, mv)) && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血') && !(mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0)) s += 18 * mv.status.chance;
     return s;
   }
   if (mv.custom === 'fataMind') return foe.perm.mindMark || locked || bestEst(foe, me) * 3 >= me.hp ? -40 : 12;
   if (mv.custom === 'coldMark') s += typesOf(foe).indexOf('冰') >= 0 || foe.boss && (foe.boss.noStatus || foe.boss.immortal) ? -50 : ((foe.perm.coldMark || 0) < 5 ? 24 : -50);
   if (mv.custom === 'snowDummy') s += S.sides.some(function (side) { return side.team.indexOf(me) >= 0 && side.team.some(function (m) { return m.snowDummy && !m.fainted; }); }) ? -80 : 25;
   if (mv.custom === 'snowGuard') s += aiFirst(me, foe, mv) ? 22 : -70;
-  if (mv.heal || mv.healLost) s += hpR < 0.4 ? (mv.healLost ? 30 : 45) * (1 - hpR) + 6 : 0;   // 2026-10-24：电脑少用回血技能（原来体力 55% 以下就积极回血）
+  if ((mv.heal || mv.healLost) && !healBlocked(me)) s += hpR < 0.4 ? (mv.healLost ? 30 : 45) * (1 - hpR) + 6 : 0;   // 2026-10-24：电脑少用回血技能（原来体力 55% 以下就积极回血）
   if (mv.selfStage && !locked) for (var k in mv.selfStage) if (me.stages[k] < 4 && !me.tm.noBoost && !me.tm.seal) s += (hpR > 0.5 ? 16 : 4) * mv.selfStage[k];
   if (mv.selfStage && me.tm.seal > 0) s -= 40;
   if (mv.selfStageOne && !locked && !me.tm.noBoost && !me.tm.seal) s += hpR > 0.5 ? 8 : 2;
-  if (mv.tgtStage && !locked) for (var k2 in mv.tgtStage) if (foe.stages[k2] > -4 && !foe.tm.mist && !foe.tm.highland) s += 9 * Math.abs(mv.tgtStage[k2]);
+  if (mv.tgtStage && !locked && !steadyDown(S, foe)) for (var k2 in mv.tgtStage) if (foe.stages[k2] > -4 && !foe.tm.mist && !foe.tm.highland) s += 9 * Math.abs(mv.tgtStage[k2]);
   var stImmune = mv.status && ((mv.status.k === '寄生' && typesOf(foe).indexOf('草') >= 0) || (mv.status.k === '流血' && typesOf(foe).indexOf('机械') >= 0));
-  if (mv.status && (!mv.status.first || aiFirst(me, foe, mv)) && !stImmune && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血' || (mv.status.refresh && foe.st[mv.status.k] <= 2)) && !foe.tm.immune && !foe.tm.reflect) s += 38 * mv.status.chance;
+  if (mv.status && !steadyStatus(S, foe) && (!mv.status.first || aiFirst(me, foe, mv)) && !stImmune && (!foe.st[mv.status.k] || mv.status.k === '中毒' || mv.status.k === '流血' || (mv.status.refresh && foe.st[mv.status.k] <= 2)) && !foe.tm.immune && !foe.tm.reflect) s += 38 * mv.status.chance;
   if (stImmune && !mv.tgtStage) s -= 40;
-  if (mv.clearTgtUp && !locked && mv.cat === '变化') { var up = 0; STG.forEach(function (k) { if (foe.stages[k] > 0 && !(foe.tm.highland > 0)) up += foe.stages[k]; }); s += up ? 14 * up : -25; }
+  if (mv.clearTgtUp && !locked && !steadyDown(S, foe) && mv.cat === '变化') { var up = 0; STG.forEach(function (k) { if (foe.stages[k] > 0 && !(foe.tm.highland > 0)) up += foe.stages[k]; }); s += up ? 14 * up : -25; }
   if (mv.status && foe.tm.reflect) s -= 30;
   var faster = speedOf(me) > speedOf(foe);
   var c = mv.custom;
@@ -100,7 +100,7 @@ function scoreMove(S, me, foe, mv) {
     case 'fateField': s += S.fateTurns > 0 ? -10 : 16; break;
     case 'sure3': s += me.tm.sure3 || me.tm.ear ? -20 : 10; break;
     case 'ear': s += me.tm.ear ? -20 : 16; break;
-    case 'lightStaff': s += foe.tm.noHeal ? 4 : 14; break;
+    case 'lightStaff': s += healBlocked(foe) || steadyStatus(S, foe) ? 4 : 14; break;
     case 'nilin': s += me.tm.cap ? 0 : 28; break;
     case 'genggu': s += me.tm.genggu ? 0 : 45; break;
     case 'shield': s += me.fx.shield ? 0 : 24; break;
@@ -184,15 +184,15 @@ function tacticalScore(S, me, foe, mv, intent) {
     if (mv.bomb) s -= 12 + (foe.hp <= damage ? 90 : 0); // 延迟炸弹不会立即收掉对手。
     if (!mv.bomb && damage >= foe.hp && threat < .5) s += 60;
     if (mv.custom === 'suppressArc') s += Math.max(0, foe.stages.atk) * 9;
-    if (mv.custom === 'swiftPierce' && !(foe.tm.highland > 0) && aiFirst(me, foe, mv)) s += Math.max(0, foe.stages.def) * 14;
-    if (mv.drain && !me.tm.noHeal) s += Math.min(me.maxhp - me.hp, damage * mv.drain) / me.maxhp * 65;
+    if (mv.custom === 'swiftPierce' && !steadyDown(S, foe) && !(foe.tm.highland > 0) && aiFirst(me, foe, mv)) s += Math.max(0, foe.stages.def) * 14;
+    if (mv.drain && !healBlocked(me)) s += Math.min(me.maxhp - me.hp, damage * mv.drain) / me.maxhp * 65;
     if (mv.status && foe.st[mv.status.k] > 0 && mv.status.k !== '中毒' && mv.status.k !== '流血') s -= 10;
     var denied = intent.reduce(function (sum, x) { return sum + ((x.mv.custom === 'parryAtk' || x.mv.custom === 'snowGuard') && aiFirst(foe, me, x.mv, mv) ? x.p : 0); }, 0);
     s = (1 - denied) * s - denied * (foe.lv * 2 / me.maxhp * 100 + 20);
     return s - threat * (damage >= foe.hp ? 170 : 70);
   }
   if (mv.heal || mv.healLost) {
-    if (me.tm.noHeal || me.hp >= me.maxhp) return -80;
+    if (healBlocked(me) || me.hp >= me.maxhp) return -80;
     var heal = Math.min(me.maxhp - me.hp, mv.heal ? me.maxhp * mv.heal : (me.maxhp - me.hp) * mv.healLost);
     s = heal / me.maxhp * 100 - 5;
     if (heal <= incoming && incoming < me.hp) s -= 20;
@@ -212,7 +212,7 @@ function tacticalScore(S, me, foe, mv, intent) {
   }
   if (mv.custom === 'x2next') s = me.fx.x2Next ? -40 : bestEst(me, foe) / foe.maxhp * 55 - incoming / me.maxhp * 30;
   if (mv.custom === 'glenHighland') s = me.tm.highland > 1 ? -35 : incoming / me.maxhp * 90 + 12;
-  if (mv.status && (foe.tm.immune || foe.tm.reflect || foe.boss && (foe.boss.immortal || foe.boss.noStatus))) s -= 60;
+  if (mv.status && (steadyStatus(S, foe) || foe.tm.immune || foe.tm.reflect || foe.boss && (foe.boss.immortal || foe.boss.noStatus))) s -= 60;
   var blocked = /\d+\s*回合/.test(mv.d || '') ? intent.reduce(function (sum, x) { return sum + (x.mv.custom === 'parryTm' && aiFirst(foe, me, x.mv, mv) ? x.p : 0); }, 0) : 0;
   return (1 - blocked) * s - blocked * 35 - threat * 90;
 }
