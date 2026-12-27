@@ -3078,7 +3078,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .log-nv.on { background: #23222b; color: #fff; border-left-color: #c42f3a; }
 .log-nv.on small { color: #ffb3b3; }
 .log-view .log-sec > .log-card, .log-view .log-sec > .pt-card { margin: 0; max-width: none; }
-.log-view .log-war { margin-bottom: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) {
   .log-split { grid-template-columns: 1fr; }
   .log-nav { position: static; flex-direction: row; overflow-x: auto; max-height: none; }
@@ -3098,9 +3097,6 @@ a.client-platform:hover, a.client-platform:focus-visible, .client-platform:has(.
 .sum-gift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; padding: 10px 12px; border: 2px dashed #c9a227; border-radius: 12px; background: #fff8e1; }
 .sum-gift .it-ic { width: 36px; height: 36px; }
 .sum-gift span { flex: 1 1 200px; }
-.lb-art { position: relative; background: radial-gradient(circle, #fff6c8, #f2d06b 70%); }
-.lb-art .lb-sh { position: absolute; right: -6px; bottom: -6px; width: 46%; filter: drop-shadow(0 0 6px rgba(80,170,255,.8)); }
-.lb-art > img:first-child { width: 100%; height: 100%; object-fit: contain; padding: 6px; box-sizing: border-box; }
 /* 小红点（2026-11-02） */
 .red-dot { position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red, #c42f3a); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); pointer-events: none; }
 #mainnav .nav, .sm-q, .sm-it, .log-nv { position: relative; }

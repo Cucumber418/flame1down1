@@ -78,7 +78,7 @@ body.christmas-theme .sheet > .topbar::before { display: none; }
 body:is(.no-acc, .cloud-auth, .battle-active, .story-active, .story-fight) .sheet > .topbar { display: none; }
 body:not(.dock-scene-ready) .topbar > :is(#who, #client-btn) { display: none; }
 #map-tools {
-  position: fixed; z-index: 240; bottom: max(8px, calc(var(--map-dock-clearance) - var(--dock-tab-height)), env(safe-area-inset-bottom, 0px));
+  position: fixed; z-index: 272; bottom: calc(var(--dock-space) + 4px);
   right: max(12px, env(safe-area-inset-right, 0px), calc((100% - var(--page-width)) / 2 + var(--page-gutter))); display: flex; align-items: center; gap: 4px;
 }
 #map-tools button:is(#wiki-btn, #forum-btn, #snd-btn) {
@@ -87,9 +87,6 @@ body:not(.dock-scene-ready) .topbar > :is(#who, #client-btn) { display: none; }
 }
 #map-tools button:is(#wiki-btn, #forum-btn, #snd-btn):hover { background: #315774; }
 #map-tools:has(.soc-dlg:not([hidden])) { z-index: 330; }
-@media (min-width: 1020px) {
-  #map-tools { bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
-}
 body.map-dock-active :is(#dock-world, #pg-explore, #pg-social, #pg-arena):not(#dock-content *) :is(.area-scene, .planet-map-stage, .base-stage, #arena-home, .spa-hall) { border-end-start-radius: 0; border-end-end-radius: 0; }
 body.map-dock-active #mainnav::before { background: linear-gradient(180deg, #193649ed, #0b1e2cf5); }
 .earth-place :is(.hotpot-scene-action, .graduation-entry, .tenerife-market) { bottom: max(12%, var(--map-dock-clearance, 0px)); }

@@ -7159,7 +7159,7 @@
     }).join('') + '</ul><p class="hint">每天 0:00 刷新。每天 7 个：必定有 3 个竞技对战任务，开放精灵大乱斗后经常会有 1 个大乱斗任务，其余从探索类任务里抽取。</p>';
   }
 
-  /* ---------- 航行日志：近期重点、精灵与挑战、培养与基地、活动与任务 ---------- */
+  /* ---------- 航行日志 ---------- */
   // 更新记录保留原始日期；同一天的旧公告收在同一折叠组
   function changelogHTML() {
     var L = typeof CHANGELOG !== 'undefined' ? CHANGELOG : [];
@@ -7267,7 +7267,7 @@
     try { navigator.clipboard.writeText(QQ_GROUP).then(done, function () { toast('QQ 群号：' + QQ_GROUP + '（没能自动复制，请长按群号手动复制）'); }); } catch (er) { toast('QQ 群号：' + QQ_GROUP + '（没能自动复制，请长按群号手动复制）'); }
   });
   // 精灵推荐：每期推荐一只精灵和它的一个技能，换一期只改 PICK
-  var PICK = { no: 1, sid: 'tagore', lv: 25, move: '慈悲气波', title: '胖虎 · 抓精灵的好帮手',
+  var PICK = { no: 1, date:'2026-10-12', sid: 'tagore', lv: 25, move: '慈悲气波', title: '胖虎 · 抓精灵的好帮手',
     body: ['想抓的精灵总是一不小心就被打倒？试试胖虎的<b>「慈悲气波」</b>：就算这一下足以击败对方，也会给它留下 <b>1 点体力</b>。',
       '对方体力越低越好抓。先用慈悲气波把野生精灵打到只剩 1 点体力，再扔捕捉装置，稀有精灵和异色精灵都不怕失手。'],
     how: '击败古城防卫部简单难度的泰戈尔，可以领养一只小胖虎。它在 LV15 学会慈悲气波，LV25 进化成胖虎。' };
@@ -7285,16 +7285,6 @@
       '</div></div><p class="log-st' + (travelOpen() && t.active && !travelDone(t.h) ? ' on' : '') + '">' + st + '</p>' + (!travelOpen() ? (prog('flora2').done ? '<button type="button" class="btn primary" data-golog="travelcat">去做世界任务「旅行猫」</button>' : '<p class="hint">读完芙罗拉星主线「卡罗的不安」后，世界任务「旅行猫」就会开放。</p>') : '') + '</article>';
   }
   // 航行日志 · 稀有野怪：爱吃米饭的米饭火鸡（规则见 RICE）
-  // 航行日志 · 新精灵莱克（2026-11-02）：莱汀陨石带的稀有精灵
-  function leibnizLogHTML() {
-    var s = SPMAP.leibniz, sh = SHINY_SPRITES.leibniz_s1;
-    return '<article class="log-card rice lb-log"><span class="tape l"></span><span class="chip log-tag">获取精灵</span><h3>陨石带的飞翼 · 莱克</h3>' +
-      '<div class="pick-row"><div class="pick-art lb-art"><img src="' + formImg(s, 0) + '" alt="莱克">' + (sh ? '<img class="lb-sh" src="' + sh + '" alt="异色莱克">' : '') + '</div><div class="pick-txt">' +
-      '<p>新精灵<b>莱克</b>（电 · 飞行）登场！它在陨石带中不断穿梭飞行，稍不留神就会撞到锰怪身上。</p>' +
-      '<p>莱克 → LV25 莱克蝠 → LV50 <b>莱布尼茨</b>。特性「疾驰」：攻击命中时，附加双方速度差 10% 的固定伤害。</p>' +
-      '<ol class="rice-steps"><li>在<b>莱汀陨石带</b>的野外，有很小的概率遇到莱克（稀有精灵）。</li><li>其中 <b>3%</b> 是蓝色的<b>异色</b>莱克！</li><li>隐藏技能和等级上限用<b>闪电球体</b>解锁。</li></ol>' +
-      '</div></div></article>';
-  }
   function riceLogHTML() {
     var f = form({ sid: RICE.sid, lv: RICE.lv }), b = acc && acc.riceBowl;
     var st = b ? '你已经在熔岩原放了一碗饭，去那里等等看吧。' : acc && acc.items.c_bowl > 0 ? '你手里有 ' + acc.items.c_bowl + ' 碗饭，带去庞贝星的熔岩原吧。' : '';
@@ -7375,7 +7365,7 @@
       '<p class="log-st' + (hard ? ' on' : '') + '">' + st + '</p>' +
       (bossOpen('odo') ? '<button type="button" class="btn" data-golog="boss-odo">去看看</button>' : '') + '</article>';
   }
-  // 补偿大礼包（2026-10-28）：航行日志最上面，每人领一次，领完卡片消失（服务器结算：js/engine/tx.js 的 compGift）
+  // 补偿大礼包（2026-10-28）：每人领一次，领完卡片消失（服务器结算：js/engine/tx.js 的 compGift）
   function giftLogHTML(only) {
     return (only ? [only] : ['base1', 'comp1']).map(function (id) {
       var G = TX.D.GIFTS[id]; if (!G || (acc.gifts && acc.gifts[id])) return '';
@@ -7412,30 +7402,35 @@
       '<p>好友可以来拜访你的基地，在「社交」里点「基地」就能去看看大家布置得怎么样。</p>' + gift +
       (op ? '<button type="button" class="btn primary" data-golog="myhome">前往我的基地</button>' : '<p class="hint">读完荆楚号 · 天门支线「陆羽茶室」后开放基地。</p>') + '</article>';
   }
+  function logNewestFirst(entries) {
+    return entries.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || (b.sequence || 0) - (a.sequence || 0); });
+  }
   function logTopics() {
-    return (typeof LOG_TOPICS !== 'undefined' ? LOG_TOPICS : []).map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
-      var x = a.c.showcase, y = b.c.showcase;
-      if (!!x !== !!y) return x ? -1 : 1;
-      if (x && y) return String(y.released).localeCompare(String(x.released)) || (y.sequence || 0) - (x.sequence || 0) || a.i - b.i;
-      return a.i - b.i;
-    }).map(function (x) { return x.c; });
+    var left = 7;   // 一个进化系列占用一个宣传位，分支改装也放在同一页。
+    return logNewestFirst(LOG_TOPICS).filter(function (topic) { return !topic.sid || left-- > 0; });
   }
   function promoLogHTML(c) {
-    var p = c.showcase, s = SPMAP[c.sid], last = s.evo[s.evo.length - 1], open = p.route === 'boss-clementi' ? bossOpen('clementi') : wikiRouteOpen(p.route);
+    var p = c.showcase, s = SPMAP[c.sid], last = s.evo[s.evo.length - 1];
+    var dest = p.afterRoute && acc.portCumberGift ? p.afterRoute : p;
+    var open = dest.route === 'boss-clementi' ? bossOpen('clementi') : wikiRouteOpen(dest.route);
     var skills = (p.skills || s.def || s.moves).map(function (name) { var m = M[name]; if (!m) return ''; return '<li><div><b>' + esc(name) + '</b><small>' + esc(m.type) + ' · ' + esc(m.cat) + (m.hidden ? ' · 隐藏' : '') + '</small></div><p>' + esc(m.d || '') + '</p></li>'; }).join('');
-    var forms = p.showForms ? '<ul class="log-promo-forms" aria-label="进化形态">' + s.evo.map(function (e) {
-      var f = form({ sid: c.sid, lv: e.lv });
-      return '<li><img src="' + esc(f.img) + '" alt=""><div><small>No.' + esc(f.no) + '</small><b>' + esc(f.name) + '</b><p>' + esc(f.d) + '</p></div></li>';
+    var lines = p.lines || (p.showForms ? [c.sid] : []);
+    var forms = lines.length ? '<ul class="log-promo-forms" aria-label="精灵形态">' + lines.map(function (sid) {
+      return SPMAP[sid].evo.map(function (e) {
+        var f = form({ sid:sid, lv:e.lv });
+        return '<li><img src="' + esc(f.img) + '" alt="" loading="lazy"><div><small>No.' + esc(f.no) + '</small><b>' + esc(f.name) + '</b>' +
+          (p.lines ? tchips(SPMAP[sid].types) : '') + (f.d ? '<p>' + esc(f.d) + '</p>' : '') + '</div></li>';
+      }).join('');
     }).join('') + '</ul>' : '';
     return '<article class="log-card wide log-promo" data-promo="' + esc(c.sid) + '" style="--promo-accent:' + esc(p.accent) + ';--promo-wash:' + esc(p.wash) + '">' +
-      '<header class="log-promo-header"><span>新精灵档案</span><span>' + tchips(s.types) + '<b>No.' + esc(last.no || '') + '</b></span></header>' +
+      '<header class="log-promo-header"><span>新精灵档案</span><span>' + tchips(s.types) + '<b>No.' + esc(p.numbers || last.no || '') + '</b></span></header>' +
       '<div class="log-promo-stage"><button type="button" class="log-standee" data-promo-art="' + esc(c.sid) + '" aria-expanded="false" aria-controls="promo-skills-' + esc(c.sid) + '" aria-label="查看' + esc(s.name) + '的核心技能"><span class="log-standee-halo" aria-hidden="true"></span><img src="' + (p.art || SPRITES[c.sid]) + '" alt="' + esc(p.name || s.name) + '立绘"><span class="log-standee-hint">悬停或点击立绘 · 核心技能</span></button>' +
       '<div class="log-promo-heading"><small>' + esc(p.epithet) + '</small><h3>' + esc(p.name || s.name) + '</h3><p>' + esc(c.title) + '</p><span class="log-promo-role">' + esc(p.role) + '</span></div>' +
       '<div class="log-promo-story">' + (p.intro ? '<p class="log-promo-intro">' + esc(p.intro) + '</p>' : '') + '<div class="log-promo-ability"><small>特性 / ' + esc(s.ability.n) + '</small><p>' + esc(s.ability.d) + '</p></div><p class="log-promo-play">' + esc(p.play) + '</p></div>' +
       '<section class="log-promo-skills" id="promo-skills-' + esc(c.sid) + '"><h4>核心技能</h4><ul>' + skills + '</ul></section></div>' +
       forms +
       '<footer class="log-promo-source"><div><small>获得方式' + (p.place ? ' · ' + esc(p.place) : '') + '</small><p>' + esc(p.source) + '</p>' + (!open && p.requirement ? '<p class="log-promo-lock">' + esc(p.requirement) + '</p>' : '') + '</div>' +
-      (p.route ? '<button type="button" class="log-promo-go" ' + (p.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(p.route) + '"') + ' aria-label="' + esc(p.action) + '" title="' + esc(open ? p.action : p.requirement) + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? p.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button>' : '') + '</footer>' +
+      (dest.route ? '<button type="button" class="log-promo-go" ' + (dest.route === 'boss-clementi' ? 'data-golog="boss-clementi"' : 'data-logroute="' + esc(dest.route) + '"') + ' aria-label="' + esc(dest.action) + '" title="' + esc(open ? dest.action : p.requirement || '待解锁') + '"' + (open ? '' : ' disabled') + '><span>' + esc(open ? dest.action : '待解锁') + '</span><b aria-hidden="true">↗</b></button>' : '') + '</footer>' +
       '<details class="log-promo-notes"><summary>查看精灵与挑战详情</summary><ul>' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></article>';
   }
   function wireLogPromos(host) {
@@ -7463,53 +7458,49 @@
       (!open ? '<p class="hint">' + (c.go === 'myfarm' ? '读完支线「伟大的种植园」后开放种植园' : '读完主线「降临芙罗拉」后开放挑战') + '</p>' : '') + '</article>';
   }
   function recentLogHTML() {
-    var cards = logTopics().map(function (c) { return { key: c.key, tag: c.tag, title: c.title, text: c.summary || c.items[0] }; });
-    cards.splice(5, 0, { key: '版本更新-基地全面翻新！', tag: '基地展示', title: '基地槽位与分页选宠', text: '全部槽位一览，空位添加精灵，已有精灵随时切换' });
+    var cards = logTopics().slice(0, 7);
     return '<article class="log-card wide log-recent"><span class="tape l"></span><span class="chip log-tag">近期重点</span><h3>本期更新</h3><p class="hint">新精灵、培养方式与玩法更新，点击查看</p>' +
-      '<div class="log-highlights">' + cards.map(function (c) { return '<button type="button" class="log-highlight" data-logsel="' + esc(c.key) + '"><small>' + esc(c.tag) + '</small><b>' + esc(c.title) + '</b><span>' + esc(c.text) + '</span><em>查看详情 ›</em></button>'; }).join('') + '</div></article>';
-  }
-  var LOG_GROUPS = ['船员交流', '近期重点', '待领取', '精灵与挑战', '培养与基地', '活动与任务', '公告与交流'];
-  function logGroupOf(t) {
-    var ty = t.split('-')[0];
-    if (ty === '限时领取') return '待领取';
-    if (['获取精灵', '精灵推荐', 'BOSS挑战', '平衡调整', '新精灵', '挑战规则'].indexOf(ty) >= 0) return '精灵与挑战';
-    if (['版本更新', '新玩法'].indexOf(ty) >= 0) return '培养与基地';
-    if (['限时活动', '全服任务', '常驻活动', '新活动', '精灵王争霸赛'].indexOf(ty) >= 0) return '活动与任务';
-    return '公告与交流';
+      '<div class="log-highlights">' + cards.map(function (c) { return '<button type="button" class="log-highlight" data-logsel="' + esc(c.key) + '"><time datetime="' + c.date + '">' + c.date + '</time><b>' + esc(c.title) + '</b><span>' + esc(c.summary || c.items[0]) + '</span><em>查看详情 ›</em></button>'; }).join('') + '</div></article>';
   }
   function logEntries() {
-    var E = [], add = function (t, h, group) { if (h) E.push({ t: t, h: h, group: group || logGroupOf(t) }); };
+    var E = [], add = function (t, h, date, title, sequence) {
+      if (h) E.push({ t:t, h:h, date:date, title:title || t.slice(t.indexOf('-') + 1), sequence:sequence });
+    };
     var now = new Date(), on = mysteryTime();
     var wait = on ? '' : (function () { var t = new Date(now); t.setHours(MYSTERY.from, 0, 0, 0); var m = Math.max(0, Math.round((t - now) / 60000)); return '距离今天的活动开始还有 ' + Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分钟'; })();
-    add(LOG_HOME, logHomeHTML(), '船员交流');
-    ['comp1'].forEach(function (id) { var G0 = TX.D.GIFTS[id]; if (G0 && !(acc.gifts && acc.gifts[id])) add('限时领取-' + G0.name, giftLogHTML(id)); });   // 还没领的礼包放在最上面（领完自动消失）；基地改版纪念礼包改在「基地全面翻新！」里领（2026-11-03）
-    add('近期重点-本期更新', recentLogHTML(), '近期重点');
-    logTopics().forEach(function (c) { add(c.key, topicLogHTML(c), c.group); });
-    add('版本更新-基地全面翻新！', baseLogHTML());
-    add('新玩法-圣晶石召唤', summonLogHTML());
-    add('获取精灵-陨石带的飞翼莱克', leibnizLogHTML());
-    add('限时活动-明明教官的试炼', mmLogHTML());
-    var war = ui.logWar === 'pw' ? 'pw' : 'kbw';
-    add('全服任务-坎伯兰星保卫战', '<div class="fparts log-war" role="tablist">' + [['kbw', '坎伯兰星保卫战'], ['pw', '瘴气驱逐战']].map(function (x) { return '<button type="button" role="tab" class="tab' + (war === x[0] ? ' on' : '') + '" aria-selected="' + (war === x[0]) + '" data-logwar="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' + (war === 'pw' ? pwCardHTML('log') : kbwCardHTML('log')));
-    add('获取精灵-旅行精灵叶子喵', travelLogHTML());
-    add('获取精灵-冥岛的歌声', hornLogHTML());
-    add('获取精灵-爱吃米饭的米饭火鸡', riceLogHTML());
-    add('精灵推荐-' + PICK.title, pickHTML());
-    // 其他公告：标题按卡片里的类型标签和标题自动拼
-    [monChangesHTML(), contestLogHTML(), odoLogHTML(), coreLogHTML(), '<article class="log-card ev"><span class="tape l"></span><span class="chip log-tag">限时活动</span><h3>神秘精灵出没</h3>' +
+    if (TX.D.GIFTS.comp1) add('限时领取-' + TX.D.GIFTS.comp1.name, giftLogHTML('comp1'), '2026-10-28');
+    logTopics().forEach(function (c) { add(c.key, topicLogHTML(c), c.date, c.title, c.sequence); });
+    if (CHANGELOG.length) {
+      add('更新公告-近期改动', changelogHTML(), CHANGELOG[0].date);
+      add('近期重点-本期更新', recentLogHTML(), CHANGELOG[0].date);
+    }
+    add('版本更新-基地全面翻新！', baseLogHTML(), '2026-10-31');
+    add('新玩法-圣晶石召唤', summonLogHTML(), '2026-11-01');
+    add('限时活动-明明教官的试炼', mmLogHTML(), '2026-10-24');
+    add('全服任务-坎伯兰星保卫战', kbwCardHTML('log'), '2026-10-31');
+    add('全服任务-瘴气驱逐战', pwCardHTML('log'), '2026-10-17');
+    add('获取精灵-旅行精灵叶子喵', travelLogHTML(), '2026-10-13');
+    add('获取精灵-冥岛的歌声', hornLogHTML(), '2026-10-19');
+    add('获取精灵-爱吃米饭的米饭火鸡', riceLogHTML(), '2026-10-13');
+    add('精灵推荐-' + PICK.title, pickHTML(), PICK.date);
+    var other = [
+      [monChangesHTML(), MON_CHANGES.length ? MON_CHANGES[0].date : '2026-10-19'],
+      [contestLogHTML(), '2026-10-19'], [odoLogHTML(), '2026-10-27'], [coreLogHTML(), '2026-10-19'],
+      ['<article class="log-card ev"><span class="tape l"></span><span class="chip log-tag">限时活动</span><h3>神秘精灵出没</h3>' +
         '<p>每天 <b>16:00–24:00</b>，在星际探索的任何场景，都有 <b>3%</b> 的概率刷出一只神秘精灵！</p><p class="hint">它是什么？只有遇到过的人才知道。</p>' +
-        '<p class="log-st ' + (on ? 'on' : '') + '">' + (on ? '活动进行中，今天 24:00 结束' : wait) + '</p></article>',       (function () {   // 困难泰戈尔上线：按玩家进度提示下一步（不剧透隐藏特效）
-        var h = levelOpen('tiger', 2), won = bossWon('tiger', 2), tip = won ? '你已经击败了困难难度的泰戈尔，日常挑战已开放。' : h ? '在荆楚号 · 襄阳 · 古城防卫部挑战。' : bossWon('tiger', 1) ? '' : bossOpen('tiger') ? '先击败普通难度的泰戈尔，困难难度就会开放。' : '读完荆楚号 · 襄阳 · 古城防卫部的支线「东北来的泰戈尔」后，就能开始挑战泰戈尔。';
-        return '<article class="log-card next tiger-hard"><span class="tape l"></span><span class="chip log-tag">BOSS挑战</span><h3>泰戈尔 · 困难难度已上线</h3>' +
-          '<div class="next-art"><img src="' + SPRITES.tagore + '" alt=""></div><p>古城防卫部的泰戈尔终于拿出了真本事！这是它最强的状态，来看看你的队伍能不能接住它的全力一击。</p>' +
-          '<p>首次击败获得称号<b>「原力掌控者」</b>、泰戈尔性格药剂 ×3、累积经验 ×50,000，并开放日常挑战。</p><p class="hint">据说……它还藏着一手。' + tip + '</p>' +
-          (h ? '<button type="button" class="btn" data-golog="boss-tiger">去挑战</button>' : '') + '</article>';
-      })()].forEach(function (h) {
+        '<p class="log-st ' + (on ? 'on' : '') + '">' + (on ? '活动进行中，今天 24:00 结束' : wait) + '</p></article>', '2026-10-13']
+    ];
+    var tiger = levelOpen('tiger', 2), won = bossWon('tiger', 2), tip = won ? '你已经击败了困难难度的泰戈尔，日常挑战已开放。' : tiger ? '在荆楚号 · 襄阳 · 古城防卫部挑战。' : bossWon('tiger', 1) ? '' : bossOpen('tiger') ? '先击败普通难度的泰戈尔，困难难度就会开放。' : '读完荆楚号 · 襄阳 · 古城防卫部的支线「东北来的泰戈尔」后，就能开始挑战泰戈尔。';
+    other.push(['<article class="log-card next tiger-hard"><span class="tape l"></span><span class="chip log-tag">BOSS挑战</span><h3>泰戈尔 · 困难难度已上线</h3>' +
+      '<div class="next-art"><img src="' + SPRITES.tagore + '" alt=""></div><p>古城防卫部的泰戈尔终于拿出了真本事！这是它最强的状态，来看看你的队伍能不能接住它的全力一击。</p>' +
+      '<p>首次击败获得称号<b>「原力掌控者」</b>、泰戈尔性格药剂 ×3、累积经验 ×50,000，并开放日常挑战。</p><p class="hint">据说……它还藏着一手。' + tip + '</p>' +
+      (tiger ? '<button type="button" class="btn" data-golog="boss-tiger">去挑战</button>' : '') + '</article>', '2026-10-12']);
+    other.forEach(function (entry) {
+      var h = entry[0];
       if (!h) return; var tmp = document.createElement('div'); tmp.innerHTML = h;
-      tmp.querySelectorAll('.log-card, .pt-card').forEach(function (el) { var tg = el.querySelector('.log-tag'), h3 = el.querySelector('h3'); add((tg ? tg.textContent.replace(/\s*·.*$/, '') : '公告') + '-' + (h3 ? h3.textContent.replace(/^🎁\s*/, '') : ''), el.outerHTML); });
+      tmp.querySelectorAll('.log-card, .pt-card').forEach(function (el) { var tg = el.querySelector('.log-tag'), h3 = el.querySelector('h3'); add((tg ? tg.textContent.replace(/\s*·.*$/, '') : '公告') + '-' + (h3 ? h3.textContent.replace(/^🎁\s*/, '') : ''), el.outerHTML, entry[1]); });
     });
-    add('更新公告-近期改动', changelogHTML());
-    return LOG_GROUPS.reduce(function (out, group) { return out.concat(E.filter(function (x) { return x.group === group; })); }, []);
+    return [{ t:LOG_HOME, title:'首页', h:logHomeHTML() }].concat(logNewestFirst(E));
   }
   // 小红点（2026-11-02）：航行日志没读过的条目、飞船终端里可以领取 / 免费的东西
   function logKeyOf(t) { return (t === '更新公告-近期改动' || t === '近期重点-本期更新') && typeof CHANGELOG !== 'undefined' && CHANGELOG[0] ? t + '|' + CHANGELOG[0].date + CHANGELOG[0].title : t; }
@@ -7523,8 +7514,12 @@
     var E = logEntries(), sel = E.filter(function (x) { return x.t === ui.logSel; })[0] ? ui.logSel : E[0].t;
     ui.logSel = sel; LOG_KEYS = E.map(function (x) { return logKeyOf(x.t); });
     logMarkRead(sel);
-    var group = '';
-    $('pg-log').innerHTML = '<div class="log-split"><nav class="log-nav" role="tablist" aria-label="航行日志">' + E.map(function (x) { var p = x.t.split('-'), ty = p.length > 1 ? p.shift() : '', nm = p.join('-'), on = x.t === sel, heading = group === x.group ? '' : '<div class="log-group" role="presentation">' + esc(x.group) + '</div>'; group = x.group; return heading + '<button type="button" role="tab" class="log-nv' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-logsel="' + esc(x.t) + '">' + (ty ? '<small>' + esc(ty) + '</small>' : '') + '<b>' + esc(nm) + '</b>' + (!logRead()[logKeyOf(x.t)] && x.t !== sel ? '<i class="red-dot" aria-label="未读"></i>' : '') + '</button>'; }).join('') + '</nav>' +
+    $('pg-log').innerHTML = '<div class="log-split"><nav class="log-nav" role="tablist" aria-label="航行日志">' + E.map(function (x) {
+      var on = x.t === sel;
+      return '<button type="button" role="tab" class="log-nv' + (x.t === LOG_HOME ? ' log-nav-home' : '') + (on ? ' on' : '') + '" aria-selected="' + on + '" data-logsel="' + esc(x.t) + '">' +
+        '<b>' + esc(x.title) + '</b>' + (x.date ? '<time datetime="' + x.date + '">' + x.date + '</time>' : '') +
+        (!logRead()[logKeyOf(x.t)] && !on ? '<i class="red-dot" aria-label="未读"></i>' : '') + '</button>';
+    }).join('') + '</nav>' +
       '<div class="log-view" tabindex="0" role="region" aria-label="日志内容">' + E.map(function (x) { return '<section class="log-sec" data-logsec="' + esc(x.t) + '"' + (x.t === sel ? '' : ' hidden') + '>' + x.h + '</section>'; }).join('') + '</div></div>';
     wireLogPromos(host);
     if (window.HSFORUM) HSFORUM.syncBadge();
@@ -7535,7 +7530,6 @@
     var route = e.target.closest('[data-logroute]'); if (route) { wikiSourceGo(route.dataset.logroute); return; }
     var b = e.target.closest('[data-logsel]');
     if (b) { ui.logSel = b.dataset.logsel; logMarkRead(ui.logSel); [].forEach.call(document.querySelectorAll('#pg-log .log-nv'), function (x) { var on = x.dataset.logsel === ui.logSel; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); if (on) { var rd = x.querySelector('.red-dot'); if (rd) rd.remove(); } }); [].forEach.call(document.querySelectorAll('#pg-log .log-sec'), function (x) { x.hidden = x.dataset.logsec !== ui.logSel; }); var v = document.querySelector('#pg-log .log-view'); if (v) v.scrollTop = 0; return; }
-    var w = e.target.closest('[data-logwar]'); if (w) { ui.logWar = w.dataset.logwar; renderLog(); return; }
   });
   /* 航行日志（2026-11-01）：各个内容先显示成小板块，点开才是完整面板；完整的卡片放在隐藏的 #log-store 里
    * （很多卡片会按 id 原地刷新，所以打开面板时把卡片节点搬进面板，关掉再搬回去）。更新公告放在最下面，只显示最新一条的摘要 */
@@ -8695,7 +8689,7 @@
     if (kind === 'arena' || kind === 'rank' || kind === 'tokens') { go('arena', kind === 'rank' ? 'rank' : null, kind === 'tokens' ? openTokenShop : null); return true; }
     if (kind === 'mystery') { var region = WILD_REGIONS.filter(function (R) { return !R.record && regionOpen(R) && planetOpen(planetOf(R.planet)); })[0]; return wikiSourceGo('field|' + region.id); }
     if (kind === 'travel') { go('log'); ui.logSel = '获取精灵-旅行精灵叶子喵'; renderLog(); return true; }
-    if (kind === 'purge') { go('log'); ui.logSel = '全服任务-坎伯兰星保卫战'; ui.logWar = 'pw'; renderLog(); return true; }
+    if (kind === 'purge') { go('log'); ui.logSel = '全服任务-瘴气驱逐战'; renderLog(); return true; }
     if (kind === 'ewk') { ex.view = 'ewk'; ex.ewkT = id; go('explore'); return true; }
     if (['field', 'rice', 'horn', 'ice', 'fmgift'].indexOf(kind) >= 0) { var R = regionById(id), i = q[2] ? fieldBgs(R).indexOf(q[2]) : 0; enterField(id, Math.max(0, i)); return true; }
     if (kind === 'boss' || kind === 'weekly') { ex.boss = ex.bossK = id; if (kind === 'weekly') { ex.wk = WEEKLIES.findIndex(function (w) { return w.boss === id && wkOpen(w); }); ex.view = 'weekly'; } else { ex.view = 'boss'; ex.bossFrom = null; ex.bossD = +q[2]; } go('explore'); return true; }

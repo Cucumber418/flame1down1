@@ -296,6 +296,7 @@
   }
   // 按实际立绘识别进化阶段，兼容保留低阶形态、异色和战斗换形；不按等级猜测。
   function battleFormScale(sd) {
+    if (sd.id === 'yellowear') return .72;
     var s = SPMAP[sd.id], last = s && s.evo ? s.evo.length - 1 : 0;
     if (!last) return 1;
     var src = sd.img || SPRITES[sd.id];

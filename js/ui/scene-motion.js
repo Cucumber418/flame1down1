@@ -58,6 +58,7 @@ var SCENE_MOTION = (function () {
     return !!((s && s.types && s.types.indexOf('飞行') >= 0) || h === true || (Array.isArray(h) && h.indexOf(stage | 0) >= 0));
   }
   function formSize(sid, stage) {
+    if (sid === 'yellowear') return .66;
     var species = typeof SPMAP !== 'undefined' && SPMAP[sid];
     var last = species && species.evo ? species.evo.length - 1 : 0;
     stage = stage | 0;
