@@ -101,25 +101,15 @@ for (const turn of [3, 4]) {
 
 S = battle(); m = E.act(S, 0);
 E.RNG = () => .99;
-use(S, '黄耳之力');
-S.turn = 2;
-E.RNG = () => 0;
-use(S, '黄耳之力');
-assert.equal(m.stages.atk, 4);
-assert.equal(m.stages.spa, 4);
-for (const turn of [2, 3]) { S.turn = turn; E.endOfTurn(S, []); assert.equal(m.stages.atk, 4); }
-S.turn = 4;
-E.endOfTurn(S, []);
-assert.equal(m.stages.atk, 4);
-assert.equal(m.stages.spa, 4);
+const power = { kind:'move', i:2 }, pass = { kind:'pass' };
+for (const [turn, action, level] of [[1, power, 2], [2, power, 4], [3, pass, 2], [4, pass, 2], [5, pass, 2]]) {
+  assert.equal(S.turn, turn);
+  E.resolveTurn(S, [action, pass]);
+  assert.equal(m.stages.atk, level, 'physical attack after turn ' + turn);
+  assert.equal(m.stages.spa, level, 'special attack after turn ' + turn);
+  if (turn === 1) assert.deepEqual(Array.from(m.fx.earPower), [3]);
+  if (turn === 2) assert.deepEqual(Array.from(m.fx.earPower), [3, 4]);
+  if (turn === 3) assert.deepEqual(Array.from(m.fx.earPower), [4]);
+}
 assert(!m.tm.earPower);
-
-S = battle(); m = E.act(S, 0);
-S.turn = 2;
-E.RNG = () => .99;
-use(S, '黄耳之力');
-for (const turn of [2, 3, 4, 5]) { S.turn = turn; E.endOfTurn(S, []); }
-assert.equal(m.stages.atk, 0);
-assert.equal(m.stages.spa, 0);
-assert(!m.tm.earPower);
-console.log('PASS Yellow Ear, Earth-element training, rare encounters, both Steady parities and immunity to its own move drawbacks');
+console.log('PASS Yellow Ear, Earth-element training, rare encounters, fixed second-turn expiry and both Steady parities');

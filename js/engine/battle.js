@@ -2042,9 +2042,9 @@ function doStatus(S, evs, i, mv) {
     case 'sure3': timer('sure3', 3, nm(me) + '竖起耳朵仔细聆听：3回合内攻击必定命中'); break;
     case 'ear': timer('ear', 3, nm(me) + '的灵耳捕捉到了一切声音：3回合内攻击必定命中，对方若试图闪避会被识破'); break;
     case 'earPower': {
-      var delay = rint(2, 3), pending = me.fx.earPower || (me.fx.earPower = []);
-      pending.push(S.turn + delay);
-      timer('earPower', Math.min.apply(null, pending) - S.turn, nm(me) + '的黄耳之力将在' + delay + '回合后消退');
+      var pending = me.fx.earPower || (me.fx.earPower = []);
+      pending.push(S.turn + 2);
+      timer('earPower', Math.min.apply(null, pending) - S.turn, nm(me) + '的黄耳之力将在第 ' + (S.turn + 2) + ' 回合末到期');
       break;
     }
     case 'earHeal':
