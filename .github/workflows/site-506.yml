@@ -3,7 +3,7 @@ name: Deploy 506.threedog.art
 on:
   push:
     branches: [deploy/506-site]
-    paths: [site/index.html, ops/install-506.sh]
+    paths: [site/index.html, ops/install-506.sh, .github/workflows/site-506.yml]
 
 permissions:
   contents: read
@@ -41,8 +41,26 @@ jobs:
           test "$fingerprint" = 'SHA256:Xu1zOZveqT1RXGl0RXQISv0xMXfPuNeVd+sEUTWvqG4'
           opts=(-i "$sshdir/key" -o "UserKnownHostsFile=$sshdir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=25)
           remote="ubuntu@$host"
-          staged=$(ssh "${opts[@]}" "$remote" 'mktemp /home/ubuntu/506-site.XXXXXXXX')
+          echo 'SSH host verified.'
+          staged=$(ssh -n "${opts[@]}" "$remote" 'mktemp /home/ubuntu/506-site.XXXXXXXX')
           [[ $staged =~ ^/home/ubuntu/506-site\.[[:alnum:]]+$ ]]
-          scp -q "${opts[@]}" site/index.html "$remote:$staged"
+          echo 'Transferring the uploaded game.'
+          source="https://raw.githubusercontent.com/Cucumber418/flame1down1/$GITHUB_SHA/site/index.html"
+          if ! ssh -n "${opts[@]}" "$remote" "curl -fsS --connect-timeout 10 --max-time 55 '$source' -o '$staged'"; then
+            timeout 180 rsync -z --inplace --timeout=35 \
+              -e "ssh -i $sshdir/key -o UserKnownHostsFile=$sshdir/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=25 -o ServerAliveInterval=12 -o ServerAliveCountMax=3" \
+              site/index.html "$remote:$staged"
+          fi
           hash=$(sha256sum site/index.html | cut -d ' ' -f 1)
-          ssh "${opts[@]}" "$remote" "sudo -n bash -s -- '$staged' '$hash'" < ops/install-506.sh
+          echo 'Installing the game and reloading its Caddy site.'
+          timeout 90 ssh "${opts[@]}" "$remote" "sudo -n bash -s -- '$staged' '$hash'" < ops/install-506.sh
+          for attempt in {1..8}; do
+            if curl -fsS --connect-timeout 5 --max-time 20 https://506.threedog.art/ -o "$sshdir/public.html" &&
+              cmp -s site/index.html "$sshdir/public.html"; then
+              echo 'Public HTTPS returns the original game byte for byte.'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'The server accepted the site configuration, but public HTTPS did not verify yet.'
+          exit 1
