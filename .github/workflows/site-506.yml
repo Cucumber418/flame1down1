@@ -42,46 +42,51 @@ jobs:
           opts=(-i "$sshdir/key" -o "UserKnownHostsFile=$sshdir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o IPQoS=none)
           remote="ubuntu@$host"
           echo 'SSH host verified.'
-          staged=$(ssh -n "${opts[@]}" "$remote" 'mktemp /home/ubuntu/506-site.XXXXXXXX')
-          [[ $staged =~ ^/home/ubuntu/506-site\.[[:alnum:]]+$ ]]
-          trap 'timeout 12 ssh -n "${opts[@]}" "$remote" "rm -rf -- $staged.parts $staged" || true; rm -rf -- "$sshdir"' EXIT
           hash=$(sha256sum site/index.html | cut -d ' ' -f 1)
-          blob=$(git rev-parse HEAD:site/index.html)
-          echo 'Transferring the uploaded game.'
-          source="https://api.github.com/repos/Cucumber418/flame1down1/git/blobs/$blob"
-          if ! timeout 40 ssh -n "${opts[@]}" "$remote" "curl -4fsS --connect-timeout 8 --max-time 25 -H 'Accept: application/vnd.github.raw+json' '$source' -o '$staged' && printf '%s  %s\\n' '$hash' '$staged' | sha256sum --quiet -c -"; then
-            echo 'Using independent resumable uploads for the game file.'
-            gzip -n -1 -c site/index.html | split -b 192K -d -a 3 - "$sshdir/part."
-            timeout 25 ssh -n "${opts[@]}" "$remote" "mkdir -m 700 -- '$staged.parts'"
-            upload_part() {
-              local part=$1 name digest
-              name=${part##*/}
-              digest=$(sha256sum "$part" | cut -d ' ' -f 1)
-              for attempt in 1 2 3; do
-                if timeout 35 ssh "${opts[@]}" "$remote" \
-                  "cat > '$staged.parts/$name.pending' && printf '%s  %s\\n' '$digest' '$staged.parts/$name.pending' | sha256sum --quiet -c - && mv -f -- '$staged.parts/$name.pending' '$staged.parts/$name'" < "$part"; then
-                  echo "Uploaded $name."
-                  return
+          if timeout 25 ssh -n "${opts[@]}" "$remote" \
+            "grep -Fxq '# BEGIN 506.threedog.art' /etc/caddy/Caddyfile && printf '%s  %s\\n' '$hash' /srv/www/506/index.html | sha256sum --quiet -c -"; then
+            echo 'The matching game is already installed.'
+          else
+            staged=$(ssh -n "${opts[@]}" "$remote" 'mktemp /home/ubuntu/506-site.XXXXXXXX')
+            [[ $staged =~ ^/home/ubuntu/506-site\.[[:alnum:]]+$ ]]
+            trap 'timeout 12 ssh -n "${opts[@]}" "$remote" "rm -rf -- $staged.parts $staged" || true; rm -rf -- "$sshdir"' EXIT
+            blob=$(git rev-parse HEAD:site/index.html)
+            echo 'Transferring the uploaded game.'
+            source="https://api.github.com/repos/Cucumber418/flame1down1/git/blobs/$blob"
+            if ! timeout 40 ssh -n "${opts[@]}" "$remote" "curl -4fsS --connect-timeout 8 --max-time 25 -H 'Accept: application/vnd.github.raw+json' '$source' -o '$staged' && printf '%s  %s\\n' '$hash' '$staged' | sha256sum --quiet -c -"; then
+              echo 'Using independent resumable uploads for the game file.'
+              gzip -n -1 -c site/index.html | split -b 192K -d -a 3 - "$sshdir/part."
+              timeout 25 ssh -n "${opts[@]}" "$remote" "mkdir -m 700 -- '$staged.parts'"
+              upload_part() {
+                local part=$1 name digest
+                name=${part##*/}
+                digest=$(sha256sum "$part" | cut -d ' ' -f 1)
+                for attempt in 1 2 3; do
+                  if timeout 35 ssh "${opts[@]}" "$remote" \
+                    "cat > '$staged.parts/$name.pending' && printf '%s  %s\\n' '$digest' '$staged.parts/$name.pending' | sha256sum --quiet -c - && mv -f -- '$staged.parts/$name.pending' '$staged.parts/$name'" < "$part"; then
+                    echo "Uploaded $name."
+                    return
+                  fi
+                done
+                return 1
+              }
+              batch=()
+              for part in "$sshdir"/part.*; do
+                upload_part "$part" &
+                batch+=("$!")
+                if (( ${#batch[@]} == 6 )); then
+                  for pid in "${batch[@]}"; do wait "$pid"; done
+                  batch=()
                 fi
               done
-              return 1
-            }
-            batch=()
-            for part in "$sshdir"/part.*; do
-              upload_part "$part" &
-              batch+=("$!")
-              if (( ${#batch[@]} == 6 )); then
-                for pid in "${batch[@]}"; do wait "$pid"; done
-                batch=()
-              fi
-            done
-            for pid in "${batch[@]}"; do wait "$pid"; done
-            timeout 30 ssh -n "${opts[@]}" "$remote" "cat -- '$staged.parts'/part.[0-9][0-9][0-9] | gzip -dc > '$staged'"
+              for pid in "${batch[@]}"; do wait "$pid"; done
+              timeout 30 ssh -n "${opts[@]}" "$remote" "cat -- '$staged.parts'/part.[0-9][0-9][0-9] | gzip -dc > '$staged'"
+            fi
+            echo 'Installing the game and reloading its Caddy site.'
+            timeout 90 ssh "${opts[@]}" "$remote" "sudo -n bash -s -- '$staged' '$hash'" < ops/install-506.sh
           fi
-          echo 'Installing the game and reloading its Caddy site.'
-          timeout 90 ssh "${opts[@]}" "$remote" "sudo -n bash -s -- '$staged' '$hash'" < ops/install-506.sh
-          for attempt in {1..8}; do
-            if curl -fsS --connect-timeout 5 --max-time 20 https://506.threedog.art/ -o "$sshdir/public.html" &&
+          for attempt in {1..5}; do
+            if curl -fsS --compressed --connect-timeout 5 --max-time 100 https://506.threedog.art/ -o "$sshdir/public.html" &&
               cmp -s site/index.html "$sshdir/public.html"; then
               echo 'Public HTTPS returns the original game byte for byte.'
               exit 0
