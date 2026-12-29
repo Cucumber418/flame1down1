@@ -180,7 +180,20 @@ function serveDownload(req, res) {
   streamFile(req, res, path.join(CLIENT_DIR, name), '/download/' + name, { 'Content-Disposition': 'attachment; filename="' + name + '"' });
 }
 
+function redirectLegacyBrowser(req, res) {
+  if (req.headers.host !== '101.35.215.181:8080' || (req.method !== 'GET' && req.method !== 'HEAD')) return false;
+  if (!/^\/(?:index\.html|landscape\.html)?(?:\?.*)?$/.test(req.url)) return false;
+  res.setHeader('Vary', 'User-Agent');
+  // 已发布的桌面端和安卓 WebView 都绑定原服务器，继续从旧地址启动。
+  var ua = req.headers['user-agent'] || '';
+  if (/Flame1DownClient\/|Flame1DownAndroid\/|\bElectron\/|\bwv\b/i.test(ua) || (/Android/i.test(ua) && /Version\/4\.0/i.test(ua))) return false;
+  res.writeHead(302, { 'Location': 'https://jc.threedog.art' + req.url, 'Cache-Control': 'no-store' });
+  res.end();
+  return true;
+}
+
 var server = http.createServer(function (req, res) {
+  if (redirectLegacyBrowser(req, res)) return;
   if (req.url.indexOf('/api/admin/') === 0) return accounts.reply(res, 403, { error: '请通过 SSH 转发打开本机的管理员入口' });
   if (accounts.handle(req, res)) return;
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', '不支持');
