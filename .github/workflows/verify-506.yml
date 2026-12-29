@@ -48,6 +48,8 @@ jobs:
           curl -sS --max-time 8 -I --resolve 506.threedog.art:80:127.0.0.1 http://506.threedog.art/
           curl -sS --max-time 8 -I --resolve 506.threedog.art:443:127.0.0.1 https://506.threedog.art/ || true
           ls -l /srv/www/506/index.html || true
+          find /home/ubuntu -maxdepth 1 -type f -name '506-site.????????' -printf 'Staged game %f: %s bytes\n'
+          find /home/ubuntu -maxdepth 2 -type f -path '/home/ubuntu/506-site.????????.parts/part.*' -printf '%h %s\n' | awk '{parts[$1]++; bytes[$1]+=$2} END{for (stage in parts) print stage, parts[stage], "parts totaling", bytes[stage], "bytes"}'
           systemctl show caddy -p MainPID -p SubState -p Result
           ps -eo pid,ppid,stat,etime,wchan:30,comm | awk '$6 ~ /^(flock|caddy|systemctl|sudo|sshd)$/'
           curl -fsS --max-time 4 http://127.0.0.1:2019/config/apps/tls/automation/policies/ | python3 -c 'import json,sys
