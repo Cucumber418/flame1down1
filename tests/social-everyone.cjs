@@ -2,6 +2,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flame-friends-'));process.env.DATA_DIR=dir;
 const A=require('../server/accounts'),T=require('../server/tx'),S=require('../server/social');
+const content=require('../js/engine/content');
 require('../server/dm');require('../server/friendpt');require('../server/helpuse');require('../server/farm');require('../server/steal');
 const E=T.engine(),server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end();}});
 (async()=>{
@@ -21,11 +22,14 @@ const E=T.engine(),server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusC
  assert.equal((await api('/api/friends',tokens.alice,{user:'missing',on:true})).status,404);
  const helpers=await api('/api/helpers',tokens.alice);assert.deepEqual(helpers.helpers.map(h=>h.user).sort(),['bobby','carol']);assert(S.friendHelper('alice','bobby',1));assert.equal(S.friendHelper('alice','bobby',999),null);assert.equal(S.friendHelper('alice','alice',1),null);
  assert.equal((await api('/api/helper-use',tokens.alice,{owner:'bobby'})).ok,true);assert.equal((await api('/api/helper-use',tokens.alice,{owner:'alice'})).ok,false);
+ assert.equal((await api('/api/dm?with=bobby',tokens.alice)).status,503);
+ content.playerChatEnabled=true;
  assert.equal((await api('/api/dm?with=bobby',tokens.alice)).canSend,true);
  assert.equal((await api('/api/dm',tokens.alice,{to:'bobby',text:'一起去看看新星球吧'})).status,200);
  assert.equal((await api('/api/dm?with=alice',tokens.bobby)).msgs.length,1);
  assert.deepEqual((await api('/api/dm?with=bobby',tokens.carol)).msgs,[]);assert.deepEqual((await api('/api/dm-list',tokens.carol)).convs,[]);
  assert.equal((await api('/api/dm',tokens.alice,{to:'alice',text:'你好'})).status,400);
+ content.playerChatEnabled=false;
  assert.equal((await api('/api/fp-gift',tokens.alice,{user:'bobby'})).status,200);assert.equal((await api('/api/fp-gift',tokens.alice,{user:'bobby'})).status,400);assert.equal((await api('/api/fp-gift',tokens.alice,{user:'alice'})).status,400);
  assert.equal((await api('/api/home?user=bobby',tokens.alice)).friend,true);assert.equal((await api('/api/home?user=carol',tokens.alice)).open,false);
  assert.equal((await api('/api/farm?user=bobby',tokens.alice)).friend,true);assert.equal((await api('/api/farm?user=carol',tokens.alice)).open,false);

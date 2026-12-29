@@ -57,16 +57,16 @@
         return '<label class="nursery-essence ng-choice' + (enabled ? '' : ' locked') + '"><input type="radio" name="essence" value="' + k + '"' +
           (enabled ? '' : ' disabled') + '>' + item(k) + '<small>' + (enabled ? '持有 ' + A.fmt(inventory[k]) : '每账号限一只 · 不可赠送') + '</small></label>';
       }).join('') + '</div>' + (keys.length ? '' : '<p class="hint">你的储存里还没有精元。</p>') + '</fieldset>' +
-      '<label for="ng-note">寄语 <small>选填</small></label><textarea id="ng-note" name="note" maxlength="' + cfg.LIMIT + '" rows="2" placeholder="给对方留句话"></textarea>' +
+      (CONTENT.playerChatEnabled ? '<label for="ng-note">寄语 <small>选填</small></label><textarea id="ng-note" name="note" maxlength="' + cfg.LIMIT + '" rows="2" placeholder="给对方留句话"></textarea>' +
       '<div class="ng-presets" aria-label="预设寄语">' + presets.map(function (p, i) {
         return '<button type="button" class="btn ghost" data-ng-preset="' + i + '">' + H.esc(p) + '</button>';
-      }).join('') + '</div></div>' +
+      }).join('') + '</div>' : '<input type="hidden" name="note" value="">') + '</div>' +
       '<footer class="soc-foot"><p role="status" data-ng-status></p><button type="submit" class="btn primary"' + (hasGift ? '' : ' disabled') + '>送出 1 个</button></footer></form>', opener);
     if (!d) return;
     var form = d.querySelector('form'), submit = d.querySelector('[type=submit]');
     if (pendingSend) {
       form.elements.to.value = pendingSend.to;
-      form.elements.note.value = pendingSend.note;
+      if (CONTENT.playerChatEnabled) form.elements.note.value = pendingSend.note;
       var saved = form.querySelector('[value="' + pendingSend.k + '"]:not(:disabled)');
       if (saved) saved.checked = true;
     }
@@ -77,7 +77,7 @@
         var option = document.createElement('option'); option.value = p.user; option.label = p.name + ' · @' + p.user; list.appendChild(option);
       });
     }).catch(function () {});
-    d.querySelector('.ng-presets').onclick = function (e) {
+    if (CONTENT.playerChatEnabled) d.querySelector('.ng-presets').onclick = function (e) {
       var b = e.target.closest('[data-ng-preset]');
       if (b && !d.dataset.busy) form.elements.note.value = presets[Number(b.dataset.ngPreset)];
     };
@@ -108,7 +108,7 @@
       (gifts.length ? '<ul class="ng-incoming">' + gifts.map(function (g) {
         return '<li><div class="ng-present">' + item(g.k) + '<em>×1</em></div><div class="ng-sender">来自 <b>' +
           H.esc(g.name) + '</b> <small>@' + H.esc(g.from) + '</small></div>' +
-          (g.note ? '<p class="ng-note">' + H.esc(g.note) + '</p>' : '') + '</li>';
+          (CONTENT.playerChatEnabled && g.note ? '<p class="ng-note">' + H.esc(g.note) + '</p>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="hint">目前没有待收的精元。</p>') + '</div>' +
       '<footer class="soc-foot"><p role="status" data-ng-status>' + (more ? '收下这批后还可以查看下一批。' : '') +
       '</p><button type="button" class="btn ghost" data-ng-later>' + (gifts.length ? '稍后' : '关闭') + '</button>' +

@@ -47,7 +47,7 @@ function send(u, a, args) {
   var k = args.k;
   if (!E.GROW.giftableEssence(k)) return no('这种精元无法赠送。');
   if (typeof args.note !== 'string' || args.note.length > E.NURSERY_GIFTS.LIMIT) return no('寄语最多写 ' + E.NURSERY_GIFTS.LIMIT + ' 个字符。');
-  var note = args.note.trim(), error = CONTENT.error(note, '寄语');
+  var note = CONTENT.playerChatEnabled ? args.note.trim() : '', error = CONTENT.error(note, '寄语');
   if (error) return no(error);
   var outbox = u.nurseryOutbox || (u.nurseryOutbox = {}), previous = outbox[args.id];
   var stock = {}, have = Number((a.items || {})[k]) || 0;
@@ -100,7 +100,9 @@ A.use(function (req, res, url) {
   if (!E) { A.reply(res, 503, { error:'暂时无法查看礼物，请稍后重试。' }); return true; }
   var gifts = Object.values(u.nurseryInbox || {}).filter(function (g) { return !g.claimed; });
   gifts.sort(function (a, b) { return a.at - b.at; });
-  A.reply(res, 200, { gifts:gifts.slice(0, E.NURSERY_GIFTS.PAGE), more:gifts.length > E.NURSERY_GIFTS.PAGE });
+  var page = gifts.slice(0, E.NURSERY_GIFTS.PAGE);
+  if (!CONTENT.playerChatEnabled) page = page.map(function (gift) { return Object.assign({}, gift, { note:'' }); });
+  A.reply(res, 200, { gifts:page, more:gifts.length > E.NURSERY_GIFTS.PAGE });
   return true;
 });
 

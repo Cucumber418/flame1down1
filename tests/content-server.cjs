@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
+const content=require('../js/engine/content');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flame-content-'));process.env.DATA_DIR=dir;
 const A=require('../server/accounts'),T=require('../server/tx'),S=require('../server/social');for(const f of ['board','bossboard','dm','homelog'])require('../server/'+f);
 const server=http.createServer((q,s)=>{if(!A.handle(q,s)){s.statusCode=404;s.end();}}),E=T.engine(),tokens={},sockets=[];
@@ -12,6 +13,10 @@ const read=user=>JSON.parse(A.loadUser(user).save.data['hs-account-v1']),write=(
  const put=async mutate=>{const u=A.loadUser('filtertest'),a=read('filtertest');mutate(a);const r=await api('filtertest','/api/save',{rev:u.save.rev,data:{...u.save.data,'hs-account-v1':JSON.stringify(a)},claims:[]},'PUT');return r;};
  for(const mutate of [a=>a.name='傻逼',a=>a.home.name='习近平',a=>a.card.motto='六合彩',a=>a.tNames[0]='傻逼',a=>a.mons[0].nickname='成人电影']){const before=JSON.stringify(A.loadUser('filtertest').save);r=await put(mutate);assert.equal(r.status,400);assert.match(r.error,/敏感词/);assert.equal(JSON.stringify(A.loadUser('filtertest').save),before);}
  const tx=(op,args)=>api('filtertest','/api/tx',{v:T.VERSION,op,args});assert.equal((await tx('mitem',{u:1,k:'nameTag'})).status,200);const before=read('filtertest');assert.equal((await tx('monRename',{u:1,name:'习 近 平'})).status,400);assert.deepEqual(read('filtertest'),before);assert.equal((await tx('monRename',{u:1,name:'小叶'})).status,200);
+ assert.equal(content.playerChatEnabled,false);
+ for(const url of ['/api/forum','/api/forum-thread','/api/board','/api/dm','/api/dm-list','/api/boss']) assert.equal((await api('filtertest',url)).status,503,url);
+ for(const url of ['/api/forum-action','/api/board','/api/board-del','/api/dm','/api/home-msg','/api/home-msg-del','/api/boss-post','/api/boss-vote','/api/boss-del']) assert.equal((await api('filtertest',url,{})).status,503,url);
+ content.playerChatEnabled=true;
  for(const [url,body] of [['/api/board',{}],['/api/boss-post',{k:'tiger',d:0,stars:4}],['/api/dm',{to:'cleanpeer'}],['/api/home-msg',{owner:'filtertest'}]]){r=await api('filtertest',url,{...body,text:'傻\u200b逼'});assert.equal(r.status,400,url);assert.match(r.error,/敏感词/);}
  assert.equal((await api('filtertest','/api/board',{text:'网络正常，一起玩吧'})).status,200);
  assert.equal((await api('filtertest','/api/home-msg',{owner:'filtertest',text:'欢迎来到我的基地'})).status,200);
@@ -46,6 +51,13 @@ const read=user=>JSON.parse(A.loadUser(user).save.data['hs-account-v1']),write=(
  assert.equal((await api('filtertest','/api/home-ev',{owner:'cleanpeer',kind:'poke',mon:'习近平'})).status,400);
  function socket(user){const w={readyState:1,messages:[],send(v){this.messages.push(JSON.parse(v));}};sockets.push(w);S.onOpen(w);S.onMessage(w,{type:'auth',token:tokens[user]});return w;}
  const host=socket('cleanpeer'),viewer=socket('filtertest');S.onMessage(host,{type:'cast',op:'start',head:{label:'测试对战'}});viewer.watching=host;host.cast.viewers.push(viewer);viewer.messages=[];
+ content.playerChatEnabled=false;
+ S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',text:'加油'});
+ assert.equal(viewer.messages.length,0);
+ const hiddenBoard=await api('filtertest','/api/home-log?user=filtertest');
+ assert.deepEqual(hiddenBoard.msgs,[]);
+ assert.equal(hiddenBoard.msgN,0);
+ content.playerChatEnabled=true;
  S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',text:'习近平'});assert(viewer.messages.some(x=>x.type==='content-error'));assert.equal(viewer.dmAt,undefined);assert(!viewer.messages.some(x=>x.op==='dm'));
  viewer.messages=[];S.onMessage(viewer,{type:'danmaku',user:'cleanpeer',text:'加油'});assert(viewer.messages.some(x=>x.op==='dm'&&x.text==='加油'));
  assert(!host.messages.some(x=>x.type==='cast-emote'));
