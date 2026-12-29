@@ -225,9 +225,18 @@ function validData(d) {
 
 /* ---------- 各个接口 ---------- */
 var extra = [];   // 其他模块（社交）注册的接口
+var pausedCommunityRoutes = new Set([
+  '/api/forum', '/api/forum-thread', '/api/forum-action', '/api/board', '/api/board-del',
+  '/api/dm', '/api/dm-list', '/api/home-msg', '/api/home-msg-del',
+  '/api/boss', '/api/boss-post', '/api/boss-vote', '/api/boss-del'
+]);
 function handle(req, res) {
   var url = req.url.split('?')[0];
   if (url.indexOf('/api/') !== 0) return false;
+  if (!CONTENT.playerChatEnabled && pausedCommunityRoutes.has(url)) {
+    reply(res, 503, { error:'论坛与玩家交流暂时关闭。' });
+    return true;
+  }
   for (var i = 0; i < extra.length; i++) if (extra[i](req, res, url)) return true;
   var ip = clientIp(req);
 

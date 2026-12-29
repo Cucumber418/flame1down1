@@ -7250,8 +7250,7 @@
     var signed = !!(acc.checkin && (acc.checkin.days || []).indexOf(ACC.dayStr(Date.now())) >= 0);
     return '<div class="log-home"><section class="log-home-card"><h3>船员 QQ 群</h3><b class="qq-no">' + QQ_GROUP +
       '</b><button type="button" class="btn" data-copyqq>复制群号</button></section><section class="log-home-card"><h3>每日签到</h3><p>' +
-      (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section>' +
-      '<section class="log-home-card"><h3>船员论坛</h3><p>查看攻略和船员帖子</p><button type="button" class="btn" data-open-forum>打开论坛<i class="red-dot" data-forum-badge hidden></i></button></section></div>';
+      (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section></div>';
   }
   $('pg-log').addEventListener('click', function (e) {
     if (e.target.closest('#checkin-btn') && window.HSCHECKIN) { HSCHECKIN.open(); return; }
@@ -7397,7 +7396,7 @@
       '<div class="bl-main"><img src="' + BASE_UI[cur].img + '" alt="' + esc(R[cur].n) + '"><span class="bl-cap">' + esc(R[cur].n) + ' · ' + esc(baseRoomSource(cur)) + '</span></div>' +
       '<div class="bl-thumbs">' + ks.map(function (k) { return '<button type="button" class="bl-th' + (k === cur ? ' on' : '') + '" data-logroom="' + k + '"><img src="' + BASE_UI[k].img + '" alt=""><span>' + esc(R[k].n) + '</span></button>'; }).join('') + '</div>' +
       '<p>原来的茶室升级成了<b>基地</b>！目前收录 ' + ks.length + ' 种房型，拥有后可在基地布置中随时切换。藤蔓树屋、星河观景舱各需 30,000 能量；圣诞冰屋在圣诞活动的Threego杂货铺用 5 个圣诞铃铛兑换；极寒冰宫、生态树舱暂不可获得。</p>' +
-      '<p>点「基地布置」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。留言板能收到好友的留言，展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
+      '<p>点「基地布置」可以自由摆放<b>摆件</b>：地板摆件放在地上，墙饰挂在墙上，按住拖动、左右转向，最多摆 40 个。展示的精灵也会在基地里走来走去。要孵化精元，可以去神农架的精灵保育区。</p>' +
       '<p><b>精灵展示已更新</b>：点击「添加精灵」或「切换精灵」，在列表内滑动查看等级和监督技能。切换时结算原精灵的展示经验，其他槽位保持原位。</p>' +
       '<p>好友可以来拜访你的基地，在「社交」里点「基地」就能去看看大家布置得怎么样。</p>' + gift +
       (op ? '<button type="button" class="btn primary" data-golog="myhome">前往我的基地</button>' : '<p class="hint">读完荆楚号 · 天门支线「陆羽茶室」后开放基地。</p>') + '</article>';
@@ -7779,7 +7778,7 @@
   function renderChallengeDetail(v) {
     $('pg-explore').innerHTML = '<section class="challenge-page boss-detail-page"><div class="crumb">' + v.back +
       '<b title="' + esc(v.title) + '">' + esc(v.title) + '</b>' + (v.permits == null ? '' : dailyPermitHTML(v.permits)) +
-      '<button type="button" class="btn boss-guide-open" data-boss-guide aria-haspopup="dialog">玩家攻略</button></div>' +
+      (CONTENT.playerChatEnabled ? '<button type="button" class="btn boss-guide-open" data-boss-guide aria-haspopup="dialog">玩家攻略</button>' : '') + '</div>' +
       v.tabs + '<div class="boss-detail-content">' +
       '<article class="boss-card"><span class="tape l"></span><div class="boss-art">' + v.art + '</div>' +
       '<div class="boss-txt" tabindex="0" role="region" aria-label="' + esc(v.name) + '详情">' +
@@ -7821,7 +7820,7 @@
   var BS_MAX = 500;
   function bsOnline() { return !!(window.CLOUD && CLOUD.user && CLOUD.user()); }
   function openBossGuide() {
-    if ($('boss-guide-dialog')) return;
+    if (!CONTENT.playerChatEnabled || $('boss-guide-dialog')) return;
     var mode = ex.view === 'ewk' ? 'element' : ex.view === 'weekly' ? 'weekly' : 'boss';
     var k = mode === 'element' ? ex.ewkT : ex.boss;
     var d = mode === 'element' ? ex.ewkD | 0 : mode === 'weekly' ? curWk().d : bossSel(k);
@@ -10780,14 +10779,14 @@
     var nReady = H.mons.filter(homeFull).length;
     var it = estateRailItem;
     return estateRail('hs-bside-hide', '基地菜单', false,
-      (baseOnline() ? it('data-bpanel="log"', '📰', '基地动态', nNew ? nNew + ' 条新动态' : '谁来过', nNew) + it('data-bpanel="msg"', '💬', '留言板', '船员的留言') : '') +
+      (baseOnline() ? it('data-bpanel="log"', '📰', '基地动态', nNew ? nNew + ' 条新动态' : '谁来过', nNew) + (CONTENT.playerChatEnabled ? it('data-bpanel="msg"', '💬', '留言板', '船员的留言') : '') : '') +
       it('data-bgmopen="1"', '♪', '基地音乐', bgmName(homeBgm())) +
       it('data-hreapall="1"', '🧺', '一键收获经验', nReady ? nReady + ' 只可收获' : '还没有可收获的经验', nReady) +
       it('data-bpanel="shop"', '🛍', '基地商城', '能量 ' + fmt(acc.energy)));
   }
   function basePanelHTML(k) {
     var body = '', cls = '', ttl = '';
-    if (k === 'log' || k === 'msg') { if (!baseOnline()) return ''; ttl = k === 'log' ? '基地动态' : '留言板'; body = HSSOCIAL.homeBoard(null, k); }
+    if (k === 'log' || k === 'msg') { if (!baseOnline() || (k === 'msg' && !CONTENT.playerChatEnabled)) return ''; ttl = k === 'log' ? '基地动态' : '留言板'; body = HSSOCIAL.homeBoard(null, k); }
     else if (k === 'mons') { ttl = '精灵展示'; cls = ' wide'; body = baseMonsBody(); }
     else if (k === 'homePick') { ttl = '选择精灵'; cls = ' wide estate-picker-box'; body = baseMonPickerBody(); }
     else if (k === 'shop') { ttl = '基地商城'; cls = ' wide'; body = baseShopBody(); }
@@ -10946,7 +10945,7 @@
   };
   var DECO_IMG = { d13: 'images/base/deco13.svg', d14: 'images/base/deco14.svg', d15: 'images/base/deco15.svg', d16: 'images/base/deco16.svg', d12: 'images/base/christmas_tree.png', d1: 'images/base/deco1.webp', d2: 'images/base/deco2.webp', d3: 'images/base/deco3.webp', d4: 'images/base/deco4.webp', d5: 'images/base/deco5.webp', d6: 'images/base/deco6.webp', d7: 'images/base/deco7.webp', d9: 'images/base/deco9.webp', d10: 'images/base/deco10.webp', d11: 'images/base/deco11.webp' };
   // 可以点的摆件：发现纪念弹出说明，留言板打开留言
-  var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d9: 'mm', d10: 'msg', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
+  var DECO_ACT = { d1: 'char', d2: 'char', d3: 'char', d4: 'char', d5: '叶粒种子', d6: '水臂乌贼', d7: '方头蘑菇', d9: 'mm', d10: CONTENT.playerChatEnabled ? 'msg' : '', d11: 'cup', d12: 'christmas', d13: 'memorial', d14: 'memorial', d15: 'memorial', d16: 'memorial' };
   // 标准画布宽度下的尺寸（宽度百分比、素材高宽比）。
   var DECO_SIZE = {
     d1:[11.2, 420/365], d2:[11, 420/363], d3:[10, 420/319], d4:[10.5, 420/338],

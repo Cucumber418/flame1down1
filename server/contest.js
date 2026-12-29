@@ -27,6 +27,7 @@ var path = require('path');
 var fs = require('fs');
 var crypto = require('crypto');
 var A = require('./accounts');
+var CONTENT = require('../js/engine/content');
 
 var FILE = path.join(A.DATA_DIR, 'contest.json');
 var REP_DIR = path.join(A.DATA_DIR, 'ct-replays');
@@ -323,7 +324,13 @@ A.use(function (req, res, url) {
   if (url === '/api/contest/replay') {
     var q = /[?&]id=([0-9a-f]{6,20})/.exec(req.url);
     if (!q) { A.reply(res, 400, { error: '参数不对' }); return true; }
-    try { A.reply(res, 200, JSON.parse(fs.readFileSync(path.join(REP_DIR, q[1] + '.json'), 'utf8'))); } catch (e) { A.reply(res, 404, { error: '没有这场回放' }); }
+    try {
+      var replay = JSON.parse(fs.readFileSync(path.join(REP_DIR, q[1] + '.json'), 'utf8'));
+      if (!CONTENT.playerChatEnabled && Array.isArray(replay.frames)) {
+        replay.frames = replay.frames.filter(function (frame) { return !frame[4]; });
+      }
+      A.reply(res, 200, replay);
+    } catch (e) { A.reply(res, 404, { error: '没有这场回放' }); }
     return true;
   }
   if (req.method === 'GET') { A.reply(res, 200, view(cur(loadAll()), me.name)); return true; }

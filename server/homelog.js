@@ -83,13 +83,14 @@ A.use(function (req, res, url) {
       var sn = d.seen[ou.name] || {};
       A.reply(res, 200, {
         newLog: (d.logs[ou.name] || []).filter(function (e) { return e.t2 > (sn.log || 0); }).length,
-        newMsg: (d.msgs[ou.name] || []).filter(function (m) { return m.t > (sn.msg || 0) && m.user !== ou.name; }).length
+        newMsg: CONTENT.playerChatEnabled ? (d.msgs[ou.name] || []).filter(function (m) { return m.t > (sn.msg || 0) && m.user !== ou.name; }).length : 0
       });
       return true;
     }
     function nm(u) { if (!(u in names)) { names[u] = soc().gameName(u); av[u] = soc().avatarOf(u); } return names[u]; }
-    var msgs = (d.msgs[ou.name] || []).slice(-80).reverse().map(function (m) { return { id: m.id, t: m.t, user: m.user, name: nm(m.user), avatar: av[m.user], text: m.text, mine: m.user === me.name, owner: m.user === ou.name }; });
-    var out = { owner: ou.name, me: me.name, mine: mine, msgs: msgs, msgN: (d.msgs[ou.name] || []).length };
+    var storedMessages = CONTENT.playerChatEnabled ? d.msgs[ou.name] || [] : [];
+    var msgs = storedMessages.slice(-80).reverse().map(function (m) { return { id: m.id, t: m.t, user: m.user, name: nm(m.user), avatar: av[m.user], text: m.text, mine: m.user === me.name, owner: m.user === ou.name }; });
+    var out = { owner: ou.name, me: me.name, mine: mine, msgs: msgs, msgN: storedMessages.length };
     if (mine) {
       var seen = d.seen[ou.name] || {};
       out.seen = { log: seen.log || 0, msg: seen.msg || 0 };

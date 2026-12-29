@@ -1129,6 +1129,7 @@ function onMessage(ws, msg) {
     case 'mm': {
       var m = matches[msg.id];
       if (!m || ws.match !== msg.id) return true;
+      if (!CONTENT.playerChatEnabled && msg.data?.k === 'emote') return true;
       if (m.srv) { pvp.onMsg(m, m.socks[0] === ws ? 0 : 1, msg.data); return true; }   // 服务器裁判：交给 pvp.js 结算
       out(m.socks[m.socks[0] === ws ? 1 : 0], { type: 'mm', id: msg.id, data: msg.data });
       return true;
@@ -1160,6 +1161,7 @@ function onMessage(ws, msg) {
       return true;
     }
     case 'danmaku': {
+      if (!CONTENT.playerChatEnabled) return true;
       var dw = castOf(String(msg.user || ''));
       if (!dw || ws.watching !== dw || !ws.user) return true;
       var contentErr = CONTENT.error(msg.text, '弹幕') || CONTENT.error(msg.e, '弹幕');

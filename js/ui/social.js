@@ -121,7 +121,7 @@
       (p.me ? '<button type="button" class="btn ghost" data-myhome="1"' + (A.homeOpen() ? '' : ' disabled title="读完「陆羽茶室」支线后开放"') + '>基地</button>' +
         profile : p.visitor && !p.managed ? profile :
         '<button type="button" class="btn ghost" data-home="' + esc(p.user) + '"' + (p.homeOpen ? '' : ' disabled title="对方还没有开放基地"') + '>基地' + (p.homeN ? ' · ' + p.homeN : '') + '</button>' +
-        (!p.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(p.user) + '">💬 私信' + (dmUnreadOf(p.user) ? '<i class="q-badge">' + dmUnreadOf(p.user) + '</i>' : '') + '</button>' : '') +
+        (CONTENT.playerChatEnabled && !p.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(p.user) + '">💬 私信' + (dmUnreadOf(p.user) ? '<i class="q-badge">' + dmUnreadOf(p.user) + '</i>' : '') + '</button>' : '') +
         (!p.noChar && st.fpOk ? '<button type="button" class="btn fp-gift" data-fpgift="' + esc(p.user) + '"' + ((st.fpSent || []).indexOf(p.user) >= 0 ? ' disabled title="今天已经送过 Ta 了"' : ' title="送 Ta 10000 经验和 200 友情点，你也得 200 友情点（每位好友每天一次；你每天从送礼最多拿 2000 友情点）"') + '>🎁 ' + ((st.fpSent || []).indexOf(p.user) >= 0 ? '已送' : '送经验') + '</button>' : '') +
         (canWatch(p) ? watchBtn(p) : '<button type="button" class="btn primary" data-fight="' + esc(p.user) + '"' + (canFight ? '' : ' disabled title="' + (p.noChar ? '对方还没有创建角色' : p.busy ? '对方正在对战中' : '对方不在线') + '"') + '>切磋</button>')) +
       '</span></article>';
@@ -235,7 +235,7 @@
       var canFight = !c.me && !c.noChar && c.online && !c.busy;
       body.innerHTML = cardHTML(c); var actions = document.createElement('div'); actions.className = 'soc-foot pc-actions'; actions.innerHTML =
         (c.me || c.visitor && !c.managed ? '' : '<button type="button" class="btn ghost" data-home="' + esc(c.user) + '"' + (c.homeOpen ? '' : ' disabled') + '>拜访基地</button>' +
-          (!c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
+          (CONTENT.playerChatEnabled && !c.noChar ? '<button type="button" class="btn dm-btn" data-dm="' + esc(c.user) + '">💬 私信</button>' : '') +
           (canWatch(c) ? watchBtn(c) : '<button type="button" class="btn primary" data-fight="' + esc(c.user) + '"' + (canFight ? '' : ' disabled') + '>切磋</button>'));
       if (actions.childElementCount) body.parentNode.appendChild(actions);
       watchCardSizes();
@@ -319,7 +319,7 @@
     var mine = (A.acc().teams[A.acc().active] || []).map(A.mon).filter(Boolean);
     var room = A.baseRoom(d.layout, figs + (d.mons.length ? '' : '<p class="home-empty">主人还没有放精灵出来展示。</p>'));
     var menu = A.estateRail('hs-visit-home-menu-hide', '拜访基地', false,
-      A.estateRailItem('data-vhomepanel="msg"', '✉', '留言板') + A.estateRailItem('data-vhomepanel="info"', 'ⓘ', '基地信息'));
+      (CONTENT.playerChatEnabled ? A.estateRailItem('data-vhomepanel="msg"', '✉', '留言板') : '') + A.estateRailItem('data-vhomepanel="info"', 'ⓘ', '基地信息'));
     var exits = '<button type="button" class="scene-go" data-visitfarm="' + esc(d.user) + '"' + ((d.friend || d.me) && d.farmOpen ? '' : ' disabled title="对方种植园尚未开放"') + '><span class="sg-ic" aria-hidden="true">🌱</span>前往种植园</button>' +
       (!d.me ? '<button type="button" class="scene-go visit-challenge-btn" data-teafight="1" title="' + (d.mons.length ? mine.length ? '用出战配队挑战好友展示中的精灵' : '请先配置出战精灵' : '对方没有展示精灵') + '"' + (d.mons.length && mine.length ? '' : ' disabled') + '><span class="sg-ic" aria-hidden="true">⚔</span>挑战好友</button>' : '') +
       '<button type="button" class="scene-go home-friends-btn" data-vfriends="home" aria-haspopup="dialog"><span class="sg-ic" aria-hidden="true">👥</span>好友基地</button>';
@@ -462,7 +462,7 @@
     pg.innerHTML = '<div class="subbar soc-tabs" role="tablist">' +
       '<button type="button" class="sub' + (st.tab === 'friends' ? ' on' : '') + '" data-tab="friends" role="tab" aria-selected="' + (st.tab === 'friends') + '">好友</button>' +
       '<button type="button" class="sub' + (st.tab === 'feed' ? ' on' : '') + '" data-tab="feed" role="tab" aria-selected="' + (st.tab === 'feed') + '">好友动态</button>' +
-      '<button type="button" class="sub' + (st.tab === 'dm' ? ' on' : '') + '" data-tab="dm" role="tab" aria-selected="' + (st.tab === 'dm') + '">私信' + (st.dmUnread ? '<i class="q-badge">' + st.dmUnread + '</i>' : '') + '</button>' +
+      (CONTENT.playerChatEnabled ? '<button type="button" class="sub' + (st.tab === 'dm' ? ' on' : '') + '" data-tab="dm" role="tab" aria-selected="' + (st.tab === 'dm') + '">私信' + (st.dmUnread ? '<i class="q-badge">' + st.dmUnread + '</i>' : '') + '</button>' : '') +
       '<button type="button" class="sub' + (st.tab === 'mine' ? ' on' : '') + '" data-tab="mine" role="tab" aria-selected="' + (st.tab === 'mine') + '">我的名片</button>' +
       '<button type="button" class="sub sub-go" data-myhome="1" title="' + (A.homeOpen() ? '直接去我的基地' : '读完「陆羽茶室」支线后开放') + '">我的基地' + (hb.newN ? '<i class="q-badge" title="基地里有新动态或新留言">' + hb.newN + '</i>' : '') + ' ›</button></div>' +
       '<div class="social-page-content social-main-' + st.tab + '" aria-label="社交内容">' + body + '</div>' + (st.editOpen ? editorHTML() : '');
@@ -623,10 +623,10 @@
       case 'cast-emote': HB.spectatorEmote(m.user, m.e); break;
       case 'watch-invite': if (!hideInvitation(m)) watchInvite(m); break;
       case 'watch': onWatch(m); break;
-      case 'dm': dmGot(m); break;
+      case 'dm': if (CONTENT.playerChatEnabled) dmGot(m); break;
       case 'home-ev': homeEv(m); break;
       case 'farm-ev': farmEv(m); break;
-      case 'dm-echo': dmEcho(m); break;
+      case 'dm-echo': if (CONTENT.playerChatEnabled) dmEcho(m); break;
       case 'brawl-wait': if (st.bw.wait) { st.bw.wait.id = m.id; st.bw.wait.n = m.n; st.bw.wait.deadline = Date.now() + m.seconds * 1000; } renderBrawl(); break;
       case 'brawl-invite': if (!hideInvitation(m)) brawlInvite(m); break;
       case 'brawl-end': brawlEnd(m); break;
@@ -1486,7 +1486,7 @@
       '<div class="mon p0" id="wt-m0"><div class="ground"></div><div class="face"><img alt=""></div></div><div class="mon p1" id="wt-m1"><div class="ground"></div><div class="face"><img alt=""></div></div>' +
       '<div class="banner" id="wt-banner"></div><div class="wt-wait" id="wt-wait">正在连接对战画面……</div><div class="endcard" id="wt-end" hidden><div class="box"><h3 id="wt-end-t"></h3><p class="hint" id="wt-end-s"></p><div class="row"><button type="button" class="btn" data-wx="1">关闭</button></div></div></div></div>' +
       '<div class="wt-console"><div class="logbox"><h4>战斗记录</h4><div class="log" id="wt-log" tabindex="0"></div></div>' +
-      (replay ? '' : '<section class="wt-chat"><div class="bl-bar"><input type="text" id="bl-in" maxlength="30" aria-label="观众弹幕" placeholder="给其他观众发弹幕"><button type="button" class="btn" id="bl-go">发送</button><div class="wt-emote-wrap"><button type="button" class="btn" id="wt-emote" aria-expanded="false" aria-controls="wt-emotes">表情</button><div class="bl-emo" id="wt-emotes" hidden aria-label="发给参与战斗的玩家">' +
+      (replay || !CONTENT.playerChatEnabled ? '' : '<section class="wt-chat"><div class="bl-bar"><input type="text" id="bl-in" maxlength="30" aria-label="观众弹幕" placeholder="给其他观众发弹幕"><button type="button" class="btn" id="bl-go">发送</button><div class="wt-emote-wrap"><button type="button" class="btn" id="wt-emote" aria-expanded="false" aria-controls="wt-emotes">表情</button><div class="bl-emo" id="wt-emotes" hidden aria-label="发给参与战斗的玩家">' +
         EMOTES.map(function (x) { return '<button type="button" data-ble="' + x.id + '" title="' + esc(x.n) + '"><img src="' + x.img + '" alt="' + esc(x.n) + '"></button>'; }).join('') + '</div></div></div><small class="hint">参战玩家也会收到表情</small></section>') + '</div></div>', function (el) {
         el.dataset.sticky = '1';
         el.classList.add('watch-layer');
@@ -1513,6 +1513,7 @@
     st.watch.dlg = d;
   }
   function bulletSend(e) {
+    if (!CONTENT.playerChatEnabled) return;
     var W = st.watch; if (!W || W.replay || !W.ready || W.over) return;
     var inp = $('bl-in'), t = e ? '' : (inp ? inp.value.trim() : '');
     if (!t && !e) return;
@@ -1732,7 +1733,7 @@
     return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
   }
   function dmLoadList(notify) {
-    if (!online) return;
+    if (!CONTENT.playerChatEnabled || !online) return;
     api('GET', '/api/dm-list').then(function (r) {
       if (r._code !== 200) return;
       var before = st.dmUnread; st.dmList = r.convs; st.dmUnread = r.unread;
@@ -1750,6 +1751,7 @@
     }).join('') + '</div>';
   }
   function dmOpen(user) {
+    if (!CONTENT.playerChatEnabled) return;
     if (!online) { A.toast('私信需要联网'); return; }
     var old = document.querySelector('.dm-win'); if (old) old.remove();
     var p = (st.players || []).concat(st.visitors || []).find(function (x) { return x.user === user; });
@@ -1882,7 +1884,7 @@
       html += '<div class="hb-col"><h4>基地动态 <span class="hint">' + (nNew ? nNew + ' 条新动态' : '谁来过、做了什么') + '</span></h4>' +
         (d.logs.length ? '<ul class="hb-list">' + d.logs.map(function (e) { return hbEv(e, seen); }).join('') + '</ul>' : '<p class="hb-empty">还没有船员来过你的基地。好友在社交页点「基地」就能来拜访。</p>') + '</div>';
     }
-    if (kind === 'log') return html;
+    if (kind === 'log' || !CONTENT.playerChatEnabled) return html;
     var n = Array.from(hb.draft).length;
     html += '<div class="hb-col"><h4>留言板 <span class="hint">' + (d.mine ? '来访的船员给你的留言，你也可以写' : '给基地主人留句话') + '</span></h4>' +
       '<form class="hb-form" onsubmit="return false"><textarea id="hb-text" rows="2" maxlength="200" placeholder="' + (d.mine ? '写点什么，来访的船员都能看到' : '比如：你的小月亮好可爱！') + '">' + esc(hb.draft) + '</textarea>' +
@@ -1898,7 +1900,7 @@
   }
   // 基地页面里放这一块：返回 HTML，同时去服务器读最新的
   function hbSlot(owner, kind) {
-    if (!online || !owner) return '';
+    if (!online || !owner || (kind === 'msg' && !CONTENT.playerChatEnabled)) return '';
     setTimeout(function () { hbLoad(owner); }, 0);
     if (hb.owner !== owner) { hb.owner = owner; hb.data = null; hb.err = ''; hb.draft = ''; hb.at = 0; }
     return '<section class="hboard' + (kind ? ' one' : '') + '" id="hboard" data-owner="' + esc(owner) + '"' + (kind ? ' data-kind="' + kind + '"' : '') + ' aria-label="基地信息栏与留言板">' + hbInner(kind) + '</section>';

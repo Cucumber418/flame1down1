@@ -97,7 +97,8 @@ function view(room, user, now) {
   out.invites = room.invites.filter(function (i) { return now < i.until; }).map(function (i) { return i.user; });
   out.mine = !!(t && t.id === room.id) || giftDue(room, user, a);
   out.left = !H.member(room, user);
-  if (out.left) { delete out.chat; delete out.lastOrder; }
+  if (!CONTENT.playerChatEnabled || out.left) delete out.chat;
+  if (out.left) delete out.lastOrder;
   return { ok:true, now:now, room:out, invitations:invitations };
 }
 function playerName(u) { return String(acc(u).name || u.name).slice(0, 20); }
@@ -256,6 +257,7 @@ A.use(function (req, res, url) {
   if (req.method !== 'POST') { A.reply(res, 405, { error:'不支持的操作' }); return true; }
   A.readBody(req, function (error, a) {
     if (error || !a || typeof a !== 'object' || typeof a.action !== 'string') return A.reply(res, 400, { error:'请求格式不对' });
+    if (!CONTENT.playerChatEnabled && a.action === 'chat') return A.reply(res, 503, { error:'同桌聊天暂时关闭。' });
     var r = command(u, a, Date.now());
     A.reply(res, r.error ? 400 : 200, r);
   });

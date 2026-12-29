@@ -266,7 +266,7 @@ var HSHOTPot = (function () {
       (room.mine ? ' · 待到账' : '') + '</div></div>';
   }
   function canChat() {
-    return panel === 'game' && room && room.multiplayer && !room.left && room.phase !== 'cancelled';
+    return CONTENT.playerChatEnabled && panel === 'game' && room && room.multiplayer && !room.left && room.phase !== 'cancelled';
   }
   function drawSide() {
     var side = dialog.querySelector('.hp-side'), visible = panel === 'game' && room && !room.left && room.phase !== 'cancelled';

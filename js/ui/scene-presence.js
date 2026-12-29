@@ -268,7 +268,9 @@
     var layer = document.createElement('div'), wheel = document.createElement('div');
     layer.className = 'scene-actions-layer'; wheel.id = 'scene-action-wheel'; wheel.className = 'scene-action-wheel';
     wheel.setAttribute('role', 'group');
-    wheel.innerHTML = choices.map(function (choice) {
+    wheel.innerHTML = choices.filter(function (choice) {
+      return CONTENT.playerChatEnabled || choice[0] !== 'openDM';
+    }).map(function (choice) {
       return '<button type="button" data-crew-action="' + choice[0] + '"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + choice[2] + '"/></svg><span>' + choice[1] + '</span></button>';
     }).join('');
     layer.appendChild(wheel); document.body.appendChild(layer);

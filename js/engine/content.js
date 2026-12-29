@@ -58,6 +58,6 @@ var CONTENT = (function (data) {
     if (url === '/api/home-ev') return error(body.mon, '精灵名字');
     return '';
   }
-  return { version: data.version, categories: labels, normalize: normalize, match: match, error: error, accountError: accountError, saveError: saveError, requestError: requestError };
+  return { playerChatEnabled: false, version: data.version, categories: labels, normalize: normalize, match: match, error: error, accountError: accountError, saveError: saveError, requestError: requestError };
 })(typeof CONTENT_WORDS !== 'undefined' ? CONTENT_WORDS : require('../data/content-words'));
 if (typeof module !== 'undefined') module.exports = CONTENT;
