@@ -1,0 +1,47 @@
+name: Deploy 506.threedog.art
+
+on:
+  push:
+    branches: [deploy/506-site]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-506-threedog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the standalone site over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          host=$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
+          test "$host" = '101.35.215.181'
+          test -n "$DEPLOY_KEY"
+          sshdir=$(mktemp -d)
+          trap 'rm -rf -- "$sshdir"' EXIT
+          chmod 700 "$sshdir"
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$sshdir/key"
+          chmod 600 "$sshdir/key"
+          if ! ssh-keygen -y -f "$sshdir/key" >/dev/null 2>&1; then
+            body=$(printf '%s' "$DEPLOY_KEY" | tr -d '\r\n' | sed -E 's/^.*-----BEGIN OPENSSH PRIVATE KEY-----//; s/-----END OPENSSH PRIVATE KEY-----.*$//' | tr -d ' ')
+            { printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----'; printf '%s\n' "$body" | fold -w 70; printf '%s\n' '-----END OPENSSH PRIVATE KEY-----'; } > "$sshdir/key"
+          fi
+          ssh-keyscan -T 12 -t ed25519 "$host" > "$sshdir/known_hosts"
+          fingerprint=$(ssh-keygen -lf "$sshdir/known_hosts" -E sha256 | awk '{print $2}')
+          test "$fingerprint" = 'SHA256:Xu1zOZveqT1RXGl0RXQISv0xMXfPuNeVd+sEUTWvqG4'
+          opts=(-i "$sshdir/key" -o "UserKnownHostsFile=$sshdir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=25)
+          remote="ubuntu@$host"
+          staged=$(ssh "${opts[@]}" "$remote" 'mktemp /home/ubuntu/506-site.XXXXXXXX')
+          [[ $staged =~ ^/home/ubuntu/506-site\.[[:alnum:]]+$ ]]
+          scp -q "${opts[@]}" site/index.html "$remote:$staged"
+          hash=$(sha256sum site/index.html | cut -d ' ' -f 1)
+          ssh "${opts[@]}" "$remote" "sudo -n bash -s -- '$staged' '$hash'" < ops/install-506.sh
