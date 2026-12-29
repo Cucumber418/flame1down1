@@ -3,6 +3,7 @@ name: Deploy 506.threedog.art
 on:
   push:
     branches: [deploy/506-site]
+    paths: [site/index.html, ops/install-506.sh]
 
 permissions:
   contents: read

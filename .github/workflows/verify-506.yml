@@ -1,0 +1,57 @@
+name: Verify 506.threedog.art
+
+on:
+  push:
+    branches: [deploy/506-site]
+    paths: [.github/workflows/verify-506.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify the original file over public HTTPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          url=https://506.threedog.art/
+          for attempt in {1..3}; do
+            if curl -fsS --connect-timeout 5 --max-time 25 "$url" -o "$scratch/page.html" &&
+              cmp -s site/index.html "$scratch/page.html"; then
+              echo 'Public HTTPS returns the original game byte for byte.'
+              exit 0
+            fi
+            sleep 4
+          done
+          host=$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]' | sed -E 's#^[a-zA-Z]+://##; s#/.*$##; s#:[0-9]+$##')
+          test "$host" = 101.35.215.181
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$scratch/key"
+          chmod 600 "$scratch/key"
+          if ! ssh-keygen -y -f "$scratch/key" >/dev/null 2>&1; then
+            body=$(printf '%s' "$DEPLOY_KEY" | tr -d '\r\n' | sed -E 's/^.*-----BEGIN OPENSSH PRIVATE KEY-----//; s/-----END OPENSSH PRIVATE KEY-----.*$//' | tr -d ' ')
+            { printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----'; printf '%s\n' "$body" | fold -w 70; printf '%s\n' '-----END OPENSSH PRIVATE KEY-----'; } > "$scratch/key"
+          fi
+          ssh-keyscan -T 12 -t ed25519 "$host" > "$scratch/known_hosts"
+          fingerprint=$(ssh-keygen -lf "$scratch/known_hosts" -E sha256 | awk '{print $2}')
+          test "$fingerprint" = 'SHA256:Xu1zOZveqT1RXGl0RXQISv0xMXfPuNeVd+sEUTWvqG4'
+          ssh -i "$scratch/key" -o "UserKnownHostsFile=$scratch/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=25 "ubuntu@$host" 'bash -s' <<'REMOTE'
+          set -eo pipefail
+          systemctl is-active caddy
+          curl -sS --max-time 8 -I --resolve 506.threedog.art:80:127.0.0.1 http://506.threedog.art/
+          curl -sS --max-time 8 -I --resolve 506.threedog.art:443:127.0.0.1 https://506.threedog.art/ || true
+          sudo -n journalctl -u caddy --since '15 minutes ago' --no-pager -o cat | python3 -c 'import json,sys
+          for line in sys.stdin:
+              try: row=json.loads(line)
+              except ValueError: continue
+              if row.get("identifier")=="506.threedog.art" or "506.threedog.art" in row.get("identifiers",[]):
+                  print(row.get("logger",""),row.get("msg",""),str(row.get("error",""))[:600])'
+          REMOTE
+          exit 1
