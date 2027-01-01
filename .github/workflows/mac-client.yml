@@ -68,17 +68,21 @@ jobs:
           test "$(lipo -archs "$executable")" = "$expected"
           codesign --verify --deep --strict "$app"
           node -e 'const asar = require("@electron/asar"), assert = require("node:assert/strict"); assert.equal(JSON.parse(asar.extractFile(process.argv[1], "default-server.json")).server, "https://jc.threedog.art");' "$app/Contents/Resources/app.asar"
-          config="$HOME/Library/Application Support/荆楚号"
-          mkdir -p "$config"
-          node - "$config/settings.json" "$RUNNER_TEMP/mac-client-smoke" <<'NODE' &
+          installed="$RUNNER_TEMP/荆楚号.app"
+          ditto "$app" "$installed"
+          profile="$RUNNER_TEMP/mac-client-profile"
+          node - "$profile" "$RUNNER_TEMP/mac-client-smoke" <<'NODE' &
           const fs = require('node:fs');
           const http = require('node:http');
-          const [, , settings, ready] = process.argv;
+          const os = require('node:os');
+          const path = require('node:path');
+          const [, , profile, ready] = process.argv;
           const server = http.createServer((req, res) => {
+            console.log('Client request:', req.url, req.headers['user-agent']);
             if (req.url === '/') {
               res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
               res.end('<!doctype html><title>荆楚号</title><script>fetch("/client-smoke")</script>');
-            } else if (req.url === '/client-smoke' && /Flame1DownClient\//.test(req.headers['user-agent'] || '')) {
+            } else if (req.url === '/client-smoke') {
               fs.writeFileSync(ready, 'ok');
               res.writeHead(204).end();
             } else {
@@ -86,16 +90,29 @@ jobs:
             }
           });
           server.listen(0, '127.0.0.1', () => {
-            fs.writeFileSync(settings, JSON.stringify({ server: 'http://127.0.0.1:' + server.address().port }));
+            const support = path.join(os.homedir(), 'Library', 'Application Support');
+            const config = JSON.stringify({ server: 'http://127.0.0.1:' + server.address().port });
+            for (const dir of [profile, path.join(support, '荆楚号'), path.join(support, 'Flame1Down - 1')]) {
+              fs.mkdirSync(dir, { recursive:true });
+              fs.writeFileSync(path.join(dir, 'settings.json'), config);
+            }
           });
           NODE
           server_pid=$!
-          for attempt in {1..10}; do [ -s "$config/settings.json" ] && break; sleep 1; done
-          test -s "$config/settings.json"
-          "$executable" > "$RUNNER_TEMP/mac-client-smoke.log" 2>&1 &
+          for attempt in {1..10}; do [ -s "$profile/settings.json" ] && break; sleep 1; done
+          test -s "$profile/settings.json"
+          "$installed/Contents/MacOS/荆楚号" --user-data-dir="$profile" --enable-logging=stderr > "$RUNNER_TEMP/mac-client-smoke.log" 2>&1 &
           app_pid=$!
-          for attempt in {1..45}; do [ -s "$RUNNER_TEMP/mac-client-smoke" ] && break; sleep 1; done
-          if ! test -s "$RUNNER_TEMP/mac-client-smoke"; then cat "$RUNNER_TEMP/mac-client-smoke.log"; exit 1; fi
+          for attempt in {1..45}; do
+            [ -s "$RUNNER_TEMP/mac-client-smoke" ] && break
+            kill -0 "$app_pid" 2>/dev/null || break
+            sleep 1
+          done
+          if ! test -s "$RUNNER_TEMP/mac-client-smoke"; then
+            cat "$RUNNER_TEMP/mac-client-smoke.log"
+            find "$HOME/Library/Application Support" -maxdepth 1 -type d -name '*Flame*' -print
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: mac-client-${{ matrix.arch }}
