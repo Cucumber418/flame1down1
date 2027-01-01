@@ -49,6 +49,7 @@
     },
     "mac": {
       "artifactName": "Flame1Down-macOS-${version}-${arch}.${ext}",
+      "executableName": "荆楚号",
       "category": "public.app-category.games",
       "icon": "build/icon.png",
       "identity": "-",

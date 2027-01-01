@@ -62,12 +62,12 @@ jobs:
           trap cleanup EXIT
           hdiutil attach "$image" -nobrowse -readonly -mountpoint "$mount" -quiet
           app="$mount/荆楚号.app"
-          executable="$app/Contents/MacOS/Flame1Down"
+          executable="$app/Contents/MacOS/荆楚号"
           expected=$ARCH
           if [ "$ARCH" = x64 ]; then expected=x86_64; fi
           test "$(lipo -archs "$executable")" = "$expected"
           codesign --verify --deep --strict "$app"
-          node -e 'const fs = require("fs"), asar = require("@electron/asar"), assert = require("node:assert/strict"); assert.equal(JSON.parse(asar.extractFile(process.argv[1], "default-server.json")).server, "https://jc.threedog.art");' "$app/Contents/Resources/app.asar"
+          node -e 'const asar = require("@electron/asar"), assert = require("node:assert/strict"); assert.equal(JSON.parse(asar.extractFile(process.argv[1], "default-server.json")).server, "https://jc.threedog.art");' "$app/Contents/Resources/app.asar"
           config="$HOME/Library/Application Support/荆楚号"
           mkdir -p "$config"
           node - "$config/settings.json" "$RUNNER_TEMP/mac-client-smoke" <<'NODE' &
