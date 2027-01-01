@@ -18,6 +18,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('top-dlg')) $('top-dlg').remove(); });
 
   /* ---------- 客户端下载 ---------- */
+  function isMac(ua) { return /Macintosh|Mac OS X/i.test(ua) && !(navigator.maxTouchPoints > 1); }
   function bindClientDownloads() {
     var ua = navigator.userAgent || '';
     var ios = /iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1);
@@ -25,11 +26,20 @@
     var app = /Flame1DownClient\/|Flame1DownAndroid\/|\bwv\b/i.test(ua) || (/Android/i.test(ua) && /Version\/4\.0/i.test(ua));
     var button = $('client-btn'), panel = $('client-downloads');
     if (!button || !panel || !panel.showModal || !/^https?:$/.test(location.protocol) || ios || app) return;
-    var platform = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : '';
-    if (platform) panel.querySelector('[data-client-platform="' + platform + '"] .client-recommend').hidden = false;
+    var platform = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : isMac(ua) ? 'mac' : '';
+    var recommended = platform && panel.querySelector('[data-client-platform="' + platform + '"]');
+    if (recommended) {
+      recommended.querySelector('.client-recommend').hidden = false;
+      if (platform === 'mac') recommended.open = true;
+    }
     button.hidden = false;
     button.addEventListener('click', function () { if (!panel.open) panel.showModal(); });
     panel.addEventListener('click', function (e) { if (e.target === panel) panel.close(); });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-open-client-downloads]')) return;
+      var about = $('top-dlg'); if (about) about.remove();
+      button.click();
+    });
   }
   bindClientDownloads();
 
@@ -61,12 +71,20 @@
   // 电脑客户端：在客户端里显示版本；在电脑浏览器里介绍客户端（服务器上有安装包时给下载按钮，没有就指到 QQ 群文件）
   function aboutClient() {
     var box = $('ab-client'); if (!box) return;
-    var m = /Flame1DownClient\/([\d.]+)/.exec(navigator.userAgent || '');
+    var ua = navigator.userAgent || '', mac = isMac(ua);
+    var m = /Flame1DownClient\/([\d.]+)/.exec(ua);
     if (m) {
-      box.innerHTML = '<h4 class="ab-h">电脑客户端</h4><p>你正在使用 Windows 客户端 v' + esc(m[1]) + '。按 Alt 可以显示菜单：刷新、全屏、缩放、修改服务器地址。</p>';
+      box.innerHTML = '<h4 class="ab-h">电脑客户端</h4><p>你正在使用 ' + (mac ? 'macOS' : 'Windows') + ' 客户端 v' + esc(m[1]) +
+        (mac ? '。在系统菜单栏可以刷新、全屏、缩放或修改服务器地址。' : '。按 Alt 可以显示菜单：刷新、全屏、缩放、修改服务器地址。') + '</p>';
       box.hidden = false; return;
     }
-    if (!/^https?:$/.test(location.protocol) || !/Windows/.test(navigator.userAgent || '')) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    if (mac) {
+      box.innerHTML = '<h4 class="ab-h">macOS 客户端</h4><p>使用同一个账号登录，就能接着网页版的进度玩。</p>' +
+        '<p><button type="button" class="btn primary" data-open-client-downloads>下载 macOS 客户端</button></p>';
+      box.hidden = false; return;
+    }
+    if (!/Windows/i.test(ua)) return;
     fetch('/download/client.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
       if (!info || !info.version || !$('ab-client')) return;
       var mb = info.size ? '，约 ' + Math.round(info.size / 1048576) + ' MB' : '';

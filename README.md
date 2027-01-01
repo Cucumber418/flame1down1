@@ -302,6 +302,12 @@ Android 8.0 及以上可以安装签名后的 APK，手机主屏幕显示为「�
 
 **本地调试**：`cd desktop && npm install && npm start`。在 Linux 上打 Windows 包需要装 wine：`npm run dist`。安装包没有代码签名，Windows 第一次运行会提示「已保护你的电脑」，点「更多信息 → 仍要运行」。
 
+## macOS 客户端
+
+macOS 版与 Windows 共用 `desktop/`，默认连接 `https://jc.threedog.art`，装好后在「应用程序」里打开荆楚号。网页主页右上角的「客户端」可选 Apple 芯片或 Intel 安装包。两版是临时签名，未经 Apple 公证。
+
+在 macOS 上运行 `cd desktop && npm ci`，再用 `F1D_SERVER=https://jc.threedog.art npm run dist:mac -- --arm64` 打包 Apple 芯片版，Intel 版用 `--x64`。GitHub Actions 会分别启动验证，成功后将两个 `.dmg` 发布为 `mac-client-v<版本>`。确认发布完成后更新 `server/mac-release.json`，客户端和网页即指向该版本。
+
 ## 小段位
 
 铂金到宗师（`RANKS` 下标 4~9）每个段位分成 V、IV、III、II、I 五个小段，V 最低。存档 `hs-rank-v1` 多了 `dv`（当前小段，5 = V … 1 = I）和 `bestDv`（最高段位的小段）。每个小段 3 星：3 星时 V→IV→…→I，I 段再满 3 星进下一个段位的 V；0 星输掉先降小段，I…V 都降完了才降到上一个段位的 I 段（2 星）。2026-10-14 之前就在这些段位的存档没有 `dv`，读档时 `fixRank()` 补成 I 段，星数不变。

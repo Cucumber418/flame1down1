@@ -139,13 +139,26 @@ function backupInfo() {
   } catch (e) { return { count: 0, latest: null }; }
 }
 
-// Windows 和 Android 客户端安装包
+// 客户端安装包
 // 放在存档目录旁边，不放进游戏目录：每次部署游戏都会把游戏目录同步成仓库的样子，放在里面会被删掉
 //   /download/client.json   Windows 最新版本的信息 { version, file, size, date }
 //   /download/windows、/download/android   下载相应的最新安装包
 var CLIENT_DIR = process.env.CLIENT_DIR || path.join(accounts.DATA_DIR, 'client');
+function serveMacDownload(res, name) {
+  var version;
+  try { version = JSON.parse(fs.readFileSync(path.join(__dirname, 'mac-release.json'), 'utf8')).version; } catch (e) {}
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) return send(res, 404, 'text/plain; charset=utf-8', 'macOS 安装包暂未上架');
+  var files = {
+    arm64: 'Flame1Down-macOS-' + version + '-arm64.dmg',
+    x64: 'Flame1Down-macOS-' + version + '-x64.dmg'
+  };
+  if (name === 'mac.json') return send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ version: version, files: files }));
+  res.writeHead(302, { 'Location': 'https://github.com/Cucumber418/flame1down1/releases/download/mac-client-v' + version + '/' + files[name.slice(4)], 'Cache-Control': 'no-cache' });
+  return res.end();
+}
 function serveDownload(req, res) {
   var name = req.url.split('?')[0].replace(/^\/download\/?/, '');
+  if (name === 'mac.json' || name === 'mac/arm64' || name === 'mac/x64') return serveMacDownload(res, name);
   var android = name === 'android';
   var info = null;
   try { info = JSON.parse(fs.readFileSync(path.join(CLIENT_DIR, android ? 'android.json' : 'client.json'), 'utf8')); } catch (e) { info = null; }

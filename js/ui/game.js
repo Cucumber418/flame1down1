@@ -7248,9 +7248,11 @@
   var LOG_HOME = '航行日志-首页';
   function logHomeHTML() {
     var signed = !!(acc.checkin && (acc.checkin.days || []).indexOf(ACC.dayStr(Date.now())) >= 0);
+    var client = $('client-btn');
     return '<div class="log-home"><section class="log-home-card"><h3>船员 QQ 群</h3><b class="qq-no">' + QQ_GROUP +
       '</b><button type="button" class="btn" data-copyqq>复制群号</button></section><section class="log-home-card"><h3>每日签到</h3><p>' +
-      (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section></div>';
+      (signed ? '今日已签到' : '今日可领取签到奖励') + '</p><button type="button" class="btn" id="checkin-btn">打开签到</button></section>' +
+      (client && !client.hidden ? '<section class="log-home-card"><h3>macOS 客户端上线</h3><p>Apple 芯片和 Intel 版均可下载。</p><button type="button" class="btn" data-open-client-downloads>打开客户端下载</button></section>' : '') + '</div>';
   }
   $('pg-log').addEventListener('click', function (e) {
     if (e.target.closest('#checkin-btn') && window.HSCHECKIN) { HSCHECKIN.open(); return; }

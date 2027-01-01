@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 手写字体来自 Google Fonts，国内经常连不上；用 media=print 技巧异步加载，连不上也不会卡住页面，会自动用楷体代替 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Long+Cang&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261227-3">
+<link rel="stylesheet" href="css/style.css?v=20270101-1">
 <link rel="stylesheet" href="css/battle-layout.css?v=20261227-2">
 <link rel="stylesheet" href="css/bag-layout.css?v=20261224-2">
 <link rel="stylesheet" href="css/collection-layout.css?v=20261116-8">
@@ -242,6 +242,14 @@
   </form>
   <div class="client-platforms">
     <a class="client-platform" href="/download/windows" target="_blank" rel="noopener" data-client-platform="windows"><span aria-hidden="true">🖥️</span><b>Windows</b><small class="client-recommend" hidden>推荐下载客户端</small></a>
+    <details class="client-platform-group" data-client-platform="mac">
+      <summary class="client-platform"><span aria-hidden="true">💻</span><b>macOS</b><small class="client-recommend" hidden>推荐下载客户端</small></summary>
+      <div class="client-mac-options">
+        <p class="hint">在苹果菜单的「关于本机」查看芯片或处理器。</p>
+        <a class="btn primary" href="/download/mac/arm64" target="_blank" rel="noopener">Apple 芯片（M 系列）</a>
+        <a class="btn" href="/download/mac/x64" target="_blank" rel="noopener">Intel 处理器</a>
+      </div>
+    </details>
     <a class="client-platform" href="/download/android" target="_blank" rel="noopener" data-client-platform="android"><span aria-hidden="true">📱</span><b>Android</b><small class="client-recommend" hidden>推荐下载客户端</small></a>
     <div class="client-platform client-unavailable"><span aria-hidden="true">📱</span><b>iOS</b><small>研发中</small></div>
   </div>
@@ -276,7 +284,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/data/creatures.js',
   'js/data/story.js',
   'js/data/mail.js',
-  'js/data/changelog.js?v=20261227-8',
+  'js/data/changelog.js?v=20270101-1',
   'js/data/vocabulary.js',
   'js/data/vocabulary-origins.js?v=20261212-6',
   'js/data/monchanges.js',
@@ -326,7 +334,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/ui/mon-growth.js',
   'js/ui/mon-acquire.js?v=20261223-8',
   'js/ui/wardrobe.js?v=20261213-8',
-  'js/ui/game.js?v=20261227-6',
+  'js/ui/game.js?v=20270101-1',
   'js/ui/nursery-gifts.js?v=20261212-5',
   'js/ui/vocabulary.js?v=20261212-7',
   'js/ui/graduation.js?v=20261211-8',
@@ -338,7 +346,7 @@ if (!document.documentElement.dataset.landscapeRedirect) CLOUD.boot([
   'js/ui/broadcast.js?v=20261218-4',
   'js/ui/social.js?v=20261227-2',
   'js/ui/scene-presence.js?v=20261224-3',
-  'js/ui/board.js?v=20261226-1',
+  'js/ui/board.js?v=20270101-1',
   'js/ui/battle-layout.js?v=20261224-2',
   'js/ui/bag-layout.js?v=20261224-4',
   'js/ui/collection-layout.js?v=20261213-3',
