@@ -69,7 +69,7 @@
   <section id="v-setup" hidden>
     <form id="f">
       <label for="addr">服务器地址</label>
-      <input id="addr" autocomplete="off" spellcheck="false" placeholder="例如 123.45.67.89 或 123.45.67.89:8080">
+      <input id="addr" autocomplete="off" spellcheck="false" placeholder="例如 https://jc.threedog.art">
       <p class="hint">就是在浏览器里玩时打开的那个网址。没写端口时会自动试 8080 和 80。</p>
       <p class="msg" id="setup-msg" role="status"></p>
       <div class="row">
@@ -95,7 +95,7 @@
     </div>
   </section>
 
-  <div class="foot"><span>按 Alt 显示菜单：刷新、全屏、缩放、服务器地址</span><span id="ver"></span></div>
+  <div class="foot"><span id="menu-hint">按 Alt 显示菜单：刷新、全屏、缩放、服务器地址</span><span id="ver"></span></div>
 </main>
 
 <script>
@@ -153,6 +153,10 @@
 
   api.info().then(function (i) {
     info = i || info;
+    if (info.mac) {
+      document.title = document.querySelector('h1').textContent = '荆楚号';
+      $('menu-hint').textContent = '在屏幕顶部的菜单栏可以刷新、全屏及调整缩放';
+    }
     $('ver').textContent = '客户端 v' + (info.version || '');
     $('conn-addr').textContent = (info.server || info.fallback || '').replace(/^http:\/\//, '');
     show(q.get('mode') || 'setup');

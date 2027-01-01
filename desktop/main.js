@@ -1,5 +1,5 @@
 /*
- * Flame1Down - 1 · Windows 客户端（主进程）
+ * 荆楚号桌面客户端（主进程）
  *
  * 客户端本身不带游戏代码：打开后直接连服务器，加载服务器上的游戏网页。
  * 所以游戏更新后客户端不用重装，和用浏览器打开一模一样，只是多了这些：
@@ -10,7 +10,7 @@
  *   - 服务器连不上时显示断线页，自动重试，也可以改服务器地址
  *   - 启动后检查服务器上有没有新版客户端
  *
- * 按 Alt 显示菜单。服务器地址存在 %APPDATA%\Flame1Down - 1\settings.json；
+ * Windows 按 Alt 显示菜单，macOS 使用系统菜单栏。
  * 打包时如果设置了 F1D_SERVER，会写进 default-server.json 作为默认地址（见 scripts/prepare.js）。
  */
 'use strict';
@@ -19,16 +19,19 @@ const { app, BrowserWindow, Menu, shell, dialog, ipcMain, net, protocol, screen 
 const path = require('path');
 const fs = require('fs');
 
+const IS_MAC = process.platform === 'darwin';
+const APP_TITLE = IS_MAC ? '荆楚号' : 'Flame1Down - 1';
 const VERSION = app.getVersion();
 const ICON = path.join(__dirname, 'build', 'icon.png');
 const FONT_DIR = path.join(__dirname, 'fonts');
 const ZOOMS = [0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
 // 游戏里用这个判断是不是在客户端里（「关于」里会显示客户端版本，不再显示下载链接）
-app.userAgentFallback = app.userAgentFallback + ' Flame1DownClient/' + VERSION;
+app.userAgentFallback += ' Flame1DownClient/' + VERSION;
 // 背景音乐不需要先点一下页面才能播放
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.setAppUserModelId('com.flame1down.client');
+if (IS_MAC) app.setName(APP_TITLE);
+else app.setAppUserModelId('com.flame1down.client');
 
 /* ---------------- 设置 ---------------- */
 
@@ -114,15 +117,16 @@ function onScreen(b) {
 }
 
 function createWindow() {
+  closing = false;
   const b = onScreen(cfg.bounds) ? cfg.bounds : { width: 1280, height: 860 };
   win = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height,
     minWidth: 900, minHeight: 600,
     show: false,
-    title: 'Flame1Down - 1',
+    title: APP_TITLE,
     backgroundColor: '#e6e0d0',
     icon: ICON,
-    autoHideMenuBar: true,
+    autoHideMenuBar: !IS_MAC,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -161,7 +165,7 @@ function createWindow() {
   wc.on('zoom-changed', (e, dir) => setZoom(dir === 'in' ? 1 : -1));
   wc.on('render-process-gone', (e, d) => {
     if (closing || d.reason === 'clean-exit') return;
-    dialog.showMessageBox(win, { type: 'warning', title: 'Flame1Down - 1', message: '游戏页面意外退出了', detail: '点「重新加载」回到游戏。服务器上的进度不受影响。', buttons: ['重新加载'] })
+    dialog.showMessageBox(win, { type: 'warning', title: APP_TITLE, message: '游戏页面意外退出了', detail: '点「重新加载」回到游戏。服务器上的进度不受影响。', buttons: ['重新加载'] })
       .then(() => { if (win && !win.isDestroyed()) home(); });
   });
   wc.on('page-title-updated', (e) => { e.preventDefault(); });
@@ -193,13 +197,13 @@ function rememberBounds() {
 
 function showUI(mode, detail) {
   page = 'ui';
-  win.setTitle('Flame1Down - 1');
+  win.setTitle(APP_TITLE);
   win.loadFile(path.join(__dirname, 'ui.html'), { query: { mode: mode, detail: detail || '' } });
 }
 function openGame(o) {
   origin = o;
   page = 'game';
-  win.setTitle('Flame1Down - 1');
+  win.setTitle(APP_TITLE);
   win.loadURL(o + '/');
 }
 function home() { if (origin) openGame(origin); else start(); }
@@ -219,7 +223,7 @@ async function start() {
 function fromUI(e) { return !!(e.senderFrame && e.senderFrame.url.indexOf('file:') === 0); }
 ipcMain.handle('f1d:info', (e) => {
   if (!fromUI(e)) return null;
-  return { version: VERSION, server: cfg.server || '', fallback: defaultServer(), electron: process.versions.electron };
+  return { version: VERSION, server: cfg.server || '', fallback: defaultServer(), electron: process.versions.electron, mac: IS_MAC };
 });
 ipcMain.handle('f1d:connect', async (e, input) => {
   if (!fromUI(e)) return { ok: false };
@@ -270,7 +274,7 @@ async function checkClientUpdate(manual) {
   if (!origin) return;
   let info = null;
   try {
-    const r = await net.fetch(origin + '/download/client.json', { cache: 'no-store' });
+    const r = await net.fetch(origin + (IS_MAC ? '/download/mac.json' : '/download/client.json'), { cache: 'no-store' });
     if (r.ok) info = await r.json();
   } catch (e) { info = null; }
   if (!win || win.isDestroyed()) return;
@@ -279,7 +283,8 @@ async function checkClientUpdate(manual) {
     return;
   }
   if (!manual && cfg.skipVersion === info.version) return;
-  const hosted = !!info.file;   // 服务器上有安装包就直接下载，没有就去 QQ 群文件里找
+  const macArch = app.runningUnderARM64Translation ? 'arm64' : process.arch;
+  const hosted = IS_MAC ? !!info.files?.[macArch] : !!info.file;
   const r = await dialog.showMessageBox(win, {
     type: 'info', title: '客户端更新',
     message: '有新版客户端 v' + info.version + '（当前 v' + VERSION + '）',
@@ -287,7 +292,7 @@ async function checkClientUpdate(manual) {
       (hosted ? '点「下载」会用浏览器下载安装包，' : '新版安装包在船员 QQ 群的群文件里，') + '装好后覆盖旧版即可，进度不受影响。',
     buttons: hosted ? ['下载', '以后再说', '跳过这个版本'] : ['知道了', '跳过这个版本'], defaultId: 0, cancelId: hosted ? 1 : 0
   });
-  if (hosted && r.response === 0) shell.openExternal(origin + '/download/windows');
+  if (hosted && r.response === 0) shell.openExternal(origin + (IS_MAC ? '/download/mac/' + macArch : '/download/windows'));
   else if (r.response === (hosted ? 2 : 1)) { cfg.skipVersion = info.version; saveCfg(); }
 }
 
@@ -296,10 +301,11 @@ async function checkClientUpdate(manual) {
 function about() {
   dialog.showMessageBox(win, {
     type: 'info', title: '关于客户端', icon: ICON,
-    message: 'Flame1Down - 1 · Windows 客户端 v' + VERSION,
+    message: APP_TITLE + ' · ' + (IS_MAC ? 'macOS' : 'Windows') + ' 客户端 v' + VERSION,
     detail: '服务器：' + (origin || cfg.server || '未设置') + '\n' +
       'Electron ' + process.versions.electron + ' · Chromium ' + process.versions.chrome + '\n\n' +
-      '按 Alt 显示菜单。F5 刷新，F11 全屏，Ctrl + / Ctrl - 缩放，Ctrl 0 恢复原大小。',
+      (IS_MAC ? '菜单栏可刷新、全屏、缩放或修改服务器地址。⌘R 刷新，⌃⌘F 全屏，⌘0 恢复原大小。' :
+        '按 Alt 显示菜单。F5 刷新，F11 全屏，Ctrl + / Ctrl - 缩放，Ctrl 0 恢复原大小。'),
     buttons: ['好的']
   });
 }
@@ -307,15 +313,15 @@ function buildMenu() {
   const tpl = [
     { label: '游戏(&G)', submenu: [
       { label: '回到首页', accelerator: 'Alt+Home', click: () => home() },
-      { label: '刷新', accelerator: 'F5', click: () => { if (page === 'game') win.webContents.reload(); else start(); } },
-      { label: '刷新（忽略缓存）', accelerator: 'CmdOrCtrl+F5', click: () => { if (page === 'game') win.webContents.reloadIgnoringCache(); } },
+      { label: '刷新', accelerator: IS_MAC ? 'Command+R' : 'F5', click: () => { if (page === 'game') win.webContents.reload(); else start(); } },
+      { label: '刷新（忽略缓存）', accelerator: IS_MAC ? 'Command+Shift+R' : 'Ctrl+F5', click: () => { if (page === 'game') win.webContents.reloadIgnoringCache(); } },
       { type: 'separator' },
       { label: '服务器地址…', click: () => showUI('setup') },
       { type: 'separator' },
-      { label: '退出', accelerator: 'Alt+F4', click: () => win && win.close() }
+      { label: '退出', accelerator: IS_MAC ? 'Command+W' : 'Alt+F4', click: () => win && win.close() }
     ] },
     { label: '视图(&V)', submenu: [
-      { label: '全屏', accelerator: 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
+      { label: '全屏', accelerator: IS_MAC ? 'Ctrl+Command+F' : 'F11', click: () => win.setFullScreen(!win.isFullScreen()) },
       { type: 'separator' },
       { label: '放大', accelerator: 'CmdOrCtrl+=', click: () => setZoom(1) },
       { label: '放大', accelerator: 'CmdOrCtrl+Plus', visible: false, acceleratorWorksWhenHidden: true, click: () => setZoom(1) },
@@ -331,6 +337,14 @@ function buildMenu() {
       { label: '关于客户端', click: about }
     ] }
   ];
+  if (IS_MAC) {
+    tpl.unshift({ label: APP_TITLE, submenu: [
+      { label: '关于荆楚号', click: about },
+      { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' },
+      { type: 'separator' }, { role: 'quit' }
+    ] });
+    tpl.splice(2, 0, { role: 'editMenu', label: '编辑' });
+  }
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
 

@@ -3,12 +3,13 @@
   "productName": "Flame1Down - 1",
   "version": "1.0.0",
   "private": true,
-  "description": "Flame1Down - 1 Windows 客户端",
+  "description": "荆楚号桌面客户端",
   "author": "Flame1Down - 1",
   "main": "main.js",
   "scripts": {
     "start": "node scripts/prepare.js && electron .",
-    "dist": "node scripts/prepare.js && electron-builder --win --x64 --publish never"
+    "dist": "node scripts/prepare.js && electron-builder --win --x64 --publish never",
+    "dist:mac": "node scripts/prepare.js && electron-builder --mac dmg --config.productName=荆楚号 --publish never"
   },
   "devDependencies": {
     "electron": "^45.2.1",
@@ -45,6 +46,17 @@
         }
       ],
       "icon": "build/icon.png"
+    },
+    "mac": {
+      "artifactName": "Flame1Down-macOS-${version}-${arch}.${ext}",
+      "category": "public.app-category.games",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "dmg": {
+      "title": "荆楚号 ${version}"
     },
     "nsis": {
       "oneClick": false,

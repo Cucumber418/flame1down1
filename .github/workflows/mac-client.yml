@@ -1,0 +1,133 @@
+name: macOS 客户端
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/mac-client.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mac-client
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: 打包荆楚号
+        env:
+          F1D_SERVER: https://jc.threedog.art
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ARCH: ${{ matrix.arch }}
+        run: npm run dist:mac -- "--$ARCH"
+      - name: 验证安装镜像并启动原生客户端
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          image="dist/Flame1Down-macOS-$version-$ARCH.dmg"
+          hdiutil verify "$image"
+          mount=$(mktemp -d)
+          app_pid= server_pid=
+          cleanup() {
+            if [ -n "$app_pid" ]; then kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true; fi
+            if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || true; fi
+            hdiutil detach "$mount" -quiet || true
+            rmdir "$mount" || true
+          }
+          trap cleanup EXIT
+          hdiutil attach "$image" -nobrowse -readonly -mountpoint "$mount" -quiet
+          app="$mount/荆楚号.app"
+          executable="$app/Contents/MacOS/Flame1Down"
+          expected=$ARCH
+          if [ "$ARCH" = x64 ]; then expected=x86_64; fi
+          test "$(lipo -archs "$executable")" = "$expected"
+          codesign --verify --deep --strict "$app"
+          node -e 'const fs = require("fs"), asar = require("@electron/asar"), assert = require("node:assert/strict"); assert.equal(JSON.parse(asar.extractFile(process.argv[1], "default-server.json")).server, "https://jc.threedog.art");' "$app/Contents/Resources/app.asar"
+          config="$HOME/Library/Application Support/荆楚号"
+          mkdir -p "$config"
+          node - "$config/settings.json" "$RUNNER_TEMP/mac-client-smoke" <<'NODE' &
+          const fs = require('node:fs');
+          const http = require('node:http');
+          const [, , settings, ready] = process.argv;
+          const server = http.createServer((req, res) => {
+            if (req.url === '/') {
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.end('<!doctype html><title>荆楚号</title><script>fetch("/client-smoke")</script>');
+            } else if (req.url === '/client-smoke' && /Flame1DownClient\//.test(req.headers['user-agent'] || '')) {
+              fs.writeFileSync(ready, 'ok');
+              res.writeHead(204).end();
+            } else {
+              res.writeHead(404).end();
+            }
+          });
+          server.listen(0, '127.0.0.1', () => {
+            fs.writeFileSync(settings, JSON.stringify({ server: 'http://127.0.0.1:' + server.address().port }));
+          });
+          NODE
+          server_pid=$!
+          for attempt in {1..10}; do [ -s "$config/settings.json" ] && break; sleep 1; done
+          test -s "$config/settings.json"
+          "$executable" > "$RUNNER_TEMP/mac-client-smoke.log" 2>&1 &
+          app_pid=$!
+          for attempt in {1..45}; do [ -s "$RUNNER_TEMP/mac-client-smoke" ] && break; sleep 1; done
+          if ! test -s "$RUNNER_TEMP/mac-client-smoke"; then cat "$RUNNER_TEMP/mac-client-smoke.log"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-client-${{ matrix.arch }}
+          path: desktop/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-client-*
+          path: downloads
+          merge-multiple: true
+      - name: 发布两个 macOS 安装包
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./desktop/package.json").version')
+          tag="mac-client-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "安装包 $tag 已发布。"
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+            --title "荆楚号 macOS 客户端 v$version" \
+            --notes '使用和网页版相同的账号与云存档。M 系列 Mac 请选择 Apple 芯片版，Intel Mac 请选择 Intel 版。打开磁盘映像后，将荆楚号拖到「应用程序」。本版本未经过 Apple 公证。' \
+            "downloads/Flame1Down-macOS-$version-arm64.dmg#Apple 芯片版" \
+            "downloads/Flame1Down-macOS-$version-x64.dmg#Intel 版"
